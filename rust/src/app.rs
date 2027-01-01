@@ -1,10 +1,10 @@
 //! The Rust side of the app without Flutter: installs courses, loads learner data and runs
 //! every mutation as one durable transaction. Read models are in `views`.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -16,7 +16,6 @@ use crate::download::{self, MediaFile, Pin};
 use crate::engine;
 use crate::error::{corrupt, err, invalid, io, Result};
 use crate::fsrs;
-use crate::notes;
 use crate::reducer::{self, Answer, AnswerOutcome, Draft, OpAction};
 use crate::sources::{CatalogSource, ContentSource, Entitlements, Identity, ProgressSink, Seams};
 use crate::storage::{atomic_write, read_object, sweep_temps, Faults, Layout, SeriesData};
@@ -44,6 +43,15 @@ pub(crate) struct Inner {
     data: HashMap<String, SeriesData>,
 }
 
+impl Inner {
+    /// After the learner's files were changed from outside a transaction: read them again.
+    #[cfg(all(feature = "sync-git", not(target_family = "wasm")))]
+    pub(crate) fn forget(&mut self) {
+        self.data.clear();
+        self.courses.clear();
+    }
+}
+
 #[derive(Default)]
 struct Downloads {
     /// Bumped to cancel every running download of a series.
@@ -54,7 +62,9 @@ struct Downloads {
 pub struct Core {
     pub(crate) layout: Layout,
     /// Courses, media and install records: this device's, whoever the learner is.
-    data_root: PathBuf,
+    pub(crate) data_root: PathBuf,
+    /// Minutes ahead of UTC, as the shell last said (`set_utc_offset`).
+    pub(crate) utc_offset: AtomicI32,
     pub(crate) catalog: Box<dyn CatalogSource>,
     content: Box<dyn ContentSource>,
     identity: Box<dyn Identity>,
@@ -72,6 +82,7 @@ pub struct Core {
     downloads: Mutex<Downloads>,
     /// Model turns running now and the failures seen in a row.
     pub(crate) turns: Mutex<crate::teacher_model::Turns>,
+    pub(crate) sync: crate::sync::SyncState,
     /// Held as long as the core lives, so that no second one writes the same files.
     _locks: Vec<File>,
 }
@@ -95,7 +106,7 @@ fn system_ms() -> i64 {
         .map_or(0, |d| d.as_millis() as i64)
 }
 
-fn check_series(series: &str) -> Result<()> {
+pub(crate) fn check_series(series: &str) -> Result<()> {
     if course::is_series_id(series) {
         Ok(())
     } else {
@@ -247,6 +258,7 @@ impl Core {
         }
         let core = Core {
             data_root,
+            utc_offset: AtomicI32::new(crate::learner::NO_OFFSET),
             catalog: seams.catalog,
             content: seams.content,
             identity: seams.identity,
@@ -263,6 +275,7 @@ impl Core {
             turns: Mutex::default(),
             layout,
             _locks: held,
+            sync: Default::default(),
         };
         core.sweep();
         Ok(core)
@@ -357,9 +370,11 @@ impl Core {
         let dir = self.course_root(series).join(&pin.commit);
         let course = Course::load(&|p| download::read_dir_file(&dir, p), false)?;
         let installed = Arc::new(Installed { course, pin, dir });
-        lock(&self.inner)
-            .courses
-            .insert(series.to_string(), installed.clone());
+        let mut inner = lock(&self.inner);
+        inner.courses.insert(series.to_string(), installed.clone());
+        // Records from before this build, or that arrived since, become events once.
+        self.record_learning(series, &installed, &HashSet::new());
+        drop(inner);
         Ok(installed)
     }
 
@@ -464,11 +479,18 @@ impl Core {
             } else {
                 Vec::new()
             };
+            let live: HashSet<String> = events
+                .iter()
+                .filter_map(|e| s(e, "event_id").map(str::to_string))
+                .collect();
             if let Err(e) = data.commit(&self.layout, series, state, overlays, events, &self.faults)
             {
                 // Disk and memory may now differ; the next call recovers from disk.
                 inner.data.remove(series);
                 return Err(e);
+            }
+            if !live.is_empty() {
+                self.record_learning(series, installed, &live);
             }
             for event in &offer {
                 self.sink
@@ -526,6 +548,10 @@ impl Core {
         }
         let result = self.install_pinned(series, &pin, progress);
         lock(&self.downloads).installing.remove(series);
+        if result.is_ok() {
+            // Loading it now gives it its topics (R30.1).
+            let _ = self.installed(series);
+        }
         result
     }
 
@@ -856,6 +882,7 @@ impl Core {
             };
             set(&mut all, &key, entry);
             self.write_local("predictions.json", &all)?;
+            self.record_learning(series, &installed, &HashSet::from([key.clone()]));
             self.touch_presence(series, lecture_id);
         }
         Ok(crate::views::prediction_view(prediction, all.get(&key)))
@@ -1452,54 +1479,6 @@ impl Core {
         self.transact(series, &installed, |draft| draft.dismiss_gap(gap_id))
     }
 
-    // ------------------------------------------------------------ notes
-
-    pub fn save_note(
-        &self,
-        series: &str,
-        lecture_id: &str,
-        segment_id: &str,
-        note_id: Option<&str>,
-        title: &str,
-        body_md: &str,
-    ) -> Result<NoteView> {
-        let installed = self.installed(series)?;
-        segment_of(lecture_of(&installed.course, lecture_id)?, segment_id)?;
-        if note_id.is_some_and(|id| !notes::is_note_id(id)) {
-            return Err(invalid("invalid note id"));
-        }
-        let _guard = lock(&self.inner);
-        notes::save(
-            &self.layout.notes_file(series),
-            &notes::NoteInput {
-                series_id: series,
-                lecture_id,
-                segment_id,
-                note_id,
-                title,
-                body_md,
-            },
-            self.now_ms(),
-            &self.faults,
-        )
-    }
-
-    pub(crate) fn raw_notes(&self, series: &str) -> Result<Vec<Value>> {
-        check_series(series)?;
-        let _guard = lock(&self.inner);
-        notes::read(&self.layout.notes_file(series))
-    }
-
-    pub fn notes(&self, series: &str, lecture: &str) -> Result<Vec<NoteView>> {
-        Ok(notes::for_lecture(&self.raw_notes(series)?, lecture))
-    }
-
-    pub fn delete_note(&self, series: &str, note_id: &str) -> Result<()> {
-        check_series(series)?;
-        let _guard = lock(&self.inner);
-        notes::delete(&self.layout.notes_file(series), note_id, &self.faults)
-    }
-
     // ------------------------------------------------------------ data
 
     pub fn export_data(&self, path: &str) -> Result<()> {
@@ -1545,13 +1524,21 @@ impl Core {
         let mut inner = lock(&self.inner);
         let staging = self.layout.root.join(".import");
         let _ = fs::remove_dir_all(&staging);
+        let erased = self.erasure_record();
         let result = crate::archive::extract(std::path::Path::new(path), &staging).and_then(|()| {
+            if let Some(erased) = &erased {
+                self.keep_erasures(&staging, erased)
+                    .map_err(|e| err(ErrorKind::Io, e.to_string()))?;
+            }
             fs::write(staging.join("complete"), b"").map_err(io)?;
             self.set_aside("replaced")?;
             fs::rename(staging.join("learner_repo"), self.layout.repo()).map_err(io)
         });
         let _ = fs::remove_dir_all(&staging);
         inner.data.clear();
+        // Loaded again, so the records that arrived are converted.
+        inner.courses.clear();
+        self.forget_converted(None);
         lock(&self.presence).clear();
         result
     }
@@ -1559,7 +1546,15 @@ impl Core {
     pub fn start_fresh(&self) -> Result<()> {
         let mut inner = lock(&self.inner);
         inner.data.clear();
-        self.set_aside("corrupt")
+        self.forget_converted(None);
+        let erased = self.erasure_record();
+        self.set_aside("corrupt")?;
+        if let Some(erased) = erased {
+            if let Err(e) = self.keep_erasures(&self.layout.root, &erased) {
+                log::warn!("the erasure record was not carried over: {e}");
+            }
+        }
+        Ok(())
     }
 
     /// Removes a series' progress and overlays. Notes stay.
@@ -1574,6 +1569,7 @@ impl Core {
         remove_dir(self.layout.state_dir(series))?;
         remove_dir(self.layout.overlays_dir(series))?;
         remove_dir(self.layout.conversations_dir(series))?;
+        self.forget_converted(Some(series));
         self.forget_turns(series)?;
         lock(&self.presence).retain(|(s, _), _| s != series);
         let prefix = format!("{series}:");

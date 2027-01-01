@@ -27,6 +27,9 @@ class PaperController extends ChangeNotifier {
   late PaperView view;
   PaperSummary get summary => view.summary;
 
+  /// The page it was opened for, such as a highlight's, over the saved one.
+  int? openAt;
+
   /// Bumped when the file changes, so the view loads it again.
   int file = 0;
 

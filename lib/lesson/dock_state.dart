@@ -5,7 +5,7 @@ library;
 import '../src/rust/api/types.dart';
 import '../widgets/format.dart';
 
-enum MoveStyle { filled, outlined, mark }
+enum MoveStyle { filled, outlined, mark, text }
 
 enum DockReplyKind {
   justShowMe('Just show me'),

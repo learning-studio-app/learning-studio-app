@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/media_player.dart';
+import '../app/utc_offset.dart';
 import '../lesson/ask_text.dart';
 import '../lesson/dock_state.dart';
+import '../lesson/knowledge.dart';
 import '../lesson/turns.dart';
 import '../src/rust/api/studio.dart';
 import '../src/rust/api/types.dart';
@@ -33,6 +35,15 @@ class QuizState {
   /// Set after **Try again**, so the stored verdict is hidden.
   bool retrying = false;
   bool busy = false;
+
+  /// C1 is waiting for its answer, before this one is checked (U6).
+  BeliefLine? certainty;
+  bool certaintyAsked = false;
+
+  /// What the teacher added after the result (S2, C2, C3, M1, M2), and the
+  /// short version after a return.
+  BeliefLine? note;
+  String? bridge;
 
   QuizVerdict? verdictFor(QuizView quiz) =>
       retrying ? null : result?.verdict ?? quiz.last;
@@ -158,6 +169,7 @@ class StudyController extends ChangeNotifier {
   bool hasEarlier = false;
   bool _readingEarlier = false;
   late final TeacherTurns turns = TeacherTurns(this);
+  late final LessonKnowledge knowledge = LessonKnowledge(this);
 
   VoiceSession? _voice;
   VoiceSession get voice => _voice ??= VoiceSession(this);
@@ -263,6 +275,20 @@ class StudyController extends ChangeNotifier {
 
   void notify() {
     if (!_disposed) notifyListeners();
+  }
+
+  /// R30.2: an opened hint is help on the step. Nothing on screen waits for it.
+  Future<void> hintShown(String segmentId) async {
+    try {
+      tellUtcOffset(studio);
+      await studio.hintShown(
+        seriesId: seriesId,
+        lectureId: lectureId,
+        segmentId: segmentId,
+      );
+    } on StudioError {
+      // The hint is shown either way.
+    }
   }
 
   void toggle(String key) {
@@ -417,6 +443,23 @@ class StudyController extends ChangeNotifier {
     notify();
   }
 
+  /// After a call that added to the conversation.
+  Future<void> reloadThread() async {
+    try {
+      await _loadThread();
+    } on StudioError catch (e) {
+      app.handle(e);
+    }
+    notify();
+  }
+
+  /// After an erasure: messages may be gone, so what was read in is not kept.
+  Future<void> rereadThread() {
+    _messages = const [];
+    hasEarlier = false;
+    return reloadThread();
+  }
+
   /// Reads the newest messages again; earlier ones already read stay.
   Future<void> _loadThread() async {
     final page = id;
@@ -463,6 +506,7 @@ class StudyController extends ChangeNotifier {
   /// A mutation followed by a re-read.
   Future<bool> act(Future<void> Function() action, [String? message]) async {
     try {
+      tellUtcOffset(studio);
       await action();
       await reload();
     } on StudioError catch (e) {
@@ -491,6 +535,8 @@ class StudyController extends ChangeNotifier {
     // Turned past while loading: the later arrival does the rest.
     if (id != key) return;
     if (item case TimelineItem_Step(:final field0)) {
+      await knowledge.arrive(field0);
+      if (id != key) return;
       // Near the top the line is on the page itself.
       if (withTeacher &&
           (field0.opening?.textMd.startsWith('Picking up at step') ?? false) &&
@@ -552,6 +598,7 @@ class StudyController extends ChangeNotifier {
   Future<void> goTo(int target) async {
     if (target < 0 || target >= items.length || target == index) return;
     leave();
+    knowledge.left(id);
     index = target;
     loadedPage = null;
     _reentry = null;
@@ -669,6 +716,18 @@ class StudyController extends ChangeNotifier {
     state.busy = true;
     final step = anchorStep;
     final onStep = item is TimelineItem_Step;
+    // Asked once for each try, before the result is shown (U6).
+    if (withTeacher && !state.certaintyAsked) {
+      state.certaintyAsked = true;
+      final line = await knowledge.beforeReveal(quiz, state.confidence);
+      if (line != null) {
+        state
+          ..certainty = line
+          ..busy = false;
+        await reloadThread();
+        return;
+      }
+    }
     final page = id;
     final reasoning = state.reasoning.trim();
     final before = _quizIds();
@@ -691,6 +750,21 @@ class StudyController extends ChangeNotifier {
     }, 'Your answer could not be saved.');
     state.busy = false;
     if (saved && id == page) followUps.addAll(_quizIds().difference(before));
+    if (saved && withTeacher) {
+      final added = await knowledge.answerNote(step.segmentId, quiz);
+      state
+        ..note = added?.line
+        ..bridge = added?.bridgeMd;
+      // U7: unsure and right where that is usual needs no extra check.
+      if (added?.dropOneMoreCheck ?? false) {
+        knowledge.of(step.segmentId)?.oneMore?.skipped = true;
+      }
+      if (added?.line != null) await reloadThread();
+      // Never a step with a prediction: its gate decides what shows.
+      if ((added?.foldExplanation ?? false) && step.prediction == null) {
+        knowledge.of(step.segmentId)?.folded = true;
+      }
+    }
     notify();
     if (saved &&
         turns.on &&
@@ -731,9 +805,25 @@ class StudyController extends ChangeNotifier {
     openPanel();
   }
 
+  /// The reply to "what makes you sure?": a reason, or **Just show me**.
+  Future<void> answerCertainty(QuizView quiz, String? why) async {
+    final state = quizState(quiz);
+    if (state.certainty == null) return;
+    state.certainty = null;
+    if (why != null) state.reasoning = why;
+    await knowledge.answerNudge(
+      why == null ? NudgeReply.declined : NudgeReply.taken,
+    );
+    await check(quiz);
+  }
+
   void retry(QuizView quiz) {
     final state = quizState(quiz);
     state
+      ..certainty = null
+      ..certaintyAsked = false
+      ..note = null
+      ..bridge = null
       ..retrying = true
       ..followedUp = false
       ..telling = false
@@ -1081,6 +1171,7 @@ class StudyController extends ChangeNotifier {
       'That could not be saved.',
     );
     if (!ok || id != page) return;
+    await knowledge.lostMe(page, anchorStep.segmentId);
     openPanel();
     if (lost?.rows.isEmpty ?? true) focusReply();
   }
@@ -1132,7 +1223,9 @@ class StudyController extends ChangeNotifier {
 
   List<NoteView> get stepNotes => [
     for (final n in notes)
-      if (n.segmentId == anchorStep.segmentId) n,
+      if (n.segmentId == anchorStep.segmentId &&
+          !app.deletingNotes.contains(n.noteId))
+        n,
   ];
 
   void openNote([NoteView? note]) {
@@ -1163,11 +1256,14 @@ class StudyController extends ChangeNotifier {
     if (ok) closeNote();
   }
 
-  Future<void> deleteNote(NoteView note) async {
-    final ok = await act(
-      () => studio.deleteNote(seriesId: seriesId, noteId: note.noteId),
+  void deleteNote(NoteView note) {
+    closeNote();
+    app.deleteNoteWithUndo(
+      note.noteId,
+      () =>
+          act(() => studio.deleteNote(seriesId: seriesId, noteId: note.noteId)),
+      changed: notify,
     );
-    if (ok) closeNote();
   }
 
   BreakTimerState breakTimer(StepView step) => breaks.putIfAbsent(
@@ -1196,6 +1292,7 @@ class StudyController extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_loaded) knowledge.left(id);
     _voice?.dispose();
     _disposed = true;
     turns.dispose();

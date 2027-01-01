@@ -1,3 +1,5 @@
+import '../sync/sync_widgets.dart';
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -431,12 +433,14 @@ class _Rail extends StatelessWidget {
                       selected: app.route.screen == Screen.library,
                       onTap: () => app.push(Screen.library),
                     ),
-                    _NavItem(
-                      icon: Icons.settings_outlined,
-                      label: 'Settings',
-                      showLabel: labels,
-                      selected: app.route.screen == Screen.settings,
-                      onTap: () => app.push(Screen.settings),
+                    SyncDot(
+                      child: _NavItem(
+                        icon: Icons.settings_outlined,
+                        label: 'Settings',
+                        showLabel: labels,
+                        selected: app.route.screen == Screen.settings,
+                        onTap: () => app.push(Screen.settings),
+                      ),
                     ),
                     const SizedBox(height: 8),
                   ],

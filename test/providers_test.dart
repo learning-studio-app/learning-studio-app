@@ -116,7 +116,10 @@ void main() {
       findsOneWidget,
     );
     await h.tap('What is sent?');
-    expect(find.textContaining('Never sent: answer keys'), findsOneWidget);
+    expect(
+      find.textContaining('Never sent: the wording, choices, answer keys'),
+      findsOneWidget,
+    );
     await h.tap('Close');
 
     h.app.go(Screen.today);

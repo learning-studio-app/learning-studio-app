@@ -484,6 +484,10 @@ fn decode(wire: &dyn ChatProvider, data: &str, out: &mut Vec<Signal>) {
 
 // ------------------------------------------------------------ calls behind the bridge
 
+pub fn host_port(base_url: &str) -> Result<String> {
+    BaseUrl::parse(base_url).map(|b| b.host_port)
+}
+
 pub fn host_class(base_url: &str) -> Result<HostClass> {
     BaseUrl::parse(base_url).map(|b| b.host)
 }

@@ -37,6 +37,18 @@ void main() {
     expect(find.text('Ask about my prediction'), findsNothing);
   });
 
+  testWidgets('R30.2: an opened hint is recorded, with the offset', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester);
+    await h.study(8);
+    expect(h.studio.hints, isEmpty);
+    await h.tap('Show hint');
+    await h.tap('Show hint');
+    expect(h.studio.hints, ['L01.S08']);
+    expect(h.studio.utcOffsetMinutes, DateTime.now().timeZoneOffset.inMinutes);
+  });
+
   testWidgets('R7: skipping reveals and stays revealed', (tester) async {
     final h = await pumpApp(tester);
     await h.study(8);
@@ -365,6 +377,14 @@ void main() {
     expect(containing('Rows are outputs'), findsOneWidget);
     await h.tapLabel(RegExp('Edit note'));
     await h.tap('Delete');
+    expect(containing('Rows are outputs'), findsNothing);
+    await h.tap('Undo');
+    expect(containing('Rows are outputs'), findsOneWidget);
+    await h.tapLabel(RegExp('Edit note'));
+    await h.tap('Delete');
+    expect(h.studio.noteList, isNotEmpty);
+    await tester.pump(const Duration(seconds: 5));
+    await h.settle();
     expect(h.studio.noteList, isEmpty);
   });
 

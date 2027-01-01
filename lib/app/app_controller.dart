@@ -12,6 +12,7 @@ import '../papers/paper_controller.dart';
 import '../study/study_controller.dart';
 import 'keys.dart';
 import 'services.dart';
+import '../sync/sync_controller.dart';
 
 enum Screen {
   library,
@@ -97,6 +98,22 @@ class AppController extends ChangeNotifier {
 
   final Map<String, Download> downloads = {};
   final Set<String> openPhases = {};
+
+  /// Where the learning is kept besides this device (R31).
+  late final sync = SyncController(this);
+  bool _inLesson = false;
+
+  /// A lesson finished or left is one of the times to sync.
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    final inLesson = stack.any((r) => r.screen == Screen.study);
+    if (_inLesson && !inLesson) unawaited(sync.run());
+    _inLesson = inLesson;
+  }
+
+  void syncChanged() => notifyListeners();
+
   bool phasesSeeded = false;
   final Map<String, String> conceptQueries = {};
   String? highlightLecture;
@@ -119,6 +136,8 @@ class AppController extends ChangeNotifier {
     if (course != null) await openCourse(course.seriesId);
     ready = true;
     notifyListeners();
+    // After Today is drawn, never before it.
+    unawaited(sync.run());
   }
 
   /// Lets go of the open lesson, for when its data is about to be replaced.
@@ -267,6 +286,48 @@ class AppController extends ChangeNotifier {
     }
     await refresh();
     return true;
+  }
+
+  /// Notes whose **Undo** is still open: out of sight, not yet deleted.
+  final deletingNotes = <String>{};
+
+  /// A note can't be put back once deleted, so [delete] waits until the five
+  /// seconds of **Undo** are over. [changed] redraws what listens elsewhere.
+  void deleteNoteWithUndo(
+    String noteId,
+    Future<bool> Function() delete, {
+    VoidCallback? changed,
+  }) {
+    void redraw() {
+      notifyListeners();
+      changed?.call();
+    }
+
+    ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? bar;
+    deletingNotes.add(noteId);
+    final timer = Timer(const Duration(seconds: 5), () async {
+      bar?.close();
+      await delete();
+      deletingNotes.remove(noteId);
+      redraw();
+    });
+    bar = (messengerKey.currentState?..clearSnackBars())?.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 5),
+        content: const Text('Note deleted.'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            if (!timer.isActive) return;
+            timer.cancel();
+            deletingNotes.remove(noteId);
+            redraw();
+          },
+        ),
+      ),
+    );
+    bar?.closed.then((_) => bar = null);
+    redraw();
   }
 
   Future<void> openCourse(String id) async {
@@ -430,8 +491,8 @@ class AppController extends ChangeNotifier {
     await refresh();
   }
 
-  Future<void> openPaper(String paperId) async {
-    final controller = PaperController(this, paperId);
+  Future<void> openPaper(String paperId, {int? page}) async {
+    final controller = PaperController(this, paperId)..openAt = page;
     try {
       await controller.load();
     } on StudioError catch (e) {

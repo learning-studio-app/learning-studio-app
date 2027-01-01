@@ -207,6 +207,7 @@ void main() {
     final paths = <String>{
       'course.json',
       files['concept_graph'] as String,
+      if (files['areas'] case final String areas) areas,
       files['source_catalog'] as String,
       ...(files['lectures'] as Map).values.cast<String>(),
       for (final l in index['lectures'] as List)

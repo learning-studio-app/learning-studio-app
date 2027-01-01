@@ -57,6 +57,43 @@ impl Http {
         }
     }
 
+    /// A GET, or a POST of `form`, answering with the status and the body as JSON (null
+    /// when it is not JSON). Redirects are not followed, so a token goes only where asked.
+    pub fn json(
+        &self,
+        url: &str,
+        token: Option<&str>,
+        form: Option<&[(&str, &str)]>,
+    ) -> Result<(u16, serde_json::Value)> {
+        let headers = [
+            ("accept", "application/json".to_string()),
+            ("user-agent", "learning-studio".to_string()),
+        ];
+        let auth = token.map(|t| ("authorization", format!("Bearer {t}")));
+        let headers = headers.into_iter().chain(auth);
+        let sent = match form {
+            None => {
+                let mut request = self.agent.get(url).config().max_redirects(0).build();
+                for (name, value) in headers {
+                    request = request.header(name, value);
+                }
+                request.call()
+            }
+            Some(form) => {
+                let mut request = self.agent.post(url).config().max_redirects(0).build();
+                for (name, value) in headers {
+                    request = request.header(name, value);
+                }
+                request.send_form(form.iter().copied())
+            }
+        };
+        let mut response = sent.map_err(transport)?;
+        let status = response.status().as_u16();
+        let body = response.body_mut().with_config().limit(4 * 1024 * 1024);
+        let text = body.read_to_string().unwrap_or_default();
+        Ok((status, serde_json::from_str(&text).unwrap_or_default()))
+    }
+
     /// Streams `url` into `out`, refusing more than `max` bytes. `on_chunk` receives each
     /// chunk's size and may stop the transfer.
     pub fn fetch(

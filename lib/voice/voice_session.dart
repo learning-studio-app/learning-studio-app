@@ -548,6 +548,13 @@ class VoiceSession extends ChangeNotifier {
     var command = matchCommand(text);
     // Letters as a recogniser spells them, only while there is a question.
     if (_question != null) command = matchChoice(text) ?? command;
+    // What the teacher is waiting to hear from this learner (UX §7.10.9).
+    final answer = _knowledgeAnswer(text, plain, command);
+    if (answer != null) {
+      _acknowledge(plain);
+      unawaited(_answerThen(answer));
+      return;
+    }
     // Said as the dock and its button name them.
     final dock = const {'skip checks', 'review', 'back'}.contains(plain);
     if (command != null || dock) {
@@ -558,6 +565,68 @@ class VoiceSession extends ChangeNotifier {
     } else {
       _hold(text);
     }
+  }
+
+  static const _fluency = {
+    'new to me': FluencyLevel.new_,
+    'i ve met it': FluencyLevel.met,
+    'ive met it': FluencyLevel.met,
+    'i have met it': FluencyLevel.met,
+    'i use it': FluencyLevel.uses,
+    'i could teach it': FluencyLevel.teaches,
+  };
+
+  /// What [plain] answers: "what makes you sure?", the fluency question or a
+  /// refresher offer. `null` when none of them is waiting for it.
+  Future<void> Function()? _knowledgeAnswer(
+    String text,
+    String plain,
+    VoiceCommand? command,
+  ) {
+    final sure = _askedWhy;
+    if (sure != null) {
+      if (command == VoiceCommand.justShowMe) {
+        return () => study.answerCertainty(sure, null);
+      }
+      if (command == null) {
+        return () => study.answerCertainty(sure, _cut(text.trim(), 600));
+      }
+    }
+    final knowledge = study.knowledge;
+    if (knowledge.asking != null) {
+      if (_fluency[plain] case final level?) {
+        return () => knowledge.sayFluency(level);
+      }
+      if (plain == 'skip') return () => knowledge.sayFluency(null);
+    }
+    if (knowledge.offering != null) {
+      if (plain == 'do it now') {
+        return () async {
+          final context = app.navigatorKey.currentState?.overlay?.context;
+          if (context == null) return;
+          // The run is answered on screen.
+          end();
+          await knowledge.doRefresher(context);
+        };
+      }
+      if (plain == 'later') {
+        return () => knowledge.respondRefresher(RefresherChoice.later);
+      }
+    }
+    return null;
+  }
+
+  /// The check whose result waits on "what makes you sure?".
+  QuizView? get _askedWhy => [
+    ..._offered,
+    ..._pageQuizzes,
+  ].where((q) => study.quizState(q).certainty != null).firstOrNull;
+
+  Future<void> _answerThen(Future<void> Function() answer) async {
+    final session = _session;
+    await answer();
+    if (session != _session || _disposed) return;
+    _observe();
   }
 
   void _acknowledge(String plain) {
@@ -719,6 +788,10 @@ class VoiceSession extends ChangeNotifier {
           _say(["There's no check selected yet.", 'Say A, B, C or D.']);
         } else {
           await study.check(question);
+          // C1 comes before the result: say what is being asked.
+          if (study.quizState(question).certainty case final line?) {
+            _say([line.text, 'Say why, or say just show me.']);
+          }
         }
       case VoiceCommand.commit || VoiceCommand.justShowMe:
         final skip = command == VoiceCommand.justShowMe;

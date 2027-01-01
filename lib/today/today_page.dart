@@ -4,9 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../knowledge/backlog_screen.dart';
+import '../knowledge/belief_line.dart';
+import '../knowledge/fluency_question.dart';
+import '../knowledge/topics_screen.dart';
+import '../knowledge/refresher_run.dart';
 import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
 import '../theme/theme.dart';
+import '../sync/sync_widgets.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
@@ -24,11 +30,14 @@ class TodayPage extends StatelessWidget {
     final app = AppScope.of(context);
     final id = app.seriesId;
     if (id == null) return const SizedBox.expand();
-    return Loader<TodayView>(
+    return Loader<(TodayView, _Known)>(
       id: id,
       version: app.version,
-      load: () => app.studio.today(seriesId: id),
-      builder: (context, today) => _Today(today: today),
+      load: () async {
+        final today = await app.studio.today(seriesId: id);
+        return (today, await _Known.read(app, today));
+      },
+      builder: (context, read) => _Today(today: read.$1, known: read.$2),
       // The ways out (Library, Settings) stay when the greeting cannot load.
       errorBuilder: (context) => _Page(
         title: app.overview?.title ?? '',
@@ -72,6 +81,31 @@ class SkippedChecks {
     final first = open?.firstCheckSegmentId;
     if (today.next == null || open == null || first == null) return null;
     return SkippedChecks(open.checks, open.checkMin, first);
+  }
+}
+
+/// What the teacher knows that Today shows (R30.U1, R30.4).
+class _Known {
+  const _Known(this.facts, this.subjects);
+  final TodayKnowledge? facts;
+
+  /// For the first run only.
+  final List<SubjectFluency> subjects;
+
+  /// Today stands without it: only a corrupt record is passed on.
+  static Future<_Known> read(AppController app, TodayView today) async {
+    try {
+      final id = today.seriesId;
+      return _Known(
+        await app.studio.todayKnowledge(seriesId: id),
+        today.stage == TodayStage.firstRun
+            ? await app.studio.fluencySubjects(seriesId: id)
+            : const [],
+      );
+    } on StudioError catch (e) {
+      if (e.kind == ErrorKind.corruptState) rethrow;
+      return const _Known(null, []);
+    }
   }
 }
 
@@ -167,10 +201,12 @@ class _TopBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        AppIconButton(
-          Icons.settings_outlined,
-          label: 'Settings',
-          onPressed: () => app.push(Screen.settings),
+        SyncDot(
+          child: AppIconButton(
+            Icons.settings_outlined,
+            label: 'Settings',
+            onPressed: () => app.push(Screen.settings),
+          ),
         ),
       ],
     );
@@ -184,8 +220,54 @@ class _Reply {
 }
 
 class _Today extends StatelessWidget {
-  const _Today({required this.today});
+  const _Today({required this.today, required this.known});
   final TodayView today;
+  final _Known known;
+
+  /// The usual replies with the refresher, first when it is the filled one,
+  /// and on the first run the question about what is known, last.
+  List<_Reply> _all(BuildContext context, AppController app) {
+    final facts = known.facts;
+    // A refresher that leads, or the one thing named, is a nudge (R30.13).
+    final nudge = facts?.nudge;
+    void answered(NudgeReply reply) {
+      if (nudge == null) return;
+      app.studio.answerNudge(
+        seriesId: today.seriesId,
+        kind: nudge,
+        reply: reply,
+      );
+    }
+
+    final replies = [
+      for (final reply in _replies(app))
+        _Reply(reply.label, () {
+          answered(NudgeReply.ignored);
+          reply.onPressed();
+        }),
+    ];
+    final refresher = facts?.refresher;
+    if (refresher != null) {
+      replies.insert(
+        facts!.refresherFilled ? 0 : math.min(1, replies.length),
+        _Reply('Refresh ${refresher.title} · ${refresher.minutes} min', () {
+          answered(NudgeReply.taken);
+          RefresherRunScreen.open(
+            context,
+            seriesId: today.seriesId,
+            refresherId: refresher.refresherId,
+          );
+        }),
+      );
+    }
+    final tell = known.subjects.isEmpty
+        ? null
+        : _Reply(
+            'Tell me what you already know · 1 min',
+            () => showFluencySheet(context, today.seriesId, known.subjects),
+          );
+    return [...replies.take(tell == null ? 3 : 2), ?tell];
+  }
 
   /// At most three, the first being the move on (R25.2).
   List<_Reply> _replies(AppController app) {
@@ -229,14 +311,20 @@ class _Today extends StatelessWidget {
           '${mins(gap.minutesLeft)}',
           () => app.openStudy(target.lectureId, stopId: target.stopId),
         ),
-    ].take(3).toList();
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final layout = context.layout;
-    final replies = _replies(app);
+    // After weeks away (A1) there is one thing to read, the refresher to do
+    // and a quiet way past it.
+    final away =
+        known.facts?.line?.id == LineId.a1 &&
+        known.facts?.refresher != null &&
+        known.facts!.refresherFilled;
+    final replies = _all(context, app).take(away ? 2 : 4).toList();
     final stacked = layout.compact || layout.largeText;
     final buttons = [
       for (final (i, reply) in replies.indexed)
@@ -256,13 +344,25 @@ class _Today extends StatelessWidget {
       title: today.courseTitle,
       children: [
         // May carry a lesson's authored hand-off, which is markdown.
-        TeacherVoice(
-          child: MarkdownView(
-            rest.isEmpty ? opening : '$opening\n\n$rest',
-            style: greetingStyle(context),
+        if (!away)
+          TeacherVoice(
+            child: MarkdownView(
+              rest.isEmpty ? opening : '$opening\n\n$rest',
+              style: greetingStyle(context),
+            ),
           ),
+        if (known.facts?.line case final line?) ...[
+          if (!away) const SizedBox(height: 16),
+          BeliefLineView(line, seriesId: today.seriesId),
+        ],
+        const SizedBox(height: 8),
+        SyncOnToday(
+          seriesId: today.seriesId,
+          offer:
+              !away &&
+              (AppScope.of(context).overview?.lecturesCompleted ?? 0) == 1,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         if (stacked)
           for (final (i, button) in buttons.indexed)
             Padding(
@@ -271,7 +371,25 @@ class _Today extends StatelessWidget {
             )
         else
           Wrap(spacing: 8, runSpacing: 8, children: buttons),
-        _OpenReviews(seriesId: today.seriesId),
+        if (!away) _OpenReviews(seriesId: today.seriesId),
+        if (known.facts case final facts? when facts.waiting > 0)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: LinkText(
+                'Refreshers · ${facts.waiting}',
+                onTap: () => BacklogScreen.open(context, today.seriesId),
+              ),
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: LinkText(
+            'Your topics',
+            onTap: () => TopicsScreen.open(context, today.seriesId),
+          ),
+        ),
         const SizedBox(height: 24),
         if (today.lesson case final lesson?) ...[
           const Rule(),

@@ -34,6 +34,9 @@ class FakeFiles implements DataFiles {
   @override
   Future<String?> pickImport() async => '/tmp/export.zip';
 
+  @override
+  Future<String> backupPath() async => '/tmp/before-sync.zip';
+
   /// What the file picker returns; null is the learner cancelling.
   String? pdf = '/tmp/paper.pdf';
 

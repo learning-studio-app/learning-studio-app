@@ -264,6 +264,197 @@ impl Studio {
 
     // ------------------------------------------------------------ notes
 
+    /// Where the learner is, in minutes ahead of UTC. Call after `open`, and before
+    /// anything that records what the learner did.
+    #[frb(sync)]
+    pub fn set_utc_offset(&self, utc_offset_minutes: i32) {
+        self.core.set_utc_offset(utc_offset_minutes);
+    }
+
+    /// The learner opened a step's hint.
+    pub fn hint_shown(&self, series_id: String, lecture_id: String, segment_id: String) {
+        self.core.hint_shown(&series_id, &lecture_id, &segment_id);
+    }
+
+    /// What is believed about every topic with evidence, computed now.
+    pub fn topic_beliefs(&self) -> Result<Vec<TopicBelief>> {
+        self.core.topic_beliefs()
+    }
+
+    /// "Why this?" for a course concept. `None` when it has no topic.
+    pub fn why_this(&self, series_id: String, concept_id: String) -> Result<Option<TopicBelief>> {
+        self.core.why_this(&series_id, &concept_id)
+    }
+
+    /// Today's refresher and its line (U1).
+    pub fn today_knowledge(&self, series_id: String) -> Result<TodayKnowledge> {
+        self.core.today_knowledge(&series_id)
+    }
+
+    /// What the opening adds (U2), and F1 when due. `step_id` is the page it is said on.
+    pub fn lesson_opening(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        step_id: String,
+    ) -> Result<LessonOpening> {
+        self.core.lesson_opening(&series_id, &lecture_id, &step_id)
+    }
+
+    /// The waiting refreshers (UX §7.10.5).
+    pub fn refresher_backlog(&self, series_id: String) -> Result<RefresherBacklog> {
+        self.core.refresher_backlog(&series_id)
+    }
+
+    /// Starts a refresher, or goes on with it.
+    pub fn refresher_run(&self, series_id: String, refresher_id: String) -> Result<RefresherRun> {
+        self.core.refresher_run(&series_id, &refresher_id)
+    }
+
+    /// The closing line of a run (V1–V4 or W1), and marks it done.
+    pub fn finish_refresher(
+        &self,
+        series_id: String,
+        refresher_id: String,
+    ) -> Result<Option<BeliefLine>> {
+        self.core.finish_refresher(&series_id, &refresher_id)
+    }
+
+    /// **Later** or **Don't suggest this**. The lecture is the one it was offered in.
+    pub fn respond_refresher(
+        &self,
+        series_id: String,
+        refresher_id: String,
+        lecture_id: Option<String>,
+        choice: RefresherChoice,
+    ) -> Result<()> {
+        self.core
+            .respond_refresher(&series_id, &refresher_id, lecture_id.as_deref(), choice)
+    }
+
+    /// Answers a return check, one more check or a refresher's check. Course records don't change.
+    pub fn answer_concept_check(&self, answer: ConceptCheckAnswer) -> Result<ConceptCheckResult> {
+        self.core.answer_concept_check(&answer)
+    }
+
+    /// What the step does differently (U3–U5, U9).
+    pub fn step_plan(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        step_id: String,
+    ) -> Result<StepPlan> {
+        self.core.step_plan(&series_id, &lecture_id, &step_id)
+    }
+
+    /// C1, before the result of a sure answer is shown (U6).
+    pub fn before_reveal(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        step_id: String,
+        quiz_id: String,
+        confidence: Option<Confidence>,
+    ) -> Result<Option<BeliefLine>> {
+        self.core
+            .before_reveal(&series_id, &lecture_id, &step_id, &quiz_id, confidence)
+    }
+
+    /// The line and fold after `answer_quiz` (U3, U7). `tried_first`: taken before the explanation.
+    pub fn answer_note(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        step_id: String,
+        quiz_id: String,
+        tried_first: bool,
+    ) -> Result<AnswerNote> {
+        self.core
+            .answer_note(&series_id, &lecture_id, &step_id, &quiz_id, tried_first)
+    }
+
+    /// What the learner did with a nudge.
+    pub fn answer_nudge(
+        &self,
+        series_id: String,
+        lecture_id: Option<String>,
+        kind: NudgeKind,
+        reply: NudgeReply,
+    ) -> Result<()> {
+        self.core
+            .answer_nudge(&series_id, lecture_id.as_deref(), kind, reply)
+    }
+
+    /// The subjects for the first-run sheet.
+    pub fn fluency_subjects(&self, series_id: String) -> Result<Vec<SubjectFluency>> {
+        self.core.fluency_subjects(&series_id)
+    }
+
+    /// What the learner says about a subject. Returns F2 or F3; `None` for `Unsaid`.
+    pub fn declare_fluency(
+        &self,
+        series_id: String,
+        area_id: String,
+        level: FluencyLevel,
+        lecture_id: Option<String>,
+        step_id: Option<String>,
+    ) -> Result<Option<BeliefLine>> {
+        self.core.declare_fluency(
+            &series_id,
+            &area_id,
+            level,
+            lecture_id.as_deref(),
+            step_id.as_deref(),
+        )
+    }
+
+    /// **Skip** on F1, or Continue without answering: not asked again for the subject.
+    pub fn skip_fluency(&self, series_id: String, area_id: String) -> Result<()> {
+        self.core.skip_fluency(&series_id, &area_id)
+    }
+
+    /// The reply to M1 or M2.
+    pub fn answer_mismatch(
+        &self,
+        series_id: String,
+        area_id: String,
+        lecture_id: Option<String>,
+        reply: MismatchReply,
+    ) -> Result<()> {
+        self.core
+            .answer_mismatch(&series_id, &area_id, lecture_id.as_deref(), reply)
+    }
+
+    /// H1, and the kind of help to list first (U8).
+    pub fn lost_me_note(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        step_id: String,
+    ) -> Result<Option<HelpNote>> {
+        self.core.lost_me_note(&series_id, &lecture_id, &step_id)
+    }
+
+    /// N-plan at the recap, when a nudge is allowed.
+    pub fn recap_nudge(&self, series_id: String, lecture_id: String) -> Result<Option<BeliefLine>> {
+        self.core.recap_nudge(&series_id, &lecture_id)
+    }
+
+    /// The answer to N-plan, recorded as its nudge.
+    pub fn plan_return(&self, series_id: String, lecture_id: String, when: PlanWhen) -> Result<()> {
+        self.core.plan_return(&series_id, &lecture_id, when)
+    }
+
+    /// **Settings → Teacher → Suggestions**.
+    pub fn suggestions(&self) -> Result<bool> {
+        Ok(self.core.suggestions())
+    }
+
+    /// Turns all nudges on or off.
+    pub fn set_suggestions(&self, enabled: bool) -> Result<()> {
+        self.core.set_suggestions(enabled)
+    }
+
     /// Creates a note, or updates it when `note_id` is set.
     pub fn save_note(
         &self,
@@ -474,6 +665,154 @@ impl Studio {
     }
     pub fn clear_conversation(&self, series_id: String, lecture_id: String) -> Result<()> {
         self.core.clear_conversation(&series_id, &lecture_id)
+    }
+
+    // ------------------------------------------------- Your topics (UX 7.10.3 to 7.10.5)
+
+    pub fn knowledge_overview(&self, series_id: String) -> Result<KnowledgeOverview> {
+        self.core.knowledge_overview(&series_id)
+    }
+    /// Topic pages, notes, highlights and questions. The screen groups by `kind`.
+    pub fn search_knowledge(&self, series_id: String, query: String) -> Result<Vec<SearchHit>> {
+        self.core.search_knowledge(&series_id, &query)
+    }
+    /// `topic_id` is a topic's, or `about-me`.
+    pub fn topic_page(&self, series_id: String, topic_id: String) -> Result<TopicPage> {
+        self.core.topic_page(&series_id, &topic_id)
+    }
+    /// **Done** in the editor. `base` is the `text` the editor opened with; a page changed
+    /// since is merged with it, never overwritten.
+    pub fn save_topic_page(
+        &self,
+        series_id: String,
+        topic_id: String,
+        base: String,
+        text: String,
+    ) -> Result<TopicPage> {
+        self.core
+            .save_topic_page(&series_id, &topic_id, &base, &text)
+    }
+    /// **Remove** on a teacher sentence. For Undo, call it when the five seconds are over.
+    pub fn remove_page_sentence(
+        &self,
+        series_id: String,
+        topic_id: String,
+        section: String,
+        text: String,
+    ) -> Result<TopicPage> {
+        self.core
+            .remove_page_sentence(&series_id, &topic_id, &section, &text)
+    }
+    pub fn delete_topic_page(&self, topic_id: String) -> Result<()> {
+        self.core.delete_topic_page(&topic_id)
+    }
+    pub fn erase_topic(&self, topic_id: String) -> Result<EraseOutcome> {
+        self.core.erase_topic(&topic_id)
+    }
+    /// **Erase everything my teacher knows.**
+    pub fn erase_knowledge(&self) -> Result<EraseOutcome> {
+        self.core.erase_knowledge()
+    }
+    /// **Start fresh on this.**
+    pub fn start_fresh_on(&self, series_id: String, topic_id: String) -> Result<()> {
+        self.core.start_fresh_on(&series_id, &topic_id)
+    }
+    /// **Check me now**: two or three checks, answered with `answer_concept_check` and no
+    /// `lecture_id`. Empty when the course has none.
+    pub fn topic_checks(
+        &self,
+        series_id: String,
+        topic_id: String,
+    ) -> Result<Vec<ConceptQuestion>> {
+        self.core.topic_checks(&series_id, &topic_id)
+    }
+    /// Whether the model in use needs the learner's yes before it may read pages and notes,
+    /// and what they chose (R30.14).
+    pub fn teacher_sharing(&self) -> Result<TeacherSharing> {
+        self.core.teacher_sharing()
+    }
+
+    /// The learner's answer for the model in use; kept on this device only.
+    pub fn set_teacher_sharing(&self, share: bool) -> Result<()> {
+        self.core.set_teacher_sharing(share)
+    }
+
+    /// The About you part of **What is sent?** for one step (UX 7.10.7).
+    pub fn learner_preview(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        page_id: String,
+    ) -> Result<LearnerPreview> {
+        self.core.learner_preview(&series_id, &lecture_id, &page_id)
+    }
+
+    pub fn recap_sentences(
+        &self,
+        series_id: String,
+        lecture_id: String,
+    ) -> Result<Vec<RecapSentence>> {
+        self.core.recap_sentences(&series_id, &lecture_id)
+    }
+    // ------------------------------------------------------------ sync (R31)
+    // The token comes from the secure store with each call and is never kept or logged.
+
+    #[frb(sync)]
+    pub fn sync_info(&self) -> SyncInfo {
+        self.core.sync_info()
+    }
+    /// No network.
+    pub fn sync_status(&self) -> Result<SyncStatus> {
+        self.core.sync_status()
+    }
+    /// The repositories the token can see, for "Use one I have".
+    pub fn sync_repositories(&self, token: String) -> Result<Vec<SyncRepository>> {
+        self.core.sync_repositories(&token)
+    }
+    /// Checks the repository and syncs for the first time. With `NeedsChoice`, nothing was
+    /// kept or sent: call again with `first`; `UsePlace` needs `export_path`.
+    pub fn sync_setup(
+        &self,
+        repository: String,
+        token: String,
+        first: Option<FirstSync>,
+        export_path: Option<String>,
+    ) -> Result<SyncResult> {
+        self.core
+            .sync_setup(&repository, &token, first, export_path.as_deref())
+    }
+    /// On opening, after a lesson, going to the background, and "Sync now".
+    pub fn sync_now(&self, token: String) -> Result<SyncResult> {
+        self.core.sync_now(&token)
+    }
+    /// Keeps everything on the device and in the place. The shell removes the token.
+    pub fn sync_stop(&self) -> Result<()> {
+        self.core.sync_stop()
+    }
+    pub fn sync_set_include_conversations(&self, include: bool) -> Result<()> {
+        self.core.sync_set_include_conversations(include)
+    }
+    pub fn sync_notices(&self) -> Result<Vec<SyncNotice>> {
+        self.core.sync_notices()
+    }
+    pub fn sync_notice_seen(&self, id: String) -> Result<()> {
+        self.core.sync_notice_seen(&id)
+    }
+    /// GitHub's device sign-in, when `sync_info().device_sign_in`.
+    pub fn sync_device_code(&self) -> Result<DeviceCode> {
+        self.core.sync_device_code()
+    }
+    /// The token once the learner has entered the code; none while waiting.
+    pub fn sync_device_token(&self, device_code: String) -> Result<Option<String>> {
+        self.core.sync_device_token(&device_code)
+    }
+
+    /// R30.U10: the teacher stops using and adding to what it knows. Courses go on.
+    pub fn paused(&self) -> bool {
+        self.core.paused()
+    }
+    pub fn set_paused(&self, paused: bool) -> Result<()> {
+        self.core.set_paused(paused)
     }
 
     // ------------------------------------------------------------ model providers

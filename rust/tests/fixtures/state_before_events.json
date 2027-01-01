@@ -1,0 +1,194 @@
+{
+ "schema_version": 1,
+ "learner_id": "local",
+ "course_id": "llm-research-engineer-2027-jax",
+ "course_version": "1.0.0",
+ "version": 3,
+ "created_at": "2027-01-11T18:01:00.000Z",
+ "updated_at": "2027-01-11T18:03:00.000Z",
+ "current": {
+  "lecture_id": null,
+  "segment_id": null,
+  "media_id": null,
+  "media_time_s": null
+ },
+ "pace": {
+  "mode": "standard"
+ },
+ "lecture_progress": {
+  "L01": {
+   "status": "in_progress",
+   "segments_done": [
+    "L01.S05",
+    "L01.S10"
+   ],
+   "segments_visited": [],
+   "exercises": {},
+   "quizzes": {
+    "L01.Q01": {
+     "attempts": 1,
+     "correct": true,
+     "first_try": true,
+     "window_started_at": "2027-01-11T18:01:00.000Z",
+     "window_attempts": 1,
+     "window_wrong": 0,
+     "last_answer_index": 2,
+     "last_answer": 2,
+     "last_correct": true,
+     "answered_at": "2027-01-11T18:01:00.000Z",
+     "last_confidence": "high"
+    },
+    "L01.Q02": {
+     "attempts": 1,
+     "correct": false,
+     "first_try": null,
+     "window_started_at": "2027-01-11T18:02:00.000Z",
+     "window_attempts": 1,
+     "window_wrong": 1,
+     "last_answer_index": 1,
+     "last_answer": 1,
+     "last_correct": false,
+     "answered_at": "2027-01-11T18:02:00.000Z",
+     "last_confidence": "high"
+    },
+    "L01.Q03": {
+     "attempts": 1,
+     "correct": true,
+     "first_try": true,
+     "window_started_at": "2027-01-11T18:03:00.000Z",
+     "window_attempts": 1,
+     "window_wrong": 0,
+     "last_answer_index": 1,
+     "last_answer": 1,
+     "last_correct": true,
+     "answered_at": "2027-01-11T18:03:00.000Z",
+     "last_confidence": "high"
+    }
+   },
+   "overlay_added_min": 0
+  }
+ },
+ "concept_mastery": {
+  "jax.tracing_jit": {
+   "mastery": 0.5835,
+   "evidence_count": 1,
+   "consecutive_correct": 1,
+   "status": "developing",
+   "open_gap_ids": [],
+   "last_evidence_at": "2027-01-11T18:01:00.000Z"
+  },
+  "jax.pure_functions": {
+   "mastery": 0.5835,
+   "evidence_count": 1,
+   "consecutive_correct": 1,
+   "status": "developing",
+   "open_gap_ids": [],
+   "last_evidence_at": "2027-01-11T18:01:00.000Z"
+  },
+  "jax.pytrees": {
+   "mastery": 0.156,
+   "evidence_count": 1,
+   "consecutive_correct": 0,
+   "status": "developing",
+   "open_gap_ids": [],
+   "last_evidence_at": "2027-01-11T18:02:00.000Z"
+  },
+  "jax.vmap": {
+   "mastery": 0.156,
+   "evidence_count": 1,
+   "consecutive_correct": 0,
+   "status": "developing",
+   "open_gap_ids": [],
+   "last_evidence_at": "2027-01-11T18:02:00.000Z"
+  },
+  "jax.prng_keys": {
+   "mastery": 0.156,
+   "evidence_count": 1,
+   "consecutive_correct": 0,
+   "status": "developing",
+   "open_gap_ids": [],
+   "last_evidence_at": "2027-01-11T18:02:00.000Z"
+  },
+  "autodiff.vjp_reverse_mode": {
+   "mastery": 0.5835,
+   "evidence_count": 1,
+   "consecutive_correct": 1,
+   "status": "developing",
+   "open_gap_ids": [],
+   "last_evidence_at": "2027-01-11T18:03:00.000Z"
+  },
+  "autodiff.jvp_forward_mode": {
+   "mastery": 0.5835,
+   "evidence_count": 1,
+   "consecutive_correct": 1,
+   "status": "developing",
+   "open_gap_ids": [],
+   "last_evidence_at": "2027-01-11T18:03:00.000Z"
+  },
+  "autodiff.computational_graph": {
+   "mastery": 0.5835,
+   "evidence_count": 1,
+   "consecutive_correct": 1,
+   "status": "developing",
+   "open_gap_ids": [],
+   "last_evidence_at": "2027-01-11T18:03:00.000Z"
+  }
+ },
+ "gaps": {},
+ "review_queue": [],
+ "fsrs_cards": {
+  "L01:jax.tracing_jit:L01.Q01": {
+   "card_id": "L01:jax.tracing_jit:L01.Q01",
+   "concept_id": "jax.tracing_jit",
+   "quiz_id": "L01.Q01",
+   "stability": 15.6911,
+   "difficulty": 3.2245,
+   "due_at": "2027-01-27T18:01:00.000Z",
+   "last_reviewed_at": "2027-01-11T18:01:00.000Z",
+   "reps": 1,
+   "lapses": 0,
+   "state": "review",
+   "lecture_id": "L01"
+  },
+  "L01:jax.pytrees:L01.Q02": {
+   "card_id": "L01:jax.pytrees:L01.Q02",
+   "concept_id": "jax.pytrees",
+   "quiz_id": "L01.Q02",
+   "stability": 0.4026,
+   "difficulty": 7.1949,
+   "due_at": "2027-01-11T18:03:00.000Z",
+   "last_reviewed_at": "2027-01-11T18:02:00.000Z",
+   "reps": 1,
+   "lapses": 0,
+   "state": "learning",
+   "lecture_id": "L01"
+  },
+  "L01:autodiff.vjp_reverse_mode:L01.Q03": {
+   "card_id": "L01:autodiff.vjp_reverse_mode:L01.Q03",
+   "concept_id": "autodiff.vjp_reverse_mode",
+   "quiz_id": "L01.Q03",
+   "stability": 15.6911,
+   "difficulty": 3.2245,
+   "due_at": "2027-01-27T18:03:00.000Z",
+   "last_reviewed_at": "2027-01-11T18:03:00.000Z",
+   "reps": 1,
+   "lapses": 0,
+   "state": "review",
+   "lecture_id": "L01"
+  }
+ },
+ "probe_history": [],
+ "proposition_mastery": {},
+ "active_probe": null,
+ "counters": {
+  "next_event_seq": 4,
+  "next_op_seq": 1,
+  "next_gap_seq": 1,
+  "next_question_seq": 1
+ },
+ "questions": {},
+ "requests": {},
+ "attempts": {},
+ "changes": [],
+ "mastery_replay": {}
+}

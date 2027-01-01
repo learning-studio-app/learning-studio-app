@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -36,6 +38,7 @@ class _LearningStudioAppState extends State<LearningStudioApp> {
     _lifecycle = AppLifecycleListener(
       onInactive: () => app.study?.leave(),
       onPause: () => app.study?.leave(),
+      onHide: () => unawaited(app.sync.run()),
     );
     HardwareKeyboard.instance.addHandler(_watchKeys);
   }

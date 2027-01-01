@@ -23,7 +23,7 @@ DockModel dockModel(StudyController study) {
       upcoming = UpcomingReview(field0.estMin, stopConcept(field0));
     }
   }
-  return dockFor(switch (study.item) {
+  final model = dockFor(switch (study.item) {
     TimelineItem_Step(:final field0) => () {
       final verdicts = [
         for (final q in field0.quizzes) study.quizState(q).verdictFor(q),
@@ -50,6 +50,16 @@ DockModel dockModel(StudyController study) {
       isLast: last,
     ),
   });
+  final move = model.move;
+  if (move?.style != MoveStyle.filled || !study.knowledge.oneMorePending) {
+    return model;
+  }
+  // U4: **One more check** on the page is the filled button meanwhile.
+  return DockModel(
+    prompt: model.prompt,
+    move: DockMove(move!.label, MoveStyle.text),
+    replies: model.replies,
+  );
 }
 
 /// What a quick reply does, from the dock or from a chip.
@@ -215,6 +225,7 @@ class _Move extends StatelessWidget {
       MoveStyle.filled => ButtonKind.filled,
       MoveStyle.outlined => ButtonKind.outlined,
       MoveStyle.mark => ButtonKind.mark,
+      MoveStyle.text => ButtonKind.text,
     },
     maxLines: context.layout.largeText ? 3 : 1,
     trailingIcon: move.label == 'Finish lesson' || !icon

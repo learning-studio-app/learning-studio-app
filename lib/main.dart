@@ -5,6 +5,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/app_controller.dart';
+import 'app/utc_offset.dart';
 import 'app/services.dart';
 import 'app/startup.dart';
 import 'papers/licences.dart';
@@ -47,6 +48,7 @@ Future<void> main() async {
             pinsJson: await rootBundle.loadString('assets/course_pins.json'),
           ),
         );
+        tellUtcOffset(studio);
         return AppController(studio, Services.platform());
       },
     ),

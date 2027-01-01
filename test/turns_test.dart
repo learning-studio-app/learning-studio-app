@@ -393,6 +393,30 @@ void main() {
     expect(kinds(h), [TurnKind.lessonClose]);
   });
 
+  testWidgets('a sentence written at the close shows at the recap', (
+    tester,
+  ) async {
+    final h = await withModel(tester);
+    h.studio.holdTurns = true;
+    await h.arrive(Screen.course, FakeStudio().segments.length);
+    expect(find.textContaining('Asked about rows'), findsNothing);
+    // What the core wrote while the model was replying.
+    h.studio.recapAdded = const [
+      RecapSentence(
+        topicId: 'math.jacobian',
+        topicName: 'Jacobian matrix',
+        section: "What I've seen",
+        text: 'Asked about rows on 11 Jan.',
+      ),
+    ];
+    h.studio.releaseTurn();
+    await h.settle();
+    expect(
+      find.textContaining('Asked about rows', findRichText: true),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the transcript never says a model did not read what one did', (
     tester,
   ) async {

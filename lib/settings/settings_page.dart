@@ -2,8 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../knowledge/sharing_sheet.dart';
+import '../knowledge/suggestions_switch.dart';
+import '../knowledge/topic_actions.dart';
+import '../knowledge/topics_screen.dart';
 import '../app/shell.dart';
 import '../src/rust/api/types.dart';
+import '../sync/sync_page.dart';
+import '../sync/sync_widgets.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
@@ -40,7 +46,18 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final layout = context.layout;
     final sections = <_Entry>[
-      ('Teacher model', const TeacherModelSettings()),
+      (
+        'Teacher model',
+        const Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TeacherModelSettings(),
+            SharingChoice(),
+            SuggestionsSwitch(),
+            PauseSwitch(),
+          ],
+        ),
+      ),
       if (AppScope.of(context).services.speech.canSpeak)
         ('Voice', const VoiceSettings()),
       ('Appearance', const _Appearance()),
@@ -54,7 +71,22 @@ class _SettingsPageState extends State<SettingsPage> {
         ? SingleChildScrollView(
             padding: const EdgeInsets.all(16).add(end),
             child: Column(
-              children: [for (final entry in sections) _titled(entry)],
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _Kept(),
+                const Rule(space: 12),
+                if (AppScope.of(context).seriesId case final series?) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: LinkText(
+                      'Your topics',
+                      onTap: () => TopicsScreen.open(context, series),
+                    ),
+                  ),
+                  const Rule(space: 12),
+                ],
+                for (final entry in sections) _titled(entry),
+              ],
             ),
           )
         : Row(
@@ -67,6 +99,11 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 child: ListView(
                   children: [
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: _Kept(),
+                    ),
+                    const Rule(space: 4),
                     for (var i = 0; i < sections.length; i++)
                       Tappable(
                         onTap: () => setState(() => _section = i),
@@ -424,6 +461,24 @@ class _About extends StatelessWidget {
         const SizedBox(height: 8),
         Text(privacyStatement, style: context.text.body),
       ],
+    );
+  }
+}
+
+/// **Where your learning is kept**, the first row of Settings.
+class _Kept extends StatelessWidget {
+  const _Kept();
+
+  @override
+  Widget build(BuildContext context) {
+    return SyncDot(
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: LinkText(
+          'Where your learning is kept',
+          onTap: () => SyncPage.open(context),
+        ),
+      ),
     );
   }
 }

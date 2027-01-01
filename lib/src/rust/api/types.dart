@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -48,6 +48,45 @@ class AddedOp {
           estMin == other.estMin &&
           overflow == other.overflow &&
           diagnostic == other.diagnostic;
+}
+
+/// What to add to a course check's result.
+class AnswerNote {
+  /// S2, C2, C3, M1 or M2.
+  final BeliefLine? line;
+
+  /// Fold the step's explanation under **Show the explanation**.
+  final bool foldExplanation;
+
+  /// U7: leave out the step's **One more check**.
+  final bool dropOneMoreCheck;
+
+  /// The short version to show under the result, after a return.
+  final String? bridgeMd;
+
+  const AnswerNote({
+    this.line,
+    required this.foldExplanation,
+    this.dropOneMoreCheck = false,
+    this.bridgeMd,
+  });
+
+  @override
+  int get hashCode =>
+      line.hashCode ^
+      foldExplanation.hashCode ^
+      dropOneMoreCheck.hashCode ^
+      bridgeMd.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AnswerNote &&
+          runtimeType == other.runtimeType &&
+          line == other.line &&
+          foldExplanation == other.foldExplanation &&
+          dropOneMoreCheck == other.dropOneMoreCheck &&
+          bridgeMd == other.bridgeMd;
 }
 
 class AppSettings {
@@ -280,6 +319,81 @@ class AskResult {
 
 enum Availability { installed, available, inDevelopment }
 
+/// A teacher line shaped by a belief, already filled in.
+class BeliefLine {
+  final LineId id;
+  final String text;
+
+  /// For **Why this?** (`why_this`); `None` when the line is about no one topic.
+  final String? conceptId;
+
+  /// For F1–F3, C1–C3, M1 and M2.
+  final String? areaId;
+
+  const BeliefLine({
+    required this.id,
+    required this.text,
+    this.conceptId,
+    this.areaId,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ text.hashCode ^ conceptId.hashCode ^ areaId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BeliefLine &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          text == other.text &&
+          conceptId == other.conceptId &&
+          areaId == other.areaId;
+}
+
+class BeliefReason {
+  final String text;
+  final List<Evidence> evidence;
+
+  const BeliefReason({required this.text, required this.evidence});
+
+  @override
+  int get hashCode => text.hashCode ^ evidence.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BeliefReason &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          evidence == other.evidence;
+}
+
+class Bridge {
+  final String conceptId;
+  final String title;
+  final String bodyMd;
+
+  const Bridge({
+    required this.conceptId,
+    required this.title,
+    required this.bodyMd,
+  });
+
+  @override
+  int get hashCode => conceptId.hashCode ^ title.hashCode ^ bodyMd.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Bridge &&
+          runtimeType == other.runtimeType &&
+          conceptId == other.conceptId &&
+          title == other.title &&
+          bodyMd == other.bodyMd;
+}
+
 @freezed
 sealed class Card with _$Card {
   const Card._();
@@ -456,6 +570,100 @@ class ClipView {
           endS == other.endS;
 }
 
+class ConceptCheckAnswer {
+  final String seriesId;
+  final String? lectureId;
+  final String? stepId;
+
+  /// Set inside a refresher run.
+  final String? refresherId;
+  final String conceptId;
+  final String quizId;
+  final int answerIndex;
+  final Confidence? confidence;
+
+  const ConceptCheckAnswer({
+    required this.seriesId,
+    this.lectureId,
+    this.stepId,
+    this.refresherId,
+    required this.conceptId,
+    required this.quizId,
+    required this.answerIndex,
+    this.confidence,
+  });
+
+  @override
+  int get hashCode =>
+      seriesId.hashCode ^
+      lectureId.hashCode ^
+      stepId.hashCode ^
+      refresherId.hashCode ^
+      conceptId.hashCode ^
+      quizId.hashCode ^
+      answerIndex.hashCode ^
+      confidence.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConceptCheckAnswer &&
+          runtimeType == other.runtimeType &&
+          seriesId == other.seriesId &&
+          lectureId == other.lectureId &&
+          stepId == other.stepId &&
+          refresherId == other.refresherId &&
+          conceptId == other.conceptId &&
+          quizId == other.quizId &&
+          answerIndex == other.answerIndex &&
+          confidence == other.confidence;
+}
+
+class ConceptCheckResult {
+  final bool correct;
+  final int correctIndex;
+  final String explanationMd;
+
+  /// V1–V4, when this answer settles a returned topic.
+  final BeliefLine? line;
+
+  /// The short version to show before going on or trying again.
+  final String? bridgeMd;
+
+  /// The next try after the bridge.
+  final ConceptQuestion? next;
+
+  const ConceptCheckResult({
+    required this.correct,
+    required this.correctIndex,
+    required this.explanationMd,
+    this.line,
+    this.bridgeMd,
+    this.next,
+  });
+
+  @override
+  int get hashCode =>
+      correct.hashCode ^
+      correctIndex.hashCode ^
+      explanationMd.hashCode ^
+      line.hashCode ^
+      bridgeMd.hashCode ^
+      next.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConceptCheckResult &&
+          runtimeType == other.runtimeType &&
+          correct == other.correct &&
+          correctIndex == other.correctIndex &&
+          explanationMd == other.explanationMd &&
+          line == other.line &&
+          bridgeMd == other.bridgeMd &&
+          next == other.next;
+}
+
 class ConceptDetail {
   final ConceptRow row;
   final String summaryMd;
@@ -493,6 +701,38 @@ class ConceptDetail {
           dependents == other.dependents &&
           resources == other.resources &&
           openGapId == other.openGapId;
+}
+
+/// A multiple-choice check that is not one of the course's progress checks.
+class ConceptQuestion {
+  final String conceptId;
+  final String quizId;
+  final String promptMd;
+  final List<String> choices;
+
+  const ConceptQuestion({
+    required this.conceptId,
+    required this.quizId,
+    required this.promptMd,
+    required this.choices,
+  });
+
+  @override
+  int get hashCode =>
+      conceptId.hashCode ^
+      quizId.hashCode ^
+      promptMd.hashCode ^
+      choices.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConceptQuestion &&
+          runtimeType == other.runtimeType &&
+          conceptId == other.conceptId &&
+          quizId == other.quizId &&
+          promptMd == other.promptMd &&
+          choices == other.choices;
 }
 
 class ConceptRef {
@@ -727,6 +967,37 @@ class CourseStorage {
           mediaBytesTotal == other.mediaBytesTotal;
 }
 
+class DeviceCode {
+  final String userCode;
+  final String verificationUrl;
+  final String deviceCode;
+  final int intervalSeconds;
+
+  const DeviceCode({
+    required this.userCode,
+    required this.verificationUrl,
+    required this.deviceCode,
+    required this.intervalSeconds,
+  });
+
+  @override
+  int get hashCode =>
+      userCode.hashCode ^
+      verificationUrl.hashCode ^
+      deviceCode.hashCode ^
+      intervalSeconds.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DeviceCode &&
+          runtimeType == other.runtimeType &&
+          userCode == other.userCode &&
+          verificationUrl == other.verificationUrl &&
+          deviceCode == other.deviceCode &&
+          intervalSeconds == other.intervalSeconds;
+}
+
 /// Progress of an install or media download. The stream closes after `done` is true, or
 /// with an error.
 class DownloadProgress {
@@ -783,6 +1054,23 @@ class DueCard {
           quiz == other.quiz;
 }
 
+class EraseOutcome {
+  /// Notes that stay and no longer belong to a topic.
+  final int notesLeft;
+
+  const EraseOutcome({required this.notesLeft});
+
+  @override
+  int get hashCode => notesLeft.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EraseOutcome &&
+          runtimeType == other.runtimeType &&
+          notesLeft == other.notesLeft;
+}
+
 enum ErrorKind {
   /// Another running copy of the app holds the data directory.
   alreadyOpen,
@@ -800,6 +1088,82 @@ enum ErrorKind {
   keyRejected,
   rateLimited,
   io,
+}
+
+/// One thing that happened, behind a reason.
+class Evidence {
+  final String eventId;
+
+  /// UTC, ISO 8601.
+  final String at;
+  final EvidenceKind kind;
+
+  /// Empty when it was not in a course or lesson.
+  final String courseId;
+  final String lectureId;
+  final String lectureTitle;
+
+  /// The check's prompt, the question or prediction asked, the kind of help, the
+  /// exercise's status or the subject declared.
+  final String text;
+  final String? reasoning;
+
+  /// For an answer.
+  final bool? correct;
+  final Confidence? confidence;
+
+  const Evidence({
+    required this.eventId,
+    required this.at,
+    required this.kind,
+    required this.courseId,
+    required this.lectureId,
+    required this.lectureTitle,
+    required this.text,
+    this.reasoning,
+    this.correct,
+    this.confidence,
+  });
+
+  @override
+  int get hashCode =>
+      eventId.hashCode ^
+      at.hashCode ^
+      kind.hashCode ^
+      courseId.hashCode ^
+      lectureId.hashCode ^
+      lectureTitle.hashCode ^
+      text.hashCode ^
+      reasoning.hashCode ^
+      correct.hashCode ^
+      confidence.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Evidence &&
+          runtimeType == other.runtimeType &&
+          eventId == other.eventId &&
+          at == other.at &&
+          kind == other.kind &&
+          courseId == other.courseId &&
+          lectureId == other.lectureId &&
+          lectureTitle == other.lectureTitle &&
+          text == other.text &&
+          reasoning == other.reasoning &&
+          correct == other.correct &&
+          confidence == other.confidence;
+}
+
+enum EvidenceKind {
+  answer,
+  question,
+  prediction,
+  help,
+  exercise,
+  declared,
+  correction,
+  other,
 }
 
 enum ExerciseStatus {
@@ -893,6 +1257,17 @@ enum FailureKind {
   server,
 }
 
+enum FirstSync {
+  join,
+
+  /// This device's data is first written to the export path.
+  usePlace,
+  useDevice,
+}
+
+/// What the learner said, or has shown, about a subject.
+enum FluencyLevel { unsaid, new_, met, uses, teaches }
+
 class GapOp {
   final String opId;
   final String lectureId;
@@ -985,7 +1360,111 @@ class GapView {
           resolvedAt == other.resolvedAt;
 }
 
+/// The kinds of help the teacher keeps count of.
+enum HelpKind { steppingBack, shortBridge, warmUp, detour, anotherWay, hint }
+
+/// H1, and the help to list first.
+class HelpNote {
+  final BeliefLine line;
+  final HelpKind kind;
+
+  const HelpNote({required this.line, required this.kind});
+
+  @override
+  int get hashCode => line.hashCode ^ kind.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HelpNote &&
+          runtimeType == other.runtimeType &&
+          line == other.line &&
+          kind == other.kind;
+}
+
 enum HostClass { thisDevice, yourNetwork, internet }
+
+class KnowledgeOverview {
+  final bool paused;
+
+  /// The first words of `about-me.md`.
+  final String? aboutMe;
+  final int refreshers;
+  final String? nextRefresher;
+
+  /// Topics with evidence. Empty, with no `about_me`, is the empty state.
+  final List<OverviewSubject> subjects;
+  final List<NotStartedTopic> notStarted;
+
+  const KnowledgeOverview({
+    required this.paused,
+    this.aboutMe,
+    required this.refreshers,
+    this.nextRefresher,
+    required this.subjects,
+    required this.notStarted,
+  });
+
+  @override
+  int get hashCode =>
+      paused.hashCode ^
+      aboutMe.hashCode ^
+      refreshers.hashCode ^
+      nextRefresher.hashCode ^
+      subjects.hashCode ^
+      notStarted.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KnowledgeOverview &&
+          runtimeType == other.runtimeType &&
+          paused == other.paused &&
+          aboutMe == other.aboutMe &&
+          refreshers == other.refreshers &&
+          nextRefresher == other.nextRefresher &&
+          subjects == other.subjects &&
+          notStarted == other.notStarted;
+}
+
+/// The About you part of **What is sent?**: the exact text for one step.
+class LearnerPreview {
+  /// Then nothing about the learner is sent, and both texts are empty.
+  final bool paused;
+
+  /// What the app has worked out: sent with every model request.
+  final String workedOut;
+
+  /// The pages and notes for this step; empty when there are none.
+  final String pagesAndNotes;
+
+  /// Whether `pages_and_notes` goes to the model in use now.
+  final bool pagesSent;
+
+  const LearnerPreview({
+    required this.paused,
+    required this.workedOut,
+    required this.pagesAndNotes,
+    required this.pagesSent,
+  });
+
+  @override
+  int get hashCode =>
+      paused.hashCode ^
+      workedOut.hashCode ^
+      pagesAndNotes.hashCode ^
+      pagesSent.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LearnerPreview &&
+          runtimeType == other.runtimeType &&
+          paused == other.paused &&
+          workedOut == other.workedOut &&
+          pagesAndNotes == other.pagesAndNotes &&
+          pagesSent == other.pagesSent;
+}
 
 class LectureDetail {
   final LectureRow row;
@@ -1192,6 +1671,31 @@ class LectureView {
           nextLectureId == other.nextLectureId;
 }
 
+class LessonOpening {
+  /// At most two of O2, O1 and O3, in this order.
+  final List<BeliefLine> lines;
+
+  /// What O1 offers.
+  final RefresherCard? refresher;
+
+  /// F1, asked after the lines.
+  final BeliefLine? fluency;
+
+  const LessonOpening({required this.lines, this.refresher, this.fluency});
+
+  @override
+  int get hashCode => lines.hashCode ^ refresher.hashCode ^ fluency.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LessonOpening &&
+          runtimeType == other.runtimeType &&
+          lines == other.lines &&
+          refresher == other.refresher &&
+          fluency == other.fluency;
+}
+
 class LessonUsage {
   final int replies;
   final BigInt inputTokens;
@@ -1276,6 +1780,35 @@ class LibraryCourse {
           updateAvailable == other.updateAvailable;
 }
 
+/// A line of UX §8.9.
+enum LineId {
+  f1,
+  f2,
+  f3,
+  a1,
+  a2,
+  o1,
+  o2,
+  o3,
+  s1,
+  s2,
+  s3,
+  s4,
+  v1,
+  v2,
+  v3,
+  v4,
+  w1,
+  c1,
+  c2,
+  c3,
+  m1,
+  m2,
+  h1,
+  nPlan,
+  nOne,
+}
+
 class MediaView {
   final String mediaId;
   final String title;
@@ -1342,6 +1875,15 @@ enum MessageSource {
   learner,
 }
 
+enum MismatchReply {
+  keepWhatISaid,
+
+  /// Then ask again with the four choices and `declare_fluency`.
+  changeIt,
+  soundsRight,
+  keepExplaining,
+}
+
 class ModelInfo {
   final String id;
   final String? name;
@@ -1371,6 +1913,9 @@ class ModelTag {
   /// Only when the server itself reported a cost.
   final double? costUsd;
 
+  /// The request held text of the learner's pages or notes (UX 7.10.7).
+  final bool readPages;
+
   const ModelTag({
     required this.provider,
     required this.model,
@@ -1378,6 +1923,7 @@ class ModelTag {
     this.inputTokens,
     this.outputTokens,
     this.costUsd,
+    this.readPages = false,
   });
 
   @override
@@ -1387,7 +1933,8 @@ class ModelTag {
       host.hashCode ^
       inputTokens.hashCode ^
       outputTokens.hashCode ^
-      costUsd.hashCode;
+      costUsd.hashCode ^
+      readPages.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1399,7 +1946,26 @@ class ModelTag {
           host == other.host &&
           inputTokens == other.inputTokens &&
           outputTokens == other.outputTokens &&
-          costUsd == other.costUsd;
+          costUsd == other.costUsd &&
+          readPages == other.readPages;
+}
+
+class NotStartedTopic {
+  final String topicId;
+  final String name;
+
+  const NotStartedTopic({required this.topicId, required this.name});
+
+  @override
+  int get hashCode => topicId.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NotStartedTopic &&
+          runtimeType == other.runtimeType &&
+          topicId == other.topicId &&
+          name == other.name;
 }
 
 class NoteView {
@@ -1410,6 +1976,9 @@ class NoteView {
   final String bodyMd;
   final String updatedAt;
 
+  /// On a lecture whose course no longer holds the place: **Place not found**.
+  final bool placeLost;
+
   const NoteView({
     required this.noteId,
     this.lectureId,
@@ -1417,6 +1986,7 @@ class NoteView {
     required this.title,
     required this.bodyMd,
     required this.updatedAt,
+    this.placeLost = false,
   });
 
   @override
@@ -1426,7 +1996,8 @@ class NoteView {
       segmentId.hashCode ^
       title.hashCode ^
       bodyMd.hashCode ^
-      updatedAt.hashCode;
+      updatedAt.hashCode ^
+      placeLost.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1438,8 +2009,25 @@ class NoteView {
           segmentId == other.segmentId &&
           title == other.title &&
           bodyMd == other.bodyMd &&
-          updatedAt == other.updatedAt;
+          updatedAt == other.updatedAt &&
+          placeLost == other.placeLost;
 }
+
+enum NudgeKind {
+  /// C1.
+  checkCertainty,
+
+  /// A filled refresher, or N-one.
+  default_,
+
+  /// N-plan.
+  plan,
+
+  /// N-one.
+  fewerChoices,
+}
+
+enum NudgeReply { taken, declined, ignored }
 
 class Objective {
   final String objectiveId;
@@ -1620,7 +2208,176 @@ class OutlineEntry {
           page == other.page;
 }
 
+class OverviewSubject {
+  final String areaId;
+  final String title;
+  final FluencyLevel declared;
+
+  /// `Unsaid` is "Not enough answers yet".
+  final FluencyLevel shown;
+
+  /// What "Shown so far" rests on, for the tap on it.
+  final String? shownReason;
+
+  /// "In this subject, what you learn has been lasting about five weeks".
+  final String? paceText;
+  final List<OverviewTopic> topics;
+
+  const OverviewSubject({
+    required this.areaId,
+    required this.title,
+    required this.declared,
+    required this.shown,
+    this.shownReason,
+    this.paceText,
+    required this.topics,
+  });
+
+  @override
+  int get hashCode =>
+      areaId.hashCode ^
+      title.hashCode ^
+      declared.hashCode ^
+      shown.hashCode ^
+      shownReason.hashCode ^
+      paceText.hashCode ^
+      topics.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OverviewSubject &&
+          runtimeType == other.runtimeType &&
+          areaId == other.areaId &&
+          title == other.title &&
+          declared == other.declared &&
+          shown == other.shown &&
+          shownReason == other.shownReason &&
+          paceText == other.paceText &&
+          topics == other.topics;
+}
+
+/// A topic's row under its subject.
+class OverviewTopic {
+  final String topicId;
+  final String name;
+
+  /// The course's concept, when this course teaches the topic.
+  final String? conceptId;
+
+  /// The course's mastery, for the ladder left of the title.
+  final ConceptStatus? status;
+
+  /// "solid", "still settling", "has gone wrong lately", "new here", ...
+  final String stateWords;
+
+  /// "has caught you more than once".
+  final bool mixUp;
+  final bool correctedToday;
+
+  /// The core's words, such as "3 days ago".
+  final String? lastUsed;
+
+  /// "refresher around now", "refresher around 14 Feb".
+  final String? expectedText;
+
+  /// Names of the courses, when more than one teaches it.
+  final List<String> courses;
+
+  const OverviewTopic({
+    required this.topicId,
+    required this.name,
+    this.conceptId,
+    this.status,
+    required this.stateWords,
+    required this.mixUp,
+    required this.correctedToday,
+    this.lastUsed,
+    this.expectedText,
+    required this.courses,
+  });
+
+  @override
+  int get hashCode =>
+      topicId.hashCode ^
+      name.hashCode ^
+      conceptId.hashCode ^
+      status.hashCode ^
+      stateWords.hashCode ^
+      mixUp.hashCode ^
+      correctedToday.hashCode ^
+      lastUsed.hashCode ^
+      expectedText.hashCode ^
+      courses.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OverviewTopic &&
+          runtimeType == other.runtimeType &&
+          topicId == other.topicId &&
+          name == other.name &&
+          conceptId == other.conceptId &&
+          status == other.status &&
+          stateWords == other.stateWords &&
+          mixUp == other.mixUp &&
+          correctedToday == other.correctedToday &&
+          lastUsed == other.lastUsed &&
+          expectedText == other.expectedText &&
+          courses == other.courses;
+}
+
 enum Pace { withTeacher, onMyOwn }
+
+class PageBlock {
+  final PageBlockKind kind;
+  final String markdown;
+  final PageSentence? sentence;
+
+  const PageBlock({required this.kind, required this.markdown, this.sentence});
+
+  @override
+  int get hashCode => kind.hashCode ^ markdown.hashCode ^ sentence.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PageBlock &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          markdown == other.markdown &&
+          sentence == other.sentence;
+}
+
+enum PageBlockKind {
+  /// The learner's Markdown: render `markdown`.
+  markdown,
+
+  /// One of the teacher's sentences: `sentence`, with the rule at the left.
+  teacher,
+
+  /// Two devices changed one place: "Both kept. Delete the one you don't want."
+  bothKept,
+}
+
+/// A header line of a page, shown as written.
+class PageLabel {
+  final String key;
+  final List<String> values;
+
+  const PageLabel({required this.key, required this.values});
+
+  @override
+  int get hashCode => key.hashCode ^ values.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PageLabel &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          values == other.values;
+}
 
 /// Fractions (0..1) of the page's width and height, from its top left corner.
 class PageRect {
@@ -1649,6 +2406,37 @@ class PageRect {
           top == other.top &&
           width == other.width &&
           height == other.height;
+}
+
+/// A sentence the teacher wrote, with what it came from.
+class PageSentence {
+  final String section;
+  final String text;
+
+  /// The superscript, from 1 down the page.
+  final int number;
+  final List<Evidence> evidence;
+
+  const PageSentence({
+    required this.section,
+    required this.text,
+    required this.number,
+    required this.evidence,
+  });
+
+  @override
+  int get hashCode =>
+      section.hashCode ^ text.hashCode ^ number.hashCode ^ evidence.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PageSentence &&
+          runtimeType == other.runtimeType &&
+          section == other.section &&
+          text == other.text &&
+          number == other.number &&
+          evidence == other.evidence;
 }
 
 @freezed
@@ -2069,6 +2857,8 @@ class PhaseView {
           lectures == other.lectures;
 }
 
+enum PlanWhen { tomorrow, inThreeDays, notSure }
+
 enum PredictionStatus { open, committed, skipped }
 
 class PredictionView {
@@ -2380,6 +3170,160 @@ class RecapFacts {
           leftOpen == other.leftOpen;
 }
 
+/// A sentence added to a topic page in this lesson, for the recap.
+class RecapSentence {
+  final String topicId;
+  final String topicName;
+  final String section;
+  final String text;
+
+  const RecapSentence({
+    required this.topicId,
+    required this.topicName,
+    required this.section,
+    required this.text,
+  });
+
+  @override
+  int get hashCode =>
+      topicId.hashCode ^ topicName.hashCode ^ section.hashCode ^ text.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecapSentence &&
+          runtimeType == other.runtimeType &&
+          topicId == other.topicId &&
+          topicName == other.topicName &&
+          section == other.section &&
+          text == other.text;
+}
+
+class RefresherBacklog {
+  /// The lecture under "Before `<Lxx>`".
+  final String? nextLectureId;
+
+  /// Waiting, in the order shown.
+  final List<RefresherCard> waiting;
+  final List<RefresherCard> doneLately;
+
+  const RefresherBacklog({
+    this.nextLectureId,
+    required this.waiting,
+    required this.doneLately,
+  });
+
+  @override
+  int get hashCode =>
+      nextLectureId.hashCode ^ waiting.hashCode ^ doneLately.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RefresherBacklog &&
+          runtimeType == other.runtimeType &&
+          nextLectureId == other.nextLectureId &&
+          waiting == other.waiting &&
+          doneLately == other.doneLately;
+}
+
+class RefresherCard {
+  /// Give it back to start, snooze or dismiss it.
+  final String refresherId;
+  final String topicId;
+  final String? conceptId;
+  final String title;
+  final int minutes;
+
+  /// The backlog row's sentence.
+  final String note;
+  final RefresherGroup group;
+
+  /// ISO 8601, on a done one.
+  final String? doneAt;
+
+  const RefresherCard({
+    required this.refresherId,
+    required this.topicId,
+    this.conceptId,
+    required this.title,
+    required this.minutes,
+    required this.note,
+    required this.group,
+    this.doneAt,
+  });
+
+  @override
+  int get hashCode =>
+      refresherId.hashCode ^
+      topicId.hashCode ^
+      conceptId.hashCode ^
+      title.hashCode ^
+      minutes.hashCode ^
+      note.hashCode ^
+      group.hashCode ^
+      doneAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RefresherCard &&
+          runtimeType == other.runtimeType &&
+          refresherId == other.refresherId &&
+          topicId == other.topicId &&
+          conceptId == other.conceptId &&
+          title == other.title &&
+          minutes == other.minutes &&
+          note == other.note &&
+          group == other.group &&
+          doneAt == other.doneAt;
+}
+
+enum RefresherChoice { later, dontSuggest }
+
+enum RefresherGroup { beforeNext, worthAnotherLook, notUsedLately }
+
+class RefresherRun {
+  final RefresherCard refresher;
+  final String bridgeMd;
+
+  /// One to three, in order.
+  final List<ConceptQuestion> checks;
+
+  /// Where to go on in `checks`; their length when only the closing line is left.
+  final int nextCheck;
+
+  /// For **Back to `<Lxx>`**.
+  final String? lectureId;
+
+  const RefresherRun({
+    required this.refresher,
+    required this.bridgeMd,
+    required this.checks,
+    this.nextCheck = 0,
+    this.lectureId,
+  });
+
+  @override
+  int get hashCode =>
+      refresher.hashCode ^
+      bridgeMd.hashCode ^
+      checks.hashCode ^
+      nextCheck.hashCode ^
+      lectureId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RefresherRun &&
+          runtimeType == other.runtimeType &&
+          refresher == other.refresher &&
+          bridgeMd == other.bridgeMd &&
+          checks == other.checks &&
+          nextCheck == other.nextCheck &&
+          lectureId == other.lectureId;
+}
+
 enum Relation { taught, reviewed, assumed, ancestor, future, unrelated }
 
 class ResourceView {
@@ -2578,9 +3522,69 @@ class ReviewStop {
           replyCount == other.replyCount;
 }
 
+class SearchHit {
+  final SearchKind kind;
+  final String title;
+  final String snippet;
+  final String? topicId;
+
+  /// The lesson step of a note or question.
+  final String? lectureId;
+  final String? stepId;
+
+  /// The paper and page of a highlight.
+  final String? paperId;
+  final int? page;
+
+  const SearchHit({
+    required this.kind,
+    required this.title,
+    required this.snippet,
+    this.topicId,
+    this.lectureId,
+    this.stepId,
+    this.paperId,
+    this.page,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      title.hashCode ^
+      snippet.hashCode ^
+      topicId.hashCode ^
+      lectureId.hashCode ^
+      stepId.hashCode ^
+      paperId.hashCode ^
+      page.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SearchHit &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          title == other.title &&
+          snippet == other.snippet &&
+          topicId == other.topicId &&
+          lectureId == other.lectureId &&
+          stepId == other.stepId &&
+          paperId == other.paperId &&
+          page == other.page;
+}
+
+enum SearchKind { topic, note, highlight, question }
+
 enum SelfRating { hadIt, partly, missedIt }
 
 enum Severity { tangent, stretch, onLevel, minor, moderate, severe }
+
+enum ShareChoice {
+  /// Nothing from a page or note is sent until the learner answers.
+  notAsked,
+  yes,
+  no,
+}
 
 /// One base step as drawn on the spine.
 class SpineStep {
@@ -2645,6 +3649,57 @@ class StepLink {
           segmentId == other.segmentId &&
           number == other.number &&
           title == other.title;
+}
+
+/// What a step does differently for this learner. Ask when the step opens.
+class StepPlan {
+  /// S1, S3, S4, W1, M1 or M2: the one line of the step's opening.
+  final BeliefLine? line;
+
+  /// S4's quick check, skippable.
+  final ConceptQuestion? returnCheck;
+
+  /// Offer **Try the check** before the explanation.
+  final bool checkFirst;
+
+  /// The course check **Try the check** puts first; set with `check_first`.
+  final String? checkQuizId;
+
+  /// S3: **One more check** is filled, Continue is text.
+  final ConceptQuestion? oneMoreCheck;
+
+  /// "Before this:".
+  final Bridge? beforeThis;
+
+  const StepPlan({
+    this.line,
+    this.returnCheck,
+    required this.checkFirst,
+    this.checkQuizId,
+    this.oneMoreCheck,
+    this.beforeThis,
+  });
+
+  @override
+  int get hashCode =>
+      line.hashCode ^
+      returnCheck.hashCode ^
+      checkFirst.hashCode ^
+      checkQuizId.hashCode ^
+      oneMoreCheck.hashCode ^
+      beforeThis.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StepPlan &&
+          runtimeType == other.runtimeType &&
+          line == other.line &&
+          returnCheck == other.returnCheck &&
+          checkFirst == other.checkFirst &&
+          checkQuizId == other.checkQuizId &&
+          oneMoreCheck == other.oneMoreCheck &&
+          beforeThis == other.beforeThis;
 }
 
 class StepView {
@@ -2805,6 +3860,267 @@ class StudioError implements FrbException {
           message == other.message;
 }
 
+class SubjectFluency {
+  final String areaId;
+  final String title;
+
+  /// `Unsaid` is **Not sure** or not asked.
+  final FluencyLevel declared;
+
+  /// `Unsaid` until six answers without help.
+  final FluencyLevel shown;
+
+  const SubjectFluency({
+    required this.areaId,
+    required this.title,
+    required this.declared,
+    this.shown = FluencyLevel.unsaid,
+  });
+
+  @override
+  int get hashCode =>
+      areaId.hashCode ^ title.hashCode ^ declared.hashCode ^ shown.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SubjectFluency &&
+          runtimeType == other.runtimeType &&
+          areaId == other.areaId &&
+          title == other.title &&
+          declared == other.declared &&
+          shown == other.shown;
+}
+
+/// Fixed things the setup screens need.
+class SyncInfo {
+  /// False until the app's GitHub client id exists: then only a token signs in.
+  final bool deviceSignIn;
+
+  /// GitHub's page for a new repository, name and Private filled in.
+  final String newRepositoryUrl;
+  final String tokenUrl;
+
+  /// Where the learner removes the app's access.
+  final String accessUrl;
+
+  const SyncInfo({
+    required this.deviceSignIn,
+    required this.newRepositoryUrl,
+    required this.tokenUrl,
+    required this.accessUrl,
+  });
+
+  @override
+  int get hashCode =>
+      deviceSignIn.hashCode ^
+      newRepositoryUrl.hashCode ^
+      tokenUrl.hashCode ^
+      accessUrl.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncInfo &&
+          runtimeType == other.runtimeType &&
+          deviceSignIn == other.deviceSignIn &&
+          newRepositoryUrl == other.newRepositoryUrl &&
+          tokenUrl == other.tokenUrl &&
+          accessUrl == other.accessUrl;
+}
+
+/// "Your devices both changed …; I kept both", shown on Today until seen.
+class SyncNotice {
+  final String id;
+  final SyncNoticeKind kind;
+
+  /// The topic's or note's name.
+  final String title;
+
+  /// For a page: where Look goes.
+  final String? topicId;
+
+  const SyncNotice({
+    required this.id,
+    required this.kind,
+    required this.title,
+    this.topicId,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ kind.hashCode ^ title.hashCode ^ topicId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncNotice &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          kind == other.kind &&
+          title == other.title &&
+          topicId == other.topicId;
+}
+
+enum SyncNoticeKind { page, note }
+
+enum SyncOutcome {
+  inStep,
+
+  /// Not a problem: it is tried again later.
+  offline,
+
+  /// See `status.problem`.
+  problem,
+
+  /// Whether the repository is private could not be checked; nothing was sent.
+  checkFailed,
+
+  /// Setup only: the repository holds other things.
+  notForLearning,
+
+  /// Setup only: both sides have data; ask, then set up again with the answer.
+  needsChoice,
+  alreadyRunning,
+  notSetUp,
+
+  /// Something else went wrong; it is tried again later.
+  failed,
+}
+
+/// The four things that stop syncing until the learner does something (UX 7.11).
+enum SyncProblem { signInEnded, repositoryPublic, repositoryMissing, placeFull }
+
+class SyncRepository {
+  /// `owner/name`.
+  final String name;
+
+  /// A public one is shown struck through.
+  final bool private;
+
+  const SyncRepository({required this.name, required this.private});
+
+  @override
+  int get hashCode => name.hashCode ^ private.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncRepository &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          private == other.private;
+}
+
+class SyncResult {
+  final SyncOutcome outcome;
+  final SyncStatus status;
+
+  /// The device's data changed: read the views again.
+  final bool changed;
+
+  /// With `NeedsChoice`.
+  final SyncSide? device;
+  final SyncSide? place;
+
+  const SyncResult({
+    required this.outcome,
+    required this.status,
+    required this.changed,
+    this.device,
+    this.place,
+  });
+
+  @override
+  int get hashCode =>
+      outcome.hashCode ^
+      status.hashCode ^
+      changed.hashCode ^
+      device.hashCode ^
+      place.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncResult &&
+          runtimeType == other.runtimeType &&
+          outcome == other.outcome &&
+          status == other.status &&
+          changed == other.changed &&
+          device == other.device &&
+          place == other.place;
+}
+
+/// What one side holds, for the question of the first connection (R31.9).
+class SyncSide {
+  final int lessons;
+  final int topics;
+  final int notes;
+  final PlatformInt64? lastUsedMs;
+
+  const SyncSide({
+    required this.lessons,
+    required this.topics,
+    required this.notes,
+    this.lastUsedMs,
+  });
+
+  static Future<SyncSide> default_() =>
+      RustLib.instance.api.crateApiTypesSyncSideDefault();
+
+  @override
+  int get hashCode =>
+      lessons.hashCode ^ topics.hashCode ^ notes.hashCode ^ lastUsedMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncSide &&
+          runtimeType == other.runtimeType &&
+          lessons == other.lessons &&
+          topics == other.topics &&
+          notes == other.notes &&
+          lastUsedMs == other.lastUsedMs;
+}
+
+class SyncStatus {
+  /// `owner/name`; none when nothing is set up.
+  final String? repository;
+  final bool includeConversations;
+  final bool syncing;
+
+  /// When the device and the place last agreed, in milliseconds since 1970 UTC.
+  final PlatformInt64? lastSuccessMs;
+  final SyncProblem? problem;
+
+  const SyncStatus({
+    this.repository,
+    required this.includeConversations,
+    required this.syncing,
+    this.lastSuccessMs,
+    this.problem,
+  });
+
+  @override
+  int get hashCode =>
+      repository.hashCode ^
+      includeConversations.hashCode ^
+      syncing.hashCode ^
+      lastSuccessMs.hashCode ^
+      problem.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncStatus &&
+          runtimeType == other.runtimeType &&
+          repository == other.repository &&
+          includeConversations == other.includeConversations &&
+          syncing == other.syncing &&
+          lastSuccessMs == other.lastSuccessMs &&
+          problem == other.problem;
+}
+
 /// A scripted line, assembled from authored course text and engine state.
 class TeacherLine {
   final String textMd;
@@ -2824,6 +4140,41 @@ class TeacherLine {
           runtimeType == other.runtimeType &&
           textMd == other.textMd &&
           includesBody == other.includesBody;
+}
+
+/// Whether the model in use may read the pages and notes of the lesson.
+class TeacherSharing {
+  /// `None` when no model is set up.
+  final ProviderKind? provider;
+  final HostClass? host;
+
+  /// A provider over a network, which needs the learner's yes. A model on this device does not.
+  final bool needsChoice;
+  final ShareChoice choice;
+
+  const TeacherSharing({
+    this.provider,
+    this.host,
+    required this.needsChoice,
+    required this.choice,
+  });
+
+  @override
+  int get hashCode =>
+      provider.hashCode ^
+      host.hashCode ^
+      needsChoice.hashCode ^
+      choice.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TeacherSharing &&
+          runtimeType == other.runtimeType &&
+          provider == other.provider &&
+          host == other.host &&
+          needsChoice == other.needsChoice &&
+          choice == other.choice;
 }
 
 enum ThemeChoice { system, light, dark }
@@ -2860,6 +4211,9 @@ class ThreadMessage {
   /// Validated cards shown under the text, with their current state (R24.2).
   final List<Card> cards;
 
+  /// **Why this?** for a teacher line about one topic (R30): pass it to `why_this`.
+  final String? whyConceptId;
+
   /// What the learner might say next, as a model offered it; at most 3.
   final List<String> suggestions;
 
@@ -2878,6 +4232,7 @@ class ThreadMessage {
     required this.stopped,
     this.retryQuestionId,
     this.cards = const [],
+    this.whyConceptId,
     this.suggestions = const [],
   });
 
@@ -2897,6 +4252,7 @@ class ThreadMessage {
       stopped.hashCode ^
       retryQuestionId.hashCode ^
       cards.hashCode ^
+      whyConceptId.hashCode ^
       suggestions.hashCode;
 
   @override
@@ -2918,6 +4274,7 @@ class ThreadMessage {
           stopped == other.stopped &&
           retryQuestionId == other.retryQuestionId &&
           cards == other.cards &&
+          whyConceptId == other.whyConceptId &&
           suggestions == other.suggestions;
 }
 
@@ -2949,6 +4306,48 @@ sealed class TimelineItem with _$TimelineItem {
 
   const factory TimelineItem.step(StepView field0) = TimelineItem_Step;
   const factory TimelineItem.stop(ReviewStop field0) = TimelineItem_Stop;
+}
+
+class TodayKnowledge {
+  /// A1, A2 or N-one.
+  final BeliefLine? line;
+  final RefresherCard? refresher;
+
+  /// The refresher is the filled button, and Continue is not.
+  final bool refresherFilled;
+
+  /// For "Refreshers · N".
+  final int waiting;
+
+  /// The line is a nudge: report what the learner did with `answer_nudge`.
+  final NudgeKind? nudge;
+
+  const TodayKnowledge({
+    this.line,
+    this.refresher,
+    required this.refresherFilled,
+    required this.waiting,
+    this.nudge,
+  });
+
+  @override
+  int get hashCode =>
+      line.hashCode ^
+      refresher.hashCode ^
+      refresherFilled.hashCode ^
+      waiting.hashCode ^
+      nudge.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TodayKnowledge &&
+          runtimeType == other.runtimeType &&
+          line == other.line &&
+          refresher == other.refresher &&
+          refresherFilled == other.refresherFilled &&
+          waiting == other.waiting &&
+          nudge == other.nudge;
 }
 
 enum TodayStage { firstRun, midLesson, betweenLessons, complete }
@@ -3032,6 +4431,207 @@ class TodayView {
           reviewTitle == other.reviewTitle &&
           leftOpen == other.leftOpen;
 }
+
+/// What "Why this?" shows for a topic.
+class TopicBelief {
+  final String topicId;
+  final String name;
+  final String areaId;
+
+  /// From the course's `areas.json`, or the area id.
+  final String areaTitle;
+  final TopicStanding state;
+
+  /// Wrong on several days, and lately.
+  final bool weak;
+
+  /// Wrong when sure more than once.
+  final bool mixUp;
+  final FluencyLevel declared;
+  final FluencyLevel shown;
+
+  /// The chance of remembering it today.
+  final double? recallNow;
+
+  /// When a refresher is likely to be needed, ISO 8601.
+  final String? expectedBy;
+  final List<BeliefReason> reasons;
+
+  const TopicBelief({
+    required this.topicId,
+    required this.name,
+    required this.areaId,
+    required this.areaTitle,
+    required this.state,
+    this.weak = false,
+    this.mixUp = false,
+    required this.declared,
+    required this.shown,
+    this.recallNow,
+    this.expectedBy,
+    required this.reasons,
+  });
+
+  @override
+  int get hashCode =>
+      topicId.hashCode ^
+      name.hashCode ^
+      areaId.hashCode ^
+      areaTitle.hashCode ^
+      state.hashCode ^
+      weak.hashCode ^
+      mixUp.hashCode ^
+      declared.hashCode ^
+      shown.hashCode ^
+      recallNow.hashCode ^
+      expectedBy.hashCode ^
+      reasons.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopicBelief &&
+          runtimeType == other.runtimeType &&
+          topicId == other.topicId &&
+          name == other.name &&
+          areaId == other.areaId &&
+          areaTitle == other.areaTitle &&
+          state == other.state &&
+          weak == other.weak &&
+          mixUp == other.mixUp &&
+          declared == other.declared &&
+          shown == other.shown &&
+          recallNow == other.recallNow &&
+          expectedBy == other.expectedBy &&
+          reasons == other.reasons;
+}
+
+class TopicHighlight {
+  final String paperId;
+  final String paperTitle;
+  final int page;
+  final String quote;
+
+  const TopicHighlight({
+    required this.paperId,
+    required this.paperTitle,
+    required this.page,
+    required this.quote,
+  });
+
+  @override
+  int get hashCode =>
+      paperId.hashCode ^ paperTitle.hashCode ^ page.hashCode ^ quote.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopicHighlight &&
+          runtimeType == other.runtimeType &&
+          paperId == other.paperId &&
+          paperTitle == other.paperTitle &&
+          page == other.page &&
+          quote == other.quote;
+}
+
+/// A topic's page, or `about-me`.
+class TopicPage {
+  final String topicId;
+  final String title;
+  final String areaTitle;
+  final List<String> courses;
+  final List<PageLabel> labels;
+  final String? conceptId;
+  final ConceptStatus? status;
+
+  /// Empty on `about-me`.
+  final String stateWords;
+  final bool mixUp;
+  final String? lastUsed;
+  final String? expectedText;
+
+  /// "4 answers · 3 right without help · wrong once when sure".
+  final String whySummary;
+  final List<BeliefReason> why;
+  final RefresherCard? refresher;
+  final List<PageBlock> blocks;
+  final List<NoteView> myNotes;
+
+  /// Passages highlighted in papers about this topic.
+  final List<TopicHighlight> highlights;
+
+  /// The whole file for the editor, and the `base` to save against. A page not yet
+  /// written has its header here.
+  final String text;
+
+  const TopicPage({
+    required this.topicId,
+    required this.title,
+    required this.areaTitle,
+    required this.courses,
+    required this.labels,
+    this.conceptId,
+    this.status,
+    required this.stateWords,
+    required this.mixUp,
+    this.lastUsed,
+    this.expectedText,
+    required this.whySummary,
+    required this.why,
+    this.refresher,
+    required this.blocks,
+    required this.myNotes,
+    this.highlights = const [],
+    required this.text,
+  });
+
+  @override
+  int get hashCode =>
+      topicId.hashCode ^
+      title.hashCode ^
+      areaTitle.hashCode ^
+      courses.hashCode ^
+      labels.hashCode ^
+      conceptId.hashCode ^
+      status.hashCode ^
+      stateWords.hashCode ^
+      mixUp.hashCode ^
+      lastUsed.hashCode ^
+      expectedText.hashCode ^
+      whySummary.hashCode ^
+      why.hashCode ^
+      refresher.hashCode ^
+      blocks.hashCode ^
+      myNotes.hashCode ^
+      highlights.hashCode ^
+      text.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopicPage &&
+          runtimeType == other.runtimeType &&
+          topicId == other.topicId &&
+          title == other.title &&
+          areaTitle == other.areaTitle &&
+          courses == other.courses &&
+          labels == other.labels &&
+          conceptId == other.conceptId &&
+          status == other.status &&
+          stateWords == other.stateWords &&
+          mixUp == other.mixUp &&
+          lastUsed == other.lastUsed &&
+          expectedText == other.expectedText &&
+          whySummary == other.whySummary &&
+          why == other.why &&
+          refresher == other.refresher &&
+          blocks == other.blocks &&
+          myNotes == other.myNotes &&
+          highlights == other.highlights &&
+          text == other.text;
+}
+
+enum TopicStanding { notSeen, developing, strong, shaky, fading }
 
 @freezed
 sealed class TurnEvent with _$TurnEvent {

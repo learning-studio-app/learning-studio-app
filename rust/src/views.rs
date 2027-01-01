@@ -977,7 +977,7 @@ impl Core {
         let data = self.snapshot(series, &installed)?;
         let view = LectureData::new(course, lecture, &data);
         let predictions = self.predictions();
-        let notes = self.raw_notes(series)?;
+        let notes = self.notes(series, lecture_id)?;
         let media_dir = self.media_dir(series, &installed);
         let timeline = engine::compose(lecture, view.overlay());
 
@@ -991,7 +991,7 @@ impl Core {
             step.number = i as u32 + 1;
             step.note_count = notes
                 .iter()
-                .filter(|n| s(&n["anchor"], "segment_id") == Some(&seg.segment_id))
+                .filter(|n| n.segment_id.as_ref() == Some(&seg.segment_id))
                 .count() as u32;
             items.push(TimelineItem::Step(step));
             items.extend(view.stop(format!("after:{}", seg.segment_id), after));

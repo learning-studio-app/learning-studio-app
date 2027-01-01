@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../knowledge/sharing_sheet.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/markdown/parser.dart';
@@ -21,6 +22,9 @@ class PageReply extends StatelessWidget {
           padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
           child: TeacherVoice(
             tag: messageSource(m),
+            onTag: m.model?.readPages ?? false
+                ? () => showWhatIsSent(context)
+                : null,
             child: MarkdownView(
               m.stopped ? dropOpenMarks(m.textMd) : m.textMd,
               style: voiceStyle(context),

@@ -40,7 +40,7 @@ fn install_reports_progress_and_persists() {
     let mut seen = Vec::new();
     core.install_course(SERIES, &mut |p| seen.push(p)).unwrap();
     let last = seen.last().unwrap();
-    assert!(last.done && last.files_done == 27 && last.files_total == 27);
+    assert!(last.done && last.files_done == 28 && last.files_total == 28);
     assert!(seen.iter().rev().skip(1).all(|p| !p.done));
     drop(core);
 
@@ -56,7 +56,7 @@ fn install_reports_progress_and_persists() {
         "courses/{SERIES}/{}/manifest.json",
         overview.commit
     )));
-    assert_eq!(manifest["files"].as_object().unwrap().len(), 27);
+    assert_eq!(manifest["files"].as_object().unwrap().len(), 28);
 }
 
 #[test]

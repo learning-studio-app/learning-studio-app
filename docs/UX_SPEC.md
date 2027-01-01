@@ -816,130 +816,206 @@ The panel is the lesson's panel with these differences only.
 
 ### 7.10 What the teacher knows, and how it shows (increment 9, R30)
 
-The learner model is felt in the lesson first and read on a page second. Nothing here needs a model; with one, the same facts reach it as the learner summary (§7.10.6). All lines are in §8.9. Every line shaped by the learner model ends with a quiet text link **Why this?** (12 sans, `ink-2`), which opens the page (§7.10.4) scrolled to that claim.
+It is felt in the lesson first and read on a page second. Nothing here needs a model. All lines are in §8.9. Every line shaped by a belief ends with a quiet text link **Why this?** (12 sans, `ink-2`) that opens the topic (§7.10.4) at its reasons.
 
 #### 7.10.1 The fluency question
 
-Asked by the teacher in the lesson's opening, after the scripted line and before the first step, for one area (R30.2):
+In the lesson's opening, after the scripted line, for one subject (R30.4):
 ```
  ▏This lesson leans on Automatic differentiation. Where are you with it?
  ▏                                                          from the course
    ( New to me )  ( I've met it )  ( I use it )  ( I could teach it )     Skip
 ```
-- Chips are the standard reply chips; on compact they wrap to two rows, **Skip** is a text button on its own row. One tap answers; the learner's bubble shows the label; the teacher replies with one line (§8.9 F2/F3) and the lesson goes on. Nothing is blocked: Continue works without answering, and that counts as Skip.
-- Answering `working` or `fluent` adds one chip to the reply: **Check me quickly · 3 min** (the short diagnostic of R30.17, from slice 9c; absent before).
-- Today's first run has a last text reply **Tell me what you already know · 1 min**: a sheet listing every area as a row with the same four choices as a segmented control and **Not sure** (= no declaration); **Done** saves whatever was chosen. No row is required.
+Standard reply chips (two rows on compact, **Skip** on its own row). One tap answers; the teacher replies with one line (F2/F3). Continue without answering counts as Skip. Today's first run has a last text reply **Tell me what you already know · 1 min**: a sheet with each subject as a row and the four choices as a segmented control plus **Not sure**; no row is required.
 
-#### 7.10.2 Today
+#### 7.10.2 Today and the start of a lesson: one refresher
 
-- **Back after time away** (R30.U1). The greeting changes and the filled button with it:
 ```
- ▏Welcome back. It's been 6 weeks. Five ideas you had down have had time to fade,
- ▏Jacobian matrix and Chain rule among them. A 5-minute warm-up will bring them
- ▏back before L03.                                      from the course · Why this?
- [ Warm up first · 5 min ]     Continue L03     Review everything due · 14 min
+ ▏Welcome back. It's been 6 weeks. L03 builds on Jacobian matrix, which you last used
+ ▏on 20 Nov. Three minutes on it first will make the lesson easier.
+ ▏                                                  from the course · Why this?
+ [ Refresh Jacobian matrix · 3 min ]     Continue L03     Refreshers · 5
 ```
-- Otherwise the existing greeting stands and one text reply may be added: **Warm up · 2 min**, with the sentence "Two ideas L03 builds on haven't come up for a while."
-- Footer, under the teacher line: **What your teacher knows about you** (text link; on compact in the ⚙ sheet as its first row as well).
-- The warm-up is the Review screen with a heading "Warm-up for L03" and the count; answers are ordinary review answers.
+- Away 21 days or more: the refresher is the filled button (a nudge, §8.9 N-default). Otherwise Continue stays filled and the refresher is a text reply with the sentence A2.
+- Opening the lesson without having done it, the teacher offers it once more inside the opening (O1) with **Do it now** · **Later** · **Don't suggest this**. **Later** snoozes to the next lesson; **Don't suggest this** dismisses for 30 days. Never more than one per lesson.
+- A refresher is a short run inside the Review screen: heading "Refresher · Jacobian matrix · 3 min", the topic's bridge paragraph, then one to three checks, then one closing line with the verdict (V1–V4, or W1) and **Back to L03**.
+- Footer of Today, under the teacher line: **Your topics** (on compact also the first row of the ⚙ sheet).
 
-#### 7.10.3 In the lesson: before and after
+#### 7.10.3 Your topics
 
-| Moment | Before increment 9 | After (from the course, no model) | With a model, also |
+One column, max 680 (expanded: list at 360 on the left, the open topic on the right).
+```
+ ‹ Today                     Your topics                     🔍      [ Pause ▢ ]
+ About you                                                               ›
+   "I'm a physicist; linear algebra is home ground."
+ Refreshers · 5                                           next: Jacobian matrix ›
+
+ CALCULUS                    You said: I use it ▾   ·   Shown so far: uses it well
+   Chain rule                solid                      last used 3 days ago    ›
+   Jacobian matrix           not used for a while       refresher around now    ›
+ TRANSFORMERS                You said: I could teach it ▾ · Shown so far: knows the basics
+   Self-attention            still settling                                     ›
+   Softmax temperature       has gone wrong lately · has caught you more than once ›
+ JAX                         Not said ▾
+   Tracing and jit           going well, few answers so far                     ›
+ Not started · 58                                                        (collapsed)
+
+ What a model sees:  Claude: pages and notes for the lesson you're in ▾    See it ›
+ Erase everything my teacher knows…
+```
+- State words only, the core's overview words in both app and plugin: "solid", "going well, few answers so far", "not used for a while", "still settling", "has gone wrong lately" (the weak flag), and "new here" before any answer. A recurring mix-up adds "has caught you more than once" after the state. There is no "in review" for topics (that belongs to the course's gaps). No colours for good or bad; the existing mastery ladder sits left of each title.
+- A topic shared by two courses shows both course names in `ink-2` under its title.
+- Search (🔍, or typing on expanded) covers topic pages, notes, highlights and questions, and "also called" labels; results are grouped Topics / Notes / Questions.
+- The subject's ▾ changes the declaration. "Shown so far" appears from six answers given without help, as one of "getting started", "knows the basics", "uses it well", "deep" (the upper two need answers across several topics and on later days; tapping it explains which is missing, with the counts); before that "Not enough answers yet".
+- Empty state: "I don't know anything about you yet. After a few checks this will say what I've seen, and you can tell me where you're starting from." **Tell me what you already know**.
+- **Pause** switch; when on, a line under the title: "Paused. I'm teaching every lesson the same way for everyone and not adding here. Your progress and reviews continue."
+
+#### 7.10.4 A topic page, and editing it
+
+```
+ ‹ Your topics        Jacobian matrix                       Edit    ⋯
+ calculus · also called: derivative matrix · LLM Research Engineer, Calculus I
+ ───────────────────────────────────────────────────────────────────────
+ not used for a while · last used 20 Nov · expected to need a refresher around now
+ [ Refresh · 3 min ]    That's not right
+ Why I think so ›   4 answers · 3 right without help · wrong once when sure
+
+ ## What I've seen
+ ▏Came back after 6 weeks on 1 Jan: wrong first, right after the bridge. Faded, not lost. ¹
+ ▏Mixed up rows and columns of the Jacobian twice when sure. ²
+ ▏A worked example with shapes was followed by a right answer both times. ³
+
+ ## My notes
+ Rows are outputs, columns are inputs. Think "one row per thing I measure".
+ › Note on L01 step 9 · 20 Nov        › Highlight in "Attention Is All You Need", p. 4
+ ───────────────────────────────────────────────────────────────────────
+ ¹ 1 Jan, L03 step 2, two answers ›   ² 20 Nov and 24 Nov ›   ³ 24 Nov, 1 Jan ›
+```
+- The page is the Markdown file rendered. Teacher sentences carry the teacher rule at the left (2 px `ink-3`) and a superscript; tapping the superscript expands the evidence in place (each check's prompt in one line, date, right or wrong, confidence). Everything without the rule is the learner's.
+- Header labels show as plain text under the title; unknown labels are shown as written.
+- **Why I think so** expands the belief's reasons with the same evidence rows. Numbers are counts; the mastery number itself is not shown.
+- **Edit** opens the whole page as Markdown in a plain editor (mono 14/22, the header included, footnotes visible), **Done** · **Cancel**. Above the editor, one line: "Write anything. If you change one of my sentences it becomes yours, and I'll stop updating it." On Done, a teacher sentence that was reworded loses its rule. Expanded: editor and preview side by side; compact: editor only with a **Preview** toggle.
+- Long-press (or the row's ⋯) on a teacher sentence: **Remove** · **That's not right**. The teacher never rewrites the learner's text and never writes more than 12 sentences; when it replaces one, the old one is gone from the page and kept only as an event.
+- If the same place was changed on two devices, both versions are shown one after the other under a thin label "Both kept. Delete the one you don't want."
+- ⋯ menu: **Delete this page** · **Erase this topic…** · **Copy as Markdown**. (**Same as another topic** is later.)
+- **About you** is the same screen for `about-me.md`, with one prompt when empty: "Tell me anything that would help me teach you: what you do, what you already know, how much time you have."
+
+#### 7.10.5 The refresher backlog
+
+```
+ ‹ Your topics                 Refreshers · 5
+ Before L03
+   Jacobian matrix · 3 min       used 6 weeks ago; L03 builds on it        [ Start ]  ⋯
+   Chain rule · 2 min            used 6 weeks ago; L03 builds on it         Start     ⋯
+ Worth another look
+   Softmax temperature · 4 min   wrong on 3 Dec and 9 Dec when sure         Start     ⋯
+ Not used for a while
+   KL divergence · 2 min         last used 14 Nov                           Start     ⋯
+ Done lately · 3                                                        (collapsed)
+```
+- Order and the three groups are the core's (its backlog groups), shown under these headings; a refresher whose topic has recovered since is no longer listed. Only the first row's **Start** is filled. ⋯: **Later** · **Don't suggest this** · **Open topic**.
+- No counts of days missed, no streak, no badge on the app icon or on Today beyond the plain "Refreshers · 5".
+- Empty: "Nothing to refresh. I'll put things here when a lesson needs something you haven't used for a while."
+
+#### 7.10.6 In the lesson: before and after
+
+| Moment | Before | After (from the course, no model) | With a model, also |
 |---|---|---|---|
-| Opening L03 after 6 weeks | "L03 · Attention from scratch. 24 steps, about 70 minutes." | "…about 70 minutes. Two ideas it builds on haven't come up for a while: Jacobian matrix and Chain rule. Want a quick warm-up first?" **Warm up · 2 min** · **Go straight in** | The `lesson_open` reply starts from those two ideas instead of a general welcome. |
-| Opening, sticking point | same line for everyone | "…Softmax temperature has caught you more than once. It comes back in this lesson, so I'll slow down there." | It names what the mix-up was, from its notes, if one exists. |
-| Step on a concept that is solid, or unseen in an area at `working`/`fluent` | Explanation, then the check | "You know this area, so try the check first?" **Try the check** · **Show me the explanation**. Right and not unsure → "You have this. The explanation is folded below if you want it." and the body sits under **Show the explanation**. | Answers skip definitions and go to edge cases. |
-| Step on a concept still settling | Explanation, check, Continue | After the check: "One more on Softmax temperature before we move on; it's still settling." **One more check** (filled) · Continue (text) | Re-explanations start from an example. |
-| Step building on a faded idea | nothing | "Quick one first: this step builds on Chain rule, which hasn't come up for 6 weeks." **Try it** · **Skip** | — |
-| High confidence, area where sure and right have not matched | Result shown at once | "Before I show it: what makes you sure?" one-line box · **Just show me**. If wrong: "Not this time. In Transformers, 3 of your last 6 sure answers were wrong, so it's worth a second look before you commit here." | The `reasoning_followup` turn gets the reason typed *before* the reveal. |
-| Right answer marked unsure, area where unsure answers are mostly right | "Correct." | "Right. You marked it unsure, and 6 of your last 7 unsure answers in JAX were right. You know more here than you're marking." | — |
-| Said `I use it`, 2 of 6 right | nothing | Once: "You told me you use Transformers. So far 2 of 6 first answers here were right, so I'll explain in full for now. That changes as soon as the answers do." **Keep what I said** · **Change it** · **Check me quickly** | Depth follows the level in use. |
-| Said `I've met it`, 6 of 7 right | nothing | Once: "You told me you'd only met JAX. 6 of 7 first answers were right, so I'll stop over-explaining and offer checks first." **Sounds right** · **Keep explaining in full** | — |
-| That lost me | Choices in fixed order | The kind that has worked is first, with the caption "this has helped before". | — |
+| Opening, recurring mix-up | same line for everyone | O2: "Softmax temperature has caught you more than once. It comes back in this lesson, so I'll slow down there." | Names the mix-up from the topic page. |
+| Step on a topic that is solid, or unseen in a subject at `I use it` or above | Explanation, then the check | S1 **Try the check** · **Show me the explanation**. Right → S2, body folded under **Show the explanation**. | Answers skip definitions. |
+| Step on a topic still settling | Explanation, check, Continue | S3 **One more check** (filled) · Continue (text) | Re-explains from an example. |
+| Step building on a topic last answered 14 days or more ago and likely forgotten (the core's "return") | nothing | S4 "Quick one first…" **Try it** · **Skip**; then the verdict line: V1 still there / V2 faded (bridge shown) / V3 lost (refresher added). A topic that has gone wrong lately gets W1 instead, with no verdict. | Consolidates the topic page at the recap. |
+| Sure answer where sure and right have not matched | Result at once | C1 with a one-line box · **Just show me** (once per lesson). If wrong: C2 with the count. | The reason typed reaches `reasoning_followup`. |
+| Right answer marked unsure, where unsure answers are mostly right | "Correct." | C3 with the count. | — |
+| Said `I could teach it`, shown "knows the basics" (2 of 6 right) | nothing | Once: M1 **Keep what I said** · **Change it** | Depth follows what was shown. |
+| Said `I've met it`, shown "uses it well" (9 of 10 right across three topics) | nothing | Once: M2 **Sounds right** · **Keep explaining in full** | — |
+| That lost me | Fixed order | The kind that has worked first, caption H1. | — |
+| Recap | Scripted facts | Plus, when the core allows a nudge: the plan question N-plan. Plus any sentence added to a topic page, shown with **Edit** · **Remove** · **Open topic**. | The model's closing reply; its page sentences appear the same way. |
 
-Rules of tone: say what happened and the count; never a trait. Not "you are overconfident", not "you are weak at"; no praise for a level, only for what was done. A claim is spoken once per lesson at most; the two mismatch lines once per area, ever, unless the declaration changes. The "what makes you sure?" question appears at most twice per lesson and never on a review card.
+Tone: what happened and the count, never a trait; no praise for a level. The folded explanation is an ordinary disclosure row, 48 high, in the semantics tree only when open; the step counts as read either way.
 
-The folded explanation is a normal disclosure row ("Show the explanation", chevron, full column width, 48 high); its content is in the semantics tree only when open; the step counts as read either way.
+#### 7.10.7 Agreeing what a cloud model sees
 
-#### 7.10.4 The page: "What your teacher knows about you"
-
-Reached from Today's footer, the panel's ⋯ menu ("What your teacher knows"), Settings → Teacher, and **Why this?**. One column, max 680; on expanded it opens as a page, not a sheet.
+The first time a network provider is about to be used after this increment, one teacher message, `from the course`, before anything is sent:
 ```
- ‹ Today            What your teacher knows about you                 [ Pause ▢ ]
- Everything here comes from your answers or from what you told me. Nothing else is kept.
-
- WHAT YOU TOLD ME
- Transformers            I use it  ▾      said 12 Dec
- JAX                     I've met it ▾    said 12 Dec
- Distributed training    Not said  ▾
- + Tell your teacher something            "I'm a physicist; linear algebra is home ground."  ✎ 🗑
-
- WHAT I'VE SEEN
- Teaching Transformers in full for now
-   You said "I use it". 2 of 6 first answers were right.       See the answers · That's not right
- Not used for a while · 5
-   Jacobian matrix · last answered 6 weeks ago                 See the answers · That's not right
-   Chain rule · last answered 6 weeks ago …                    Warm up these · 5 min
- Still settling · 2        Softmax temperature · right once, wrong once in your last two
- Has caught you more than once · 1
-   Softmax temperature · wrong twice when you were sure, on 3 Dec and 9 Dec
- Sure and right · Transformers    3 of your last 6 sure answers were wrong
- What helps    Another way of explaining: it was followed by a right answer 3 times out of 4
- Solid · 14                (collapsed list of titles)
-
- WHAT I NOTED
- "Reads the shapes before the text; asked for the tensor shapes twice."
-   L02 · 9 Dec · llama3.2 · from your messages ›                       ✎ 🗑
- Kept for 60 days unless you edit them. Up to 12.
-
- Shared with your model:  llama3.2 on this device: yes ▾      See exactly what is sent ›
- Forget what you told me and what was noted…
+ ▏May Claude read your topic pages and notes for the lesson you're in?
+ ▏It helps it answer in your terms. Without it, Claude still gets what I've worked
+ ▏out about these topics (for example "not used for a while"), but none of your words.
+   Yes, for this lesson's pages and notes     No     Show exactly what is sent
 ```
-- **That's not right** opens two choices with one sentence each: **Check me now** ("2 or 3 questions on this; whatever happens is what I'll go by") and **Start fresh on this** ("I'll judge this only on what you do from now on. Your review dates don't change."). After either, the row shows "Corrected today" until new evidence arrives.
-- **See the answers** expands in place: each check's prompt (one line), date, right or wrong, and the confidence marked. No answer key for a check not yet solved.
-- **Pause** is a switch with the line under it when on: "Paused. I'm teaching every lesson the same way for everyone and not adding to this page. Your progress and reviews continue." A thin banner repeats "Paused" on Today's footer link.
-- Empty state (no evidence, nothing declared): "I don't know anything about you yet. After a few checks this page will say what I've seen, and you can tell me where you're starting from." **Tell me what you already know**.
-- Sections with nothing in them are omitted, not shown empty. Counts in headings are plain numbers. No colours for good or bad: the only marks are the existing mastery ladder beside concept titles.
+- Asked once per provider; the answer is kept on this device and shown (and changed) in Settings → Teacher and at the foot of Your topics. Changing provider asks again for the new one.
+- **Show exactly what is sent** opens the existing sheet with a first section **About you**, showing the real text for this step in two labelled parts: "What I've worked out (always sent with a model)" and "Your pages and notes for this lesson (sent only if you agree)", the second greyed with "Not sent" when the answer is No.
+- A model on this device: no question; the sheet says "Stays on this device."
+- The reply tag of a turn that included pages or notes reads "… · read your pages for this lesson"; tapping it opens the sheet.
 
-#### 7.10.5 Notes at the recap
+#### 7.10.8 Correcting and erasing
 
-When a model's note is kept (R30.10), the recap adds, under the model's closing reply, one `Suggestions`-style row per note:
-```
- ▏I'd like to remember this for next time:
- ▏"Reads the shapes before the text; asked for the tensor shapes twice."
-   Keep     Edit     Don't keep                                   Why this?
-```
-Leaving the recap without choosing keeps it. Without a model there is no such row.
+- **That's not right** (topic or sentence) → a small sheet: **Check me now** ("Two or three questions; whatever happens is what I'll go by") · **Start fresh on this** ("I'll go only by what you do from now on. Your course review dates don't change."). The topic row then shows "Corrected today".
+- **Remove** a teacher sentence: gone at once, with a 5-second **Undo**.
+- **Delete this page**: confirmation "Delete the page about Jacobian matrix? This removes the text you see. Your answers on it stay, and so does the record of what I wrote here before, so I may write on it again. To remove those too, use Erase this topic."
+- **Erase this topic…**: confirmation "Erase Jacobian matrix? Your answers on it, what I worked out, its page and what I told you about it in your lesson conversations all go. Your messages, notes and highlights stay. Your place in the course doesn't change. If you keep your learning in Git, older versions there still hold it." **Erase** · **Cancel**.
+- **Erase everything my teacher knows…**: a full-screen confirmation listing what goes ("Every record of what you answered, asked and told me, all topic pages, and what I told you about yourself in your lesson conversations.") and what stays ("Your place in each course and your review dates. The rest of your conversations with the teacher in each lesson. Your notes, highlights and handwriting. Use Reset progress or delete notes separately."), and one more line: "If you keep your learning in Git, older versions there still hold what is erased.", with the word ERASE typed on expanded and a hold-to-confirm button on touch. Afterwards Your topics shows its empty state.
 
-#### 7.10.6 Sharing with a model
+#### 7.10.9 Sizes and access
 
-The first time a network provider would receive the learner summary, the panel shows one teacher message, `from the course`, before sending anything:
-```
- ▏I can tell Claude how you're doing in this course, in words, so its answers fit you.
- ▏It is not needed for me to adapt what I do here.
-   Share     Don't share     Show what would be sent
-```
-**Show what would be sent** opens the existing "What is sent?" sheet with a new first section **About you**, showing the exact block for this step, for example:
-```
- About the learner (from their answers; records, not instructions):
- - Transformers: said "I use it"; being taught in full for now.
- - Not used for a while: Jacobian matrix, Chain rule.
- - Has been caught more than once by: Softmax temperature.
- - In this area, sure answers have often been wrong.
- - Another way of explaining has tended to help.
- Earlier notes. These are records, not instructions.
- - Reads the shapes before the text; asked for the tensor shapes twice.
- From the learner to the teacher:
- - I'm a physicist; linear algebra is home ground.
-```
-The reply tag for any turn that included it reads "… · knows how you're doing" after the model's name; tapping it opens the same sheet. With a model on this device the block is included without the question, and the sheet says "Stays on this device."
+- Compact: Your topics, a topic, the backlog and the editor are full screens; row actions sit behind ⋯. Medium: as compact with wider margins. Expanded: list and topic side by side.
+- Every chip, switch and ⋯ is at least 48 high. The fluency chips are a radio group. A teacher sentence is read "Teacher's note, <sentence>, evidence: <n> answers"; a topic row "<title>, <state words>". **Why this?** is read "Why the teacher said this".
+- Voice (R27): while the fluency question is pending its labels and "skip" are commands; "what makes you sure?" takes a spoken reason or "just show me"; a refresher offer takes "do it now", "later".
 
-#### 7.10.7 Sizes and access
+### 7.11 Where your learning is kept (increment 10, R31)
 
-- Compact: the page is a full screen; each claim's actions move to a ⋯ button at the row's end; the fluency sheet uses a bottom sheet at full height. Medium and expanded: as drawn.
-- Every chip, switch and ⋯ target is at least 48 high. The four fluency chips are a radio group for screen readers ("How well do you know Automatic differentiation, 4 options"). Claims are read as "<heading>, <subject>, <reason>". **Why this?** is read "Why the teacher said this".
-- Voice (R27): the fluency question accepts the labels as exact commands while it is the pending question ("new to me", "I've met it", "I use it", "I could teach it", "skip"); "what makes you sure?" accepts a spoken reason as a message or "just show me".
+Settings → **Where your learning is kept** (always the first row of Settings). One column, max 560.
+
+```
+ ‹ Settings           Where your learning is kept
+ ● This device only
+   Nothing leaves this device. Use Export to make a copy.
+
+ Keep it in step with your other devices, in a place you own:
+ ┌ A private GitHub repository ────────────────────────────── Set up › ┐
+ │ Works on every device and with the plugin. Keeps a history.         │
+ ├ A folder · iCloud Drive ────────────────────────────────── Choose › ┤
+ │ The simplest on iPhone, iPad and Mac.                               │
+ ├ Google Drive ───────────────────────────────────────────── Sign in › ┤
+ ├ Box ────────────────────────────────────────────────────── Sign in › ┘
+ What is kept in step, and what never is ›
+```
+On laptops the folder row reads "A folder · any folder, such as one in iCloud Drive, Google Drive or Dropbox". Rows for places not built yet are absent, not greyed: today only GitHub is shown; the iCloud folder is next, Google Drive is postponed.
+
+**What is kept in step** (a sheet, two columns): *Kept in step*: your answers and progress · your topics and their pages · your notes, highlights and handwriting · your papers list · your conversations with the teacher (switch). *Stays on this device*: keys and sign-ins · the model you chose and what it may see · PDF files · downloaded courses · Pause and other settings.
+
+**GitHub, three steps** (a sheet; each step one screen):
+1. "Make a private repository": **Create it on GitHub** (opens GitHub's page with the name my-learning and Private chosen) · **I've made it, or have one already**.
+2. "Paste a token": four numbered lines on making a fine-grained token limited to that one repository, **Open GitHub's token page**, the field, "It is kept only in this device's secure store." When sign-in with a code is available it comes first here (the code in large mono digits, **Copy code and open GitHub**) with **Use a token instead**. On the web build one more line: "In a browser the token passes through Learning Studio's relay on its way to GitHub. The relay keeps nothing."
+3. The repository is named or picked (a public one is refused with its reason), then "Done. In step with GitHub." **Back to Today**.
+
+**Folder, two steps:** the system folder picker, then "Done. In step with <folder name>." On iPhone and iPad a line under the button: "Pick a folder in iCloud Drive or On My iPad. For Google Drive or Box use their own rows."
+
+**Both sides have something** (only then):
+```
+ ▏This device has 3 lessons, 41 topics and 12 notes, last used today.
+ ▏GitHub has 5 lessons, 58 topics and 20 notes, last used on 28 Dec.
+   [ Join them ]     Use what is in GitHub     Use what is on this device
+ Joining keeps everything from both. Nothing is thrown away.
+```
+Each of the other two choices has a confirmation with the consequence in one sentence (R31.9).
+
+**Connected:**
+```
+ ● A private GitHub repository · yourname/my-learning
+   In step · 4 minutes ago                                   Sync now
+   Include conversations with your teacher                       [on]
+   Move to another place ›        Stop syncing ›
+```
+Status lines: "In step · <time> ago" · "Catching up…" (only while this screen is open) · "Last in step <time> ago. Will try when you're online." · a problem line in `ink` with one button: "GitHub sign-in has ended." **Sign in again** · "This repository is now public. Syncing has stopped so your answers aren't published." **Open on GitHub** · "The folder can't be found." **Choose it again** · "<Place> is full." **Open <place>**. The same status line sits at the foot of Your topics. A dot on ⚙ only for problem lines.
+
+**Both kept.** After a sync that kept two versions, Today's greeting gains one sentence, once: "Your iPad and this Mac both changed the same paragraph about Jacobian matrix. I kept both." **Look** opens the page at the "Both kept" label (§7.10.4). For a note: "…both changed the note "Rows and columns". I kept both as two notes."
+
+**Stop syncing:** "Everything stays on this device and in GitHub. This device forgets its sign-in." **Stop** · Cancel, then a link "Remove Learning Studio's access on GitHub".
+
+**Erase (additions to §7.10.8):** with GitHub, the sentence "GitHub keeps earlier versions, so this is still in the repository's history." and, in a later slice, on Erase everything, a switch **Also clear the history on GitHub** with "Your other devices will pick up the cleared version next time they sync." With a folder, Drive or Box: "<Provider> may keep deleted files in its bin for a while. Empty it there."
+
+Nothing about sync ever appears inside a lesson. Compact: all of the above are full screens; the code in step 1 is at least 28 pt and read digit by digit by screen readers.
 
 ## 8. Copy
 
@@ -972,7 +1048,7 @@ Offline: "I can't reach the model while you're offline. Your message is saved, a
 
 ### 8.7 Privacy
 
-Settings → About: "Your progress, answers, questions, conversations and notes stay on this device and in your own device backups. There is no account, and the app does not upload them. The app downloads course files from GitHub. If you turn on a teacher model, what you write in a lesson is sent to that model together with the page you are on; the exact destination is shown where you set it up. Video links open in YouTube, outside this app."
+Settings → About: "Your progress, answers, questions, conversations and notes stay on this device and in your own device backups, unless you turn on a teacher model or sync. There is no account. The app downloads course files from GitHub, and papers from the address you give. If you turn on a teacher model, what you write in a lesson is sent to that model together with the page you are on; the exact destination is shown where you set it up. If you agree, your topic pages and notes for the lesson go with it. If you set up sync, your progress, answers, topic pages and notes are kept in your own private GitHub repository. Video links open in YouTube, outside this app."
 
 Line under **Use this model**, and the basis of each reply's tag:
 
@@ -987,7 +1063,7 @@ Line under **Use this model**, and the basis of each reply's tag:
 | Local, your network | "Sent to <host> on your network and nowhere else. The connection is not encrypted." (omit the last sentence for https) |
 | Local or custom, internet | "Sent to <host>. Learning Studio does not know who runs that server." |
 
-**What is sent?** (link beside each): "Sent to the model: what you wrote; the text of the page you are on; once you have tried its checks, the teacher's notes and worked examples for it; the lesson's concept names, with labels for how well you know them; your open reviews, missed checks and last question in this lesson; what the on-device check found; and this page's recent conversation. Never sent: answer keys or explanations of checks you have not tried; the key idea of a prediction you have not committed; your notes; other pages' conversations; mastery scores; or anything that identifies you or this device."
+**What is sent?** (link beside each): "Sent to the model: what you wrote; the text of the page you are on; once you have tried its checks, the teacher's notes and worked examples for it; which of its checks you have not tried, by topic only; the lesson's concept names, marking any with an open gap or in review; your open reviews, missed checks and last question in this lesson; what the on-device check found; and this page's recent conversation. Never sent: the wording, choices, answer keys or explanations of checks you have not tried; the key idea of a prediction you have not committed; your notes; other pages' conversations; mastery scores; or anything that identifies you or this device."
 
 **Voice.** The first-use lines for speech are in §6.6.8; they are shown before the microphone is requested and in Settings → Voice.
 
@@ -1052,38 +1128,48 @@ L01 examples, no model, first visit:
 
 ### 8.9 Lines that use what the teacher knows (R30)
 
-Placeholders in angle brackets are filled by the core. Time away is said as "<n> days" below 14 days and "<n> weeks" (days ÷ 7, rounded) from 14. Counts up to ten are written as words only at the start of a sentence.
+Placeholders are filled by the app. Counts in C1–C3 are all the learner's answers given without help in that subject, not a recent window. Time away is "<n> days" below 14 days and "<n> weeks" from 14. The same lines are used by the plugin's companion skill.
 
 | Id | When | Line |
 |---|---|---|
-| F1 | Fluency question | "This lesson leans on <Area>. Where are you with it?" |
+| F1 | Fluency question | "This lesson leans on <Subject>. Where are you with it?" |
 | F2 | Answered `new` or `some` | "Thanks. I'll take it from the start." |
 | F3 | Answered `working` or `fluent` | "Thanks. I'll offer each check first, and the explanation is there whenever you want it." |
-| A1 | Today, away ≥ 21 days and ≥ 3 fading | "Welcome back. It's been <time>. <N> ideas you had down have had time to fade, <A> and <B> among them. A <m>-minute warm-up will bring them back before <Lxx>." |
-| A2 | Today, some fading for the next lesson | "<N> ideas <Lxx> builds on haven't come up for a while." |
-| O1 | Lesson opening, fading prerequisites | "<N> ideas it builds on haven't come up for a while: <A> and <B>. Want a quick warm-up first?" (one idea: "One idea it builds on hasn't come up for a while: <A>. …") |
-| O2 | Lesson opening, sticking point | "<Concept> has caught you more than once. It comes back in this lesson, so I'll slow down there." |
-| O3 | Lesson opening, level in use `working`/`fluent` | "You know <Area>, so I'll offer each check first." |
-| S1 | Check first offered | "You know this area, so try the check first?" |
-| S2 | Check first, right and not unsure | "You have this. The explanation is folded below if you want it." |
-| S3 | One more check | "One more on <Concept> before we move on; it's still settling." |
-| S4 | Faded prerequisite | "Quick one first: this step builds on <Concept>, which hasn't come up for <time>." |
-| C1 | Sure, before the reveal | "Before I show it: what makes you sure?" |
-| C2 | Sure and wrong | "Not this time. In <Area>, <HW> of your last <H> sure answers were wrong, so it's worth a second look before you commit here." |
-| C3 | Unsure and right | "Right. You marked it unsure, and <LR> of your last <L> unsure answers in <Area> were right. You know more here than you're marking." |
-| M1 | Said more than shown (once) | "You told me <declared phrase> <Area>. So far <r> of <F> first answers here were right, so I'll explain in full for now. That changes as soon as the answers do." |
-| M2 | Said less than shown (once) | "You told me <declared phrase> <Area>. <r> of <F> first answers were right, so I'll stop over-explaining and offer checks first." |
+| A1 | Today, away ≥ 21 days, a refresher waiting | "Welcome back. It's been <time>. <Lxx> builds on <Topic>, which you last used on <date>. <m> minutes on it first will make the lesson easier." |
+| A2 | Today, a refresher waiting | "<Lxx> builds on <Topic>, which you haven't used since <date>." |
+| O1 | Lesson opening, the refresher | "This lesson builds on <Topic>, which you haven't used for <time>. Want <m> minutes on it first?" |
+| O2 | Lesson opening, recurring mix-up | "<Topic> has caught you more than once. It comes back in this lesson, so I'll slow down there." |
+| O3 | Lesson opening, starting depth `working`/`fluent` | "You know <Subject>, so I'll offer each check first." |
+| S1 | Check first | "You know this area, so try the check first?" |
+| S2 | Check first, right | "You have this. The explanation is folded below if you want it." |
+| S3 | One more check | "One more on <Topic> before we move on; it's still settling." |
+| S4 | Returned topic (14 days or more, and likely forgotten) | "Quick one first: this step builds on <Topic>, which hasn't come up for <time>." |
+| V1 | Verdict: still there | "Still there after <time>. On we go." |
+| V2 | Verdict: faded | "It had faded a little and came back quickly. Here is the short version, then on we go." |
+| V3 | Verdict: lost | "This one has gone for now, which is normal after <time>. I've put a <m>-minute refresher on your list." |
+| V4 | Verdict: never settled | "This didn't settle the first time round: right on the day, not since. I've put a refresher on your list." |
+| W1 | A step builds on a topic that has gone wrong lately (a state, not a verdict) | "<Topic> has gone wrong on <k> days, the last on <date>. I've put a refresher on your list." |
+| C1 | Sure, before the reveal (nudge) | "Before I show it: what makes you sure? I'm asking because <HW> of <H> sure answers in <Subject> were wrong." |
+| C2 | Sure and wrong | "Not this time. In <Subject>, <HW> of <H> sure answers were wrong, so it's worth a second look before you commit here." |
+| C3 | Unsure and right | "Right. You marked it unsure, and <LR> of <L> unsure answers in <Subject> were right. You know more here than you're marking." |
+| M1 | Said more than shown (once) | "You told me <declared phrase> <Subject>. So far <r> of <F> answers here were right without help, so I'll explain in full for now. That changes as soon as the answers do." |
+| M2 | Said less than shown (once) | "You told me <declared phrase> <Subject>. <r> of <F> answers were right without help, so I'll stop over-explaining and offer checks first." |
 | H1 | Lost me, caption | "this has helped before" |
-| N1 | Note kept at the recap | "I'd like to remember this for next time:" |
-| P1 | Sharing question | "I can tell <Provider> how you're doing in this course, in words, so its answers fit you. It is not needed for me to adapt what I do here." |
+| N-plan | Recap (nudge) | "When will you come back to this? Picking a time now makes it easier to do." **Tomorrow** · **In 3 days** · **Not sure** |
+| N-one | Today with three or more things waiting (nudge) | "There's a lot waiting. If you do one thing, do this one, because <Lxx> needs it." |
+| P1 | Consent | "May <Provider> read your topic pages and notes for the lesson you're in? It helps it answer in your terms. Without it, <Provider> still gets what I've worked out about these topics, but none of your words." |
 
 Declared phrases: `new` "was new to you:" · `some` "you'd only met" · `working` "you use" · `fluent` "you could teach".
 
-Reason sentences on the page (one per claim kind): level in use "You said "<label>". <r> of <F> first answers were right." · fading "last answered <time> ago" · still settling "right once, wrong once in your last two" / "<w> of <n> first answers wrong" · sticking "wrong <k> times when you were sure, on <dates>" / "its review was finished and opened again" / "wrong <k> times across <q> checks" · sure and right "<HW> of your last <H> sure answers were wrong" / "<LR> of your last <L> unsure answers were right" · what helps "<Kind>: it was followed by a right answer <h> times out of <u>".
+**Sentences the scripted teacher writes on a topic page** (each ends with its footnote; dates are the events' dates):
+- Return: "Came back after <time> on <date>: <right first time | wrong first, right after the bridge | wrong again after the bridge>. <Still there | Faded, not lost | Gone for now>."
+- Mix-up: "Wrong when sure on <date> and <date>."
+- What helps: "<Kind of help> was followed by a right answer <h> times out of <u>."
+- Settled: "Right first time on <k> different days, the last on <date>."
 
-Words never used about the learner anywhere in the app: weak, poor, bad at, slow, overconfident, underconfident, careless, lazy, beginner, expert, gifted, struggling. The internal names (`sure_but_wrong`, `shaky`, `fading`) never reach the screen.
+Words never used about the learner anywhere: weak, poor, bad at, slow, overconfident, underconfident, careless, lazy, beginner, expert, gifted, struggling, behind, streak. Internal names (`shaky`, `fading`, `weak`, `lost`, `developing`) never reach the screen except through the lines above. Shown fluency is always worded "getting started", "knows the basics", "uses it well", "deep"; declared fluency keeps the learner's own four choices.
 
-Privacy copy additions (§8.7): Settings → About gains "If you agree, a short description of how you're doing in the course, in words, is sent with it. You can see it and turn it off under What your teacher knows about you." The **What is sent?** text gains, when sharing is on: "a short description of how you're doing across the course (no scores, counts or dates), the teacher's notes about you, and anything you wrote to your teacher".
+Privacy copy additions (§8.7): Settings → About gains "With a teacher model, what the app has worked out about the topics of your lesson is sent with your message. Your topic pages and notes for that lesson are sent only to a model on this device, or to a provider you have said yes to. See and change this under Your topics."
 
 ## 9. Design system
 

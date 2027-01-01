@@ -859,6 +859,7 @@ pub struct OutlineEntry {
 
 // ---------------------------------------------------------------- notes, settings
 
+#[frb]
 #[derive(Debug, Clone)]
 pub struct NoteView {
     pub note_id: String,
@@ -867,6 +868,9 @@ pub struct NoteView {
     pub title: String,
     pub body_md: String,
     pub updated_at: String,
+    /// On a lecture whose course no longer holds the place: **Place not found**.
+    #[frb(default = false)]
+    pub place_lost: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1041,6 +1045,8 @@ pub struct ThreadMessage {
     /// Validated cards shown under the text, with their current state (R24.2).
     #[frb(default = "const []")]
     pub cards: Vec<Card>,
+    /// **Why this?** for a teacher line about one topic (R30): pass it to `why_this`.
+    pub why_concept_id: Option<String>,
     /// What the learner might say next, as a model offered it; at most 3.
     #[frb(default = "const []")]
     pub suggestions: Vec<String>,
@@ -1135,6 +1141,7 @@ pub struct StepLink {
 }
 
 /// Who wrote a model reply, where it ran and what it used.
+#[frb]
 #[derive(Debug, Clone)]
 pub struct ModelTag {
     pub provider: ProviderKind,
@@ -1144,6 +1151,9 @@ pub struct ModelTag {
     pub output_tokens: Option<u64>,
     /// Only when the server itself reported a cost.
     pub cost_usd: Option<f64>,
+    /// The request held text of the learner's pages or notes (UX 7.10.7).
+    #[frb(default = false)]
+    pub read_pages: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1275,4 +1285,657 @@ pub struct LessonUsage {
     pub replies: u32,
     pub input_tokens: u64,
     pub output_tokens: u64,
+}
+
+// ---------------------------------------------------------------- what the learner knows
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TopicStanding {
+    NotSeen,
+    Developing,
+    Strong,
+    Shaky,
+    Fading,
+}
+
+/// What the learner said, or has shown, about a subject.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FluencyLevel {
+    Unsaid,
+    New,
+    Met,
+    Uses,
+    Teaches,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EvidenceKind {
+    Answer,
+    Question,
+    Prediction,
+    Help,
+    Exercise,
+    Declared,
+    Correction,
+    Other,
+}
+
+/// One thing that happened, behind a reason.
+#[derive(Debug, Clone)]
+pub struct Evidence {
+    pub event_id: String,
+    /// UTC, ISO 8601.
+    pub at: String,
+    pub kind: EvidenceKind,
+    /// Empty when it was not in a course or lesson.
+    pub course_id: String,
+    pub lecture_id: String,
+    pub lecture_title: String,
+    /// The check's prompt, the question or prediction asked, the kind of help, the
+    /// exercise's status or the subject declared.
+    pub text: String,
+    pub reasoning: Option<String>,
+    /// For an answer.
+    pub correct: Option<bool>,
+    pub confidence: Option<Confidence>,
+}
+
+#[derive(Debug, Clone)]
+pub struct BeliefReason {
+    pub text: String,
+    pub evidence: Vec<Evidence>,
+}
+
+/// What "Why this?" shows for a topic.
+#[frb]
+#[derive(Debug, Clone)]
+pub struct TopicBelief {
+    pub topic_id: String,
+    pub name: String,
+    pub area_id: String,
+    /// From the course's `areas.json`, or the area id.
+    pub area_title: String,
+    pub state: TopicStanding,
+    /// Wrong on several days, and lately.
+    #[frb(default = false)]
+    pub weak: bool,
+    /// Wrong when sure more than once.
+    #[frb(default = false)]
+    pub mix_up: bool,
+    pub declared: FluencyLevel,
+    pub shown: FluencyLevel,
+    /// The chance of remembering it today.
+    pub recall_now: Option<f64>,
+    /// When a refresher is likely to be needed, ISO 8601.
+    pub expected_by: Option<String>,
+    pub reasons: Vec<BeliefReason>,
+}
+
+// ---------------------------------------------------------------- 9b and 9c (R30)
+
+/// A line of UX §8.9.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LineId {
+    F1,
+    F2,
+    F3,
+    A1,
+    A2,
+    O1,
+    O2,
+    O3,
+    S1,
+    S2,
+    S3,
+    S4,
+    V1,
+    V2,
+    V3,
+    V4,
+    W1,
+    C1,
+    C2,
+    C3,
+    M1,
+    M2,
+    H1,
+    NPlan,
+    NOne,
+}
+
+/// A teacher line shaped by a belief, already filled in.
+#[derive(Debug, Clone)]
+pub struct BeliefLine {
+    pub id: LineId,
+    pub text: String,
+    /// For **Why this?** (`why_this`); `None` when the line is about no one topic.
+    pub concept_id: Option<String>,
+    /// For F1–F3, C1–C3, M1 and M2.
+    pub area_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefresherGroup {
+    BeforeNext,
+    WorthAnotherLook,
+    NotUsedLately,
+}
+
+#[derive(Debug, Clone)]
+pub struct RefresherCard {
+    /// Give it back to start, snooze or dismiss it.
+    pub refresher_id: String,
+    pub topic_id: String,
+    pub concept_id: Option<String>,
+    pub title: String,
+    pub minutes: u32,
+    /// The backlog row's sentence.
+    pub note: String,
+    pub group: RefresherGroup,
+    /// ISO 8601, on a done one.
+    pub done_at: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct RefresherBacklog {
+    /// The lecture under "Before `<Lxx>`".
+    pub next_lecture_id: Option<String>,
+    /// Waiting, in the order shown.
+    pub waiting: Vec<RefresherCard>,
+    pub done_lately: Vec<RefresherCard>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TodayKnowledge {
+    /// A1, A2 or N-one.
+    pub line: Option<BeliefLine>,
+    pub refresher: Option<RefresherCard>,
+    /// The refresher is the filled button, and Continue is not.
+    pub refresher_filled: bool,
+    /// For "Refreshers · N".
+    pub waiting: u32,
+    /// The line is a nudge: report what the learner did with `answer_nudge`.
+    pub nudge: Option<NudgeKind>,
+}
+
+#[derive(Debug, Clone)]
+pub struct LessonOpening {
+    /// At most two of O2, O1 and O3, in this order.
+    pub lines: Vec<BeliefLine>,
+    /// What O1 offers.
+    pub refresher: Option<RefresherCard>,
+    /// F1, asked after the lines.
+    pub fluency: Option<BeliefLine>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefresherChoice {
+    Later,
+    DontSuggest,
+}
+
+/// A multiple-choice check that is not one of the course's progress checks.
+#[derive(Debug, Clone)]
+pub struct ConceptQuestion {
+    pub concept_id: String,
+    pub quiz_id: String,
+    pub prompt_md: String,
+    pub choices: Vec<String>,
+}
+
+#[frb]
+#[derive(Debug, Clone)]
+pub struct RefresherRun {
+    pub refresher: RefresherCard,
+    pub bridge_md: String,
+    /// One to three, in order.
+    pub checks: Vec<ConceptQuestion>,
+    /// Where to go on in `checks`; their length when only the closing line is left.
+    #[frb(default = 0)]
+    pub next_check: u32,
+    /// For **Back to `<Lxx>`**.
+    pub lecture_id: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ConceptCheckAnswer {
+    pub series_id: String,
+    pub lecture_id: Option<String>,
+    pub step_id: Option<String>,
+    /// Set inside a refresher run.
+    pub refresher_id: Option<String>,
+    pub concept_id: String,
+    pub quiz_id: String,
+    pub answer_index: u32,
+    pub confidence: Option<Confidence>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ConceptCheckResult {
+    pub correct: bool,
+    pub correct_index: u32,
+    pub explanation_md: String,
+    /// V1–V4, when this answer settles a returned topic.
+    pub line: Option<BeliefLine>,
+    /// The short version to show before going on or trying again.
+    pub bridge_md: Option<String>,
+    /// The next try after the bridge.
+    pub next: Option<ConceptQuestion>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Bridge {
+    pub concept_id: String,
+    pub title: String,
+    pub body_md: String,
+}
+
+/// What a step does differently for this learner. Ask when the step opens.
+#[derive(Debug, Clone)]
+pub struct StepPlan {
+    /// S1, S3, S4, W1, M1 or M2: the one line of the step's opening.
+    pub line: Option<BeliefLine>,
+    /// S4's quick check, skippable.
+    pub return_check: Option<ConceptQuestion>,
+    /// Offer **Try the check** before the explanation.
+    pub check_first: bool,
+    /// The course check **Try the check** puts first; set with `check_first`.
+    pub check_quiz_id: Option<String>,
+    /// S3: **One more check** is filled, Continue is text.
+    pub one_more_check: Option<ConceptQuestion>,
+    /// "Before this:".
+    pub before_this: Option<Bridge>,
+}
+
+/// What to add to a course check's result.
+#[frb]
+#[derive(Debug, Clone)]
+pub struct AnswerNote {
+    /// S2, C2, C3, M1 or M2.
+    pub line: Option<BeliefLine>,
+    /// Fold the step's explanation under **Show the explanation**.
+    pub fold_explanation: bool,
+    /// U7: leave out the step's **One more check**.
+    #[frb(default = false)]
+    pub drop_one_more_check: bool,
+    /// The short version to show under the result, after a return.
+    pub bridge_md: Option<String>,
+}
+
+#[frb]
+#[derive(Debug, Clone)]
+pub struct SubjectFluency {
+    pub area_id: String,
+    pub title: String,
+    /// `Unsaid` is **Not sure** or not asked.
+    pub declared: FluencyLevel,
+    /// `Unsaid` until six answers without help.
+    #[frb(default = "FluencyLevel.unsaid")]
+    pub shown: FluencyLevel,
+}
+
+/// The kinds of help the teacher keeps count of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HelpKind {
+    SteppingBack,
+    ShortBridge,
+    WarmUp,
+    Detour,
+    AnotherWay,
+    Hint,
+}
+
+/// H1, and the help to list first.
+#[derive(Debug, Clone)]
+pub struct HelpNote {
+    pub line: BeliefLine,
+    pub kind: HelpKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MismatchReply {
+    KeepWhatISaid,
+    /// Then ask again with the four choices and `declare_fluency`.
+    ChangeIt,
+    SoundsRight,
+    KeepExplaining,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NudgeKind {
+    /// C1.
+    CheckCertainty,
+    /// A filled refresher, or N-one.
+    Default,
+    /// N-plan.
+    Plan,
+    /// N-one.
+    FewerChoices,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NudgeReply {
+    Taken,
+    Declined,
+    Ignored,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlanWhen {
+    Tomorrow,
+    InThreeDays,
+    NotSure,
+}
+
+// ------------------------------------------------- Your topics and topic pages (R30, 9d)
+
+/// A topic's row under its subject.
+#[derive(Debug, Clone)]
+pub struct OverviewTopic {
+    pub topic_id: String,
+    pub name: String,
+    /// The course's concept, when this course teaches the topic.
+    pub concept_id: Option<String>,
+    /// The course's mastery, for the ladder left of the title.
+    pub status: Option<ConceptStatus>,
+    /// "solid", "still settling", "has gone wrong lately", "new here", ...
+    pub state_words: String,
+    /// "has caught you more than once".
+    pub mix_up: bool,
+    pub corrected_today: bool,
+    /// The core's words, such as "3 days ago".
+    pub last_used: Option<String>,
+    /// "refresher around now", "refresher around 14 Feb".
+    pub expected_text: Option<String>,
+    /// Names of the courses, when more than one teaches it.
+    pub courses: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct OverviewSubject {
+    pub area_id: String,
+    pub title: String,
+    pub declared: FluencyLevel,
+    /// `Unsaid` is "Not enough answers yet".
+    pub shown: FluencyLevel,
+    /// What "Shown so far" rests on, for the tap on it.
+    pub shown_reason: Option<String>,
+    /// "In this subject, what you learn has been lasting about five weeks".
+    pub pace_text: Option<String>,
+    pub topics: Vec<OverviewTopic>,
+}
+
+#[derive(Debug, Clone)]
+pub struct NotStartedTopic {
+    pub topic_id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct KnowledgeOverview {
+    pub paused: bool,
+    /// The first words of `about-me.md`.
+    pub about_me: Option<String>,
+    pub refreshers: u32,
+    pub next_refresher: Option<String>,
+    /// Topics with evidence. Empty, with no `about_me`, is the empty state.
+    pub subjects: Vec<OverviewSubject>,
+    pub not_started: Vec<NotStartedTopic>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SearchKind {
+    Topic,
+    Note,
+    Highlight,
+    Question,
+}
+
+#[derive(Debug, Clone)]
+pub struct SearchHit {
+    pub kind: SearchKind,
+    pub title: String,
+    pub snippet: String,
+    pub topic_id: Option<String>,
+    /// The lesson step of a note or question.
+    pub lecture_id: Option<String>,
+    pub step_id: Option<String>,
+    /// The paper and page of a highlight.
+    pub paper_id: Option<String>,
+    pub page: Option<u32>,
+}
+
+/// A header line of a page, shown as written.
+#[derive(Debug, Clone)]
+pub struct PageLabel {
+    pub key: String,
+    pub values: Vec<String>,
+}
+
+/// A sentence the teacher wrote, with what it came from.
+#[derive(Debug, Clone)]
+pub struct PageSentence {
+    pub section: String,
+    pub text: String,
+    /// The superscript, from 1 down the page.
+    pub number: u32,
+    pub evidence: Vec<Evidence>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PageBlockKind {
+    /// The learner's Markdown: render `markdown`.
+    Markdown,
+    /// One of the teacher's sentences: `sentence`, with the rule at the left.
+    Teacher,
+    /// Two devices changed one place: "Both kept. Delete the one you don't want."
+    BothKept,
+}
+
+#[derive(Debug, Clone)]
+pub struct PageBlock {
+    pub kind: PageBlockKind,
+    pub markdown: String,
+    pub sentence: Option<PageSentence>,
+}
+
+/// A topic's page, or `about-me`.
+#[frb]
+#[derive(Debug, Clone)]
+pub struct TopicPage {
+    pub topic_id: String,
+    pub title: String,
+    pub area_title: String,
+    pub courses: Vec<String>,
+    pub labels: Vec<PageLabel>,
+    pub concept_id: Option<String>,
+    pub status: Option<ConceptStatus>,
+    /// Empty on `about-me`.
+    pub state_words: String,
+    pub mix_up: bool,
+    pub last_used: Option<String>,
+    pub expected_text: Option<String>,
+    /// "4 answers · 3 right without help · wrong once when sure".
+    pub why_summary: String,
+    pub why: Vec<BeliefReason>,
+    pub refresher: Option<RefresherCard>,
+    pub blocks: Vec<PageBlock>,
+    pub my_notes: Vec<NoteView>,
+    /// Passages highlighted in papers about this topic.
+    #[frb(default = "const []")]
+    pub highlights: Vec<TopicHighlight>,
+    /// The whole file for the editor, and the `base` to save against. A page not yet
+    /// written has its header here.
+    pub text: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct EraseOutcome {
+    /// Notes that stay and no longer belong to a topic.
+    pub notes_left: u32,
+}
+
+/// A sentence added to a topic page in this lesson, for the recap.
+#[derive(Debug, Clone)]
+pub struct RecapSentence {
+    pub topic_id: String,
+    pub topic_name: String,
+    pub section: String,
+    pub text: String,
+}
+
+// ------------------------------------------------- what a model sees (R30.14)
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShareChoice {
+    /// Nothing from a page or note is sent until the learner answers.
+    NotAsked,
+    Yes,
+    No,
+}
+
+/// Whether the model in use may read the pages and notes of the lesson.
+#[derive(Debug, Clone)]
+pub struct TeacherSharing {
+    /// `None` when no model is set up.
+    pub provider: Option<ProviderKind>,
+    pub host: Option<HostClass>,
+    /// A provider over a network, which needs the learner's yes. A model on this device does not.
+    pub needs_choice: bool,
+    pub choice: ShareChoice,
+}
+
+/// The About you part of **What is sent?**: the exact text for one step.
+#[derive(Debug, Clone)]
+pub struct LearnerPreview {
+    /// Then nothing about the learner is sent, and both texts are empty.
+    pub paused: bool,
+    /// What the app has worked out: sent with every model request.
+    pub worked_out: String,
+    /// The pages and notes for this step; empty when there are none.
+    pub pages_and_notes: String,
+    /// Whether `pages_and_notes` goes to the model in use now.
+    pub pages_sent: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct TopicHighlight {
+    pub paper_id: String,
+    pub paper_title: String,
+    pub page: u32,
+    pub quote: String,
+}
+
+// ---------------------------------------------------------------- sync (R31)
+
+/// The four things that stop syncing until the learner does something (UX 7.11).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncProblem {
+    SignInEnded,
+    RepositoryPublic,
+    RepositoryMissing,
+    PlaceFull,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncStatus {
+    /// `owner/name`; none when nothing is set up.
+    pub repository: Option<String>,
+    pub include_conversations: bool,
+    pub syncing: bool,
+    /// When the device and the place last agreed, in milliseconds since 1970 UTC.
+    pub last_success_ms: Option<i64>,
+    pub problem: Option<SyncProblem>,
+}
+
+/// Fixed things the setup screens need.
+#[derive(Debug, Clone)]
+pub struct SyncInfo {
+    /// False until the app's GitHub client id exists: then only a token signs in.
+    pub device_sign_in: bool,
+    /// GitHub's page for a new repository, name and Private filled in.
+    pub new_repository_url: String,
+    pub token_url: String,
+    /// Where the learner removes the app's access.
+    pub access_url: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncRepository {
+    /// `owner/name`.
+    pub name: String,
+    /// A public one is shown struck through.
+    pub private: bool,
+}
+
+/// What one side holds, for the question of the first connection (R31.9).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SyncSide {
+    pub lessons: u32,
+    pub topics: u32,
+    pub notes: u32,
+    pub last_used_ms: Option<i64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FirstSync {
+    Join,
+    /// This device's data is first written to the export path.
+    UsePlace,
+    UseDevice,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncOutcome {
+    InStep,
+    /// Not a problem: it is tried again later.
+    Offline,
+    /// See `status.problem`.
+    Problem,
+    /// Whether the repository is private could not be checked; nothing was sent.
+    CheckFailed,
+    /// Setup only: the repository holds other things.
+    NotForLearning,
+    /// Setup only: both sides have data; ask, then set up again with the answer.
+    NeedsChoice,
+    AlreadyRunning,
+    NotSetUp,
+    /// Something else went wrong; it is tried again later.
+    Failed,
+}
+
+#[derive(Debug, Clone)]
+pub struct SyncResult {
+    pub outcome: SyncOutcome,
+    pub status: SyncStatus,
+    /// The device's data changed: read the views again.
+    pub changed: bool,
+    /// With `NeedsChoice`.
+    pub device: Option<SyncSide>,
+    pub place: Option<SyncSide>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncNoticeKind {
+    Page,
+    Note,
+}
+
+/// "Your devices both changed …; I kept both", shown on Today until seen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncNotice {
+    pub id: String,
+    pub kind: SyncNoticeKind,
+    /// The topic's or note's name.
+    pub title: String,
+    /// For a page: where Look goes.
+    pub topic_id: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct DeviceCode {
+    pub user_code: String,
+    pub verification_url: String,
+    pub device_code: String,
+    pub interval_seconds: u32,
 }

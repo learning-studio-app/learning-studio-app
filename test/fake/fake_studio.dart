@@ -132,6 +132,509 @@ class FakeStudio implements Studio {
   @override
   void dispose() {}
 
+  /// Where the shell last said the learner is.
+  int? utcOffsetMinutes;
+
+  /// The steps whose hint was opened.
+  final hints = <String>[];
+
+  @override
+  void setUtcOffset({required int utcOffsetMinutes}) =>
+      this.utcOffsetMinutes = utcOffsetMinutes;
+
+  @override
+  Future<void> hintShown({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+  }) async => hints.add(segmentId);
+
+  // 9b and 9c: set the fields to what a test needs; calls are kept in
+  // [knowledgeCalls] as "name arguments".
+  final List<String> knowledgeCalls = [];
+  TodayKnowledge todayFacts = const TodayKnowledge(
+    refresherFilled: false,
+    waiting: 0,
+  );
+  LessonOpening opening = const LessonOpening(lines: []);
+  RefresherBacklog backlog = const RefresherBacklog(
+    waiting: [],
+    doneLately: [],
+  );
+  final Map<String, RefresherRun> refresherRuns = {};
+  BeliefLine? refresherClosing;
+  ConceptCheckResult checkResult = const ConceptCheckResult(
+    correct: true,
+    correctIndex: 0,
+    explanationMd: 'Because.',
+  );
+  final Map<String, StepPlan> stepPlans = {};
+  BeliefLine? certaintyCheck;
+  AnswerNote note = const AnswerNote(foldExplanation: false);
+  List<SubjectFluency> subjects = [];
+  BeliefLine? fluencyReply;
+  BeliefLine? helpNote;
+  HelpKind helpKind = HelpKind.shortBridge;
+  BeliefLine? recapPlan;
+  bool suggestionsOn = true;
+
+  @override
+  Future<TodayKnowledge> todayKnowledge({required String seriesId}) async =>
+      todayFacts;
+
+  /// Keeps a lesson's line in its conversation, once, as the core does.
+  BeliefLine? _kept(String page, BeliefLine? line) {
+    if (line == null || _threadOf(page).any((m) => m.textMd == line.text)) {
+      return line;
+    }
+    (threads[page] ??= []).add(
+      ThreadMessage(
+        msgId: _named(null),
+        at: _now.toIso8601String(),
+        pageId: page,
+        role: MessageRole.teacher,
+        source: MessageSource.course,
+        textMd: line.text,
+        whyConceptId: line.conceptId,
+        stopped: false,
+      ),
+    );
+    return line;
+  }
+
+  @override
+  Future<LessonOpening> lessonOpening({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+  }) async {
+    for (final line in opening.lines) {
+      _kept(stepId, line);
+    }
+    _kept(stepId, opening.fluency);
+    return opening;
+  }
+
+  @override
+  Future<RefresherBacklog> refresherBacklog({required String seriesId}) async =>
+      backlog;
+
+  @override
+  Future<RefresherRun> refresherRun({
+    required String seriesId,
+    required String refresherId,
+  }) async =>
+      refresherRuns[refresherId] ?? (throw StateError('no such refresher'));
+
+  @override
+  Future<BeliefLine?> finishRefresher({
+    required String seriesId,
+    required String refresherId,
+  }) async {
+    knowledgeCalls.add('finishRefresher $refresherId');
+    return refresherClosing;
+  }
+
+  @override
+  Future<void> respondRefresher({
+    required String seriesId,
+    required String refresherId,
+    String? lectureId,
+    required RefresherChoice choice,
+  }) async =>
+      knowledgeCalls.add('respondRefresher $refresherId ${choice.name}');
+
+  @override
+  Future<ConceptCheckResult> answerConceptCheck({
+    required ConceptCheckAnswer answer,
+  }) async {
+    knowledgeCalls.add(
+      'answerConceptCheck ${answer.quizId} ${answer.answerIndex}',
+    );
+    return checkResult;
+  }
+
+  @override
+  Future<StepPlan> stepPlan({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+  }) async {
+    var plan = stepPlans[stepId] ?? const StepPlan(checkFirst: false);
+    // The core names the check to try: the step's own, else the next, and
+    // none from a prediction on.
+    if (plan.checkFirst && plan.checkQuizId == null) {
+      plan = StepPlan(
+        line: plan.line,
+        returnCheck: plan.returnCheck,
+        checkFirst: true,
+        checkQuizId: _firstCheck(stepId),
+        oneMoreCheck: plan.oneMoreCheck,
+        beforeThis: plan.beforeThis,
+      );
+    }
+    _kept(stepId, plan.line);
+    return plan;
+  }
+
+  String? _firstCheck(String stepId) {
+    for (final s in segments.skipWhile((s) => s['segment_id'] != stepId)) {
+      final step = _step(s, 1);
+      if (step.prediction != null) return null;
+      if (step.quizzes.isNotEmpty) return step.quizzes.first.quizId;
+    }
+    return null;
+  }
+
+  @override
+  Future<BeliefLine?> beforeReveal({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+    required String quizId,
+    Confidence? confidence,
+  }) async => _kept(stepId, certaintyCheck);
+
+  @override
+  Future<AnswerNote> answerNote({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+    required String quizId,
+    required bool triedFirst,
+  }) async {
+    _kept(stepId, note.line);
+    return note;
+  }
+
+  @override
+  Future<void> answerNudge({
+    required String seriesId,
+    String? lectureId,
+    required NudgeKind kind,
+    required NudgeReply reply,
+  }) async => knowledgeCalls.add('answerNudge ${kind.name} ${reply.name}');
+
+  @override
+  Future<List<SubjectFluency>> fluencySubjects({
+    required String seriesId,
+  }) async => subjects;
+
+  @override
+  Future<BeliefLine?> declareFluency({
+    required String seriesId,
+    required String areaId,
+    required FluencyLevel level,
+    String? lectureId,
+    String? stepId,
+  }) async {
+    knowledgeCalls.add('declareFluency $areaId ${level.name}');
+    if (stepId != null) _kept(stepId, fluencyReply);
+    return fluencyReply;
+  }
+
+  @override
+  Future<void> skipFluency({
+    required String seriesId,
+    required String areaId,
+  }) async => knowledgeCalls.add('skipFluency $areaId');
+
+  @override
+  Future<void> answerMismatch({
+    required String seriesId,
+    required String areaId,
+    String? lectureId,
+    required MismatchReply reply,
+  }) async => knowledgeCalls.add('answerMismatch $areaId ${reply.name}');
+
+  @override
+  Future<HelpNote?> lostMeNote({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+  }) async =>
+      helpNote == null ? null : HelpNote(line: helpNote!, kind: helpKind);
+
+  @override
+  Future<BeliefLine?> recapNudge({
+    required String seriesId,
+    required String lectureId,
+  }) async => recapPlan;
+
+  @override
+  Future<void> planReturn({
+    required String seriesId,
+    required String lectureId,
+    required PlanWhen when,
+  }) async => knowledgeCalls.add('planReturn ${when.name}');
+
+  @override
+  Future<bool> suggestions() async => suggestionsOn;
+
+  @override
+  Future<void> setSuggestions({required bool enabled}) async =>
+      suggestionsOn = enabled;
+
+  // 9d: Your topics and topic pages. Set the fields to what a test needs.
+  bool isPaused = false;
+  KnowledgeOverview overview = const KnowledgeOverview(
+    paused: false,
+    refreshers: 0,
+    subjects: [],
+    notStarted: [],
+  );
+  List<SearchHit> searchHits = [];
+  final Map<String, TopicPage> topicPages = {};
+  List<ConceptQuestion> topicQuestions = [];
+  List<RecapSentence> recapAdded = [];
+
+  TopicPage _page(String topicId) =>
+      topicPages[topicId] ??
+      TopicPage(
+        topicId: topicId,
+        title: topicId,
+        areaTitle: '',
+        courses: const [],
+        labels: const [],
+        stateWords: '',
+        mixUp: false,
+        whySummary: '',
+        why: const [],
+        blocks: const [],
+        myNotes: const [],
+        text: '---\nid: $topicId\n---\n',
+      );
+
+  @override
+  Future<KnowledgeOverview> knowledgeOverview({
+    required String seriesId,
+  }) async => overview;
+
+  @override
+  Future<List<SearchHit>> searchKnowledge({
+    required String seriesId,
+    required String query,
+  }) async {
+    knowledgeCalls.add('searchKnowledge $query');
+    return searchHits;
+  }
+
+  @override
+  Future<TopicPage> topicPage({
+    required String seriesId,
+    required String topicId,
+  }) async => _page(topicId);
+
+  @override
+  Future<TopicPage> saveTopicPage({
+    required String seriesId,
+    required String topicId,
+    required String base,
+    required String text,
+  }) async {
+    knowledgeCalls.add('saveTopicPage $topicId $text');
+    return _page(topicId);
+  }
+
+  @override
+  Future<TopicPage> removePageSentence({
+    required String seriesId,
+    required String topicId,
+    required String section,
+    required String text,
+  }) async {
+    knowledgeCalls.add('removePageSentence $topicId $text');
+    return _page(topicId);
+  }
+
+  @override
+  Future<void> deleteTopicPage({required String topicId}) async =>
+      knowledgeCalls.add('deleteTopicPage $topicId');
+
+  /// What an erasure takes out of the conversation.
+  void Function()? onErase;
+
+  @override
+  Future<EraseOutcome> eraseTopic({required String topicId}) async {
+    knowledgeCalls.add('eraseTopic $topicId');
+    onErase?.call();
+    return const EraseOutcome(notesLeft: 0);
+  }
+
+  @override
+  Future<EraseOutcome> eraseKnowledge() async {
+    knowledgeCalls.add('eraseKnowledge');
+    onErase?.call();
+    return const EraseOutcome(notesLeft: 0);
+  }
+
+  @override
+  Future<void> startFreshOn({
+    required String seriesId,
+    required String topicId,
+  }) async => knowledgeCalls.add('startFreshOn $topicId');
+
+  @override
+  Future<List<ConceptQuestion>> topicChecks({
+    required String seriesId,
+    required String topicId,
+  }) async => topicQuestions;
+
+  @override
+  Future<List<RecapSentence>> recapSentences({
+    required String seriesId,
+    required String lectureId,
+  }) async => recapAdded;
+
+  @override
+  Future<bool> paused() async => isPaused;
+
+  @override
+  Future<void> setPaused({required bool paused}) async {
+    isPaused = paused;
+    knowledgeCalls.add('setPaused $paused');
+  }
+
+  // 9e: what a model sees.
+  TeacherSharing sharing = const TeacherSharing(
+    needsChoice: false,
+    choice: ShareChoice.notAsked,
+  );
+  LearnerPreview preview = const LearnerPreview(
+    paused: false,
+    workedOut: '',
+    pagesAndNotes: '',
+    pagesSent: false,
+  );
+
+  @override
+  Future<TeacherSharing> teacherSharing() async => sharing;
+
+  @override
+  Future<void> setTeacherSharing({required bool share}) async {
+    sharing = TeacherSharing(
+      provider: sharing.provider,
+      host: sharing.host,
+      needsChoice: sharing.needsChoice,
+      choice: share ? ShareChoice.yes : ShareChoice.no,
+    );
+    knowledgeCalls.add('setTeacherSharing $share');
+  }
+
+  @override
+  Future<LearnerPreview> learnerPreview({
+    required String seriesId,
+    required String lectureId,
+    required String pageId,
+  }) async => preview;
+
+  /// What `whyThis` and `topicBeliefs` give.
+  List<TopicBelief> beliefs = [];
+
+  @override
+  Future<List<TopicBelief>> topicBeliefs() async => beliefs;
+
+  @override
+  Future<TopicBelief?> whyThis({
+    required String seriesId,
+    required String conceptId,
+  }) async => beliefs.where((b) => b.topicId == conceptId).firstOrNull;
+
+  // ------------------------------------------------------------ sync (R31)
+  // Nothing goes anywhere: a test sets [syncState] and what the next calls answer.
+  SyncStatus syncState = const SyncStatus(
+    includeConversations: true,
+    syncing: false,
+  );
+  SyncResult? syncAnswer;
+  bool deviceSignIn = false;
+  List<SyncRepository> syncRepos = const [
+    SyncRepository(name: 'learner/my-learning', private: true),
+    SyncRepository(name: 'learner/public-notes', private: false),
+  ];
+  List<SyncNotice> notices = [];
+
+  SyncStatus _syncedTo(String? repository, {bool? conversations}) => SyncStatus(
+    repository: repository,
+    includeConversations: conversations ?? syncState.includeConversations,
+    syncing: false,
+    lastSuccessMs: repository == null ? null : _now.millisecondsSinceEpoch,
+  );
+
+  SyncResult _syncResult(SyncOutcome outcome) =>
+      SyncResult(outcome: outcome, status: syncState, changed: false);
+
+  @override
+  SyncInfo syncInfo() => SyncInfo(
+    deviceSignIn: deviceSignIn,
+    newRepositoryUrl:
+        'https://github.com/new?name=my-learning&visibility=private',
+    tokenUrl: 'https://github.com/settings/personal-access-tokens/new',
+    accessUrl: 'https://github.com/settings/tokens',
+  );
+
+  @override
+  Future<SyncStatus> syncStatus() async => syncState;
+
+  @override
+  Future<List<SyncRepository>> syncRepositories({
+    required String token,
+  }) async => syncRepos;
+
+  @override
+  Future<SyncResult> syncSetup({
+    required String repository,
+    required String token,
+    FirstSync? first,
+    String? exportPath,
+  }) async {
+    calls.add('syncSetup $repository ${first?.name ?? ''}'.trim());
+    final answer = syncAnswer;
+    if (answer != null) return answer;
+    syncState = _syncedTo(repository);
+    return _syncResult(SyncOutcome.inStep);
+  }
+
+  @override
+  Future<SyncResult> syncNow({required String token}) async {
+    calls.add('syncNow');
+    final answer = syncAnswer;
+    if (answer != null) return answer;
+    final repository = syncState.repository;
+    if (repository == null) return _syncResult(SyncOutcome.notSetUp);
+    syncState = _syncedTo(repository);
+    return _syncResult(SyncOutcome.inStep);
+  }
+
+  @override
+  Future<void> syncStop() async {
+    calls.add('syncStop');
+    syncState = _syncedTo(null);
+  }
+
+  @override
+  Future<void> syncSetIncludeConversations({required bool include}) async =>
+      syncState = _syncedTo(syncState.repository, conversations: include);
+
+  @override
+  Future<List<SyncNotice>> syncNotices() async => notices;
+
+  @override
+  Future<void> syncNoticeSeen({required String id}) async =>
+      notices = notices.where((n) => n.id != id).toList();
+
+  @override
+  Future<DeviceCode> syncDeviceCode() async => const DeviceCode(
+    userCode: 'WXYZ-1234',
+    verificationUrl: 'https://github.com/login/device',
+    deviceCode: 'device',
+    intervalSeconds: 5,
+  );
+
+  @override
+  Future<String?> syncDeviceToken({required String deviceCode}) async =>
+      'device-token';
+
   // Increment 2 contract members that the fake does not model yet.
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -499,7 +1002,7 @@ class FakeStudio implements Studio {
       title: _course['title'] as String,
       subtitle: _course['subtitle'] as String,
       gitUrl: 'https://github.com/learning-studio-app/course-llm-research-engineer.git',
-      commit: '2dc6a8d1b02239246aa709c15c527b8e0bf45f7b',
+      commit: 'de1856cbb4aade8bed2b589ece027c7602caa27a',
       lecturesCompleted: completedLectures.length,
       lecturesTotal: 24,
       hoursDone: completedLectures.length * 2,
@@ -728,7 +1231,7 @@ class FakeStudio implements Studio {
     final cwd = e['test_command_cwd'] as String;
     List<String> lines(String test) => [
       'git clone $url',
-      'git -C $repo checkout 2dc6a8d1b02239246aa709c15c527b8e0bf45f7b',
+      'git -C $repo checkout de1856cbb4aade8bed2b589ece027c7602caa27a',
       'cd $repo/$cwd',
       test,
     ];
@@ -1715,7 +2218,11 @@ class FakeStudio implements Studio {
     host: hostClass(baseUrl: appSettings.providers.first.baseUrl),
     inputTokens: BigInt.from(1240),
     outputTokens: BigInt.from(182),
+    readPages: readPages,
   );
+
+  /// The next replies' tag says pages or notes were sent.
+  bool readPages = false;
 
   @override
   Stream<TurnEvent> teacherTurn({

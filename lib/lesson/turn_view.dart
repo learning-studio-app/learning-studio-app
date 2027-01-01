@@ -91,7 +91,9 @@ class LiveTurn extends StatelessWidget {
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (turn.text.isEmpty && turn.running)
+          if (turn.asking)
+            const SizedBox.shrink()
+          else if (turn.text.isEmpty && turn.running)
             const Align(alignment: Alignment.centerLeft, child: _Waiting())
           else
             MarkdownView(

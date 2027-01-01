@@ -208,11 +208,12 @@ class _Heard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!show) return builder(false);
+    // The same widgets whether shown or not: if the field moved in the tree when
+    // the first letter arrives, it would lose the keyboard.
     return ListenableBuilder(
       listenable: study.voice,
       builder: (context, _) {
-        final words = heardWords(study.voice);
+        final words = show ? heardWords(study.voice) : '';
         return Stack(
           children: [
             builder(words.isNotEmpty),

@@ -162,7 +162,17 @@ class _DockPromptState extends State<DockPrompt> {
                   ? Tappable(
                       onTap: () => setState(() => _whole = !_whole),
                       label: prompt,
-                      child: text,
+                      // Says there is more, and how to put it away.
+                      child: Row(
+                        children: [
+                          Expanded(child: text),
+                          Icon(
+                            _whole ? Icons.expand_less : Icons.expand_more,
+                            size: 20,
+                            color: context.colors.ink2,
+                          ),
+                        ],
+                      ),
                     )
                   : text;
             },
@@ -178,11 +188,37 @@ class _DockPromptState extends State<DockPrompt> {
         children: [?question, if (replies.isNotEmpty) actions],
       );
     }
-    return Row(
+    // On a phone the replies wrap under a question they would squeeze past
+    // its two lines (UX §5.4).
+    Widget beside() => Row(
       children: [
         Expanded(child: question),
         if (replies.isNotEmpty) ...[const SizedBox(width: 4), actions],
       ],
+    );
+    if (!context.layout.compact || lines == null || replies.isEmpty) {
+      return beside();
+    }
+    return LayoutBuilder(
+      builder: (context, room) {
+        var taken = 4.0;
+        for (final kind in widget.model.replies) {
+          final painter = TextPainter(
+            text: TextSpan(text: kind.label, style: context.text.button),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout();
+          taken += painter.width + 32;
+          painter.dispose();
+        }
+        final left = BoxConstraints(maxWidth: room.maxWidth - taken);
+        return _cut(context, prompt!, lines, left)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [question, actions],
+              )
+            : beside();
+      },
     );
   }
 }

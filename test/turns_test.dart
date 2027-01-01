@@ -434,7 +434,9 @@ void main() {
     final line = h.app.study!.anchorStep.opening!.textMd;
     expect(
       tester.getTopLeft(greeting).dy,
-      greaterThan(tester.getBottomLeft(containing(line)).dy),
+      greaterThan(
+        tester.getBottomLeft(containing(line.replaceAll('**', ''))).dy,
+      ),
     );
     await h.app.study!.next();
     await h.settle();

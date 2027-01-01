@@ -10,6 +10,7 @@ import 'package:learning_studio/lesson/reply_dock.dart';
 import 'package:learning_studio/lesson/reply_field.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/study/outline.dart';
+import 'package:learning_studio/widgets/controls.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake/fake_studio.dart';
@@ -203,7 +204,7 @@ void main() {
         // One button, and N19: it keeps off the reply.
         final again = find.descendant(
           of: find.byType(ConversationDrawer),
-          matching: find.text('Explain it differently'),
+          matching: find.widgetWithText(AppButton, 'Explain it differently'),
         );
         expect(again, findsOneWidget);
         expect(

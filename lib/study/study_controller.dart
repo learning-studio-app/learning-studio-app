@@ -160,28 +160,23 @@ class StudyController extends ChangeNotifier {
   Pace get pace => app.settings.pace;
   bool get withTeacher => pace == Pace.withTeacher;
 
-  /// The conversation of the page on screen, oldest first, each model answer
-  /// under the question it answers: a question saved while the teacher was
-  /// speaking is stored before that reply.
-  List<ThreadMessage> get thread {
-    final messages = [...?_threads[id]];
-    for (final m in [...messages]) {
-      final question = turns.answers[m.msgId];
-      if (question == null) continue;
-      messages.remove(m);
-      messages.insert(questionEnd(messages, question), m);
-    }
-    return messages;
-  }
+  /// The conversation of the page on screen, oldest first. The core stores
+  /// each answer under what it answers, so the order is the stored one.
+  List<ThreadMessage> get thread => [...?_threads[id]];
 
-  /// The index after the last message about [question], else the end.
+  /// Where a reply still coming to [question] belongs: after the question and
+  /// what was said on it at once, else the end.
   int questionEnd(List<ThreadMessage> messages, String question) {
-    final at = messages.lastIndexWhere(
+    var at = messages.lastIndexWhere(
       (m) =>
-          m.askResult?.questionId == question ||
-          turns.answers[m.msgId] == question,
+          m.retryQuestionId == question || m.askResult?.questionId == question,
     );
-    return at < 0 ? messages.length : at + 1;
+    if (at < 0) return messages.length;
+    while (at + 1 < messages.length &&
+        messages[at + 1].role != MessageRole.learner) {
+      at++;
+    }
+    return at + 1;
   }
 
   int get replyCount => switch (item) {
@@ -310,6 +305,10 @@ class StudyController extends ChangeNotifier {
     // The page may have been turned meanwhile: stay on the one shown now.
     final current = id;
     final anchor = anchorStep.segmentId;
+    if (fresh.pendingReviewMin != view.pendingReviewMin ||
+        fresh.items.length != view.items.length) {
+      _reentry = null;
+    }
     view = fresh;
     var at = items.indexWhere((i) => itemId(i) == current);
     if (at < 0) at = items.indexWhere((i) => itemId(i) == anchor);
@@ -504,6 +503,19 @@ class StudyController extends ChangeNotifier {
     () => QuizState()..selected = quiz.last?.answerIndex,
   );
 
+  /// Checks that appeared on the page because of an answer given this visit.
+  final Set<String> followUps = {};
+
+  Set<String> _quizIds() => switch (item) {
+    TimelineItem_Step(:final field0) => {
+      for (final q in field0.quizzes) q.quizId,
+    },
+    TimelineItem_Stop(:final field0) => {
+      for (final op in field0.items)
+        for (final q in op.quizzes) q.quizId,
+    },
+  };
+
   Future<void> check(QuizView quiz) async {
     final state = quizState(quiz);
     final choice = state.selected;
@@ -513,6 +525,7 @@ class StudyController extends ChangeNotifier {
     final onStep = item is TimelineItem_Step;
     final page = id;
     final reasoning = state.reasoning.trim();
+    final before = _quizIds();
     final saved = await act(() async {
       state.result = await studio.answerQuiz(
         seriesId: seriesId,
@@ -531,6 +544,7 @@ class StudyController extends ChangeNotifier {
       state.retrying = false;
     }, 'Your answer could not be saved.');
     state.busy = false;
+    if (saved && id == page) followUps.addAll(_quizIds().difference(before));
     notify();
     if (saved &&
         turns.on &&

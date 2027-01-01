@@ -9,11 +9,41 @@ import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
 
-class ReviewSession extends StatelessWidget {
+/// How long a new session takes no taps: the second click of a double click
+/// that opened it must not pick an answer.
+const _settleTime = Duration(milliseconds: 300);
+
+class ReviewSession extends StatefulWidget {
   const ReviewSession({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  State<ReviewSession> createState() => _ReviewSessionState();
+}
+
+class _ReviewSessionState extends State<ReviewSession>
+    with SingleTickerProviderStateMixin {
+  // A ticker, not a timer, and one that reduced motion does not shorten.
+  late final _settle = AnimationController(
+    vsync: this,
+    duration: _settleTime,
+    animationBehavior: AnimationBehavior.preserve,
+  )..forward();
+
+  @override
+  void dispose() {
+    _settle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _settle,
+    builder: (context, child) =>
+        AbsorbPointer(absorbing: !_settle.isCompleted, child: child),
+    child: _session(context),
+  );
+
+  Widget _session(BuildContext context) {
     final app = AppScope.of(context);
     final id = app.seriesId!;
     final run = app.reviewRun ??= ReviewRun();

@@ -71,6 +71,8 @@ class StepContent extends StatelessWidget {
     final media = step.media;
     final notes = study.stepNotes;
 
+    // Where the comparison starts: the margin's half of it starts there too.
+    var compare = 0;
     final children = <Widget>[
       _pad(
         Focus(
@@ -98,6 +100,7 @@ class StepContent extends StatelessWidget {
           children.add(_pad(_model(TurnPlace.opening)));
           children.add(const SizedBox(height: 16));
         }
+        compare = children.length;
         children.add(
           _pad(
             _Reveal(
@@ -159,15 +162,13 @@ class StepContent extends StatelessWidget {
       }
     }
 
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children,
-    );
-    if (!margin) return body;
-    return Row(
+    Widget stacked(List<Widget> parts) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: parts);
+    if (!margin) return stacked(children);
+    Widget beside(List<Widget> parts, List<Widget> aside) => Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(width: column, child: body),
+        SizedBox(width: column, child: stacked(parts)),
         const SizedBox(width: 24),
         SizedBox(
           width: marginWidth,
@@ -175,29 +176,33 @@ class StepContent extends StatelessWidget {
             container: true,
             explicitChildNodes: true,
             label: 'Margin',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppButton(
-                    'Add note',
-                    icon: Icons.edit_note,
-                    onPressed: study.openNote,
-                  ),
-                ),
-                for (final note in notes) ...[
-                  NoteCard(study: study, note: note),
-                  const SizedBox(height: 8),
-                ],
-                if (!gated && prediction?.text != null)
-                  YouPredicted(prediction: prediction!),
-              ],
-            ),
+            child: stacked(aside),
           ),
         ),
       ],
     );
+    final own = !gated && prediction?.text != null
+        ? YouPredicted(prediction: prediction!)
+        : null;
+    final tools = [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: AppButton(
+          'Add note',
+          icon: Icons.edit_note,
+          onPressed: study.openNote,
+        ),
+      ),
+      for (final note in notes) ...[
+        NoteCard(study: study, note: note),
+        const SizedBox(height: 8),
+      ],
+    ];
+    if (own == null) return beside(children, tools);
+    return stacked([
+      beside(children.sublist(0, compare), tools),
+      beside(children.sublist(compare), [own]),
+    ]);
   }
 
   /// [said] means the teacher's line already holds the body.

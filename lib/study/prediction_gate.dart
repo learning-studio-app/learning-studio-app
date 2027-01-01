@@ -69,19 +69,25 @@ class _PredictionGateState extends State<PredictionGate> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextField(
-                controller: _text,
-                autofocus: layout.pointer || layout.keys,
-                minLines: 3,
-                maxLines: 8,
-                maxLength: 600,
-                autocorrect: false,
-                enableSuggestions: false,
-                smartDashesType: SmartDashesType.disabled,
-                smartQuotesType: SmartQuotesType.disabled,
-                style: voiceStyle(context),
-                decoration: const InputDecoration(hintText: 'Your prediction'),
-                onChanged: (v) => setState(() => _draft.text = v),
+              // The hint names the field only while it is empty.
+              Semantics(
+                label: _draft.text.isEmpty ? null : 'Your prediction',
+                child: TextField(
+                  controller: _text,
+                  autofocus: layout.pointer || layout.keys,
+                  minLines: 3,
+                  maxLines: 8,
+                  maxLength: 600,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  smartDashesType: SmartDashesType.disabled,
+                  smartQuotesType: SmartQuotesType.disabled,
+                  style: voiceStyle(context),
+                  decoration: const InputDecoration(
+                    hintText: 'Your prediction',
+                  ),
+                  onChanged: (v) => setState(() => _draft.text = v),
+                ),
               ),
               const SizedBox(height: 8),
               ConfidencePicker(

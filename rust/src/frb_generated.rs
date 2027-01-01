@@ -4810,6 +4810,7 @@ impl SseDecode for crate::api::types::QuizView {
         let mut var_choices = <Vec<String>>::sse_decode(deserializer);
         let mut var_attempts = <u32>::sse_decode(deserializer);
         let mut var_last = <Option<crate::api::types::QuizVerdict>>::sse_decode(deserializer);
+        let mut var_followUp = <bool>::sse_decode(deserializer);
         return crate::api::types::QuizView {
             quiz_id: var_quizId,
             op_id: var_opId,
@@ -4817,6 +4818,7 @@ impl SseDecode for crate::api::types::QuizView {
             choices: var_choices,
             attempts: var_attempts,
             last: var_last,
+            follow_up: var_followUp,
         };
     }
 }
@@ -6777,6 +6779,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::QuizView {
             self.choices.into_into_dart().into_dart(),
             self.attempts.into_into_dart().into_dart(),
             self.last.into_into_dart().into_dart(),
+            self.follow_up.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -8808,6 +8811,7 @@ impl SseEncode for crate::api::types::QuizView {
         <Vec<String>>::sse_encode(self.choices, serializer);
         <u32>::sse_encode(self.attempts, serializer);
         <Option<crate::api::types::QuizVerdict>>::sse_encode(self.last, serializer);
+        <bool>::sse_encode(self.follow_up, serializer);
     }
 }
 

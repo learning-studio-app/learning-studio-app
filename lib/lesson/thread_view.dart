@@ -99,6 +99,7 @@ class ThreadView extends StatelessWidget {
       );
       final retry = m.retryQuestionId;
       if (retry != null &&
+          !_picked(i) &&
           study.turns.reading &&
           !study.turns.busy &&
           study.turns.at(study.id, TurnPlace.drawer) == null) {
@@ -148,9 +149,17 @@ class ThreadView extends StatelessWidget {
         .skip(i + 1)
         .takeWhile((m) => m.role != MessageRole.learner)
         .any((m) => m.model != null);
-    return answered ||
-        study.turns.answers.containsValue(question) ||
-        study.turns.answering(question);
+    // A concept the learner picked is not free text (R23.10).
+    return !_picked(i - 1) && (answered || study.turns.answering(question));
+  }
+
+  /// The message at [i] is a concept the learner picked: it arrives as the
+  /// learner turn `<Concept>`, and no model was asked about it.
+  bool _picked(int i) {
+    if (i < 0 || i + 1 >= messages.length) return false;
+    final concept = messages[i + 1].askResult?.classification?.concept.title;
+    return messages[i].role == MessageRole.learner &&
+        messages[i].textMd == concept;
   }
 
   Widget _turn(BuildContext context, int i, bool newest, bool actions) {

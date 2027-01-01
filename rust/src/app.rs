@@ -877,7 +877,10 @@ impl Core {
         // A key pasted into an address must not reach the settings file.
         for p in &settings.providers {
             let url = p.base_url.trim();
-            if url.contains('@') {
+            if url.contains('@')
+                || url.contains(char::is_whitespace)
+                || url.matches("://").count() > 1
+            {
                 crate::providers::host_class(url)?;
             }
         }

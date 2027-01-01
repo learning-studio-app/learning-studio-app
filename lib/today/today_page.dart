@@ -10,6 +10,7 @@ import '../theme/theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
+import '../widgets/review_minutes.dart';
 import '../widgets/spine.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/teacher_line.dart';
@@ -128,7 +129,11 @@ class _TopBar extends StatelessWidget {
     if (context.layout.rail) {
       return Padding(
         padding: const EdgeInsets.only(top: 16),
-        child: Semantics(header: true, child: Text(title, style: style)),
+        child: Semantics(
+          container: true,
+          header: true,
+          child: Text(title, style: style),
+        ),
       );
     }
     return Row(
@@ -269,7 +274,13 @@ class _Today extends StatelessWidget {
         const SizedBox(height: 24),
         if (today.lesson case final lesson?) ...[
           const Rule(),
-          _Lesson(lesson: lesson, today: today),
+          Warmups(
+            builder: (context, warmups) => _Lesson(
+              lesson: lesson,
+              today: today,
+              added: addedLabel(lesson, warmups),
+            ),
+          ),
         ],
         const Rule(),
         const SizedBox(height: 8),
@@ -312,7 +323,8 @@ class _OpenReviews extends StatelessWidget {
 
 /// The current lesson drawn as its spine; tapping it enters the lesson.
 class _Lesson extends StatelessWidget {
-  const _Lesson({required this.lesson, required this.today});
+  const _Lesson({required this.lesson, required this.today, this.added});
+  final String? added;
   final LectureRow lesson;
   final TodayView today;
 
@@ -324,9 +336,6 @@ class _Lesson extends StatelessWidget {
     final position = resume == null
         ? '${plural(lesson.spine.length, 'step')} · ${clock(lesson.durationMin)}'
         : '${resume.stepNumber} of ${resume.stepCount}';
-    final added = lesson.addedMin > 0
-        ? '+${mins(lesson.addedMin)} review'
-        : null;
     final heading = '${lesson.lectureId} · ${lesson.shortTitle}';
     final spoken = resume == null
         ? '${plural(lesson.spine.length, 'step')}, '
@@ -336,7 +345,7 @@ class _Lesson extends StatelessWidget {
       onTap: () => app.openStudy(lesson.lectureId),
       label:
           '$heading, $spoken'
-          '${added == null ? '' : ', plus ${mins(lesson.addedMin)} review'}. '
+          '${added == null ? '' : ', plus ${added!.substring(1)}'}. '
           'Opens the lesson.',
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -361,7 +370,10 @@ class _Lesson extends StatelessWidget {
               children: [
                 Text(position, style: context.text.meta),
                 if (added != null)
-                  Text(added, style: context.text.meta.copyWith(color: c.mark)),
+                  Text(
+                    added!,
+                    style: context.text.meta.copyWith(color: c.mark),
+                  ),
               ],
             ),
           ],
@@ -386,9 +398,12 @@ class _WhoTeaches extends StatelessWidget {
       spacing: 12,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          line,
-          style: context.text.label.copyWith(color: context.colors.ink2),
+        Semantics(
+          container: true,
+          child: Text(
+            line,
+            style: context.text.label.copyWith(color: context.colors.ink2),
+          ),
         ),
         LinkText(
           active == null ? 'Set up a model' : 'Change',

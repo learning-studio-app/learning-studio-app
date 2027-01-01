@@ -291,6 +291,18 @@ impl Provider {
         cancel: &Cancel,
         on_text: &mut dyn FnMut(&str),
     ) -> Reply {
+        self.exchange_reply(request, cancel, false, on_text)
+    }
+
+    /// `first_text`: the first piece of text is all that is wanted, and the
+    /// connection is dropped once it has come.
+    fn exchange_reply(
+        &self,
+        request: &ChatRequest,
+        cancel: &Cancel,
+        first_text: bool,
+        on_text: &mut dyn FnMut(&str),
+    ) -> Reply {
         let wire = adapter(self.kind);
         let body = wire
             .chat_body(&self.model, request)
@@ -329,7 +341,10 @@ impl Provider {
             }
             Ok(client::Step {
                 token: state.token,
-                done: state.ended || state.failure.is_some() || reply.text.len() >= MAX_REPLY,
+                done: state.ended
+                    || state.failure.is_some()
+                    || reply.text.len() >= MAX_REPLY
+                    || (first_text && !reply.text.is_empty()),
             })
         });
         if matches!(result, Ok(client::Finish::End)) && !state.ended && state.failure.is_none() {
@@ -350,6 +365,7 @@ impl Provider {
             _ if state.finished || reply.text.len() >= MAX_REPLY => End::Complete {
                 truncated: state.truncated || !state.finished,
             },
+            _ if first_text && !reply.text.is_empty() => End::Complete { truncated: false },
             Err(f) => End::Failed(f),
             // `[DONE]` from a server that sends no finish reason.
             Ok(_) if state.ended => End::Complete { truncated: false },
@@ -427,7 +443,8 @@ impl Provider {
         )
     }
 
-    /// One request (R17.5). Any well-formed 200 passes, whatever it says.
+    /// One request (R17.5). Any well-formed 200 passes, whatever it says, and a
+    /// stream passes at its first text without being read to the end.
     pub fn test(&self, cancel: &Cancel) -> ProviderTest {
         let request = ChatRequest {
             system: String::new(),
@@ -438,7 +455,7 @@ impl Provider {
             max_tokens: TEST_MAX_TOKENS,
         };
         let start = Instant::now();
-        let reply = self.stream(&request, cancel, &mut |_| {});
+        let reply = self.exchange_reply(&request, cancel, true, &mut |_| {});
         let failure = match reply.end {
             End::Failed(Failure {
                 kind: FailureKind::Refused,

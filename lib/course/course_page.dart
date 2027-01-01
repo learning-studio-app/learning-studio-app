@@ -7,6 +7,7 @@ import '../theme/theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
+import '../widgets/review_minutes.dart';
 import '../widgets/spine.dart';
 import 'lecture_detail.dart';
 
@@ -67,7 +68,9 @@ class _CourseList extends StatelessWidget {
     _seed(app);
     final layout = context.layout;
     final c = context.colors;
+    // Each line of the header is read on its own.
     final title = Semantics(
+      container: true,
       header: true,
       child: Text(overview.title, style: context.text.display),
     );
@@ -87,22 +90,31 @@ class _CourseList extends StatelessWidget {
                 children: [
                   title,
                   const SizedBox(height: 4),
-                  InlineText(
-                    overview.subtitle,
-                    style: context.text.bodySmall.copyWith(color: c.ink2),
+                  Semantics(
+                    container: true,
+                    child: InlineText(
+                      overview.subtitle,
+                      style: context.text.bodySmall.copyWith(color: c.ink2),
+                    ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    '${overview.lecturesCompleted} of '
-                    '${overview.lecturesTotal} lectures · '
-                    '${overview.hoursDone.round()} h of '
-                    '${overview.coreHours.round()} h',
-                    style: context.text.meta,
+                  Semantics(
+                    container: true,
+                    child: Text(
+                      '${overview.lecturesCompleted} of '
+                      '${overview.lecturesTotal} lectures · '
+                      '${overview.hoursDone.round()} h of '
+                      '${overview.coreHours.round()} h',
+                      style: context.text.meta,
+                    ),
                   ),
                   if (overview.remedialPace)
-                    Text(
-                      'Taking it slower while a deep gap is open.',
-                      style: context.text.label.copyWith(color: c.mark),
+                    Semantics(
+                      container: true,
+                      child: Text(
+                        'Taking it slower while a deep gap is open.',
+                        style: context.text.label.copyWith(color: c.mark),
+                      ),
                     ),
                   const SizedBox(height: 16),
                   // Today's view says where to go next, so the two agree.
@@ -169,11 +181,14 @@ class _CourseList extends StatelessWidget {
       if (open)
         for (final row in phase.lectures) ...[
           const Rule(),
-          LectureRowTile(
-            row: row,
-            selected: row.lectureId == selected,
-            highlighted: row.lectureId == app.highlightLecture,
-            onTap: () => app.push(Screen.lecture, row.lectureId),
+          Warmups(
+            builder: (context, warmups) => LectureRowTile(
+              row: row,
+              added: addedLabel(row, warmups),
+              selected: row.lectureId == selected,
+              highlighted: row.lectureId == app.highlightLecture,
+              onTap: () => app.push(Screen.lecture, row.lectureId),
+            ),
           ),
         ],
     ];
@@ -258,8 +273,11 @@ class LectureRowTile extends StatelessWidget {
     required this.selected,
     required this.highlighted,
     required this.onTap,
+    this.added,
   });
 
+  /// See [addedLabel].
+  final String? added;
   final LectureRow row;
   final bool selected;
   final bool highlighted;
@@ -282,7 +300,6 @@ class LectureRowTile extends StatelessWidget {
     };
     final done = row.spine.where((s) => s.done).length;
     final unreadable = row.status == LectureStatus.unreadable;
-    final added = row.addedMin > 0 ? '+${mins(row.addedMin)} review' : null;
     final spine = SizedBox(
       width: 120,
       child: Spine(
@@ -306,7 +323,7 @@ class LectureRowTile extends StatelessWidget {
         ),
         if (!unreadable) spine,
         if (added != null)
-          Text(added, style: context.text.meta.copyWith(color: c.mark)),
+          Text(added!, style: context.text.meta.copyWith(color: c.mark)),
         if (row.mediaCached) Text('↓', style: context.text.meta),
       ],
     );
@@ -319,7 +336,7 @@ class LectureRowTile extends StatelessWidget {
           'Lecture ${row.number}, ${row.shortTitle}, '
           '${mins(row.durationMin)}, $status, $done of ${row.spine.length} '
           'steps done'
-          '${added == null ? '' : ', plus ${mins(row.addedMin)} review'}'
+          '${added == null ? '' : ', plus ${added!.substring(1)}'}'
           '${row.mediaCached ? ', media downloaded' : ''}',
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),

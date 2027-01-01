@@ -702,7 +702,7 @@ fn the_end_of_a_lesson_with_open_steps_offers_the_next_one() {
         [
             "You reached the end of L01.",
             "Next is L02: Transformer forward pass in pure JAX.",
-            "You skipped 5 checks (about 10 min); doing them tells me what to bring back later.",
+            "You skipped 6 checks (about 10 min); doing them tells me what to bring back later.",
             "4 labs are still open; do them at a computer when you can.",
         ]
     );
@@ -715,10 +715,10 @@ fn the_end_of_a_lesson_with_open_steps_offers_the_next_one() {
     let resume = today.resume.unwrap();
     assert_eq!(resume.segment_id.as_deref(), Some("L01.S05"));
     let left = today.left_open.unwrap();
-    assert_eq!((left.checks, left.check_min, left.labs), (5, 10.0, 4));
+    assert_eq!((left.checks, left.check_min, left.labs), (6, 10.0, 4));
     assert_eq!(left.first_check_segment_id.as_deref(), Some("L01.S05"));
     let recap = core.recap_facts(SERIES, "L01").unwrap().left_open.unwrap();
-    assert_eq!((recap.checks, recap.labs), (5, 4));
+    assert_eq!((recap.checks, recap.labs), (6, 4));
 
     // Having been to the recap is enough, wherever the learner is now in the lesson.
     go(&core, 9);
@@ -845,4 +845,126 @@ fn a_gap_closed_elsewhere_leaves_nothing_owed() {
     assert!(env.overlay("L01").to_string().contains("\"active\""));
     let row = core.course_overview(SERIES).unwrap().phases[0].lectures[0].clone();
     assert_eq!(row.added_min, 0.0);
+}
+
+#[test]
+fn a_paper_page_claims_no_excerpt() {
+    let (_env, core) = Env::installed();
+    assert_eq!(
+        line(&core, 15),
+        "This one is a paper: Neural Machine Translation of Rare Words with Subword Units (BPE). \
+         Read for the claim; the details can wait."
+    );
+    assert!(line(&core, 21).starts_with("Another paper, on the same question: "));
+    let book = steps(&core.lecture_view(SERIES, "L02").unwrap()).remove(19);
+    let text = book.opening.unwrap().text_md;
+    assert!(text.starts_with("This one is from a book: "), "{text}");
+}
+
+#[test]
+fn a_long_goal_stops_at_a_clause_and_never_inside_a_list() {
+    let (_env, core) = Env::installed();
+    let goal = |lecture: &str| -> Vec<String> {
+        steps(&core.lecture_view(SERIES, lecture).unwrap())
+            .into_iter()
+            .filter_map(|s| s.opening)
+            .filter_map(|o| o.text_md.split_once("one goal: ").map(|g| g.1.to_string()))
+            .collect()
+    };
+    assert!(goal("L01")[0].starts_with("Predict JAX's execution model. "));
+    assert!(goal("L01")[1].starts_with(
+        "Define the Jacobian of a vector function, compute J·v with `jax.jvp` \
+         and uᵀ·J with `jax.vjp`. "
+    ));
+    // ", and a GQA attention layer" is the end of a list, not a clause.
+    let text = goal("L14").join(" ");
+    assert!(text.contains(", and a GQA attention layer"), "{text}");
+}
+
+#[test]
+fn check_questions_are_counted_alike_and_follow_ups_are_not_skipped() {
+    let (_env, core) = Env::installed();
+    let counts = || {
+        let recap = core.recap_facts(SERIES, "L01").unwrap();
+        (
+            recap.sentences[1].clone(),
+            recap.left_open.map_or(0, |l| l.checks),
+        )
+    };
+    let none = ("You did not try any of the 6 checks.".to_string(), 6);
+    assert_eq!(counts(), none);
+    // A miss brings a follow-up in.
+    answer(&core, "L01.Q03", false);
+    let quizzes = step(&core, 10).quizzes;
+    let follow: Vec<bool> = quizzes.iter().map(|q| q.follow_up).collect();
+    assert_eq!(follow, [false, true]);
+    assert!(line(&core, 10).ends_with("Your answers added one follow-up."));
+    assert_eq!(
+        counts(),
+        (
+            "You tried 1 of 6 checks and got 0 right on the first try.".to_string(),
+            5
+        )
+    );
+    // Once tried it counts like any other.
+    answer(&core, "L01.Q04", true);
+    assert!(counts().0.starts_with("You tried 2 of 7 checks"));
+    assert!(step(&core, 10).quizzes[1].follow_up);
+    assert!(!line(&core, 10).contains("follow-up"));
+}
+
+#[test]
+fn a_review_is_named_for_what_is_left_and_says_when_it_is_done() {
+    let (_env, core) = Env::installed();
+    go(&core, 9);
+    let finish_all = || {
+        pass_review_ops(&core);
+    };
+    lost(&core, 1, "math.jacobian");
+    finish_all();
+    let stop = || stops(&core.lecture_view(SERIES, "L01").unwrap()).remove(0);
+    assert_eq!(
+        stop().opening.unwrap().text_md,
+        "You finished this review of **Jacobian matrix**. On we go."
+    );
+    lost(&core, 2, "math.flop_counting");
+    let title = stop().concept_title.unwrap();
+    assert!(title.starts_with("Operation counting"), "{title}");
+    assert!(!title.contains("Jacobian"), "{title}");
+    assert!(stop()
+        .opening
+        .unwrap()
+        .text_md
+        .contains("**Operation counting"));
+    finish_all();
+    let title = stop().concept_title.unwrap();
+    assert!(title.contains("Jacobian matrix and Operation"), "{title}");
+    assert!(stop().complete);
+}
+
+/// Every item of the first review: read, and each check answered rightly.
+fn pass_review_ops(core: &Core) {
+    let course = course();
+    let view = core.lecture_view(SERIES, "L01").unwrap();
+    for op in &stops(&view)[0].items {
+        if op.status != OpStatus::Active {
+            continue;
+        }
+        if op.quizzes.is_empty() {
+            core.complete_op(SERIES, "L01", &op.op_id).unwrap();
+        }
+        for quiz in &op.quizzes {
+            let key = course.graph.remedial(&quiz.quiz_id).unwrap().1;
+            core.answer_quiz(
+                SERIES,
+                "L01",
+                &quiz.quiz_id,
+                Some(&op.op_id),
+                key.answer_index as u32,
+                None,
+                None,
+            )
+            .unwrap();
+        }
+    }
 }

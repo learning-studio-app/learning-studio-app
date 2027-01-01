@@ -902,3 +902,11 @@ fn an_unmatched_result_is_no_turn_once_a_model_answers_and_is_never_sent() {
     done(&run(&core, &answer("L01.S09", &next)));
     assert!(!model.sent().contains("read free text"));
 }
+
+#[test]
+fn settings_refuse_a_pasted_together_address() {
+    let (_env, core, _model) = setup();
+    let mut settings = core.settings();
+    settings.providers[0].base_url = "https://api.openai.com/v1http://localhost:11434/v1".into();
+    assert!(core.save_settings(&settings).is_err());
+}

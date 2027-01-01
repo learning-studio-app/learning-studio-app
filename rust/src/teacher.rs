@@ -13,12 +13,73 @@ use crate::engine;
 use crate::error::Result;
 use crate::reducer;
 use crate::util::{entries, flag, int, list, parse_iso, s, string, strs};
-use crate::views::{card_question, concept_row, LectureData};
+use crate::views::{card_question, concept_row, follow_up, owed, up_to_two, LectureData};
 
 const REENTRY_MS: i64 = 30 * 60_000;
 const DAY_MS: i64 = 86_400_000;
 const MAX_SENTENCES: usize = 3;
 const MAX_QUOTE_CHARS: usize = 80;
+const LONG_GOAL_WORDS: usize = 20;
+/// The instructions the course's objectives are written with.
+const VERBS: &[&str] = &[
+    "add",
+    "apply",
+    "assemble",
+    "audit",
+    "benchmark",
+    "build",
+    "calculate",
+    "check",
+    "choose",
+    "classify",
+    "compare",
+    "compute",
+    "confirm",
+    "count",
+    "create",
+    "decompose",
+    "derive",
+    "describe",
+    "design",
+    "diagnose",
+    "distinguish",
+    "estimate",
+    "evaluate",
+    "explain",
+    "fine-tune",
+    "generate",
+    "identify",
+    "implement",
+    "inspect",
+    "justify",
+    "map",
+    "measure",
+    "model",
+    "place",
+    "plan",
+    "predict",
+    "profile",
+    "project",
+    "reason",
+    "reconcile",
+    "record",
+    "relate",
+    "replace",
+    "report",
+    "restore",
+    "run",
+    "sample",
+    "save",
+    "select",
+    "show",
+    "size",
+    "state",
+    "test",
+    "track",
+    "train",
+    "verify",
+    "write",
+];
 
 /// `text` with a full stop, unless it already ends a sentence.
 fn closed(text: &str) -> String {
@@ -216,35 +277,94 @@ fn base_line(view: &LectureData, index: usize, step: &StepView) -> Option<Base> 
         StepKind::Break => authored("body_md"),
         // The recap's facts come from `recap_facts`, shown on the page itself.
         StepKind::Recap => None,
-        StepKind::Quiz => match step.quizzes.len() {
-            0 => None,
-            1 => said(vec!["Let's see what stuck: one quick check.".to_string()]),
-            n => said(vec![format!("Let's see what stuck: {n} quick checks.")]),
-        },
+        StepKind::Quiz => quiz_line(view, &step.quizzes).and_then(said),
         StepKind::Exercise => step.exercise.as_ref().and_then(|e| {
             let raw = lecture
                 .exercises
                 .iter()
                 .find(|x| x.exercise_id == e.exercise_id)?;
             let title = s(&raw.raw, "title").unwrap_or(&seg.title);
-            said(vec![
-                "Now you build it.".to_string(),
-                format!(
-                    "Lab: {}, about {} minutes in class.",
-                    title.trim_end_matches('.'),
-                    minutes(e.est_min)
-                ),
-            ])
+            let labs = |s: &&Segment| s.kind == StepKind::Exercise;
+            let nth = lecture.segments[..index].iter().filter(labs).count() + 1;
+            let about = format!(
+                "{}, about {} minutes in class.",
+                title.trim_end_matches('.'),
+                minutes(e.est_min)
+            );
+            said(if nth == 1 {
+                vec!["Now you build it.".to_string(), format!("Lab: {about}")]
+            } else {
+                let all = lecture.segments.iter().filter(labs).count();
+                vec![format!("Lab {nth} of {all}: {about}")]
+            })
         }),
-        StepKind::Paper => {
-            let resource = s(&seg.content, "resource_id").and_then(|id| lecture.resource(id))?;
-            said(vec![
-                format!("A short excerpt from {}", closed(&resource.title)),
-                "Read it for the claim; the details can wait.".to_string(),
-            ])
-        }
+        StepKind::Paper => paper_line(lecture, index).and_then(said),
         StepKind::Reading => reading_line(course, lecture, index, seg).and_then(said),
     }
+}
+
+/// The page is a paraphrase, so the line names the source and claims no quotation.
+fn paper_line(lecture: &Lecture, index: usize) -> Option<Vec<String>> {
+    let seg = &lecture.segments[index];
+    let resource = s(&seg.content, "resource_id").and_then(|id| lecture.resource(id))?;
+    let paper = resource.kind == "paper";
+    let title = closed(&resource.title);
+    let before = index
+        .checked_sub(1)
+        .map(|i| &lecture.segments[i])
+        .filter(|s| s.kind == StepKind::Paper);
+    Some(match before {
+        Some(b) if paper && b.objective_ids == seg.objective_ids => {
+            vec![format!("Another paper, on the same question: {title}")]
+        }
+        Some(_) if paper => vec![format!("One more paper: {title}")],
+        Some(_) => vec![format!("One more reading: {title}")],
+        None => {
+            let what = if paper {
+                "is a paper"
+            } else {
+                "is from a book"
+            };
+            vec![
+                format!("This one {what}: {title}"),
+                "Read for the claim; the details can wait.".to_string(),
+            ]
+        }
+    })
+}
+
+/// Names what the checks are on, and says when an earlier answer added one.
+fn quiz_line(view: &LectureData, quizzes: &[QuizView]) -> Option<Vec<String>> {
+    let mut on: Vec<String> = Vec::new();
+    for quiz in quizzes {
+        let concept = view
+            .lecture
+            .quiz(&quiz.quiz_id)
+            .and_then(|q| q.concept_ids.first())
+            .and_then(|c| title_of(view.course, c))
+            .map(bold);
+        on.extend(concept.filter(|c| !on.contains(c)));
+    }
+    let on: Vec<&str> = on.iter().map(String::as_str).collect();
+    let on = match on.is_empty() {
+        true => String::new(),
+        false => format!(" on {}", up_to_two(&on)),
+    };
+    let mut out = vec![match quizzes.len() {
+        0 => return None,
+        1 => format!("Let's see what stuck{on}: one quick check."),
+        n => format!("Let's see what stuck{on}: {n} quick checks."),
+    }];
+    match quizzes
+        .iter()
+        .filter(|q| q.follow_up && q.attempts == 0)
+        .count()
+    {
+        0 => {}
+        1 => out.push("Your answers added one follow-up.".to_string()),
+        n => out.push(format!("Your answers added {n} follow-ups.")),
+    }
+    Some(out)
 }
 
 fn reading_line(
@@ -300,6 +420,40 @@ fn reading_line(
     Some(out)
 }
 
+/// An objective short enough to say: a long one stops at its first clause boundary outside
+/// brackets and code, never inside a clause.
+fn first_clause(text: &str) -> &str {
+    if text.split_whitespace().count() <= LONG_GOAL_WORDS {
+        return text;
+    }
+    let (mut depth, mut code) = (0u32, false);
+    for (at, c) in text.char_indices() {
+        match c {
+            '`' => code = !code,
+            '(' if !code => depth += 1,
+            ')' if !code => depth = depth.saturating_sub(1),
+            ';' | ':' | ',' if !code && depth == 0 => {
+                let rest = &text[at + 1..];
+                let ends = match c {
+                    // ", and" also closes a list of things; only before a further
+                    // instruction does it end a clause.
+                    ',' => rest.strip_prefix(" and ").is_some_and(|next| {
+                        next.split_whitespace()
+                            .next()
+                            .is_some_and(|word| VERBS.contains(&word))
+                    }),
+                    _ => rest.starts_with(char::is_whitespace),
+                };
+                if ends {
+                    return &text[..at];
+                }
+            }
+            _ => {}
+        }
+    }
+    text
+}
+
 /// The objective's text when this step is the first of its group (UX 5.3).
 fn new_goal(lecture: &Lecture, index: usize) -> Option<String> {
     let seg = &lecture.segments[index];
@@ -315,7 +469,10 @@ fn new_goal(lecture: &Lecture, index: usize) -> Option<String> {
         return None;
     }
     let (_, text) = lecture.objectives.iter().find(|(id, _)| id == objective)?;
-    Some(format!("The next part has one goal: {}", closed(text)))
+    Some(format!(
+        "The next part has one goal: {}",
+        closed(first_clause(text))
+    ))
 }
 
 /// What the teacher says on a lesson's first page the first time it is seen.
@@ -410,7 +567,33 @@ fn step_line(
 
 fn stop_line(view: &LectureData, stop: &ReviewStop) -> Option<TeacherLine> {
     let course = view.course;
-    let find = |kind: OpKind| stop.items.iter().find(|i| i.kind == kind);
+    if stop.complete {
+        let on = stop
+            .concept_title
+            .as_ref()
+            .map_or_else(String::new, |c| format!(" of {}", bold(c)));
+        let by_hand = stop.items.iter().all(|i| i.status == OpStatus::Completed);
+        return Some(TeacherLine {
+            text_md: if by_hand {
+                format!("You finished this review{on}. On we go.")
+            } else {
+                format!("Your later checks covered this review{on}. On we go.")
+            },
+            includes_body: false,
+        });
+    }
+    // Speak of what is left, not of what is already done.
+    let left: Vec<&OpView> = stop
+        .items
+        .iter()
+        .filter(|i| i.status != OpStatus::Completed)
+        .filter(|i| {
+            list(view.overlay(), "ops")
+                .iter()
+                .any(|o| s(o, "op_id") == Some(&i.op_id) && owed(view.state, o))
+        })
+        .collect();
+    let find = |kind: OpKind| left.iter().copied().find(|i| i.kind == kind);
     let concept = |item: &OpView| item.concept.as_ref().map(|c| bold(&c.title));
     // The question behind an item, and what the learner picked if it was "That lost me".
     let question = |item: &OpView| {
@@ -420,10 +603,7 @@ fn stop_line(view: &LectureData, stop: &ReviewStop) -> Option<TeacherLine> {
         let id = s(&op["origin"], "question_id")?;
         view.state["questions"].get(id)
     };
-    let lost = stop
-        .items
-        .iter()
-        .find_map(|i| lost_concept(course, question(i)?));
+    let lost = left.iter().find_map(|i| lost_concept(course, question(i)?));
     let from = |item: &OpView| {
         item.question_lecture_id
             .clone()
@@ -445,8 +625,7 @@ fn stop_line(view: &LectureData, stop: &ReviewStop) -> Option<TeacherLine> {
     } else if let Some(picked) = lost {
         format!("You said **{picked}** lost you. Here is the short way back.")
     } else {
-        let item = stop
-            .items
+        let item = left
             .iter()
             .find(|i| i.question_text.is_some() && i.concept.is_some())?;
         format!(
@@ -477,6 +656,11 @@ fn visible_checks<'a>(view: &LectureData<'a>, segment: &'a Segment) -> Vec<&'a s
                         q.show_when.as_ref(),
                     ))
         })
+        // A follow-up that was never tried is an offer, not something skipped.
+        .filter(|q| {
+            int(&records[&q.quiz_id], "attempts") > 0
+                || !follow_up(view.course, view.state, view.lecture, q)
+        })
         .map(|q| q.quiz_id.as_str())
         .collect()
 }
@@ -497,9 +681,10 @@ fn open_steps(view: &LectureData) -> Option<OpenSteps> {
             StepKind::Quiz => {
                 let untried = visible_checks(view, segment)
                     .iter()
-                    .any(|id| int(&records[*id], "attempts") == 0);
-                if untried {
-                    out.checks += 1;
+                    .filter(|id| int(&records[**id], "attempts") == 0)
+                    .count();
+                if untried > 0 {
+                    out.checks += untried as u32;
                     out.check_min += segment.duration_min;
                     out.first_check_segment_id
                         .get_or_insert_with(|| segment.segment_id.clone());

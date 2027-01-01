@@ -169,14 +169,10 @@ class _StudyPageState extends State<StudyPage> {
         ConstrainedBox(
           constraints: BoxConstraints(maxHeight: constraints.maxHeight * .4),
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(16, layout.compact ? 0 : 4, 8, 0),
+            padding: EdgeInsets.fromLTRB(16, layout.compact ? 6 : 4, 8, 0),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: layout.compact ? 36 : 44),
-              child: DockPrompt(
-                study: study,
-                model: model,
-                lines: layout.compact ? 1 : 2,
-              ),
+              child: DockPrompt(study: study, model: model, lines: 2),
             ),
           ),
         ),

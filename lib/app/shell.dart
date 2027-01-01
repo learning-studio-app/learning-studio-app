@@ -155,6 +155,8 @@ class _AppShellState extends State<AppShell> {
                             context: context,
                             // The bar below already clears the indicator.
                             removeBottom: bar,
+                            // The rail has taken the leading inset.
+                            removeLeft: rail,
                             child: Semantics(
                               container: true,
                               explicitChildNodes: true,
@@ -317,7 +319,13 @@ class _Rail extends StatelessWidget {
       container: true,
       explicitChildNodes: true,
       child: Container(
-        width: layout.expanded ? 80 : 72,
+        // A lesson runs to the screen's edges, so the rail keeps clear of the
+        // status bar and a notch itself. Elsewhere these are already used up.
+        width: (layout.expanded ? 80 : 72) + MediaQuery.paddingOf(context).left,
+        padding: EdgeInsets.only(
+          left: MediaQuery.paddingOf(context).left,
+          top: MediaQuery.paddingOf(context).top,
+        ),
         decoration: BoxDecoration(
           border: Border(right: BorderSide(color: context.colors.rule)),
         ),

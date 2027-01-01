@@ -99,8 +99,10 @@ class AppController extends ChangeNotifier {
 
   Future<void> start() async {
     settings = await studio.settings();
+    // Which address each bare key of an earlier build was saved with. Keys
+    // are not read here: a locked keyring would hold the app blank.
+    _atStart = settings.providers;
     await _readCourseSizes();
-    await _migrateKey();
     await _reload();
     final last = settings.lastSeriesId;
     final installed = library.where(
@@ -162,7 +164,19 @@ class AppController extends ChangeNotifier {
   /// Moves the single Claude key of earlier builds, and binds bare keys to the
   /// address of the profile they were saved with. A key with no profile stays
   /// unbound, so it is asked for again: which server it was for is not known.
-  Future<void> _migrateKey() async {
+  List<ProviderProfile> _atStart = const [];
+  Future<bool>? _migration;
+
+  static const localKeyWait = Duration(seconds: 2);
+
+  /// Done before the first key is read or written; a store that was not
+  /// available is tried again next time.
+  Future<void> keysReady() async {
+    final done = await (_migration ??= _migrateKey());
+    if (!done) _migration = null;
+  }
+
+  Future<bool> _migrateKey() async {
     final secrets = services.secrets;
     try {
       final old = await secrets.read(_oldKeyName);
@@ -177,14 +191,15 @@ class AppController extends ChangeNotifier {
         }
         await secrets.write(_oldKeyName, null);
       }
-      for (final profile in settings.providers) {
+      for (final profile in _atStart) {
         final stored = await secrets.readKey(profile.kind);
         if (stored != null && stored.origin == null) {
           await secrets.writeKey(profile.kind, stored.key, profile.baseUrl);
         }
       }
+      return true;
     } catch (_) {
-      // No secure store right now: the next start tries again.
+      return false;
     }
   }
 
@@ -194,7 +209,13 @@ class AppController extends ChangeNotifier {
     final profile = activeProfile(settings);
     if (profile == null) return null;
     try {
-      final stored = await services.secrets.readKey(profile.kind);
+      final read = keysReady().then(
+        (_) => services.secrets.readKey(profile.kind),
+      );
+      // A local server needs no key, so its turn does not wait on a keyring.
+      final stored = await (profile.kind == ProviderKind.local
+          ? read.timeout(localKeyWait, onTimeout: () => null)
+          : read);
       return stored?.keyFor(profile.baseUrl);
     } catch (_) {
       return null;

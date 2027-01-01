@@ -41,6 +41,8 @@ class ConfidencePicker extends StatelessWidget {
   );
 }
 
+const followUpLine = 'One more, because of that answer.';
+
 /// The state one question component needs from its host.
 class QuizQuestion extends StatelessWidget {
   const QuizQuestion({
@@ -86,12 +88,22 @@ class QuizQuestion extends StatelessWidget {
               },
             ),
     );
-    if (closed.isEmpty) return card;
+    final more =
+        quiz.followUp && quiz.last == null ||
+        study.followUps.contains(quiz.quizId);
+    if (closed.isEmpty && !more) return card;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (more) ...[
+          Semantics(
+            liveRegion: true,
+            child: const TeacherLineView(followUpLine),
+          ),
+          const SizedBox(height: 12),
+        ],
         card,
-        const SizedBox(height: 12),
+        if (closed.isNotEmpty) const SizedBox(height: 12),
         // R22.5: said once, where the answer was given.
         for (final title in closed)
           TeacherLineView('That closes your gap on $title.'),
@@ -320,26 +332,29 @@ class _ReasoningState extends State<_Reasoning> {
   }
 
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: _text,
-    minLines: 3,
-    maxLines: 6,
-    maxLength: 600,
-    autocorrect: false,
-    enableSuggestions: false,
-    smartDashesType: SmartDashesType.disabled,
-    smartQuotesType: SmartQuotesType.disabled,
-    style: context.text.bodySmall,
-    decoration: const InputDecoration(hintText: 'Your reasoning'),
-    buildCounter:
-        (context, {required currentLength, required isFocused, maxLength}) =>
-            currentLength >= 500
-            ? Text('$currentLength / $maxLength', style: context.text.small)
-            : null,
-    onChanged: (v) {
-      widget.state.reasoning = v;
-      setState(() {});
-    },
+  Widget build(BuildContext context) => Semantics(
+    label: _text.text.isEmpty ? null : 'Your reasoning',
+    child: TextField(
+      controller: _text,
+      minLines: 3,
+      maxLines: 6,
+      maxLength: 600,
+      autocorrect: false,
+      enableSuggestions: false,
+      smartDashesType: SmartDashesType.disabled,
+      smartQuotesType: SmartQuotesType.disabled,
+      style: context.text.bodySmall,
+      decoration: const InputDecoration(hintText: 'Your reasoning'),
+      buildCounter:
+          (context, {required currentLength, required isFocused, maxLength}) =>
+              currentLength >= 500
+              ? Text('$currentLength / $maxLength', style: context.text.small)
+              : null,
+      onChanged: (v) {
+        widget.state.reasoning = v;
+        setState(() {});
+      },
+    ),
   );
 }
 
@@ -379,22 +394,25 @@ class _TellingState extends State<_Telling> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
-          controller: _text,
-          autofocus: true,
-          minLines: 2,
-          maxLines: 6,
-          maxLength: 600,
-          autocorrect: false,
-          enableSuggestions: false,
-          smartDashesType: SmartDashesType.disabled,
-          smartQuotesType: SmartQuotesType.disabled,
-          style: context.text.bodySmall,
-          decoration: const InputDecoration(hintText: 'Your reasoning'),
-          onChanged: (v) {
-            widget.state.reasoning = v;
-            setState(() {});
-          },
+        Semantics(
+          label: widget.state.reasoning.isEmpty ? null : 'Your reasoning',
+          child: TextField(
+            controller: _text,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 6,
+            maxLength: 600,
+            autocorrect: false,
+            enableSuggestions: false,
+            smartDashesType: SmartDashesType.disabled,
+            smartQuotesType: SmartQuotesType.disabled,
+            style: context.text.bodySmall,
+            decoration: const InputDecoration(hintText: 'Your reasoning'),
+            onChanged: (v) {
+              widget.state.reasoning = v;
+              setState(() {});
+            },
+          ),
         ),
         AppButton(
           'Send to the model',

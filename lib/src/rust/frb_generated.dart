@@ -4018,8 +4018,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   QuizView dco_decode_quiz_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return QuizView(
       quizId: dco_decode_String(arr[0]),
       opId: dco_decode_opt_String(arr[1]),
@@ -4027,6 +4027,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       choices: dco_decode_list_String(arr[3]),
       attempts: dco_decode_u_32(arr[4]),
       last: dco_decode_opt_box_autoadd_quiz_verdict(arr[5]),
+      followUp: dco_decode_bool(arr[6]),
     );
   }
 
@@ -6273,6 +6274,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_choices = sse_decode_list_String(deserializer);
     var var_attempts = sse_decode_u_32(deserializer);
     var var_last = sse_decode_opt_box_autoadd_quiz_verdict(deserializer);
+    var var_followUp = sse_decode_bool(deserializer);
     return QuizView(
       quizId: var_quizId,
       opId: var_opId,
@@ -6280,6 +6282,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       choices: var_choices,
       attempts: var_attempts,
       last: var_last,
+      followUp: var_followUp,
     );
   }
 
@@ -8343,6 +8346,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_String(self.choices, serializer);
     sse_encode_u_32(self.attempts, serializer);
     sse_encode_opt_box_autoadd_quiz_verdict(self.last, serializer);
+    sse_encode_bool(self.followUp, serializer);
   }
 
   @protected

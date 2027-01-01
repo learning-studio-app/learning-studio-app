@@ -177,9 +177,10 @@ class AskResult {
   /// checks and anything already waiting there, so it can exceed what `added` sums to.
   final double? stopMin;
 
-  /// Minutes the ops this question or concept choice newly scheduled add to the plan, 0
-  /// when nothing is new. Show this beside `added`, not `stop_min`, which is the whole
-  /// stop. `None` only on results stored before this was recorded.
+  /// Minutes this question or concept choice newly scheduled in its own lesson, 0 when
+  /// nothing is new (later lessons' warm-ups and gates are listed in `added` only). Show
+  /// this beside `added`, not `stop_min`, which is the whole stop. `None` only on results
+  /// stored before this was recorded.
   final double? addedMin;
 
   const AskResult({
@@ -1420,7 +1421,8 @@ class OpView {
 
 /// The steps of a lesson still to do, by kind (R25.5).
 class OpenSteps {
-  /// Check steps with a visible check never attempted, and their planned minutes.
+  /// Visible check questions never attempted, and the planned minutes of the pages that
+  /// hold them. Unanswered follow-ups (`QuizView.follow_up`) are not included.
   final int checks;
   final double checkMin;
 
@@ -1735,6 +1737,10 @@ class QuizView {
   /// The last graded answer, so a revisited question shows its verdict.
   final QuizVerdict? last;
 
+  /// A conditional check that an earlier answer brought in. Announce it; left unanswered
+  /// it is not counted as skipped.
+  final bool followUp;
+
   const QuizView({
     required this.quizId,
     this.opId,
@@ -1742,6 +1748,7 @@ class QuizView {
     required this.choices,
     required this.attempts,
     this.last,
+    this.followUp = false,
   });
 
   @override
@@ -1751,7 +1758,8 @@ class QuizView {
       prompt.hashCode ^
       choices.hashCode ^
       attempts.hashCode ^
-      last.hashCode;
+      last.hashCode ^
+      followUp.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1763,7 +1771,8 @@ class QuizView {
           prompt == other.prompt &&
           choices == other.choices &&
           attempts == other.attempts &&
-          last == other.last;
+          last == other.last &&
+          followUp == other.followUp;
 }
 
 /// What the lesson's records say, for the recap page.

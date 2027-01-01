@@ -192,7 +192,7 @@ void main() {
   }
 
   testWidgets('a cut question is read whole on a tap', (tester) async {
-    final h = await pumpApp(tester);
+    final h = await pumpApp(tester, size: const Size(320, 700), textScale: 1.5);
     await h.study(9);
     final question = find.byKey(dockQuestionKey);
     final one = tester.getSize(question).height;
@@ -216,7 +216,7 @@ void main() {
     expect(find.text(lostQuestion), findsOneWidget);
     await h.tap('Jacobian matrix');
     expect(h.studio.calls, contains('lostOn L01.S09 math.jacobian'));
-    expect(containing('· gap · reviewed in this lesson'), findsOneWidget);
+    expect(containing('· gap · comes up again in this lesson'), findsOneWidget);
     // A picked concept is not "matched" from words.
     expect(containing('I matched your question'), findsNothing);
     expect(

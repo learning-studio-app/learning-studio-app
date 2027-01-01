@@ -125,7 +125,8 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
         .length;
     if (asked != _asked) {
       _asked = asked;
-      _pinEnd = false;
+      // A finished reply may bring the learner's own line with it.
+      if (_streamed == 0) _pinEnd = false;
     }
     final count = study.thread.length + (study.lost == null ? 0 : 1);
     if (count == _shown) return;

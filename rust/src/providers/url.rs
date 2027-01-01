@@ -41,6 +41,10 @@ impl BaseUrl {
                 "The address must not contain a user name or password.",
             ));
         }
+        // Two addresses pasted together would send the key to the first one.
+        if path.contains("://") {
+            return Err(invalid(NOT_AN_ADDRESS));
+        }
         if path.contains(['?', '#']) {
             return Err(invalid("The address must not contain ? or #."));
         }

@@ -225,7 +225,34 @@ pub(crate) fn quiz_view(
         choices: key.choices.clone(),
         attempts: int(record, "attempts").max(0) as u32,
         last: verdict(record, key),
+        follow_up: false,
     }
+}
+
+/// Whether a lesson check is there because of an earlier answer: its rule is conditional and
+/// either it has been answered, or what holds came from answering a check of this lesson.
+pub(crate) fn follow_up(course: &Course, state: &Value, lecture: &Lecture, quiz: &Quiz) -> bool {
+    let Some(rule) = quiz.show_when.as_ref() else {
+        return false;
+    };
+    let conditions = list(rule, "conditions");
+    if s(rule, "mode") == Some("always") || conditions.is_empty() {
+        return false;
+    }
+    let records = &reducer::progress(state, &lecture.lecture_id)["quizzes"];
+    let answered = |id: &str| int(&records[id], "attempts") > 0;
+    answered(&quiz.quiz_id)
+        || conditions.iter().any(|c| {
+            let one = serde_json::json!({ "conditions": [c] });
+            let from_answer = match s(c, "concept_id") {
+                Some(concept) => lecture
+                    .quizzes
+                    .iter()
+                    .any(|q| answered(&q.quiz_id) && q.concept_ids.iter().any(|id| id == concept)),
+                None => true,
+            };
+            from_answer && reducer::show_when(course, state, &lecture.lecture_id, Some(&one))
+        })
 }
 
 /// The question a due card can be reviewed with.
@@ -532,8 +559,22 @@ impl<'a> LectureData<'a> {
         };
         // What the review is for: the concepts of the gaps behind it, not of its first item,
         // which may be a warm-up check on a prerequisite.
+        let owing: Vec<&str> = ops
+            .iter()
+            .filter(|op| owed(self.state, op))
+            .filter_map(|op| s(op, "op_id"))
+            .collect();
+        let done = |i: &OpView| {
+            i.status == OpStatus::Completed
+                || (i.status == OpStatus::Active && !owing.contains(&i.op_id.as_str()))
+        };
+        // Only what is still open is named; once all is done, all of it.
+        let mut named: Vec<&OpView> = items.iter().filter(|i| !done(i)).collect();
+        if named.is_empty() {
+            named = items.iter().collect();
+        }
         let mut concepts: Vec<ConceptRef> = Vec::new();
-        for item in &items {
+        for item in &named {
             let concept = item.gap_id.as_deref().and_then(|id| {
                 let gap = &self.state["gaps"][id];
                 concept_ref(self.course, s(gap, "concept_id")?)
@@ -545,19 +586,10 @@ impl<'a> LectureData<'a> {
             }
         }
         if concepts.is_empty() {
-            concepts.extend(items.iter().find_map(|i| i.concept.clone()));
+            concepts.extend(named.iter().find_map(|i| i.concept.clone()));
         }
         let titles: Vec<&str> = concepts.iter().map(|c| c.title.as_str()).collect();
         let concept_title = (!titles.is_empty()).then(|| up_to_two(&titles));
-        let owing: Vec<&str> = ops
-            .iter()
-            .filter(|op| owed(self.state, op))
-            .filter_map(|op| s(op, "op_id"))
-            .collect();
-        let done = |i: &OpView| {
-            i.status == OpStatus::Completed
-                || (i.status == OpStatus::Active && !owing.contains(&i.op_id.as_str()))
-        };
         Some(TimelineItem::Stop(ReviewStop {
             concept: concepts.into_iter().next(),
             concept_title,
@@ -942,7 +974,10 @@ impl Core {
         let records = &view.progress()["quizzes"];
         let quizzes = step_quizzes(view.course, view.state, lecture, seg)
             .into_iter()
-            .map(|q| quiz_view(&q.quiz_id, None, &q.key, &records[&q.quiz_id]))
+            .map(|q| QuizView {
+                follow_up: follow_up(view.course, view.state, lecture, q),
+                ..quiz_view(&q.quiz_id, None, &q.key, &records[&q.quiz_id])
+            })
             .collect();
         let exercise = s(content, "exercise_id")
             .and_then(|id| lecture.exercises.iter().find(|e| e.exercise_id == id))
@@ -1450,7 +1485,7 @@ pub(crate) fn owed(state: &Value, op: &Value) -> bool {
 }
 
 /// "A", "A and B", "A, B and 1 more".
-fn up_to_two(titles: &[&str]) -> String {
+pub(crate) fn up_to_two(titles: &[&str]) -> String {
     match titles {
         [] => String::new(),
         [a] => a.to_string(),

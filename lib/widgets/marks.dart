@@ -33,7 +33,7 @@ String probeWords(Probe p) => switch (p) {
 
 String relationWords(Relation r, String? taughtIn) => switch (r) {
   Relation.taught => 'taught in this lesson',
-  Relation.reviewed => 'reviewed in this lesson',
+  Relation.reviewed => 'comes up again in this lesson',
   Relation.assumed => 'assumed by this lesson',
   Relation.ancestor => 'a prerequisite further back',
   Relation.future => 'taught later, in ${taughtIn ?? 'a later lesson'}',

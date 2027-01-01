@@ -483,14 +483,14 @@ Line under **Use this model**, and the basis of each reply's tag:
 | Media kinds, break | `notes_md` / `body_md` verbatim |
 | First page of a lesson, first visit | "Lesson {n}: {short_title}. About {duration_min} minutes in {g} parts, with a break in the middle. Stop whenever you like; I'll keep your place." (", with a break in the middle" only when the lesson has a break step) |
 | After a fully answered check page | "Both right." / "All {t} right." / "{r} of {t} on that check." (t = 1: "Right." / "That one got away.") |
-| First step of an objective group (any kind) | "The next part has one goal: {objective text}" |
+| First step of an objective group (any kind) | "The next part has one goal: {objective text}" (a text over 20 words stops at its first ";", ":" or ", and ") |
 | Reading, new concepts | "This is where you meet {A}, {B} and {C}." (+ " and {n} more" beyond three) then, by where they are checked: "The check right after this covers what is new here." / "I'll check you on it at step {k}." / nothing |
 | Reading, revisits | "This comes back to {A}, which you have met before." / "This comes back to {A} and {B}, which you have met before." |
 | Authored line spoken by the teacher | verbatim, with "ask the tutor" → "ask me" |
-| Paper | "A short excerpt from {resource title}. Read it for the claim; the details can wait." |
-| Quiz | "Let's see what stuck: one quick check." / "Let's see what stuck: {n} quick checks." |
-| Exercise | "Now you build it. Lab: {title}, about {est_min} minutes in class." |
-| Review stop | "You asked "{question}". Here is the short way back to {concept}." · (warm-up) "Before we start: a warm-up on {concept}, from your question in {Lnn}." · (gate) "Before we start: a quick check on {concept}." |
+| Paper | "This one is a paper: {resource title}. Read for the claim; the details can wait." (a book: "This one is from a book: …"). Directly after another paper step: "Another paper, on the same question: {title}." when both serve the same objectives, else "One more paper: {title}." ("One more reading: {title}." for a book) |
+| Quiz | "Let's see what stuck on {A}: one quick check." / "Let's see what stuck on {A} and {B}: {n} quick checks." ({A}, {B}: what the checks are on; "{A}, {B} and {n} more" beyond two) + when an earlier answer added a check not yet tried: "Your answers added one follow-up." |
+| Exercise | First lab of a lesson: "Now you build it. Lab: {title}, about {est_min} minutes in class." Later ones: "Lab {k} of {n}: {title}, about {est_min} minutes in class." |
+| Review stop | "You asked "{question}". Here is the short way back to {concept}." · (warm-up) "Before we start: a warm-up on {concept}, from your question in {Lnn}." · (gate) "Before we start: a quick check on {concept}." · (finished) "You finished this review of {concepts}. On we go." · (closed by later checks) "Your later checks covered this review of {concepts}. On we go." {concepts} names what is still open; all of them once done. |
 | Recap facts | "You worked through {d} of {N} steps." + one of: "You tried {a} of {t} checks and got {r} right on the first try." (a ≥ 1) / "You did not try any of the {t} checks." (a = 0) + "{o} gap opened, {c} closed." (omitted when both are 0) + "{m} reviews are scheduled; the first is due {when}." (omitted when 0) |
 | Gap closed (in place) | "That closes your gap on {concept}." |
 

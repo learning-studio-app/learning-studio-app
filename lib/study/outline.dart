@@ -155,11 +155,19 @@ class _OutlineListState extends State<OutlineList> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final group in groups)
+                for (final (i, group) in groups.indexed)
                   if (group.divider)
                     _divider(context, group, currentId)
                   else
-                    ..._group(context, group, currentId),
+                    ..._group(
+                      context,
+                      group,
+                      currentId,
+                      // The same objective again, further on.
+                      continued: groups
+                          .take(i)
+                          .any((g) => !g.divider && g.title == group.title),
+                    ),
               ],
             ),
           ),
@@ -216,8 +224,10 @@ class _OutlineListState extends State<OutlineList> {
   List<Widget> _group(
     BuildContext context,
     OutlineGroup group,
-    String currentId,
-  ) {
+    String currentId, {
+    required bool continued,
+  }) {
+    final title = '${_plain(group.title)}${continued ? ' (continued)' : ''}';
     final open =
         study.groups[group.key] ??
         group.items.any((i) => itemId(i) == currentId);
@@ -232,7 +242,7 @@ class _OutlineListState extends State<OutlineList> {
         },
         expandedState: open,
         label:
-            '${_plain(group.title)}, $done of ${steps.length} done, '
+            '$title, $done of ${steps.length} done, '
             '${mins(minutes)}',
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -248,12 +258,8 @@ class _OutlineListState extends State<OutlineList> {
               // width it needs to break between words.
               Expanded(
                 child: _sideBySide(context, [
-                  Text(
-                    _plain(group.title),
-                    maxLines: context.layout.largeText ? null : 2,
-                    overflow: context.layout.largeText
-                        ? null
-                        : TextOverflow.ellipsis,
+                  _Title(
+                    title,
                     style: weighted(context.text.label, FontWeight.w600),
                   ),
                   Text(
@@ -358,14 +364,7 @@ class _OutlineListState extends State<OutlineList> {
                     ),
                     Expanded(
                       child: _sideBySide(context, [
-                        Text(
-                          _plain(step.title),
-                          maxLines: context.layout.largeText ? null : 2,
-                          overflow: context.layout.largeText
-                              ? null
-                              : TextOverflow.ellipsis,
-                          style: context.text.label,
-                        ),
+                        _Title(_plain(step.title), style: context.text.label),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -514,5 +513,61 @@ class OutlineSheet extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// A title that breaks between words, or at a hyphen or a capital inside a
+/// name, and never through a syllable. A word too wide even then is set
+/// smaller.
+class _Title extends StatelessWidget {
+  const _Title(this.text, {required this.style});
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, room) {
+      var shown = text;
+      var scaler = MediaQuery.textScalerOf(context);
+      var longest = _longest(context, shown, scaler);
+      if (longest > room.maxWidth) {
+        shown = shown.replaceAll(_breaks, '\u200B');
+        longest = _longest(context, shown, scaler);
+      }
+      if (longest > room.maxWidth) {
+        final size = style.fontSize!;
+        scaler = TextScaler.linear(
+          scaler.scale(size) / size * (room.maxWidth / longest) * .98,
+        );
+      }
+      final large = context.layout.largeText;
+      return Text(
+        shown,
+        style: style,
+        textScaler: scaler,
+        maxLines: large ? null : 2,
+        overflow: large ? null : TextOverflow.ellipsis,
+        semanticsLabel: text,
+      );
+    },
+  );
+
+  static final _breaks = RegExp(
+    r'(?<=[a-z0-9])(?=[A-Z][a-z])|(?<=[_./(])(?=[A-Za-z])',
+  );
+
+  /// The width of the widest piece that cannot be broken.
+  double _longest(BuildContext context, String text, TextScaler scaler) {
+    var widest = 0.0;
+    for (final word in text.split(RegExp('[ \u200B]|(?<=-)'))) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+      )..layout();
+      widest = math.max(widest, painter.width);
+      painter.dispose();
+    }
+    return widest;
   }
 }

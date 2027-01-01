@@ -139,7 +139,7 @@ void main() {
       await h.tap('Why suggested?');
       expect(
         containing(
-          'asked what it is · reviewed in this lesson · gap. '
+          'asked what it is · comes up again in this lesson · gap. '
           'Score: 1 × 1.0 × (1 − 0.30) = 0.70.',
         ),
         findsOneWidget,

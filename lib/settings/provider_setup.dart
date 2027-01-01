@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
@@ -38,6 +40,8 @@ class _TeacherModelSettingsState extends State<TeacherModelSettings> {
     final active = app.settings.activeProvider;
     if (!_seeded) {
       _seeded = true;
+      // Keys of earlier builds are moved when keys are first wanted.
+      unawaited(app.keysReady());
       _open = active;
     }
     final open = _open;
@@ -160,7 +164,14 @@ class _ProviderFormState extends State<_ProviderForm> {
   Future<String?> _readKey(String url) async {
     StoredKey? stored;
     try {
-      stored = await app.services.secrets.readKey(kind);
+      var read = app.keysReady().then(
+        (_) => app.services.secrets.readKey(kind),
+      );
+      // See [AppController.activeKey].
+      if (local) {
+        read = read.timeout(AppController.localKeyWait, onTimeout: () => null);
+      }
+      stored = await read;
       draft
         ..last4 = stored == null ? null : _last4(stored.key)
         ..keyOrigin = stored?.origin
@@ -209,6 +220,7 @@ class _ProviderFormState extends State<_ProviderForm> {
       return false;
     }
     try {
+      await app.keysReady();
       await app.services.secrets.writeKey(kind, value, url);
     } catch (_) {
       draft
@@ -412,6 +424,7 @@ class _ProviderFormState extends State<_ProviderForm> {
 
     final address = [
       TextField(
+        key: const ValueKey('address'),
         controller: draft.url,
         autocorrect: false,
         enableSuggestions: false,
@@ -471,6 +484,7 @@ class _ProviderFormState extends State<_ProviderForm> {
           const SizedBox(height: 8),
         ],
         TextField(
+          key: const ValueKey('key'),
           controller: draft.key,
           obscureText: true,
           enableSuggestions: false,
@@ -556,6 +570,9 @@ class _ProviderFormState extends State<_ProviderForm> {
       ] else ...[
         ...key,
         Disclosure(
+          // Rows above it come and go as the key stops or starts matching the
+          // address; without this the field being typed in is built anew.
+          key: const ValueKey('advanced'),
           title: 'Advanced',
           // A refused address must be in sight to be mended.
           open: draft.advanced || refused != null,
@@ -570,6 +587,7 @@ class _ProviderFormState extends State<_ProviderForm> {
       ],
       gap,
       TextField(
+        key: const ValueKey('model'),
         controller: draft.model,
         autocorrect: false,
         enableSuggestions: false,

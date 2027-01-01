@@ -3,6 +3,8 @@
 //! Text fields ending in `_md` hold the course's markdown-lite. Timestamps are ISO-8601 UTC
 //! strings. Enumerations mirror the strings in the course JSON Schemas.
 
+use flutter_rust_bridge::frb;
+
 /// Where the core keeps its files and which courses it may install.
 pub struct CoreConfig {
     /// Application data directory; created when missing.
@@ -325,6 +327,7 @@ pub enum SelfRating {
 }
 
 /// A question without its answer key.
+#[frb]
 #[derive(Debug, Clone)]
 pub struct QuizView {
     pub quiz_id: String,
@@ -335,6 +338,10 @@ pub struct QuizView {
     pub attempts: u32,
     /// The last graded answer, so a revisited question shows its verdict.
     pub last: Option<QuizVerdict>,
+    /// A conditional check that an earlier answer brought in. Announce it; left unanswered
+    /// it is not counted as skipped.
+    #[frb(default = false)]
+    pub follow_up: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -750,7 +757,8 @@ pub struct TodayView {
 /// The steps of a lesson still to do, by kind (R25.5).
 #[derive(Debug, Clone)]
 pub struct OpenSteps {
-    /// Check steps with a visible check never attempted, and their planned minutes.
+    /// Visible check questions never attempted, and the planned minutes of the pages that
+    /// hold them. Unanswered follow-ups (`QuizView.follow_up`) are not included.
     pub checks: u32,
     pub check_min: f64,
     /// Where "Do the checks" goes.

@@ -50,7 +50,7 @@ void main() {
     final h = await pumpApp(tester, size: laptop);
     await h.study(9);
     await h.reply('what is a Jacobian?');
-    expect(containing('· gap · reviewed in this lesson'), findsOneWidget);
+    expect(containing('· gap · comes up again in this lesson'), findsOneWidget);
     expect(find.text('Short explanation'), findsOneWidget);
     expect(
       find.text('Added after this step: a 4 min bridge and 2 checks (+6 min).'),

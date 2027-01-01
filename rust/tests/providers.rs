@@ -1121,3 +1121,43 @@ fn the_stream_never_shows_part_of_a_directive() {
         assert_eq!(shown, whole, "{size}");
     }
 }
+
+#[test]
+fn two_addresses_run_together_are_refused() {
+    use rust_lib_learning_studio::providers::host_class;
+    for url in [
+        "https://api.openai.com/v1http://localhost:11434/v1",
+        "https://api.openai.com/v1 /x",
+        "https://api.openai.com/v1\thttp://localhost",
+    ] {
+        assert!(host_class(url).is_err(), "{url}");
+    }
+    assert!(host_class("http://localhost:11434/v1").is_ok());
+}
+
+#[test]
+fn the_test_passes_at_the_first_text_and_hangs_up() {
+    for kind in BOTH {
+        let (closed_tx, closed_rx) = mpsc::channel();
+        let closed_tx = Mutex::new(closed_tx);
+        let mock = Mock::new(move |_, _, s| {
+            open_stream(s);
+            let one = if kind == ProviderKind::Claude {
+                sse(&[claude_start(), claude_delta("ok")])
+            } else {
+                sse(&[chunk(json!({"content": "ok"}), Value::Null)])
+            };
+            // A reply that takes far longer than anyone should wait.
+            let end = Instant::now() + Duration::from_secs(10);
+            while send(s, &one) && Instant::now() < end {
+                sleep(Duration::from_millis(20));
+            }
+            let _ = closed_tx.lock().unwrap().send(Instant::now() < end);
+        });
+        let start = Instant::now();
+        let result = mock.provider(kind).test(&Cancel::default());
+        assert!(result.failure.is_none(), "{:?}", result.failure);
+        assert!(start.elapsed() < Duration::from_secs(5));
+        assert!(closed_rx.recv_timeout(Duration::from_secs(15)).unwrap());
+    }
+}

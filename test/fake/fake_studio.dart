@@ -1076,7 +1076,12 @@ class FakeStudio implements Studio {
       stopId: stop,
     );
     _pageOf[qid] = request.pageId ?? request.segmentId ?? '';
-    _say(_pageOf[qid]!, MessageRole.learner, request.questionText);
+    _say(
+      _pageOf[qid]!,
+      MessageRole.learner,
+      request.questionText,
+      question: qid,
+    );
     _say(_pageOf[qid]!, MessageRole.teacher, '', result: result);
     return _asked[request.requestId] = result;
   }
@@ -1116,6 +1121,29 @@ class FakeStudio implements Studio {
   final Map<String, String> _pageOf = {};
   int _messages = 0;
 
+  /// The question each stored message belongs to, as the core records it.
+  final Map<String, String> _questionOf = {};
+
+  /// The core's `retry_question_id`: a learner's message no model answered.
+  ThreadMessage _asStored(ThreadMessage m, List<ThreadMessage> all) {
+    final question = _questionOf[m.msgId];
+    if (question == null ||
+        m.role != MessageRole.learner ||
+        all.any((n) => n.model != null && _questionOf[n.msgId] == question)) {
+      return m;
+    }
+    return ThreadMessage(
+      msgId: m.msgId,
+      at: m.at,
+      pageId: m.pageId,
+      role: m.role,
+      source: m.source,
+      textMd: m.textMd,
+      stopped: false,
+      retryQuestionId: question,
+    );
+  }
+
   List<ThreadMessage> _threadOf(String page) => threads[page] ?? const [];
 
   void _say(
@@ -1124,9 +1152,10 @@ class FakeStudio implements Studio {
     String text, {
     AskResult? result,
     MessageSource? source,
+    String? question,
   }) => (threads[page] ??= []).add(
     ThreadMessage(
-      msgId: 'M-${++_messages}',
+      msgId: _named(question ?? result?.questionId),
       at: _now.toIso8601String(),
       pageId: page,
       role: role,
@@ -1141,12 +1170,21 @@ class FakeStudio implements Studio {
     ),
   );
 
+  String _named(String? question) {
+    final id = 'M-${++_messages}';
+    if (question != null) _questionOf[id] = question;
+    return id;
+  }
+
   @override
   Future<List<ThreadMessage>> thread({
     required String seriesId,
     required String lectureId,
     required String pageId,
-  }) async => List.of(_threadOf(pageId));
+  }) async {
+    final all = _threadOf(pageId);
+    return [for (final m in all) _asStored(m, all)];
+  }
 
   @override
   Future<List<ThreadMessage>> lessonTranscript({
@@ -1263,7 +1301,12 @@ class FakeStudio implements Studio {
       segmentId: segmentId,
       questionText: 'What is $title?',
     );
-    _say(pageId ?? segmentId, MessageRole.learner, title);
+    _say(
+      pageId ?? segmentId,
+      MessageRole.learner,
+      title,
+      question: result.questionId,
+    );
     _say(pageId ?? segmentId, MessageRole.teacher, '', result: result);
     return result;
   }
@@ -1512,6 +1555,9 @@ class FakeStudio implements Studio {
     final link = offerStep == null
         ? null
         : segments.indexWhere((s) => s['segment_id'] == offerStep);
+    if (request.kind == TurnKind.reexplain) {
+      _say(request.pageId, MessageRole.learner, 'Explain it differently');
+    }
     final stored = [
       message(
         text,
@@ -1539,7 +1585,20 @@ class FakeStudio implements Studio {
     ];
     offerCheck = offerStep = null;
     planUpdated = null;
-    (threads[request.pageId] ??= []).addAll(stored);
+    // A reply goes right after what it answers.
+    final under = threads[request.pageId] ??= [];
+    final question = request.questionId;
+    var at = under.length;
+    if (question != null) {
+      final last = under.lastIndexWhere(
+        (m) => _questionOf[m.msgId] == question,
+      );
+      if (last >= 0) at = last + 1;
+      for (final m in stored) {
+        _questionOf[m.msgId] = question;
+      }
+    }
+    under.insertAll(at, stored);
     yield TurnEvent.done(messages: stored);
   }
 

@@ -101,9 +101,6 @@ class TeacherTurns {
       if (t.asked != null && t.pageId == study.id) t,
   ];
 
-  /// Which question each model answer of this visit belongs to.
-  final Map<String, String> answers = {};
-
   /// The newest turn for each (page, place) in this visit of the lesson.
   final Map<(String, TurnPlace), Turn> _slots = {};
 
@@ -238,12 +235,6 @@ class TeacherTurns {
     if (_disposed) return;
     if (turn.kind == TurnKind.reasoningFollowup && turn.messages.isNotEmpty) {
       afterMiss.add(turn.messages.first.msgId);
-    }
-    final question = turn.questionId;
-    if (turn.kind == TurnKind.answer && question != null) {
-      for (final m in turn.messages) {
-        if (m.model != null) answers[m.msgId] = question;
-      }
     }
     // Re-read before the stream is replaced, so nothing flickers away.
     await study.afterTurn();

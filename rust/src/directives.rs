@@ -59,26 +59,66 @@ pub fn parse_full(reply: &str) -> (String, Directives, Option<String>) {
 /// The words that join ids into one list.
 const JOINING: [&str; 3] = ["and", "or", "to"];
 
-/// A step or check id: `L01.S09`, `L01.Q01`. A lesson's, `L01`, is its name on screen and
-/// stays.
-fn id_at(text: &str) -> Option<usize> {
+/// What an id names, by its letter: what stands in for one id, and for several.
+const NAMED: [(u8, [&str; 2], [&str; 2]); 4] = [
+    (b'S', ["that", "step"], ["those", "steps"]),
+    (b'Q', ["the", "check"], ["those", "checks"]),
+    (b'M', ["the", "figure"], ["those", "figures"]),
+    (b'V', ["the", "video"], ["those", "videos"]),
+];
+
+/// Words that already say what the id beside them names.
+const NOUNS: [&str; 12] = [
+    "step",
+    "steps",
+    "segment",
+    "check",
+    "checks",
+    "question",
+    "questions",
+    "quiz",
+    "figure",
+    "figures",
+    "video",
+    "videos",
+];
+
+/// Words after which only the noun is missing.
+const BEFORE_NOUN: [&str; 14] = [
+    "the", "this", "that", "these", "those", "a", "an", "your", "next", "last", "same", "open",
+    "previous", "first",
+];
+
+/// The highest number a bare `S03` or `Q01` is taken for an id with.
+const LAST_BARE: u32 = 30;
+
+/// A step, check, figure or video id at the start of `text`: its length and its letter.
+/// `L01.S09`, `L01.M3`, and the short `S09` and `Q01` a course's own text uses. A lesson's,
+/// `L01`, is its name on screen and stays.
+fn id_at(text: &str) -> Option<(usize, u8)> {
     let b = text.as_bytes();
     let digit = |i: usize| b.get(i).is_some_and(u8::is_ascii_digit);
-    if !(b.first() == Some(&b'L') && digit(1) && digit(2)) {
-        return None;
-    }
-    let part =
-        b.get(3) == Some(&b'.') && matches!(b.get(4), Some(b'S' | b'Q')) && digit(5) && digit(6);
+    let full = b.first() == Some(&b'L') && digit(1) && digit(2) && b.get(3) == Some(&b'.');
+    let from = if full { 4 } else { 0 };
+    let letter = *b.get(from)?;
+    let digits = (from + 1..).take_while(|i| digit(*i)).count();
+    let end = from + 1 + digits;
+    let part = match letter {
+        b'S' | b'Q' => {
+            digits == 2 && (full || text[1..end].parse::<u32>().is_ok_and(|n| n <= LAST_BARE))
+        }
+        b'M' | b'V' => full && (1..=2).contains(&digits),
+        _ => false,
+    };
     if !part {
         return None;
     }
-    let end = 7;
     // Not the start of a longer word or a file's name.
     let after = text[end..].chars().next();
     let next = text[end..].chars().nth(1);
     let longer = after.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '/'))
         || (after == Some('.') && next.is_some_and(char::is_alphanumeric));
-    (!longer).then_some(end)
+    (!longer).then_some((end, letter))
 }
 
 /// Where the text stops being certain: before the run of ids, joining words and marks at
@@ -93,19 +133,20 @@ fn settled(text: &str) -> usize {
                 i + head[i..].chars().next().map_or(1, char::len_utf8)
             });
         let word = &head[start..];
-        let id_like = word.starts_with('L')
+        let id_like = word.starts_with(['L', 'S', 'Q'])
             && word[1..]
                 .chars()
-                .all(|c| c.is_ascii_digit() || matches!(c, '.' | 'S' | 'Q'));
-        if word.is_empty() || !(id_like || JOINING.iter().any(|j| j.starts_with(word))) {
+                .all(|c| c.is_ascii_digit() || matches!(c, '.' | 'S' | 'Q' | 'M' | 'V'));
+        let mut may_follow = JOINING.iter().chain(&NOUNS);
+        if word.is_empty() || !(id_like || may_follow.any(|j| j.starts_with(word))) {
             return head.len();
         }
         end = start;
     }
 }
 
-/// `text` without bare course ids (lists of them too, and brackets left empty), outside
-/// code.
+/// `text` with bare course ids (and lists of them) replaced by what they name, outside code.
+/// Where that is already said, and in brackets, the id just goes.
 pub fn without_ids(text: &str) -> String {
     let mut out = String::new();
     let mut fenced: Option<char> = None;
@@ -144,13 +185,14 @@ fn scrub(piece: &str, out: &mut String) {
                 .next_back()
                 .or_else(|| out.chars().next_back());
             let bare = !before.is_some_and(|c| c.is_alphanumeric() || "._-/".contains(c));
-            let len = bare.then(|| id_at(&rest[at..])).flatten()?;
-            Some((at, at + len))
+            let (len, letter) = bare.then(|| id_at(&rest[at..])).flatten()?;
+            Some((at, at + len, letter))
         });
-        let Some((from, mut to)) = found else {
+        let Some((from, mut to, letter)) = found else {
             out.push_str(rest);
             return;
         };
+        let mut several = false;
         // The ids that follow as one list.
         loop {
             let tail = &rest[to..];
@@ -160,12 +202,19 @@ fn scrub(piece: &str, out: &mut String) {
             }
             let skipped = tail.len() - next.len();
             match id_at(next).filter(|_| skipped > 0) {
-                Some(len) => to += skipped + len,
+                Some((len, _)) => {
+                    to += skipped + len;
+                    several = true;
+                }
                 None => break,
             }
         }
         out.push_str(&rest[..from]);
         rest = &rest[to..];
+        if let Some(words) = stand_in(out, rest, letter, several) {
+            out.push_str(&words);
+            continue;
+        }
         for (open, close) in [("**", "**"), ("(", ")"), ("[", "]")] {
             if out.ends_with(open) && rest.starts_with(close) {
                 out.truncate(out.len() - open.len());
@@ -175,6 +224,8 @@ fn scrub(piece: &str, out: &mut String) {
         let line_start = out.is_empty() || out.ends_with('\n');
         if line_start {
             rest = rest.trim_start_matches([' ', ':', '\u{2014}']);
+        } else if out.ends_with(' ') && rest.starts_with(' ') {
+            rest = &rest[1..];
         } else if rest
             .chars()
             .next()
@@ -183,6 +234,65 @@ fn scrub(piece: &str, out: &mut String) {
             out.truncate(out.trim_end_matches(' ').len());
         }
     }
+}
+
+/// What to say in place of an id between `before` and `after`; nothing if it can just go.
+fn stand_in(before: &str, after: &str, letter: u8, several: bool) -> Option<String> {
+    let bold = before.ends_with("**") && after.starts_with("**");
+    let (before, after) = if bold {
+        (&before[..before.len() - 2], &after[2..])
+    } else {
+        (before, after)
+    };
+    let (open, close) = (before.chars().next_back(), after.chars().next());
+    if matches!(
+        (open, close),
+        (Some('('), Some(')')) | (Some('['), Some(']'))
+    ) {
+        return None;
+    }
+    let line = before.rsplit('\n').next().unwrap_or_default();
+    let label = after.trim_start_matches(' ').chars().next();
+    if line.trim().is_empty() && label.is_none_or(|c| matches!(c, ':' | '.' | '\u{2014}' | '\n')) {
+        return None;
+    }
+    let word = |c: char| !c.is_alphanumeric();
+    let previous = line.trim_end_matches([' ', '*']).rsplit(word).next();
+    let previous = previous.unwrap_or_default().to_lowercase();
+    let next = after.strip_prefix(' ').unwrap_or_default();
+    let next = next.split(word).next().unwrap_or_default();
+    if NOUNS.contains(&previous.as_str()) || NOUNS.contains(&next) {
+        return None;
+    }
+    let (_, one, many) = NAMED.iter().find(|(l, _, _)| *l == letter)?;
+    let [which, noun] = if several { many } else { one };
+    if BEFORE_NOUN.contains(&previous.as_str()) {
+        return Some(noun.to_string());
+    }
+    let said = line.trim_end();
+    let starts = said.is_empty() || (said.len() < line.len() && said.ends_with(['.', '!', '?']));
+    let which = if starts {
+        which[..1].to_uppercase() + &which[1..]
+    } else {
+        which.to_string()
+    };
+    Some(format!("{which} {noun}"))
+}
+
+/// How the JSON of a cards block begins, blank space aside.
+const CARDS: [&str; 2] = ["{\"card", "[{\"card"];
+
+/// Whether what a fence holds is cards: `None` while it may still be.
+fn is_cards(body: &str) -> Option<bool> {
+    let start: String = body
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .take(7)
+        .collect();
+    if CARDS.iter().any(|c| start.starts_with(c)) {
+        return Some(true);
+    }
+    (!CARDS.iter().any(|c| c.starts_with(&start))).then_some(false)
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -209,6 +319,9 @@ fn fence(line: &str) -> Option<(char, usize, &str)> {
     (run >= 3).then(|| (mark, run, line[run..].trim()))
 }
 
+/// The labels a block of cards comes with. Under `json`, or none, only its content tells.
+const LABELS: [&str; 2] = ["a2ui", "json"];
+
 /// Whether `head` (no indentation) can still become the line that opens the block.
 fn may_open(head: &str) -> bool {
     let Some(mark) = head.chars().next() else {
@@ -221,10 +334,12 @@ fn may_open(head: &str) -> bool {
     }
     let info = rest.trim_start_matches([' ', '\t']);
     run >= 3
-        && ("a2ui".starts_with(info)
-            || info
-                .strip_prefix("a2ui")
-                .is_some_and(|after| after.trim().is_empty()))
+        && LABELS.iter().any(|label| {
+            label.starts_with(info)
+                || info
+                    .strip_prefix(label)
+                    .is_some_and(|after| after.trim().is_empty())
+        })
 }
 
 /// What follows `@@edit_page` on each such line, in reading order.
@@ -253,6 +368,11 @@ pub struct DisplayFilter {
     code: Option<(char, usize)>,
     /// The fence of the open `a2ui` block, and what it holds so far.
     open: Option<(char, usize, String)>,
+    /// The opening line of a fence not labelled `a2ui`, until its content tells whether it
+    /// holds cards.
+    unsure: Option<String>,
+    /// The fence being read again holds no cards.
+    ordinary: bool,
     block: Option<String>,
     /// Directive lines with no visible text after them.
     asked: Vec<String>,
@@ -266,7 +386,15 @@ impl DisplayFilter {
     /// The text that can now be shown.
     pub fn push(&mut self, chunk: &str) -> String {
         let mut out = String::new();
-        for c in chunk.chars() {
+        self.read(chunk, &mut out);
+        self.seen.push_str(&out);
+        // An end that may yet prove to be part of an id is held back.
+        let stable = without_ids(&self.seen[..settled(&self.seen)]);
+        self.hand_on(&stable)
+    }
+
+    fn read(&mut self, text: &str, out: &mut String) {
+        for c in text.chars() {
             match (self.line, c) {
                 (Line::Hidden, '\n') => self.end_directive(),
                 (Line::Hidden, _) => self.head.push(c),
@@ -280,29 +408,53 @@ impl DisplayFilter {
                     self.line = Line::Hidden;
                 }
                 (Line::At, _) => {
-                    self.show('@', &mut out);
+                    self.show('@', out);
                     self.line = Line::Shown;
-                    self.plain(c, &mut out);
+                    self.plain(c, out);
                 }
                 (Line::Start, '@') => self.line = Line::At,
                 (Line::Start, '`' | '~') => {
                     self.head = c.to_string();
                     self.line = Line::Fence;
                 }
-                (Line::Fence, '\n') => self.end_fence_line(&mut out),
+                (Line::Fence, '\n') => self.end_fence_line(out),
                 (Line::Fence, _) => {
                     self.head.push(c);
                     if self.code.is_some() || !may_open(&self.head) {
-                        self.flush_head(&mut out);
+                        self.flush_head(out);
                     }
                 }
-                _ => self.plain(c, &mut out),
+                _ => self.plain(c, out),
             }
+            self.tell_cards(out);
         }
-        self.seen.push_str(&out);
-        // An end that may yet prove to be part of an id is held back.
-        let stable = without_ids(&self.seen[..settled(&self.seen)]);
-        self.hand_on(&stable)
+    }
+
+    /// Settles what the open fence holds once its content tells.
+    fn tell_cards(&mut self, out: &mut String) {
+        if self.unsure.is_none() {
+            return;
+        }
+        let Some((_, _, body)) = &self.open else {
+            return;
+        };
+        match is_cards(&format!("{body}{}", self.head)) {
+            None => {}
+            Some(true) => self.unsure = None,
+            Some(false) => self.read_as_code(out),
+        }
+    }
+
+    /// Shows the fence held back, which holds no cards.
+    fn read_as_code(&mut self, out: &mut String) {
+        let Some(opener) = self.unsure.take() else {
+            return;
+        };
+        let (_, _, body) = self.open.take().unwrap_or_default();
+        let held = opener + "\n" + &body + &take(&mut self.head);
+        self.line = Line::Start;
+        self.ordinary = true;
+        self.read(&held, out);
     }
 
     fn hand_on(&mut self, text: &str) -> String {
@@ -314,6 +466,7 @@ impl DisplayFilter {
     /// Call once the reply has ended; `block` then holds the `a2ui` block, if there was one.
     pub fn finish(&mut self) -> String {
         let mut out = String::new();
+        self.read_as_code(&mut out);
         match self.line {
             Line::At => self.show('@', &mut out),
             Line::Hidden => self.end_directive(),
@@ -381,15 +534,19 @@ impl DisplayFilter {
 
     fn end_fence_line(&mut self, out: &mut String) {
         match fence(&self.head) {
-            Some((mark, run, info)) if self.code.is_none() && info == "a2ui" => {
+            Some((mark, run, info))
+                if self.code.is_none() && (info == "a2ui" || !self.ordinary) =>
+            {
                 // The block takes its indentation with it.
                 let keep = self.space.rfind('\n').map_or(0, |i| i + 1);
-                self.space.truncate(keep);
+                let indent = self.space.split_off(keep);
+                self.unsure = (info != "a2ui").then(|| indent + &self.head);
                 self.open = Some((mark, run, String::new()));
                 self.head.clear();
                 self.line = Line::Block;
             }
             _ => {
+                self.ordinary = false;
                 self.flush_head(out);
                 self.plain('\n', out);
             }
@@ -444,32 +601,89 @@ impl DisplayFilter {
 
 #[cfg(test)]
 mod id_tests {
-    use super::{parse, without_ids, DisplayFilter};
+    use super::{parse_full, without_ids, DisplayFilter};
 
     const SAID: &str = "You missed L01.Q01, L01.Q02 and L01.Q03 today.\n\
         See step L01.S09 (L01.S05) for the shapes, as in L01.\n\
         **L01.Q04** asks it. Keep `L01.Q01`, L01.py and the L2 norm.\n\
         ```\nid = L01.S09\n```\nDone with L02.";
 
-    const SHOWN: &str = "You missed today.\n\
+    const SHOWN: &str = "You missed those checks today.\n\
         See step for the shapes, as in L01.\n\
-        asks it. Keep `L01.Q01`, L01.py and the L2 norm.\n\
+        **The check** asks it. Keep `L01.Q01`, L01.py and the L2 norm.\n\
         ```\nid = L01.S09\n```\nDone with L02.";
+
+    /// The reply's text, the same however the reply is cut, and its block.
+    fn shown(said: &str) -> (String, Option<String>) {
+        let (whole, _, block) = parse_full(said);
+        for size in 1..12 {
+            let mut filter = DisplayFilter::default();
+            let mut shown = String::new();
+            let chars: Vec<char> = said.chars().collect();
+            for chunk in chars.chunks(size) {
+                shown.push_str(&filter.push(&chunk.iter().collect::<String>()));
+                assert!(whole.starts_with(&shown), "{size}: {shown:?}");
+            }
+            shown.push_str(&filter.finish());
+            assert_eq!(shown, whole, "{size}");
+            assert_eq!(filter.block(), block.as_deref(), "{size}");
+        }
+        (whole, block)
+    }
 
     #[test]
     fn bare_ids_are_not_shown_however_the_reply_is_cut() {
         assert_eq!(without_ids(SAID), SHOWN);
-        assert_eq!(parse(SAID).0, SHOWN);
-        for size in 1..12 {
-            let mut filter = DisplayFilter::default();
-            let mut shown = String::new();
-            let chars: Vec<char> = SAID.chars().collect();
-            for chunk in chars.chunks(size) {
-                shown.push_str(&filter.push(&chunk.iter().collect::<String>()));
-                assert!(SHOWN.starts_with(&shown), "{size}: {shown:?}");
-            }
-            shown.push_str(&filter.finish());
-            assert_eq!(shown, SHOWN, "{size}");
+        assert_eq!(shown(SAID).0, SHOWN);
+    }
+
+    #[test]
+    fn an_id_becomes_what_it_names() {
+        for (said, expected) in [
+            (
+                "But I can attach L01.Q01 so you can take it properly.",
+                "But I can attach the check so you can take it properly.",
+            ),
+            ("You met it in S03 and S04.", "You met it in those steps."),
+            ("Look at L01.M3 again.", "Look at the figure again."),
+            ("Open the L01.S03 step now.", "Open the step now."),
+            ("Open the S03 stack.", "Open the step stack."),
+            ("Try this L01.Q02.", "Try this check."),
+            ("Q01: what is traced?", "what is traced?"),
+            ("It holds. S04 shows why.", "It holds. That step shows why."),
+            (
+                "An H100, S3, GPT Q99 and Sam.",
+                "An H100, S3, GPT Q99 and Sam.",
+            ),
+        ] {
+            assert_eq!(shown(said).0, expected);
         }
+    }
+
+    #[test]
+    fn cards_are_a_block_whatever_their_label() {
+        let json = "{\"cards\": [{\"card\": \"StepLink\", \"segment_id\": \"L01.S03\"}]}";
+        for label in ["a2ui", "json", ""] {
+            let (text, block) = shown(&format!("Look here.\n\n```{label}\n{json}\n```"));
+            assert_eq!(text, "Look here.", "{label}");
+            assert_eq!(block.as_deref(), Some(format!("{json}\n").as_str()));
+        }
+    }
+
+    #[test]
+    fn other_code_is_still_shown() {
+        for code in [
+            "```json\n{\"lr\": 0.1}\n```",
+            "```\n{\n```",
+            "```\n```",
+            "  ```\n  x = 1\n\n  ```",
+            "```json\n[{\"a\": 1}]\n```\nThen:\n```\nx = f(1)\n```",
+        ] {
+            let said = format!("Like this:\n{code}\nDone.");
+            let (text, block) = shown(&said);
+            assert_eq!(text, said);
+            assert_eq!(block, None);
+        }
+        assert_eq!(shown("So:\n```json\n{").0, "So:\n```json\n{");
     }
 }

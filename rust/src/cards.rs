@@ -175,8 +175,14 @@ pub fn check(block: &str, offered: &Offered) -> Checked {
     let Ok(value) = serde_json::from_str::<Value>(block.trim()) else {
         return out;
     };
+    // Some models send the list itself, or a single card.
+    let cards = match &value {
+        Value::Array(cards) => cards.as_slice(),
+        one if one.get("card").is_some() => std::slice::from_ref(one),
+        _ => list(&value, "cards"),
+    };
     let mut text = Vec::new();
-    for card in list(&value, "cards") {
+    for card in cards {
         if s(card, "card") == Some("Suggestions") {
             if out.suggestions.is_empty() {
                 if let Some(items) = lines(&card["items"], 1..=3, MAX_SUGGESTION_CHARS) {

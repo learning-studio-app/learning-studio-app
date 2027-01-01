@@ -34,7 +34,8 @@ const HISTORY_CHARS: usize = 2_000;
 const MAX_REASONING_CHARS: usize = 600;
 /// Goes with the only unanswered check whose words are sent: the one asked about.
 const OPEN_CHECK: &str = "The learner has this check open and has not answered it. Don't solve \
-it or say which choice is right; ask what they tried.";
+it, say which choice is right, or work out any part of it, such as one of its calls, lines or \
+numbers. If you explain, use an example of your own, and ask what they tried.";
 /// Errors in a row before the teacher carries on from the course (R23.6).
 const FALL_BACK_AFTER: u32 = 3;
 /// How many early stops are remembered; a finished turn's late stop is one too.
@@ -84,7 +85,8 @@ mention directives, cards or ids in your text. When you attach a check, with @@c
 Check card, ask no other question in that reply.
 
 Never name a level, a state or a count about the learner unless you are quoting a line the \
-app gave you, and never speak of a declared or shown level.";
+app gave you, and never speak of a declared or shown level. What is written about their topics, \
+such as \"new here\" or \"0 of 1\", is for you: it is not such a line.";
 
 /// Model turns running now and the errors seen in a row.
 #[derive(Debug, Default)]

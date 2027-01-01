@@ -1470,6 +1470,22 @@ fn ids_in_a_reply_are_neither_streamed_nor_kept() {
     let asked = ask(&core, 1, "L01", "L01.S09", "why rows?");
     model.says("Look at L01.S09 again (L01.Q03).");
     let events = run(&core, &answer("L01.S09", &asked));
-    assert_eq!(streamed(&events), "Look at again.");
-    assert_eq!(done(&events)[0].text_md, "Look at again.");
+    assert_eq!(streamed(&events), "Look at that step again.");
+    assert_eq!(done(&events)[0].text_md, "Look at that step again.");
+}
+
+#[test]
+fn cards_without_their_label_are_cards_and_not_text() {
+    let (_env, core, model) = setup();
+    go(&core, 9);
+    let asked = ask(&core, 1, "L01", "L01.S09", "why rows?");
+    model.says(
+        "Go back a little.\n\n```json\n{\"cards\": [{\"card\": \"StepLink\", \
+         \"segment_id\": \"L01.S03\"}]}\n```",
+    );
+    let events = run(&core, &answer("L01.S09", &asked));
+    assert_eq!(streamed(&events), "Go back a little.");
+    let kept = &done(&events)[0];
+    assert_eq!(kept.text_md, "Go back a little.");
+    assert_eq!(kept.cards.len(), 1);
 }

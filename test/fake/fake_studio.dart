@@ -1002,7 +1002,7 @@ class FakeStudio implements Studio {
       title: _course['title'] as String,
       subtitle: _course['subtitle'] as String,
       gitUrl: 'https://github.com/learning-studio-app/course-llm-research-engineer.git',
-      commit: '2dc6a8d1b02239246aa709c15c527b8e0bf45f7b',
+      commit: 'de1856cbb4aade8bed2b589ece027c7602caa27a',
       lecturesCompleted: completedLectures.length,
       lecturesTotal: 24,
       hoursDone: completedLectures.length * 2,
@@ -1231,7 +1231,7 @@ class FakeStudio implements Studio {
     final cwd = e['test_command_cwd'] as String;
     List<String> lines(String test) => [
       'git clone $url',
-      'git -C $repo checkout 2dc6a8d1b02239246aa709c15c527b8e0bf45f7b',
+      'git -C $repo checkout de1856cbb4aade8bed2b589ece027c7602caa27a',
       'cd $repo/$cwd',
       test,
     ];

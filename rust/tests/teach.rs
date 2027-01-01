@@ -163,10 +163,10 @@ impl Learner {
         all.into_iter().find(|s| s.area_id == area).expect(area)
     }
 
-    /// The course has no subject titles: the core names it after a topic.
+    /// The course's own name for the subject.
     fn jax(&self) -> String {
         let title = self.subject("jax").title;
-        assert!(title.ends_with(" and related topics"), "{title}");
+        assert_eq!(title, "JAX");
         title
     }
 

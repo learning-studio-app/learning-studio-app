@@ -1,6 +1,7 @@
 pub mod api;
 pub mod app;
 pub mod archive;
+pub mod cards;
 pub mod conversations;
 pub mod course;
 pub mod directives;

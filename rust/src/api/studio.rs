@@ -371,6 +371,31 @@ impl Studio {
     ) -> Result<Vec<ThreadMessage>> {
         self.core.thread(&series_id, &lecture_id, &page_id)
     }
+    /// The lesson's whole conversation, newest `limit` messages before `before` (a `msg_id`;
+    /// `None` starts at the end).
+    pub fn lesson_thread(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        before: Option<String>,
+        limit: u32,
+    ) -> Result<ThreadPage> {
+        self.core
+            .lesson_thread(&series_id, &lecture_id, before.as_deref(), limit)
+    }
+
+    /// "That lost me": adds (or returns the still open) teacher message with the `LostMe` card.
+    pub fn lost_me(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        segment_id: String,
+        page_id: Option<String>,
+    ) -> Result<ThreadMessage> {
+        self.core
+            .lost_me(&series_id, &lecture_id, &segment_id, page_id.as_deref())
+    }
+
     pub fn lesson_transcript(
         &self,
         series_id: String,

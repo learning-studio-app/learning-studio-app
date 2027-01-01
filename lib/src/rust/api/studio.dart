@@ -112,6 +112,15 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
   });
 
+  /// The lesson's whole conversation, newest `limit` messages before `before` (a `msg_id`;
+  /// `None` starts at the end).
+  Future<ThreadPage> lessonThread({
+    required String seriesId,
+    required String lectureId,
+    String? before,
+    required int limit,
+  });
+
   Future<List<ThreadMessage>> lessonTranscript({
     required String seriesId,
     required String lectureId,
@@ -136,6 +145,14 @@ abstract class Studio implements RustOpaqueInterface {
     required String seriesId,
     required String lectureId,
     required String segmentId,
+  });
+
+  /// "That lost me": adds (or returns the still open) teacher message with the `LostMe` card.
+  Future<ThreadMessage> lostMe({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? pageId,
   });
 
   /// The learner said this concept is the shaky one. Records and plans like a question.

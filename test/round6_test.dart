@@ -1,10 +1,10 @@
 // Shell and lesson round 6: the iPhone pass.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
-import 'package:learning_studio/lesson/conversation_drawer.dart';
+import 'package:learning_studio/lesson/teacher_panel.dart';
 import 'package:learning_studio/lesson/dock_state.dart';
 import 'package:learning_studio/lesson/lost_me.dart';
-import 'package:learning_studio/widgets/controls.dart';
+import 'package:learning_studio/lesson/panel_thread.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/today/today_page.dart';
 import 'package:learning_studio/widgets/markdown/parser.dart';
@@ -157,7 +157,7 @@ void main() {
     study.reexplain();
     await h.settle();
     final list = find.descendant(
-      of: find.byType(ConversationDrawer),
+      of: find.byType(TeacherPanel),
       matching: find.byType(Scrollable),
     );
     double at() => tester.state<ScrollableState>(list.first).position.pixels;
@@ -180,7 +180,7 @@ void main() {
     final h = await pumpApp(tester, size: laptop, studio: studio);
     await h.arrive(Screen.course, 9);
     final said = find.descendant(
-      of: find.byType(OwnBlock),
+      of: find.byType(LearnerBubble),
       matching: find.textContaining(
         'Explain it differently',
         findRichText: true,
@@ -261,7 +261,7 @@ void main() {
       await stream(100);
       final list = find
           .descendant(
-            of: find.byType(ConversationDrawer),
+            of: find.byType(TeacherPanel),
             matching: find.byType(Scrollable),
           )
           .first;

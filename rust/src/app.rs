@@ -134,6 +134,11 @@ pub fn provider_name(kind: ProviderKind) -> &'static str {
 }
 
 /// A speed from the file or the shell, kept within what Settings offers.
+/// R28.1: 320 to 480 wide.
+fn panel_width(w: f64) -> Option<f64> {
+    w.is_finite().then(|| w.clamp(320.0, 480.0))
+}
+
 fn voice_speed(speed: f64) -> f64 {
     if speed.is_finite() {
         speed.clamp(0.8, 1.5)
@@ -939,6 +944,8 @@ impl Core {
             keep_listening: v["keep_listening"].as_bool().unwrap_or(true),
             interrupt: v["voice_interrupt"].as_bool().unwrap_or(true),
             intro_seen: v["voice_intro_seen"].as_bool().unwrap_or(false),
+            panel_open: v["panel_open"].as_bool().unwrap_or(true),
+            panel_width: v["panel_width"].as_f64().and_then(panel_width),
         }
     }
 
@@ -972,6 +979,12 @@ impl Core {
         set(&mut v, "keep_listening", settings.keep_listening);
         set(&mut v, "voice_interrupt", settings.interrupt);
         set(&mut v, "voice_intro_seen", settings.intro_seen);
+        set(&mut v, "panel_open", settings.panel_open);
+        set(
+            &mut v,
+            "panel_width",
+            settings.panel_width.and_then(panel_width).map(num),
+        );
         let pace = match settings.pace {
             Pace::WithTeacher => "with_teacher",
             Pace::OnMyOwn => "on_my_own",
@@ -1053,7 +1066,54 @@ impl Core {
             Ok(outcome)
         })?;
         self.touch_presence(series, lecture_id);
-        Ok(quiz_result(&installed.course, outcome))
+        let result = quiz_result(&installed.course, outcome);
+        // The answer is committed; a thread that cannot be written does not undo it.
+        let _ = self.offer_opened(series, lecture_id, quiz_id, op_id, &result);
+        Ok(result)
+    }
+
+    /// The first gap an answer opened that has work waiting in this lesson is offered.
+    fn offer_opened(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        quiz_id: &str,
+        op_id: Option<&str>,
+        result: &QuizResult,
+    ) -> Result<()> {
+        if result.opened_gaps.is_empty() {
+            return Ok(());
+        }
+        let installed = self.installed(series)?;
+        let course = &installed.course;
+        let lecture = lecture_of(course, lecture_id)?;
+        let data = self.snapshot(series, &installed)?;
+        let state = data.state.as_ref().unwrap_or(&Value::Null);
+        let page = match op_id {
+            Some(id) => list(data.overlays.get(lecture_id).unwrap_or(&Value::Null), "ops")
+                .iter()
+                .find(|o| s(o, "op_id") == Some(id))
+                .map(|o| crate::views::stop_id(lecture, &o["anchor"])),
+            None => lecture
+                .segments
+                .iter()
+                .find(|seg| strs(&seg.content, "quiz_ids").iter().any(|q| q == quiz_id))
+                .map(|seg| seg.segment_id.clone()),
+        };
+        let Some(page) = page else {
+            return Ok(());
+        };
+        for concept in &result.opened_gaps {
+            let target = entries(state, "gaps")
+                .filter(|(_, g)| s(g, "concept_id") == Some(concept))
+                .filter_map(|(_, g)| self.gap_view(course, &data, g))
+                .find_map(|g| g.target.filter(|t| t.lecture_id == lecture_id));
+            let named = crate::views::concept_ref(course, concept);
+            if let (Some(target), Some(named)) = (target, named) {
+                return self.offer_review(series, lecture_id, &page, &target.stop_id, &named);
+            }
+        }
+        Ok(())
     }
 
     pub fn answer_due_card(

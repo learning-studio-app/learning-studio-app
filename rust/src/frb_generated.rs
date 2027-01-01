@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -531500157;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1224185349;
 
 // Section: executor
 
@@ -1267,6 +1267,65 @@ fn wire__crate__api__studio__Studio_lecture_view_impl(
         },
     )
 }
+fn wire__crate__api__studio__Studio_lesson_thread_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_lesson_thread",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_series_id = <String>::sse_decode(&mut deserializer);
+            let api_lecture_id = <String>::sse_decode(&mut deserializer);
+            let api_before = <Option<String>>::sse_decode(&mut deserializer);
+            let api_limit = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::studio::Studio::lesson_thread(
+                        &*api_that_guard,
+                        api_series_id,
+                        api_lecture_id,
+                        api_before,
+                        api_limit,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__studio__Studio_lesson_transcript_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1533,6 +1592,65 @@ fn wire__crate__api__studio__Studio_lost_candidates_impl(
                         api_series_id,
                         api_lecture_id,
                         api_segment_id,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__studio__Studio_lost_me_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_lost_me",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_series_id = <String>::sse_decode(&mut deserializer);
+            let api_lecture_id = <String>::sse_decode(&mut deserializer);
+            let api_segment_id = <String>::sse_decode(&mut deserializer);
+            let api_page_id = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::studio::Studio::lost_me(
+                        &*api_that_guard,
+                        api_series_id,
+                        api_lecture_id,
+                        api_segment_id,
+                        api_page_id,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -3148,6 +3266,8 @@ impl SseDecode for crate::api::types::AppSettings {
         let mut var_keepListening = <bool>::sse_decode(deserializer);
         let mut var_interrupt = <bool>::sse_decode(deserializer);
         let mut var_introSeen = <bool>::sse_decode(deserializer);
+        let mut var_panelOpen = <bool>::sse_decode(deserializer);
+        let mut var_panelWidth = <Option<f64>>::sse_decode(deserializer);
         return crate::api::types::AppSettings {
             theme: var_theme,
             reading_size: var_readingSize,
@@ -3162,6 +3282,8 @@ impl SseDecode for crate::api::types::AppSettings {
             keep_listening: var_keepListening,
             interrupt: var_interrupt,
             intro_seen: var_introSeen,
+            panel_open: var_panelOpen,
+            panel_width: var_panelWidth,
         };
     }
 }
@@ -3236,6 +3358,129 @@ impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u8().unwrap() != 0
+    }
+}
+
+impl SseDecode for crate::api::types::Card {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_quiz = <crate::api::types::QuizView>::sse_decode(deserializer);
+                let mut var_segmentId = <Option<String>>::sse_decode(deserializer);
+                let mut var_stepNumber = <Option<u32>>::sse_decode(deserializer);
+                return crate::api::types::Card::Check {
+                    quiz: var_quiz,
+                    segment_id: var_segmentId,
+                    step_number: var_stepNumber,
+                };
+            }
+            1 => {
+                let mut var_segmentId = <String>::sse_decode(deserializer);
+                let mut var_number = <u32>::sse_decode(deserializer);
+                let mut var_title = <String>::sse_decode(deserializer);
+                let mut var_kind = <crate::api::types::StepKind>::sse_decode(deserializer);
+                let mut var_minutes = <f64>::sse_decode(deserializer);
+                let mut var_done = <bool>::sse_decode(deserializer);
+                return crate::api::types::Card::StepLink {
+                    segment_id: var_segmentId,
+                    number: var_number,
+                    title: var_title,
+                    kind: var_kind,
+                    minutes: var_minutes,
+                    done: var_done,
+                };
+            }
+            2 => {
+                let mut var_concept = <crate::api::types::ConceptRow>::sse_decode(deserializer);
+                let mut var_relation = <crate::api::types::Relation>::sse_decode(deserializer);
+                let mut var_summaryMd = <String>::sse_decode(deserializer);
+                return crate::api::types::Card::Concept {
+                    concept: var_concept,
+                    relation: var_relation,
+                    summary_md: var_summaryMd,
+                };
+            }
+            3 => {
+                let mut var_media = <crate::api::types::MediaView>::sse_decode(deserializer);
+                let mut var_stepKind = <crate::api::types::StepKind>::sse_decode(deserializer);
+                let mut var_caption = <String>::sse_decode(deserializer);
+                let mut var_segmentId = <String>::sse_decode(deserializer);
+                let mut var_stepNumber = <u32>::sse_decode(deserializer);
+                return crate::api::types::Card::Figure {
+                    media: var_media,
+                    step_kind: var_stepKind,
+                    caption: var_caption,
+                    segment_id: var_segmentId,
+                    step_number: var_stepNumber,
+                };
+            }
+            4 => {
+                let mut var_title = <Option<String>>::sse_decode(deserializer);
+                let mut var_items = <Vec<String>>::sse_decode(deserializer);
+                return crate::api::types::Card::Steps {
+                    title: var_title,
+                    items: var_items,
+                };
+            }
+            5 => {
+                let mut var_leftTitle = <String>::sse_decode(deserializer);
+                let mut var_left = <Vec<String>>::sse_decode(deserializer);
+                let mut var_rightTitle = <String>::sse_decode(deserializer);
+                let mut var_right = <Vec<String>>::sse_decode(deserializer);
+                return crate::api::types::Card::Compare {
+                    left_title: var_leftTitle,
+                    left: var_left,
+                    right_title: var_rightTitle,
+                    right: var_right,
+                };
+            }
+            6 => {
+                let mut var_language = <Option<String>>::sse_decode(deserializer);
+                let mut var_code = <String>::sse_decode(deserializer);
+                let mut var_caption = <Option<String>>::sse_decode(deserializer);
+                return crate::api::types::Card::Code {
+                    language: var_language,
+                    code: var_code,
+                    caption: var_caption,
+                };
+            }
+            7 => {
+                let mut var_result = <crate::api::types::AskResult>::sse_decode(deserializer);
+                let mut var_planUpdated = <Option<bool>>::sse_decode(deserializer);
+                return crate::api::types::Card::Result {
+                    result: var_result,
+                    plan_updated: var_planUpdated,
+                };
+            }
+            8 => {
+                let mut var_concepts =
+                    <Vec<crate::api::types::ConceptRow>>::sse_decode(deserializer);
+                let mut var_chosenConceptId = <Option<String>>::sse_decode(deserializer);
+                return crate::api::types::Card::LostMe {
+                    concepts: var_concepts,
+                    chosen_concept_id: var_chosenConceptId,
+                };
+            }
+            9 => {
+                let mut var_lectureId = <String>::sse_decode(deserializer);
+                let mut var_stopId = <String>::sse_decode(deserializer);
+                let mut var_conceptTitle = <String>::sse_decode(deserializer);
+                let mut var_minutes = <f64>::sse_decode(deserializer);
+                let mut var_done = <bool>::sse_decode(deserializer);
+                return crate::api::types::Card::ReviewOffer {
+                    lecture_id: var_lectureId,
+                    stop_id: var_stopId,
+                    concept_title: var_conceptTitle,
+                    minutes: var_minutes,
+                    done: var_done,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 
@@ -3812,6 +4057,18 @@ impl SseDecode for Vec<crate::api::types::AddedOp> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::types::AddedOp>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::Card> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::Card>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -5162,6 +5419,8 @@ impl SseDecode for crate::api::types::ThreadMessage {
         let mut var_model = <Option<crate::api::types::ModelTag>>::sse_decode(deserializer);
         let mut var_stopped = <bool>::sse_decode(deserializer);
         let mut var_retryQuestionId = <Option<String>>::sse_decode(deserializer);
+        let mut var_cards = <Vec<crate::api::types::Card>>::sse_decode(deserializer);
+        let mut var_suggestions = <Vec<String>>::sse_decode(deserializer);
         return crate::api::types::ThreadMessage {
             msg_id: var_msgId,
             at: var_at,
@@ -5176,6 +5435,20 @@ impl SseDecode for crate::api::types::ThreadMessage {
             model: var_model,
             stopped: var_stopped,
             retry_question_id: var_retryQuestionId,
+            cards: var_cards,
+            suggestions: var_suggestions,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::ThreadPage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_messages = <Vec<crate::api::types::ThreadMessage>>::sse_decode(deserializer);
+        let mut var_hasMore = <bool>::sse_decode(deserializer);
+        return crate::api::types::ThreadPage {
+            messages: var_messages,
+            has_more: var_hasMore,
         };
     }
 }
@@ -5252,21 +5525,33 @@ impl SseDecode for crate::api::types::TurnEvent {
         let mut tag_ = <i32>::sse_decode(deserializer);
         match tag_ {
             0 => {
+                let mut var_msgId = <String>::sse_decode(deserializer);
+                return crate::api::types::TurnEvent::Started { msg_id: var_msgId };
+            }
+            1 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
                 return crate::api::types::TurnEvent::Text(var_field0);
             }
-            1 => {
+            2 => {
+                let mut var_cards = <Vec<crate::api::types::Card>>::sse_decode(deserializer);
+                return crate::api::types::TurnEvent::Cards { cards: var_cards };
+            }
+            3 => {
+                let mut var_result = <crate::api::types::AskResult>::sse_decode(deserializer);
+                return crate::api::types::TurnEvent::Plan { result: var_result };
+            }
+            4 => {
                 let mut var_messages =
                     <Vec<crate::api::types::ThreadMessage>>::sse_decode(deserializer);
                 return crate::api::types::TurnEvent::Done {
                     messages: var_messages,
                 };
             }
-            2 => {
+            5 => {
                 let mut var_field0 = <crate::api::types::TurnFailure>::sse_decode(deserializer);
                 return crate::api::types::TurnEvent::Failed(var_field0);
             }
-            3 => {
+            6 => {
                 let mut var_replies = <u32>::sse_decode(deserializer);
                 return crate::api::types::TurnEvent::LimitReached {
                     replies: var_replies,
@@ -5450,77 +5735,81 @@ fn pde_ffi_dispatcher_primary_impl(
             wire__crate__api__studio__Studio_lecture_detail_impl(port, ptr, rust_vec_len, data_len)
         }
         22 => wire__crate__api__studio__Studio_lecture_view_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__studio__Studio_lesson_transcript_impl(
+        23 => {
+            wire__crate__api__studio__Studio_lesson_thread_impl(port, ptr, rust_vec_len, data_len)
+        }
+        24 => wire__crate__api__studio__Studio_lesson_transcript_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        24 => wire__crate__api__studio__Studio_lesson_usage_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__studio__Studio_library_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__studio__Studio_list_models_impl(port, ptr, rust_vec_len, data_len),
-        27 => {
+        25 => wire__crate__api__studio__Studio_lesson_usage_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__studio__Studio_library_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__studio__Studio_list_models_impl(port, ptr, rust_vec_len, data_len),
+        28 => {
             wire__crate__api__studio__Studio_lost_candidates_impl(port, ptr, rust_vec_len, data_len)
         }
-        28 => wire__crate__api__studio__Studio_lost_on_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__studio__Studio_notes_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__studio__Studio_open_impl(port, ptr, rust_vec_len, data_len),
-        31 => {
+        29 => wire__crate__api__studio__Studio_lost_me_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__studio__Studio_lost_on_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__studio__Studio_notes_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__studio__Studio_open_impl(port, ptr, rust_vec_len, data_len),
+        33 => {
             wire__crate__api__studio__Studio_rate_prediction_impl(port, ptr, rust_vec_len, data_len)
         }
-        32 => wire__crate__api__studio__Studio_recap_facts_impl(port, ptr, rust_vec_len, data_len),
-        33 => {
+        34 => wire__crate__api__studio__Studio_recap_facts_impl(port, ptr, rust_vec_len, data_len),
+        35 => {
             wire__crate__api__studio__Studio_remove_course_impl(port, ptr, rust_vec_len, data_len)
         }
-        34 => wire__crate__api__studio__Studio_remove_media_impl(port, ptr, rust_vec_len, data_len),
-        35 => {
+        36 => wire__crate__api__studio__Studio_remove_media_impl(port, ptr, rust_vec_len, data_len),
+        37 => {
             wire__crate__api__studio__Studio_reset_progress_impl(port, ptr, rust_vec_len, data_len)
         }
-        36 => wire__crate__api__studio__Studio_resolve_prediction_impl(
+        38 => wire__crate__api__studio__Studio_resolve_prediction_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        37 => wire__crate__api__studio__Studio_restore_op_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__studio__Studio_retry_model_impl(port, ptr, rust_vec_len, data_len),
-        39 => {
+        39 => wire__crate__api__studio__Studio_restore_op_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__studio__Studio_retry_model_impl(port, ptr, rust_vec_len, data_len),
+        41 => {
             wire__crate__api__studio__Studio_review_overview_impl(port, ptr, rust_vec_len, data_len)
         }
-        40 => wire__crate__api__studio__Studio_save_note_impl(port, ptr, rust_vec_len, data_len),
-        41 => {
+        42 => wire__crate__api__studio__Studio_save_note_impl(port, ptr, rust_vec_len, data_len),
+        43 => {
             wire__crate__api__studio__Studio_save_settings_impl(port, ptr, rust_vec_len, data_len)
         }
-        42 => {
+        44 => {
             wire__crate__api__studio__Studio_scroll_offset_impl(port, ptr, rust_vec_len, data_len)
         }
-        43 => wire__crate__api__studio__Studio_set_exercise_status_impl(
+        45 => wire__crate__api__studio__Studio_set_exercise_status_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        44 => wire__crate__api__studio__Studio_set_position_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__studio__Studio_set_scroll_offset_impl(
+        46 => wire__crate__api__studio__Studio_set_position_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__studio__Studio_set_scroll_offset_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        46 => {
+        48 => {
             wire__crate__api__studio__Studio_set_step_done_impl(port, ptr, rust_vec_len, data_len)
         }
-        47 => wire__crate__api__studio__Studio_settings_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__studio__Studio_start_fresh_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__studio__Studio_stop_turn_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__studio__Studio_storage_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__studio__Studio_teacher_turn_impl(port, ptr, rust_vec_len, data_len),
-        52 => {
+        49 => wire__crate__api__studio__Studio_settings_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__studio__Studio_start_fresh_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__studio__Studio_stop_turn_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__studio__Studio_storage_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__studio__Studio_teacher_turn_impl(port, ptr, rust_vec_len, data_len),
+        54 => {
             wire__crate__api__studio__Studio_test_provider_impl(port, ptr, rust_vec_len, data_len)
         }
-        53 => wire__crate__api__studio__Studio_thread_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__studio__Studio_today_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__studio__init_app_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__studio__Studio_thread_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__studio__Studio_today_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__studio__init_app_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5592,6 +5881,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::AppSettings {
             self.keep_listening.into_into_dart().into_dart(),
             self.interrupt.into_into_dart().into_dart(),
             self.intro_seen.into_into_dart().into_dart(),
+            self.panel_open.into_into_dart().into_dart(),
+            self.panel_width.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5676,6 +5967,139 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::Availability>
     for crate::api::types::Availability
 {
     fn into_into_dart(self) -> crate::api::types::Availability {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::Card {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::types::Card::Check {
+                quiz,
+                segment_id,
+                step_number,
+            } => [
+                0.into_dart(),
+                quiz.into_into_dart().into_dart(),
+                segment_id.into_into_dart().into_dart(),
+                step_number.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::Card::StepLink {
+                segment_id,
+                number,
+                title,
+                kind,
+                minutes,
+                done,
+            } => [
+                1.into_dart(),
+                segment_id.into_into_dart().into_dart(),
+                number.into_into_dart().into_dart(),
+                title.into_into_dart().into_dart(),
+                kind.into_into_dart().into_dart(),
+                minutes.into_into_dart().into_dart(),
+                done.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::Card::Concept {
+                concept,
+                relation,
+                summary_md,
+            } => [
+                2.into_dart(),
+                concept.into_into_dart().into_dart(),
+                relation.into_into_dart().into_dart(),
+                summary_md.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::Card::Figure {
+                media,
+                step_kind,
+                caption,
+                segment_id,
+                step_number,
+            } => [
+                3.into_dart(),
+                media.into_into_dart().into_dart(),
+                step_kind.into_into_dart().into_dart(),
+                caption.into_into_dart().into_dart(),
+                segment_id.into_into_dart().into_dart(),
+                step_number.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::Card::Steps { title, items } => [
+                4.into_dart(),
+                title.into_into_dart().into_dart(),
+                items.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::Card::Compare {
+                left_title,
+                left,
+                right_title,
+                right,
+            } => [
+                5.into_dart(),
+                left_title.into_into_dart().into_dart(),
+                left.into_into_dart().into_dart(),
+                right_title.into_into_dart().into_dart(),
+                right.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::Card::Code {
+                language,
+                code,
+                caption,
+            } => [
+                6.into_dart(),
+                language.into_into_dart().into_dart(),
+                code.into_into_dart().into_dart(),
+                caption.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::Card::Result {
+                result,
+                plan_updated,
+            } => [
+                7.into_dart(),
+                result.into_into_dart().into_dart(),
+                plan_updated.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::Card::LostMe {
+                concepts,
+                chosen_concept_id,
+            } => [
+                8.into_dart(),
+                concepts.into_into_dart().into_dart(),
+                chosen_concept_id.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::Card::ReviewOffer {
+                lecture_id,
+                stop_id,
+                concept_title,
+                minutes,
+                done,
+            } => [
+                9.into_dart(),
+                lecture_id.into_into_dart().into_dart(),
+                stop_id.into_into_dart().into_dart(),
+                concept_title.into_into_dart().into_dart(),
+                minutes.into_into_dart().into_dart(),
+                done.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::Card {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::Card> for crate::api::types::Card {
+    fn into_into_dart(self) -> crate::api::types::Card {
         self
     }
 }
@@ -7217,6 +7641,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::ThreadMessage {
             self.model.into_into_dart().into_dart(),
             self.stopped.into_into_dart().into_dart(),
             self.retry_question_id.into_into_dart().into_dart(),
+            self.cards.into_into_dart().into_dart(),
+            self.suggestions.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -7229,6 +7655,24 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::ThreadMessage>
     for crate::api::types::ThreadMessage
 {
     fn into_into_dart(self) -> crate::api::types::ThreadMessage {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::ThreadPage {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.messages.into_into_dart().into_dart(),
+            self.has_more.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::ThreadPage {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::ThreadPage>
+    for crate::api::types::ThreadPage
+{
+    fn into_into_dart(self) -> crate::api::types::ThreadPage {
         self
     }
 }
@@ -7311,17 +7755,26 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::TodayView>
 impl flutter_rust_bridge::IntoDart for crate::api::types::TurnEvent {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
+            crate::api::types::TurnEvent::Started { msg_id } => {
+                [0.into_dart(), msg_id.into_into_dart().into_dart()].into_dart()
+            }
             crate::api::types::TurnEvent::Text(field0) => {
-                [0.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+                [1.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::TurnEvent::Cards { cards } => {
+                [2.into_dart(), cards.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::TurnEvent::Plan { result } => {
+                [3.into_dart(), result.into_into_dart().into_dart()].into_dart()
             }
             crate::api::types::TurnEvent::Done { messages } => {
-                [1.into_dart(), messages.into_into_dart().into_dart()].into_dart()
+                [4.into_dart(), messages.into_into_dart().into_dart()].into_dart()
             }
             crate::api::types::TurnEvent::Failed(field0) => {
-                [2.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+                [5.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             crate::api::types::TurnEvent::LimitReached { replies } => {
-                [3.into_dart(), replies.into_into_dart().into_dart()].into_dart()
+                [6.into_dart(), replies.into_into_dart().into_dart()].into_dart()
             }
             _ => {
                 unimplemented!("");
@@ -7512,6 +7965,8 @@ impl SseEncode for crate::api::types::AppSettings {
         <bool>::sse_encode(self.keep_listening, serializer);
         <bool>::sse_encode(self.interrupt, serializer);
         <bool>::sse_encode(self.intro_seen, serializer);
+        <bool>::sse_encode(self.panel_open, serializer);
+        <Option<f64>>::sse_encode(self.panel_width, serializer);
     }
 }
 
@@ -7566,6 +8021,124 @@ impl SseEncode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u8(self as _).unwrap();
+    }
+}
+
+impl SseEncode for crate::api::types::Card {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::types::Card::Check {
+                quiz,
+                segment_id,
+                step_number,
+            } => {
+                <i32>::sse_encode(0, serializer);
+                <crate::api::types::QuizView>::sse_encode(quiz, serializer);
+                <Option<String>>::sse_encode(segment_id, serializer);
+                <Option<u32>>::sse_encode(step_number, serializer);
+            }
+            crate::api::types::Card::StepLink {
+                segment_id,
+                number,
+                title,
+                kind,
+                minutes,
+                done,
+            } => {
+                <i32>::sse_encode(1, serializer);
+                <String>::sse_encode(segment_id, serializer);
+                <u32>::sse_encode(number, serializer);
+                <String>::sse_encode(title, serializer);
+                <crate::api::types::StepKind>::sse_encode(kind, serializer);
+                <f64>::sse_encode(minutes, serializer);
+                <bool>::sse_encode(done, serializer);
+            }
+            crate::api::types::Card::Concept {
+                concept,
+                relation,
+                summary_md,
+            } => {
+                <i32>::sse_encode(2, serializer);
+                <crate::api::types::ConceptRow>::sse_encode(concept, serializer);
+                <crate::api::types::Relation>::sse_encode(relation, serializer);
+                <String>::sse_encode(summary_md, serializer);
+            }
+            crate::api::types::Card::Figure {
+                media,
+                step_kind,
+                caption,
+                segment_id,
+                step_number,
+            } => {
+                <i32>::sse_encode(3, serializer);
+                <crate::api::types::MediaView>::sse_encode(media, serializer);
+                <crate::api::types::StepKind>::sse_encode(step_kind, serializer);
+                <String>::sse_encode(caption, serializer);
+                <String>::sse_encode(segment_id, serializer);
+                <u32>::sse_encode(step_number, serializer);
+            }
+            crate::api::types::Card::Steps { title, items } => {
+                <i32>::sse_encode(4, serializer);
+                <Option<String>>::sse_encode(title, serializer);
+                <Vec<String>>::sse_encode(items, serializer);
+            }
+            crate::api::types::Card::Compare {
+                left_title,
+                left,
+                right_title,
+                right,
+            } => {
+                <i32>::sse_encode(5, serializer);
+                <String>::sse_encode(left_title, serializer);
+                <Vec<String>>::sse_encode(left, serializer);
+                <String>::sse_encode(right_title, serializer);
+                <Vec<String>>::sse_encode(right, serializer);
+            }
+            crate::api::types::Card::Code {
+                language,
+                code,
+                caption,
+            } => {
+                <i32>::sse_encode(6, serializer);
+                <Option<String>>::sse_encode(language, serializer);
+                <String>::sse_encode(code, serializer);
+                <Option<String>>::sse_encode(caption, serializer);
+            }
+            crate::api::types::Card::Result {
+                result,
+                plan_updated,
+            } => {
+                <i32>::sse_encode(7, serializer);
+                <crate::api::types::AskResult>::sse_encode(result, serializer);
+                <Option<bool>>::sse_encode(plan_updated, serializer);
+            }
+            crate::api::types::Card::LostMe {
+                concepts,
+                chosen_concept_id,
+            } => {
+                <i32>::sse_encode(8, serializer);
+                <Vec<crate::api::types::ConceptRow>>::sse_encode(concepts, serializer);
+                <Option<String>>::sse_encode(chosen_concept_id, serializer);
+            }
+            crate::api::types::Card::ReviewOffer {
+                lecture_id,
+                stop_id,
+                concept_title,
+                minutes,
+                done,
+            } => {
+                <i32>::sse_encode(9, serializer);
+                <String>::sse_encode(lecture_id, serializer);
+                <String>::sse_encode(stop_id, serializer);
+                <String>::sse_encode(concept_title, serializer);
+                <f64>::sse_encode(minutes, serializer);
+                <bool>::sse_encode(done, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 
@@ -7990,6 +8563,16 @@ impl SseEncode for Vec<crate::api::types::AddedOp> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::types::AddedOp>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::Card> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::Card>::sse_encode(item, serializer);
         }
     }
 }
@@ -9107,6 +9690,16 @@ impl SseEncode for crate::api::types::ThreadMessage {
         <Option<crate::api::types::ModelTag>>::sse_encode(self.model, serializer);
         <bool>::sse_encode(self.stopped, serializer);
         <Option<String>>::sse_encode(self.retry_question_id, serializer);
+        <Vec<crate::api::types::Card>>::sse_encode(self.cards, serializer);
+        <Vec<String>>::sse_encode(self.suggestions, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::ThreadPage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::types::ThreadMessage>>::sse_encode(self.messages, serializer);
+        <bool>::sse_encode(self.has_more, serializer);
     }
 }
 
@@ -9169,20 +9762,32 @@ impl SseEncode for crate::api::types::TurnEvent {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         match self {
-            crate::api::types::TurnEvent::Text(field0) => {
+            crate::api::types::TurnEvent::Started { msg_id } => {
                 <i32>::sse_encode(0, serializer);
+                <String>::sse_encode(msg_id, serializer);
+            }
+            crate::api::types::TurnEvent::Text(field0) => {
+                <i32>::sse_encode(1, serializer);
                 <String>::sse_encode(field0, serializer);
             }
+            crate::api::types::TurnEvent::Cards { cards } => {
+                <i32>::sse_encode(2, serializer);
+                <Vec<crate::api::types::Card>>::sse_encode(cards, serializer);
+            }
+            crate::api::types::TurnEvent::Plan { result } => {
+                <i32>::sse_encode(3, serializer);
+                <crate::api::types::AskResult>::sse_encode(result, serializer);
+            }
             crate::api::types::TurnEvent::Done { messages } => {
-                <i32>::sse_encode(1, serializer);
+                <i32>::sse_encode(4, serializer);
                 <Vec<crate::api::types::ThreadMessage>>::sse_encode(messages, serializer);
             }
             crate::api::types::TurnEvent::Failed(field0) => {
-                <i32>::sse_encode(2, serializer);
+                <i32>::sse_encode(5, serializer);
                 <crate::api::types::TurnFailure>::sse_encode(field0, serializer);
             }
             crate::api::types::TurnEvent::LimitReached { replies } => {
-                <i32>::sse_encode(3, serializer);
+                <i32>::sse_encode(6, serializer);
                 <u32>::sse_encode(replies, serializer);
             }
             _ => {

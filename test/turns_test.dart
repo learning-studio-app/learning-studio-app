@@ -2,8 +2,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
-import 'package:learning_studio/lesson/conversation_drawer.dart';
-import 'package:learning_studio/lesson/reply_field.dart';
+import 'package:learning_studio/lesson/teacher_panel.dart';
+import 'package:learning_studio/lesson/message_box.dart';
 import 'package:learning_studio/lesson/turn_view.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/widgets/teacher_line.dart';
@@ -89,10 +89,10 @@ void main() {
     expect(containing(answer), findsOneWidget);
     expect(find.text(tag), findsOneWidget);
     // The cost sits behind the attribution, not in the reply.
-    expect(
-      tester.getTopLeft(find.text('1,240 in · 182 out tokens')).dy,
-      greaterThanOrEqualTo(tester.getBottomLeft(find.text(tag)).dy),
-    );
+    expect(containing('1,240 in'), findsNothing);
+    await h.tapLabel('Details');
+    expect(containing('1,240 in · 182 out tokens'), findsOneWidget);
+    await h.tap('Close');
     final request = h.studio.turnRequests.single;
     expect(request.kind, TurnKind.answer);
     expect(request.pageId, 'L01.S09');
@@ -112,8 +112,7 @@ void main() {
     await h.arrive(Screen.course, 9);
     await ask(h, 'what is a jacobian');
     expect(containing('A Jacobian collects'), findsOneWidget);
-    expect(find.text('Stop'), findsOneWidget);
-    expect(find.bySemanticsLabel('Stop'), findsWidgets);
+    expect(find.bySemanticsLabel('Stop'), findsOneWidget);
 
     await tester.enterText(find.byKey(replyFieldKey), 'and a vjp?');
     h.app.study!.setDraft('and a vjp?');
@@ -131,7 +130,7 @@ void main() {
     await h.settle();
 
     h.studio.holdTurns = false;
-    await h.tap('Stop');
+    await h.tapLabel('Stop');
     expect(h.studio.calls, contains('stopTurn'));
     expect(find.text('stopped'), findsOneWidget);
     expect(containing(answer), findsOneWidget, reason: 'the queued one ran');
@@ -280,7 +279,7 @@ void main() {
     expect(request.kind, TurnKind.reasoningFollowup);
     expect(request.quizId, isNotNull);
     expect(request.reasoning, 'Each output needs its own pass.');
-    expect(h.app.study!.askOpen, isTrue);
+    expect(h.app.study!.panelVisible, isTrue);
     expect(containing('counting one pass per output'), findsOneWidget);
     expect(find.text('Tell me your reasoning'), findsNothing);
     // The course's own line follows the explanation (UX §6.5).
@@ -343,7 +342,7 @@ void main() {
     await h.app.study!.check(quiz);
     await h.settle();
     expect(h.studio.attempts['L01.Q03'], 1);
-    final go = containing('Go to step 7 ·');
+    final go = containing('Step 7 ·').last;
     await tester.ensureVisible(go);
     await h.settle();
     await tester.tap(go);
@@ -360,7 +359,14 @@ void main() {
     h.app.study!.greet();
     await h.settle();
     expect(kinds(h), [TurnKind.lessonOpen]);
-    expect(containing('Good to see you'), findsOneWidget);
+    // Under the page's line, and in the thread beside it.
+    expect(
+      find.descendant(
+        of: find.byType(PageTurn),
+        matching: containing('Good to see you'),
+      ),
+      findsOneWidget,
+    );
 
     h.studio.turnFails = FailureKind.unreachable;
     await h.arrive(Screen.course, 4);
@@ -375,7 +381,13 @@ void main() {
     final last = FakeStudio().segments.length;
     await h.arrive(Screen.course, last);
     expect(kinds(h), [TurnKind.lessonClose]);
-    expect(containing('it returns in L04'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(PageTurn),
+        matching: containing('it returns in L04'),
+      ),
+      findsOneWidget,
+    );
     await h.arrive(Screen.course, 9);
     await h.arrive(Screen.course, last);
     expect(kinds(h), [TurnKind.lessonClose]);
@@ -474,7 +486,7 @@ void main() {
     await h.app.study!.send();
     await h.settle();
     final second = find.descendant(
-      of: find.byType(ConversationDrawer),
+      of: find.byType(TeacherPanel),
       matching: find.text('why reverse mode vjp'),
     );
     double y(Finder f) => tester.getTopLeft(f.first).dy;

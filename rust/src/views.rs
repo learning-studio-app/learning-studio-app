@@ -151,14 +151,7 @@ fn classification(course: &Course, record: &Value) -> Option<Classification> {
             Some("conceptual") => Probe::Conceptual,
             _ => Probe::Analytical,
         },
-        relation: match s(record, "relation") {
-            Some("taught") => Relation::Taught,
-            Some("reviewed") => Relation::Reviewed,
-            Some("assumed") => Relation::Assumed,
-            Some("ancestor") => Relation::Ancestor,
-            Some("future") => Relation::Future,
-            _ => Relation::Unrelated,
-        },
+        relation: relation(s(record, "relation").unwrap_or_default()),
         severity: severity(s(record, "severity").unwrap_or_default()),
         depth: f(record, "depth").unwrap_or(0.0),
         probe_weight: f(record, "probe_weight").unwrap_or(0.0),
@@ -166,6 +159,61 @@ fn classification(course: &Course, record: &Value) -> Option<Classification> {
         gap_score: f(record, "gap_score").unwrap_or(0.0),
         taught_in: course.taught_in(id),
     })
+}
+
+pub(crate) fn relation(name: &str) -> Relation {
+    match name {
+        "taught" => Relation::Taught,
+        "reviewed" => Relation::Reviewed,
+        "assumed" => Relation::Assumed,
+        "ancestor" => Relation::Ancestor,
+        "future" => Relation::Future,
+        _ => Relation::Unrelated,
+    }
+}
+
+/// A medium as `content`'s step shows it, with its clip range.
+pub(crate) fn media_view(
+    m: &course::Media,
+    content: &Value,
+    media_dir: &std::path::Path,
+) -> MediaView {
+    let file = m.file.as_ref().map(|file| download::MediaFile {
+        file: file.clone(),
+        bytes: m.bytes,
+    });
+    let clip = (m.kind == MediaKind::Youtube)
+        .then_some(m.youtube_id.as_ref())
+        .flatten()
+        .map(|id| {
+            let start_s = f(content, "start_s").unwrap_or(m.start_s).max(0.0);
+            ClipView {
+                url: sources::youtube_clip_url(id, start_s),
+                credit: m.credit.clone(),
+                start_s,
+                end_s: f(content, "end_s").or(m.end_s),
+            }
+        });
+    MediaView {
+        media_id: m.media_id.clone(),
+        title: m.title.clone(),
+        alt: m.alt.clone(),
+        transcript_md: Some(m.transcript_md.clone()).filter(|t| !t.is_empty()),
+        duration_s: m.duration_s,
+        chapters: m
+            .chapters
+            .iter()
+            .map(|(t_s, title)| Chapter {
+                t_s: *t_s,
+                title: title.clone(),
+            })
+            .collect(),
+        bytes: m.bytes.unwrap_or(0),
+        local_path: file
+            .and_then(|f| download::cached(media_dir, &f))
+            .map(|p| p.to_string_lossy().into_owned()),
+        clip,
+    }
 }
 
 /// The tutor's record when one exists, else the local one.
@@ -959,44 +1007,7 @@ impl Core {
         resource_ids.extend(text("resource_id"));
         let media = s(content, "media_id")
             .and_then(|id| lecture.media(id))
-            .map(|m| {
-                let file = m.file.as_ref().map(|file| download::MediaFile {
-                    file: file.clone(),
-                    bytes: m.bytes,
-                });
-                let clip = (m.kind == MediaKind::Youtube)
-                    .then_some(m.youtube_id.as_ref())
-                    .flatten()
-                    .map(|id| {
-                        let start_s = f(content, "start_s").unwrap_or(m.start_s).max(0.0);
-                        ClipView {
-                            url: sources::youtube_clip_url(id, start_s),
-                            credit: m.credit.clone(),
-                            start_s,
-                            end_s: f(content, "end_s").or(m.end_s),
-                        }
-                    });
-                MediaView {
-                    media_id: m.media_id.clone(),
-                    title: m.title.clone(),
-                    alt: m.alt.clone(),
-                    transcript_md: Some(m.transcript_md.clone()).filter(|t| !t.is_empty()),
-                    duration_s: m.duration_s,
-                    chapters: m
-                        .chapters
-                        .iter()
-                        .map(|(t_s, title)| Chapter {
-                            t_s: *t_s,
-                            title: title.clone(),
-                        })
-                        .collect(),
-                    bytes: m.bytes.unwrap_or(0),
-                    local_path: file
-                        .and_then(|f| download::cached(media_dir, &f))
-                        .map(|p| p.to_string_lossy().into_owned()),
-                    clip,
-                }
-            });
+            .map(|m| media_view(m, content, media_dir));
         let records = &view.progress()["quizzes"];
         let quizzes = step_quizzes(view.course, view.state, lecture, seg)
             .into_iter()

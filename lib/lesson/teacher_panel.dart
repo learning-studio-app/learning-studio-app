@@ -1,0 +1,385 @@
+import 'package:flutter/semantics.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../app/app_controller.dart';
+import '../app/context.dart';
+import '../src/rust/api/types.dart';
+import '../study/study_controller.dart';
+import '../widgets/controls.dart';
+import '../widgets/teacher_line.dart';
+import '../widgets/teacher_mark.dart';
+import 'message_box.dart';
+import 'panel_thread.dart';
+import 'reply_dock.dart';
+import 'transcript_page.dart';
+import 'turn_text.dart';
+
+const panelName = 'Conversation with your teacher';
+
+/// Where the panel stands: beside the page, as a bottom sheet, or as the side
+/// sheet of a short window.
+enum PanelPlace { beside, bottom, side }
+
+/// The one place for everything the learner and the teacher say (UX §6.1).
+class TeacherPanel extends StatefulWidget {
+  const TeacherPanel({super.key, required this.study, required this.place});
+  final StudyController study;
+  final PanelPlace place;
+
+  @override
+  State<TeacherPanel> createState() => _TeacherPanelState();
+}
+
+class _TeacherPanelState extends State<TeacherPanel> {
+  double _drag = 0;
+
+  StudyController get study => widget.study;
+  bool get _bottom => widget.place == PanelPlace.bottom;
+
+  @override
+  void initState() {
+    super.initState();
+    study.unread = false;
+  }
+
+  void _endDrag() {
+    final down = _drag > 40;
+    final up = _drag < -40;
+    _drag = 0;
+    if (up) study.setPanelFull(true);
+    if (down) {
+      study.panelFull ? study.setPanelFull(false) : study.closeAsk();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    study.unread = false;
+    final c = context.colors;
+    final beside = widget.place == PanelPlace.beside;
+    final full = study.panelFull;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      role: SemanticsRole.complementary,
+      label: panelName,
+      customSemanticsActions: _bottom
+          ? {
+              const CustomSemanticsAction(label: 'Half'): () =>
+                  study.setPanelFull(false),
+              const CustomSemanticsAction(label: 'Full'): () =>
+                  study.setPanelFull(true),
+            }
+          : null,
+      child: Material(
+        color: c.surface,
+        elevation: _bottom ? 8 : 0,
+        shadowColor: const Color(0x66000000),
+        shape: _bottom
+            ? const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+              )
+            : Border(left: BorderSide(color: c.rule)),
+        clipBehavior: Clip.antiAlias,
+        child: FocusTraversalGroup(
+          child: SafeArea(
+            left: false,
+            top: !_bottom,
+            child: LayoutBuilder(
+              builder: (context, room) {
+                // Under the keyboard there is room for the words and the box.
+                final slim = room.maxHeight < 260;
+                final header = Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_bottom)
+                      SizedBox(
+                        height: 20,
+                        child: Center(
+                          child: Container(
+                            key: const ValueKey('sheet handle'),
+                            width: 36,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: c.ruleStrong,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                      ),
+                    _Header(study: study, place: widget.place, full: full),
+                    const Rule(),
+                  ],
+                );
+                return Column(
+                  children: [
+                    if (!slim)
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        excludeFromSemantics: true,
+                        onVerticalDragUpdate: _bottom
+                            ? (d) => _drag += d.delta.dy
+                            : null,
+                        onVerticalDragEnd: _bottom ? (_) => _endDrag() : null,
+                        child: header,
+                      ),
+                    Expanded(child: PanelThread(study: study)),
+                    // On the same column as the box and the thread.
+                    if (!slim)
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 744),
+                          child: _Chips(study: study),
+                        ),
+                      ),
+                    Padding(
+                      padding: EdgeInsets.all(slim ? 4 : 12),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 720),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: MessageBox(
+                                  study: study,
+                                  maxLines: slim
+                                      ? 1
+                                      : beside || _bottom
+                                      ? 6
+                                      : 2,
+                                ),
+                              ),
+                              if (slim) _close(study, widget.place),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Widget _close(StudyController study, PanelPlace place) => AppIconButton(
+  place == PanelPlace.beside ? Icons.keyboard_double_arrow_right : Icons.close,
+  label: place == PanelPlace.beside
+      ? 'Collapse the teacher panel'
+      : 'Close conversation',
+  shortcut: 'Esc',
+  onPressed: study.collapsePanel,
+);
+
+/// "llama3.2 · on this device"; where that would be cut, only the second
+/// part, which says where the words go. Each reply names its model anyway.
+class _Source extends StatelessWidget {
+  const _Source(this.source);
+  final String source;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, room) {
+      final style = context.text.small;
+      final painter = TextPainter(
+        text: TextSpan(text: source, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout(maxWidth: room.maxWidth);
+      final cut = painter.didExceedMaxLines;
+      painter.dispose();
+      return Text(
+        cut ? source.split(' · ').last : source,
+        semanticsLabel: source,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+    },
+  );
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.study, required this.place, required this.full});
+  final StudyController study;
+  final PanelPlace place;
+  final bool full;
+
+  @override
+  Widget build(BuildContext context) {
+    final turns = study.turns;
+    final profile = turns.profile;
+    final source = turns.reading && profile != null
+        ? sourceTag(profile.model, turns.hostClass)
+        : fromCourse;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.only(left: 16, right: 4),
+        child: Row(
+          children: [
+            const TeacherMark(size: 24),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Semantics(
+                header: true,
+                // One line, whatever the text size: the words below matter
+                // more than their heading.
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.4,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text('Teacher', style: context.text.button),
+                      const SizedBox(width: 8),
+                      Flexible(child: _Source(source)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (place == PanelPlace.bottom)
+              AppIconButton(
+                full ? Icons.expand_more : Icons.expand_less,
+                label: full ? 'Half' : 'Full',
+                shortcut: 'Shift+Esc',
+                onPressed: () => study.setPanelFull(!full),
+              ),
+            _PanelMenu(study: study),
+            _close(study, place),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PanelMenu extends StatelessWidget {
+  const _PanelMenu({required this.study});
+  final StudyController study;
+
+  Future<void> _clear(BuildContext context) async {
+    final app = study.app;
+    final yes = await confirm(context, message: clearQuestion, action: 'Clear');
+    if (!yes) return;
+    final done = await app.mutate(
+      () => app.studio.clearConversation(
+        seriesId: study.seriesId,
+        lectureId: study.lectureId,
+      ),
+      'The conversation could not be cleared.',
+    );
+    if (done) await study.forgetConversation();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<void Function()>(
+    tooltip: 'Conversation menu',
+    icon: Icon(Icons.more_vert, color: context.colors.ink2),
+    onSelected: (action) => action(),
+    itemBuilder: (_) {
+      PopupMenuItem<void Function()> item(String label, void Function() run) =>
+          PopupMenuItem(value: run, child: Text(label));
+      return [
+        item(
+          'Lesson transcript',
+          () => openTranscript(
+            context,
+            seriesId: study.seriesId,
+            lectureId: study.lectureId,
+            study: study,
+          ),
+        ),
+        item("Clear this lesson's conversation", () => _clear(context)),
+        item('Teacher model', () => study.app.push(Screen.settings)),
+        if (study.app.services.speech.canSpeak)
+          item('Voice', () => study.app.push(Screen.settings)),
+      ];
+    },
+  );
+}
+
+/// What the learner might say next: the page's quick replies, then what the
+/// model offered, three at most.
+class _Chips extends StatelessWidget {
+  const _Chips({required this.study});
+  final StudyController study;
+
+  @override
+  Widget build(BuildContext context) {
+    final one = study.recapSuggestion?.oneCheck ?? false;
+    final last = study.pageThread.lastOrNull;
+    final suggested = last != null && last.role == MessageRole.teacher
+        ? last.suggestions
+        : const <String>[];
+    final chips = <(String, VoidCallback)>[
+      for (final kind in dockModel(study).replies)
+        (kind.labelFor(one: one), () => runReply(context, study, kind)),
+      for (final text in suggested) (text, () => study.sendText(text)),
+      if (suggested.isEmpty && study.turns.reading)
+        ('Give me an example', () => study.sendText('Give me an example')),
+    ].take(3).toList();
+    if (chips.isEmpty) return const SizedBox.shrink();
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: 'Suggestions',
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              for (final (i, (label, tap)) in chips.indexed)
+                Padding(
+                  padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
+                  child: ReplyChip(label, onPressed: tap),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ReplyChip extends StatelessWidget {
+  const ReplyChip(this.label, {super.key, required this.onPressed});
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final height = context.layout.pointer ? 32.0 : 40.0;
+    return Tappable(
+      onTap: onPressed,
+      radius: 24,
+      alignment: Alignment.center,
+      child: Container(
+        constraints: BoxConstraints(minHeight: height),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: c.surface,
+          border: Border.all(color: c.ruleStrong),
+          borderRadius: BorderRadius.circular(height / 2),
+        ),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(
+            label,
+            style: context.text.label.copyWith(color: c.accent),
+          ),
+        ),
+      ),
+    );
+  }
+}

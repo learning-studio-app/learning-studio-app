@@ -184,14 +184,31 @@ fn run(core: &Core, request: &TurnRequest) -> Vec<TurnEvent> {
     let mut events = Vec::new();
     core.teacher_turn(request, Some(KEY.into()), &mut |e| events.push(e))
         .unwrap();
-    // Text, then exactly one other event, last.
-    let ends = events
-        .iter()
-        .filter(|e| !matches!(e, TurnEvent::Text(_)))
-        .count();
-    assert_eq!(ends, 1, "{events:?}");
-    assert!(!matches!(events.last(), Some(TurnEvent::Text(_))));
+    assert_order(&events);
     events
+}
+
+/// R28.8: `Started` first when a model was called, then `Text`, `Cards` and `Plan` in that
+/// order, then exactly one of the ending events.
+fn assert_order(events: &[TurnEvent]) {
+    let rank = |e: &TurnEvent| match e {
+        TurnEvent::Started { .. } => 0,
+        TurnEvent::Text(_) => 1,
+        TurnEvent::Cards { .. } => 2,
+        TurnEvent::Plan { .. } => 3,
+        TurnEvent::Done { .. } | TurnEvent::Failed(_) | TurnEvent::LimitReached { .. } => 4,
+    };
+    let ranks: Vec<u8> = events.iter().map(rank).collect();
+    assert!(ranks.windows(2).all(|w| w[0] <= w[1]), "{events:?}");
+    let count = |n| ranks.iter().filter(|r| **r == n).count();
+    assert_eq!((count(4), ranks.last()), (1, Some(&4)), "{events:?}");
+    assert!(
+        count(0) <= 1 && count(2) <= 1 && count(3) <= 1,
+        "{events:?}"
+    );
+    if count(1) + count(2) + count(3) > 0 {
+        assert_eq!(ranks[0], 0, "{events:?}");
+    }
 }
 
 fn done(events: &[TurnEvent]) -> Vec<ThreadMessage> {
@@ -909,4 +926,56 @@ fn settings_refuse_a_pasted_together_address() {
     let mut settings = core.settings();
     settings.providers[0].base_url = "https://api.openai.com/v1http://localhost:11434/v1".into();
     assert!(core.save_settings(&settings).is_err());
+}
+
+#[test]
+fn a_replys_block_becomes_checked_cards_that_a_reopened_thread_keeps() {
+    let (env, core, model) = setup();
+    go(&core, 10);
+    let question = ask(&core, 1, "L01", "L01.S10", "what is reverse mode?");
+    model.says(
+        "Try this one.\n\n```a2ui\n{\"cards\":[\
+         {\"card\":\"Check\",\"quiz_id\":\"L01.Q03\"},\
+         {\"card\":\"StepLink\",\"segment_id\":\"L09.S01\"},\
+         {\"card\":\"Steps\",\"items\":[\"only one\"]},\
+         {\"card\":\"Suggestions\",\"items\":[\"Why one pass?\"]}]}\n```\n@@check L01.Q03",
+    );
+    let events = run(&core, &answer("L01.S10", &question));
+    assert!(model.sent().contains("Figures you may show:"));
+    let text = streamed(&events);
+    assert_eq!(text, "Try this one.\n\n1. only one");
+    let reply = done(&events).remove(0);
+    assert_eq!(reply.text_md, text);
+    assert_eq!(reply.suggestions, ["Why one pass?"]);
+    assert_eq!(reply.cards.len(), 1, "{:?}", reply.cards);
+    assert!(events.iter().any(|e| matches!(e, TurnEvent::Cards { .. })));
+    assert!(matches!(
+        &events[0],
+        TurnEvent::Started { msg_id } if *msg_id == reply.msg_id
+    ));
+    // An open check says nothing about its answer, in the events or on the record.
+    for hidden in [format!("{events:?}"), format!("{:?}", reply.cards)] {
+        assert!(hidden.contains("last: None"), "{hidden}");
+        assert!(!hidden.contains("correct_index") && !hidden.contains("explanation: \""));
+    }
+    let path = env.path(&format!("learner_repo/conversations/{SERIES}/L01.jsonl"));
+    let stored = std::fs::read_to_string(path).unwrap();
+    assert!(stored.contains("\"quiz_id\":\"L01.Q03\""));
+    assert!(!stored.contains("answer_index") && !stored.contains("explanation\":\"A"));
+
+    // Read again, it shows the check as it is now, and asks no model.
+    let asked = model.count();
+    core.answer_quiz(SERIES, "L01", "L01.Q03", None, 0, None, None)
+        .unwrap();
+    let thread = core.thread(SERIES, "L01", "L01.S10").unwrap();
+    let card = thread
+        .iter()
+        .find(|m| m.msg_id == reply.msg_id)
+        .and_then(|m| m.cards.first())
+        .unwrap();
+    assert!(
+        matches!(card, Card::Check { quiz, .. } if quiz.attempts == 1 && quiz.last.is_some()),
+        "{card:?}"
+    );
+    assert_eq!(model.count(), asked);
 }

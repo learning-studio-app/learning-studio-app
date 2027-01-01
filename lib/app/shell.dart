@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../concepts/concepts_page.dart';
 import '../course/course_page.dart';
+import '../lesson/teacher_panel.dart';
 import '../library/library_page.dart';
 import '../library/recovery_page.dart';
 import '../review/review_page.dart';
@@ -134,6 +135,13 @@ class _AppShellState extends State<AppShell> {
             Screen.concept,
           }.contains(route.screen);
           final bar = chrome && !layout.rail && primary;
+          // Before the lesson builds: where its panel stands in this window.
+          study?.place(beside: layout.expanded && !layout.short);
+          final sheet =
+              study != null &&
+              !layout.expanded &&
+              !layout.short &&
+              study.askOpen;
           return Scaffold(
             body: SafeArea(
               // Pages scroll under the home indicator and pad their own end.
@@ -143,31 +151,38 @@ class _AppShellState extends State<AppShell> {
               right: route.screen != Screen.study,
               top: route.screen != Screen.study,
               bottom: false,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              // The sheet is as wide as the window: over the rail too.
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  if (rail) _Rail(app: app),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Expanded(
-                          child: MediaQuery.removePadding(
-                            context: context,
-                            // The bar below already clears the indicator.
-                            removeBottom: bar,
-                            // The rail has taken the leading inset.
-                            removeLeft: rail,
-                            child: Semantics(
-                              container: true,
-                              explicitChildNodes: true,
-                              child: FocusTraversalGroup(child: content),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (rail) _Rail(app: app),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: MediaQuery.removePadding(
+                                context: context,
+                                // The bar below already clears the indicator.
+                                removeBottom: bar,
+                                // The rail has taken the leading inset.
+                                removeLeft: rail,
+                                child: Semantics(
+                                  container: true,
+                                  explicitChildNodes: true,
+                                  child: FocusTraversalGroup(child: content),
+                                ),
+                              ),
                             ),
-                          ),
+                            if (bar) _BottomBar(app: app),
+                          ],
                         ),
-                        if (bar) _BottomBar(app: app),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
+                  if (sheet) _Sheet(study: study),
                 ],
               ),
             ),
@@ -176,6 +191,44 @@ class _AppShellState extends State<AppShell> {
       ),
     );
   }
+}
+
+/// The teacher panel on narrow windows: half the window, or all of it below
+/// the status bar (UX §6.1).
+class _Sheet extends StatelessWidget {
+  const _Sheet({required this.study});
+  final StudyController study;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, room) {
+      final layout = context.layout;
+      final keyboard =
+          MediaQueryData.fromView(View.of(context)).viewInsets.bottom > 0;
+      final most = room.maxHeight - MediaQuery.paddingOf(context).top;
+      var half = math.min(math.max(320.0, layout.size.height * .5), most);
+      // With too little of the thread left under the keyboard, it takes all.
+      final chrome = layout.largeText ? 320.0 : 200.0;
+      final full = study.panelFull || keyboard && half - chrome < 120;
+      return Align(
+        alignment: Alignment.bottomCenter,
+        child: TweenAnimationBuilder(
+          tween: Tween(begin: 1.0, end: 0.0),
+          duration: layout.motion(200),
+          curve: Curves.easeOut,
+          builder: (context, off, child) =>
+              FractionalTranslation(translation: Offset(0, off), child: child),
+          child: AnimatedContainer(
+            duration: layout.motion(160),
+            curve: Curves.easeOut,
+            width: double.infinity,
+            height: full ? most : half,
+            child: TeacherPanel(study: study, place: PanelPlace.bottom),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 const _destinations = [

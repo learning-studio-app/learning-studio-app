@@ -7,6 +7,7 @@ import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/markdown/parser.dart';
 import '../widgets/teacher_line.dart';
+import 'panel_thread.dart';
 import 'turn_text.dart';
 import 'turns.dart';
 
@@ -31,7 +32,7 @@ class LiveTurn extends StatelessWidget {
           container: true,
           explicitChildNodes: true,
           label: 'You',
-          child: OwnBlock(child: Text(explainLine, style: voiceStyle(context))),
+          child: const LearnerBubble(explainLine),
         ),
         const SizedBox(height: 16),
         reply,
@@ -47,8 +48,10 @@ class LiveTurn extends StatelessWidget {
     if (limit != null) {
       return Semantics(
         liveRegion: true,
-        child: TeacherVoice(
-          child: _withActions(limitLine(limit), [
+        child: _said(
+          context,
+          null,
+          _withActions(limitLine(limit), [
             AppButton(
               'Keep going',
               kind: ButtonKind.outlined,
@@ -62,8 +65,10 @@ class LiveTurn extends StatelessWidget {
     if (failure != null) {
       return Semantics(
         liveRegion: true,
-        child: TeacherVoice(
-          child: _withActions(failureLine(failure, profile), [
+        child: _said(
+          context,
+          null,
+          _withActions(failureLine(failure, profile), [
             failure.fellBack
                 ? AppButton(
                     'Try the model again',
@@ -80,13 +85,14 @@ class LiveTurn extends StatelessWidget {
       );
     }
     if (turn.silent && turn.text.isEmpty) return const SizedBox.shrink();
-    return TeacherVoice(
-      tag: profile == null ? null : sourceTag(profile.model, turns.hostClass),
-      child: Column(
+    return _said(
+      context,
+      profile?.model,
+      Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (turn.text.isEmpty && turn.running)
-            const _Waiting()
+            const Align(alignment: Alignment.centerLeft, child: _Waiting())
           else
             MarkdownView(
               turn.running || turn.stopped
@@ -94,17 +100,25 @@ class LiveTurn extends StatelessWidget {
                   : turn.text,
               style: voiceStyle(context),
             ),
-          if (turn.running)
-            Align(
-              alignment: Alignment.centerRight,
-              child: turn.stopped
-                  ? Text('stopping…', style: context.text.small)
-                  : AppButton('Stop', icon: Icons.stop, onPressed: turns.stop),
-            ),
+          if (turn.stopped && turn.running)
+            Text('stopping…', style: context.text.small),
         ],
       ),
     );
   }
+
+  Widget _said(BuildContext context, String? source, Widget child) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    label: source == null ? 'Teacher' : 'Teacher, $source',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TeacherName(source),
+        DefaultTextStyle.merge(style: voiceStyle(context), child: child),
+      ],
+    ),
+  );
 
   Widget _withActions(String line, List<Widget> actions) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,10 +164,8 @@ class _WaitingState extends State<_Waiting>
       child: AnimatedBuilder(
         animation: _pulse,
         builder: (context, _) {
-          final dots = context.layout.reduceMotion
-              ? 3
-              : (_pulse.value * 3).floor() + 1;
-          return Text('•' * dots.clamp(1, 3));
+          if (context.layout.reduceMotion) return const Text('Thinking…');
+          return Text('•' * ((_pulse.value * 3).floor() + 1).clamp(1, 3));
         },
       ),
     ),

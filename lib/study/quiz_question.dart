@@ -77,7 +77,7 @@ class QuizQuestion extends StatelessWidget {
       reasoning: !study.turns.on
           ? null
           : state.followedUp
-          ? LinkText('In the conversation', onTap: study.openDrawer)
+          ? LinkText('In the conversation', onTap: study.openPanel)
           : state.telling
           ? _Telling(study: study, quiz: quiz, state: state)
           : AppButton(

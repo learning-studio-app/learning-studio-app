@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 
 use crate::api::types::*;
 use crate::app::{lecture_of, lock, provider_name, Core, Installed};
+use crate::cards::{self, Offered, Resolver};
 use crate::conversations::{self, Under};
 use crate::course::{Course, Lecture, PopQuestion, Segment};
 use crate::directives::{self, DisplayFilter};
@@ -19,7 +20,7 @@ use crate::providers::{
 };
 use crate::reducer;
 use crate::teacher::{check_concept, lost_concept, open_gaps};
-use crate::util::{entries, flag, int, list, s, set, string, strs};
+use crate::util::{entries, flag, int, list, s, set, string, strs, uuid_v4};
 use crate::views::{concept_row, LectureData};
 
 const MAX_VISIBLE_CHARS: usize = 6_000;
@@ -61,7 +62,21 @@ only ids listed for this turn:
 on-device check missed it or picked another
 @@check <quiz_id> \u{2014} ask the learner one of the course's checks
 @@step <segment_id> \u{2014} point to a step of this lesson
-Add a directive only when it helps. Never mention directives or ids in your text.";
+
+A reply may also end with one fenced block labelled a2ui holding a JSON object \
+{\"cards\": [...]}, shown to the learner as cards: at most 3 of
+{\"card\":\"Check\",\"quiz_id\":\"\u{2026}\"}
+{\"card\":\"StepLink\",\"segment_id\":\"\u{2026}\"}
+{\"card\":\"Concept\",\"concept_id\":\"\u{2026}\"}
+{\"card\":\"Figure\",\"media_id\":\"\u{2026}\"}
+{\"card\":\"Steps\",\"title\":\"\u{2026}\",\"items\":[2 to 6 strings of at most 140 characters]}
+{\"card\":\"Compare\",\"left\":{\"title\":\"\u{2026}\",\"points\":[1 to 4 of at most 100]},\"right\":{\u{2026}}}
+{\"card\":\"Code\",\"language\":\"\u{2026}\",\"text\":\"at most 40 lines\",\"caption\":\"\u{2026}\"}
+and one {\"card\":\"Suggestions\",\"items\":[1 to 3 things the learner might say next, at most 60 \
+characters each]}
+
+Use only ids listed for this turn. Add a directive or a card only when it helps. Never \
+mention directives, cards or ids in your text.";
 
 /// Model turns running now and the errors seen in a row.
 #[derive(Debug, Default)]
@@ -79,6 +94,9 @@ struct Pack {
     concepts: Vec<String>,
     checks: Vec<String>,
     steps: Vec<String>,
+    /// What a `Concept` card may name; `concepts` is what `@@concept` may.
+    listed: Vec<String>,
+    figures: Vec<String>,
 }
 
 /// The lesson's page a turn happens on.
@@ -359,7 +377,8 @@ fn history(records: &[Value], page: &str, question: Option<&str>) -> Vec<(Role, 
         let current = question.is_some()
             && s(m, "question_id") == question
             && s(m, "source") != Some("model");
-        here && !current && !conversations::is_unread(m)
+        let said = s(m, "text_md").is_some_and(|t| !t.is_empty());
+        here && !current && said && !conversations::is_unread(m)
     });
     for m in on_page.take(HISTORY_MESSAGES) {
         if room == 0 {
@@ -515,6 +534,24 @@ impl Core {
             .collect();
         material.push(format!("Concepts:\n{}", listed.join("\n")));
 
+        let mut figures = Vec::new();
+        if !silent(request.kind) {
+            let predictions = self.predictions();
+            let committed = |seg: &Segment| {
+                let key = format!("{series}:{}:{}", lecture.lecture_id, seg.segment_id);
+                !predictions[&key].is_null()
+            };
+            let offered = cards::figures(&view, segment, &committed);
+            if !offered.is_empty() {
+                let lines: Vec<String> = offered
+                    .iter()
+                    .map(|(id, caption)| format!("{id} \u{2014} {caption}"))
+                    .collect();
+                material.push(format!("Figures you may show:\n{}", lines.join("\n")));
+                figures = offered.into_iter().map(|(id, _)| id).collect();
+            }
+        }
+
         let mut checks = Vec::new();
         let mut steps = Vec::new();
         if !silent(request.kind) {
@@ -638,6 +675,12 @@ impl Core {
         turns.push((Role::User, parts.join("\n\n")));
         Ok(Pack {
             messages: messages(turns),
+            listed: if silent(request.kind) {
+                Vec::new()
+            } else {
+                concepts.clone()
+            },
+            figures,
             concepts: if request.kind == TurnKind::Answer {
                 concepts
             } else {
@@ -738,6 +781,10 @@ impl Core {
         }
         let prompt = self.record_prompt(request, page.id)?;
 
+        let msg_id = uuid_v4();
+        on(TurnEvent::Started {
+            msg_id: msg_id.clone(),
+        });
         let chat = ChatRequest {
             system: SYSTEM.to_string(),
             messages: pack.messages.clone(),
@@ -789,7 +836,21 @@ impl Core {
             stopped,
             &pack,
             prompt.as_deref(),
+            msg_id,
         )?;
+        let (messages, extra) = messages;
+        // Text of cards that could not be shown as cards, then the cards that can.
+        if !extra.is_empty() {
+            on(TurnEvent::Text(extra));
+        }
+        if let Some(first) = messages.first().filter(|m| !m.cards.is_empty()) {
+            on(TurnEvent::Cards {
+                cards: first.cards.clone(),
+            });
+        }
+        if let Some(result) = messages.get(1).and_then(|m| m.ask_result.clone()) {
+            on(TurnEvent::Plan { result });
+        }
         if silent(request.kind) && !messages.is_empty() {
             self.greeting_delivered(request)?;
         }
@@ -810,12 +871,30 @@ impl Core {
         stopped: bool,
         pack: &Pack,
         prompt: Option<&str>,
-    ) -> Result<Vec<ThreadMessage>> {
+        msg_id: String,
+    ) -> Result<(Vec<ThreadMessage>, String)> {
         let series = request.series_id.as_str();
-        let (shown, asked) = directives::parse(&reply.text);
+        let (mut shown, asked, block) = directives::parse_full(&reply.text);
         // A stopped reply is incomplete, so it asks for nothing.
         if stopped && shown.is_empty() {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), String::new()));
+        }
+        let offered = Offered {
+            concepts: &pack.listed,
+            checks: &pack.checks,
+            steps: &pack.steps,
+            figures: &pack.figures,
+        };
+        let mut checked = block
+            .filter(|_| !stopped && !silent(request.kind))
+            .map(|b| cards::check(&b, &offered))
+            .unwrap_or_default();
+        let mut extra = std::mem::take(&mut checked.fallback);
+        if !extra.is_empty() {
+            if !shown.is_empty() {
+                extra.insert_str(0, "\n\n");
+            }
+            shown.push_str(&extra);
         }
         let asked = if stopped {
             Default::default()
@@ -829,6 +908,7 @@ impl Core {
         };
 
         let mut message = self.message(Some(page.id), "teacher", kind_name(request.kind), &shown);
+        set(&mut message, "msg_id", msg_id);
         set(&mut message, "source", "model");
         set(&mut message, "provider_kind", provider_name(profile.kind));
         let model = reply.model.clone();
@@ -858,11 +938,42 @@ impl Core {
         if let Some(id) = &request.question_id {
             set(&mut message, "question_id", id.clone());
         }
-        if let Some(id) = &asked.check {
-            set(&mut message, "check", id.clone());
+        // `@@check` and `@@step` mean the same cards.
+        let directed = [
+            asked
+                .check
+                .as_ref()
+                .map(|id| json!({ "card": "Check", "quiz_id": id })),
+            asked
+                .step
+                .as_ref()
+                .map(|id| json!({ "card": "StepLink", "segment_id": id })),
+        ];
+        for card in directed.into_iter().flatten() {
+            if !checked.cards.contains(&card) {
+                checked.cards.push(card);
+            }
         }
-        if let Some(id) = &asked.step {
-            set(&mut message, "step_link", id.clone());
+        let first = |name: &str, key: &str| {
+            checked
+                .cards
+                .iter()
+                .find(|c| s(c, "card") == Some(name))
+                .and_then(|c| s(c, key))
+                .map(str::to_string)
+        };
+        // The older fields, for as long as a shell reads them.
+        if let Some(id) = first("Check", "quiz_id") {
+            set(&mut message, "check", id);
+        }
+        if let Some(id) = first("StepLink", "segment_id") {
+            set(&mut message, "step_link", id);
+        }
+        if !checked.cards.is_empty() {
+            set(&mut message, "cards", json!(checked.cards));
+        }
+        if !checked.suggestions.is_empty() {
+            set(&mut message, "suggestions", json!(checked.suggestions));
         }
         if asked != Default::default() {
             set(
@@ -872,6 +983,7 @@ impl Core {
             );
         }
 
+        let lecture = lecture_of(&installed.course, &request.lecture_id)?;
         let mut kept = vec![message];
         if let (Some(concept), Some(question)) = (&asked.concept, &request.question_id) {
             let before = self.ask_result(series, installed, question)?;
@@ -888,10 +1000,10 @@ impl Core {
                 ) {
                     let updated = self.plan(series, installed)? != plan;
                     let mut result = self.ask_result(series, installed, question)?;
-                    let lecture = &request.lecture_id;
-                    let added = crate::views::new_minutes(&result.added, lecture, Some(&before));
+                    let id = &request.lecture_id;
+                    let added = crate::views::new_minutes(&result.added, id, Some(&before));
                     result.added_min = Some(added);
-                    let mut out = self.result_message(Some(page.id), &result);
+                    let mut out = self.result_message(lecture, Some(page.id), &result);
                     let head = if updated { "Plan updated" } else { "No change" };
                     set(&mut out, "text_md", head);
                     set(&mut out, "plan_updated", updated);
@@ -914,14 +1026,16 @@ impl Core {
             };
             conversations::add(&path, under, &kept, &self.faults)?;
         }
-        let lecture = lecture_of(&installed.course, &request.lecture_id)?;
         let data = self.snapshot(series, installed)?;
-        let state = data.state.as_ref().unwrap_or(&Value::Null);
-        let quizzes = &reducer::progress(state, &request.lecture_id)["quizzes"];
-        Ok(kept
+        let resolve = Resolver {
+            view: LectureData::new(&installed.course, lecture, &data),
+            media_dir: self.media_dir(series, installed),
+        };
+        let out = kept
             .iter()
-            .map(|m| conversations::view(m, lecture, quizzes))
-            .collect())
+            .map(|m| conversations::view(m, &resolve, None))
+            .collect();
+        Ok((out, extra))
     }
 
     /// Every scheduled op and its status, to tell whether a suggestion changed anything.

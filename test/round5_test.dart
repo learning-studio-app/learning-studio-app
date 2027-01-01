@@ -55,7 +55,7 @@ void main() {
         await h.settle();
         await h.study(10);
         await h.study(9);
-        h.app.study!.openDrawer();
+        h.app.study!.openPanel();
         await h.settle();
       }
       expect(said(h), order);
@@ -110,6 +110,9 @@ void main() {
       'idea', (tester) async {
     final h = await pumpApp(tester, size: laptop);
     await h.study(8);
+    // The margin needs the room the panel takes (UX §5.1).
+    h.app.study!.collapsePanel();
+    await h.settle();
     await tester.enterText(find.byType(TextField).first, 'Many passes');
     await h.settle();
     await h.tap('Commit and reveal');

@@ -118,10 +118,18 @@ TextStyle _style(
 
 /// Text styles of UX §9.1 for one window class and reading size.
 class AppText {
-  AppText(this.c, {required this.compact, required int readingStep})
-    : r =
-          (compact ? 17 : 18) +
-          const [-2.0, -1.0, 0.0, 2.0, 4.0][readingStep.clamp(0, 4)];
+  AppText(
+    this.c, {
+    required this.compact,
+    required int readingStep,
+    bool panel = false,
+  }) : r =
+           (panel
+               ? 16
+               : compact
+               ? 17
+               : 18) +
+           const [-2.0, -1.0, 0.0, 2.0, 4.0][readingStep.clamp(0, 4)];
 
   final AppColors c;
   final bool compact;

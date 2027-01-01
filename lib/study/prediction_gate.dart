@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
-import '../lesson/thread_view.dart';
+import '../lesson/page_reply.dart';
 import '../lesson/turn_view.dart';
 import '../lesson/turns.dart';
 import '../src/rust/api/types.dart';
@@ -64,7 +64,7 @@ class _PredictionGateState extends State<PredictionGate> {
         PageTurn(
           study: study,
           place: TurnPlace.opening,
-          stored: (messages) => ThreadView(study: study, messages: messages),
+          stored: (messages) => PageReply(messages),
         ),
         const SizedBox(height: 16),
         OwnBlock(
@@ -216,7 +216,7 @@ class PredictionOutcome extends StatelessWidget {
             top: 0,
             stored: (messages) => Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: ThreadView(study: study, messages: messages),
+              child: PageReply(messages),
             ),
           ),
           Semantics(

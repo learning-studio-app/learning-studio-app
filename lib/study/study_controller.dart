@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/media_player.dart';
+import '../lesson/ask_text.dart';
 import '../lesson/dock_state.dart';
 import '../lesson/turns.dart';
 import '../src/rust/api/studio.dart';
@@ -50,7 +51,7 @@ class BreakTimerState {
   bool get running => timer != null;
 }
 
-/// A page's unsent reply and the pin it will be sent with.
+/// The lesson's unsent message and the pin it will be sent with.
 class AskState {
   AskState(this.requestId);
   String requestId;
@@ -65,16 +66,26 @@ class AskState {
   bool sending = false;
 }
 
-/// **That lost me** on one page.
+/// **That lost me** still waiting for the learner's pick, from its card in the
+/// thread.
+@immutable
 class LostState {
-  LostState(this.rows, this.at);
+  const LostState(this.msgId, this.rows, {this.none = false});
+  final String msgId;
   final List<ConceptRow> rows;
 
-  /// Messages the page held when the picker opened: what came later is shown
-  /// under it.
-  final int at;
-  bool none = false;
+  /// The learner said **None of these**.
+  final bool none;
+
+  @override
+  bool operator ==(Object other) => other is LostState && other.msgId == msgId;
+
+  @override
+  int get hashCode => msgId.hashCode;
 }
+
+/// Messages read into the thread at a time (R24.2).
+const threadPageSize = 30;
 
 enum MediaPhase { idle, downloading, offline, failed }
 
@@ -110,19 +121,48 @@ class StudyController extends ChangeNotifier {
   bool outlineSheet = false;
   bool outlinePane = true;
 
-  /// The conversation drawer.
-  bool askOpen = false;
-  bool drawerFull = false;
-  final replyFocus = FocusNode(debugLabel: 'reply');
-  final Map<String, List<ThreadMessage>> _threads = {};
+  // The teacher panel (UX §6.1). Beside the page it is part of the layout and
+  // stays open; on narrow and short windows it is a sheet over it.
 
-  final Map<String, LostState> _lost = {};
+  /// The sheet is open.
+  bool askOpen = false;
+
+  /// The bottom sheet is at its full detent.
+  bool panelFull = false;
+
+  /// The window places the panel beside the page.
+  bool docked = false;
+
+  /// On one's own pace the panel starts collapsed, whatever was saved.
+  bool _ownOpen = false;
+
+  /// The outline fits beside the page; else it is a sheet.
+  bool outlineFits = true;
+
+  /// The teacher has said something the learner has not seen.
+  bool unread = false;
+
+  /// Says one line over the page, where the panel does not open by itself.
+  void Function(String line)? toast;
+
+  /// Where the thread was last scrolled to, kept while the panel is closed or
+  /// moves to another side.
+  ({String page, double offset, bool following})? threadAt;
+
+  final replyFocus = FocusNode(debugLabel: 'reply');
+
+  /// The lesson's conversation as far as it has been read in, oldest first.
+  List<ThreadMessage> _messages = const [];
+
+  /// Earlier messages are still in the store.
+  bool hasEarlier = false;
+  bool _readingEarlier = false;
   late final TeacherTurns turns = TeacherTurns(this);
 
   VoiceSession? _voice;
   VoiceSession get voice => _voice ??= VoiceSession(this);
 
-  /// The page whose conversation has been read in.
+  /// The page for which the conversation has been read in.
   String? loadedPage;
 
   /// Model replies and tokens used in this lesson, for the menu (R23.8).
@@ -139,7 +179,7 @@ class StudyController extends ChangeNotifier {
   final Map<String, QuizState> quizzes = {};
   final Map<String, GateDraft> gates = {};
   final Map<String, ExerciseStatus> exercises = {};
-  final Map<String, AskState> asks = {};
+  final AskState ask = AskState(uuidV4());
   final Map<String, BreakTimerState> breaks = {};
   final Set<String> open = {};
   final Set<String> collapsedStops = {};
@@ -167,12 +207,18 @@ class StudyController extends ChangeNotifier {
   Pace get pace => app.settings.pace;
   bool get withTeacher => pace == Pace.withTeacher;
 
-  /// The conversation of the page on screen, oldest first. The core stores
-  /// each answer under what it answers, so the order is the stored one.
-  List<ThreadMessage> get thread => [...?_threads[id]];
+  /// The lesson's conversation, oldest first. The core stores each answer
+  /// under what it answers, so the order is the stored one.
+  List<ThreadMessage> get thread => _messages;
+
+  /// What was said on the page on screen.
+  List<ThreadMessage> get pageThread => [
+    for (final m in _messages)
+      if (m.pageId == id) m,
+  ];
 
   /// How many of the learner's messages on this page read [line].
-  int timesSaid(String line) => thread
+  int timesSaid(String line) => pageThread
       .where((m) => m.role == MessageRole.learner && m.textMd == line)
       .length;
 
@@ -185,7 +231,8 @@ class StudyController extends ChangeNotifier {
     );
     if (at < 0) return messages.length;
     while (at + 1 < messages.length &&
-        messages[at + 1].role != MessageRole.learner) {
+        messages[at + 1].role != MessageRole.learner &&
+        messages[at + 1].pageId == messages[at].pageId) {
       at++;
     }
     return at + 1;
@@ -196,7 +243,23 @@ class StudyController extends ChangeNotifier {
     TimelineItem_Stop(:final field0) => field0.replyCount,
   };
 
-  LostState? get lost => _lost[id];
+  /// The newest **That lost me** of this page that still waits for a pick.
+  LostState? get lost {
+    for (final m in _messages.reversed) {
+      if (m.pageId != id) continue;
+      if (m.role == MessageRole.learner) return null;
+      for (final card in m.cards) {
+        if (card case Card_LostMe(:final concepts, chosenConceptId: null)) {
+          return LostState(
+            m.msgId,
+            concepts,
+            none: open.contains('none:${m.msgId}'),
+          );
+        }
+      }
+    }
+    return null;
+  }
 
   void notify() {
     if (!_disposed) notifyListeners();
@@ -225,11 +288,10 @@ class StudyController extends ChangeNotifier {
         ? -1
         : items.indexWhere((i) => itemId(i) == target);
     index = (at >= 0 ? at : fresh.resumeIndex).clamp(0, items.length - 1);
-    // A conversation does not follow the learner to another page.
+    // The sheet does not follow the learner to another page.
     if (was != null && was != id) {
       askOpen = false;
-      drawerFull = false;
-      _lost.remove(was);
+      panelFull = false;
     }
     await _arrive();
     await _loadUsage();
@@ -355,14 +417,47 @@ class StudyController extends ChangeNotifier {
     notify();
   }
 
+  /// Reads the newest messages again; earlier ones already read stay.
   Future<void> _loadThread() async {
     final page = id;
-    _threads[page] = await studio.thread(
+    final newest = await studio.lessonThread(
       seriesId: seriesId,
       lectureId: lectureId,
-      pageId: page,
+      limit: (_messages.length + 8).clamp(threadPageSize, 200),
     );
+    final first = newest.messages.firstOrNull?.msgId;
+    final at = _messages.indexWhere((m) => m.msgId == first);
+    if (at > 0) {
+      _messages = [..._messages.sublist(0, at), ...newest.messages];
+    } else {
+      _messages = newest.messages;
+      hasEarlier = newest.hasMore;
+    }
     loadedPage = page;
+  }
+
+  /// The next [threadPageSize] messages before the ones read in.
+  Future<void> loadEarlier() async {
+    if (!hasEarlier || _readingEarlier || _messages.isEmpty) return;
+    _readingEarlier = true;
+    try {
+      final before = _messages.first.msgId;
+      final page = await studio.lessonThread(
+        seriesId: seriesId,
+        lectureId: lectureId,
+        before: before,
+        limit: threadPageSize,
+      );
+      if (_messages.firstOrNull?.msgId == before) {
+        _messages = [...page.messages, ..._messages];
+        hasEarlier = page.hasMore;
+      }
+    } on StudioError catch (e) {
+      app.handle(e);
+    } finally {
+      _readingEarlier = false;
+    }
+    notify();
   }
 
   /// A mutation followed by a re-read.
@@ -381,6 +476,8 @@ class StudyController extends ChangeNotifier {
   Future<void> _loadNotes() async {
     notes = await studio.notes(seriesId: seriesId, lectureId: lectureId);
   }
+
+  bool get _arrivedOnce => loadedPage != null;
 
   Future<void> _arrive() async {
     final key = id;
@@ -455,14 +552,13 @@ class StudyController extends ChangeNotifier {
   Future<void> goTo(int target) async {
     if (target < 0 || target >= items.length || target == index) return;
     leave();
-    _lost.remove(id);
     index = target;
     loadedPage = null;
     _reentry = null;
     outlineSheet = false;
     noteOpen = false;
     askOpen = false;
-    drawerFull = false;
+    panelFull = false;
     replyFocus.unfocus();
     notify();
     await _arrive();
@@ -625,13 +721,13 @@ class StudyController extends ChangeNotifier {
         reasoning: reasoning,
       ),
     );
-    if (page == null || page == id) openDrawer();
+    if (page == null || page == id) openPanel();
   }
 
   /// **Explain it differently** (R23.2d).
   void reexplain() {
     turns.request(Turn(TurnKind.reexplain, pageId: id));
-    openDrawer();
+    openPanel();
   }
 
   void retry(QuizView quiz) {
@@ -744,8 +840,7 @@ class StudyController extends ChangeNotifier {
 
   // ------------------------------------------------------------ conversation
 
-  AskState get askState =>
-      asks.putIfAbsent(anchorStep.segmentId, () => AskState(uuidV4()));
+  AskState get askState => ask;
 
   void setDraft(String text) {
     askState.draft = text;
@@ -766,11 +861,38 @@ class StudyController extends ChangeNotifier {
       ..pinLabel = 'Step ${step.number} · ${step.title}';
   }
 
+  // ------------------------------------------------------------ the panel
+
+  /// The panel beside the page is open, collapsed or not.
+  bool get dockedOpen => withTeacher ? app.settings.panelOpen : _ownOpen;
+
+  /// The conversation is on screen.
+  bool get panelVisible => docked ? dockedOpen && !focus : askOpen;
+
+  void _setDocked(bool open) {
+    _ownOpen = open;
+    if (withTeacher) unawaited(app.saveSettings(panelOpen: open));
+  }
+
+  /// Shows the panel: beside the page, or as a sheet.
+  void openPanel() {
+    noteOpen = false;
+    outlineSheet = false;
+    unread = false;
+    if (docked) {
+      focus = false;
+      if (!dockedOpen) _setDocked(true);
+    } else {
+      askOpen = true;
+    }
+    notify();
+  }
+
   /// Opens the conversation, ready to type.
   void openAsk([String? prefill]) {
     pinReply();
     if (prefill != null) askState.draft = prefill;
-    openDrawer();
+    openPanel();
     focusReply();
   }
 
@@ -790,25 +912,60 @@ class StudyController extends ChangeNotifier {
     WidgetsBinding.instance.scheduleFrame();
   }
 
-  void openDrawer() {
-    askOpen = true;
-    noteOpen = false;
-    outlineSheet = false;
-    notify();
-  }
-
+  /// Puts the sheet away, back to the **Ask** bar. A panel beside the page
+  /// stays: see [collapsePanel].
   void closeAsk() {
     askOpen = false;
-    drawerFull = false;
-    _lost.remove(id);
+    panelFull = false;
     replyFocus.unfocus();
     notify();
   }
 
-  void setDrawerFull(bool full) {
-    drawerFull = full;
+  /// **✕** on a sheet, **»** beside the page.
+  void collapsePanel() {
+    if (docked && dockedOpen) _setDocked(false);
+    closeAsk();
+  }
+
+  void setPanelFull(bool full) {
+    panelFull = full;
     notify();
   }
+
+  /// The window has put the panel beside the page, or taken it from there: it
+  /// keeps its thread and draft and takes the new place.
+  void place({required bool beside}) {
+    if (beside == docked) return;
+    final was = panelVisible;
+    docked = beside;
+    if (beside) {
+      final open = askOpen;
+      askOpen = false;
+      panelFull = false;
+      if (open && !dockedOpen) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!_disposed) openPanel();
+        });
+      }
+    } else if (was && _arrivedOnce) {
+      askOpen = true;
+    }
+  }
+
+  /// Something was said that the learner has to answer, such as a failure: a
+  /// sheet opens with it; beside the page a dot and one line say so.
+  void teacherNeeds(String line) {
+    if (panelVisible) return;
+    if (docked) {
+      unread = true;
+      toast?.call(line);
+      notify();
+    } else {
+      openPanel();
+    }
+  }
+
+  // ------------------------------------------------------------ messages
 
   Future<void> send() async {
     final state = askState;
@@ -831,15 +988,13 @@ class StudyController extends ChangeNotifier {
       state
         ..draft = ''
         ..requestId = uuidV4();
-      _lost.remove(message.pageId);
-      if (id == message.pageId) openDrawer();
     }
     notify();
   }
 
-  /// A message said aloud: the same path as a typed one, leaving what is in
-  /// the field alone.
-  Future<void> sendSpoken(String text) async {
+  /// A chip, or a message said aloud: the same path as a typed one, leaving
+  /// what is in the box alone.
+  Future<bool> sendText(String text) async {
     pinReply();
     final state = askState;
     final message = Outgoing(
@@ -850,13 +1005,18 @@ class StudyController extends ChangeNotifier {
       mediaTimeS: state.mediaTimeS,
       text: text,
     );
-    if (await _deliver(message)) {
-      _lost.remove(message.pageId);
-      if (id == message.pageId) openDrawer();
-    } else {
-      state.draft = '${state.draft.trim()} $text'.trim();
-    }
+    final ok = await _deliver(message);
     notify();
+    return ok;
+  }
+
+  /// A message said aloud. The voice session does not open the panel by
+  /// itself.
+  Future<void> sendSpoken(String text) async {
+    if (!await sendText(text)) {
+      askState.draft = '${askState.draft.trim()} $text'.trim();
+      notify();
+    }
   }
 
   /// The question is saved with its on-device check at once; the model's
@@ -879,6 +1039,10 @@ class StudyController extends ChangeNotifier {
       'Your question could not be saved. It is still in the box.',
     );
     if (ok) {
+      final added = result!;
+      if (added.added.isNotEmpty && id == message.pageId) {
+        teacherNeeds(resultLine(added) ?? 'A review was added.');
+      }
       turns.request(
         Turn(
           TurnKind.answer,
@@ -900,29 +1064,25 @@ class StudyController extends ChangeNotifier {
     ),
   );
 
+  /// **That lost me**: the teacher asks which idea is shaky, in the thread.
   Future<void> openLost() async {
     final page = id;
     pinReply();
-    try {
-      _lost[page] = LostState(
-        await studio.lostCandidates(
-          seriesId: seriesId,
-          lectureId: lectureId,
-          segmentId: anchorStep.segmentId,
-        ),
-        thread.length,
-      );
-    } on StudioError catch (e) {
-      app.handle(e);
-      return;
-    }
-    if (id != page) return;
-    openDrawer();
-    if (_lost[page]!.rows.isEmpty) focusReply();
+    final ok = await act(
+      () => studio.lostMe(
+        seriesId: seriesId,
+        lectureId: lectureId,
+        segmentId: anchorStep.segmentId,
+        pageId: page,
+      ),
+      'That could not be saved.',
+    );
+    if (!ok || id != page) return;
+    openPanel();
+    if (lost?.rows.isEmpty ?? true) focusReply();
   }
 
   void noneOfThese() {
-    lost?.none = true;
     notify();
     focusReply();
   }
@@ -940,13 +1100,14 @@ class StudyController extends ChangeNotifier {
       ),
       'That could not be saved.',
     );
-    if (ok) _lost.remove(page);
-    notify();
+    if (ok) notify();
   }
 
   /// After **Clear this lesson's conversation**.
   Future<void> forgetConversation() async {
-    _threads.clear();
+    _messages = const [];
+    hasEarlier = false;
+    threadAt = null;
     turns.forget();
     await afterTurn();
   }
@@ -975,7 +1136,7 @@ class StudyController extends ChangeNotifier {
     editingNote = note;
     noteOpen = true;
     askOpen = false;
-    drawerFull = false;
+    panelFull = false;
     notify();
   }
 

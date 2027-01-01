@@ -100,6 +100,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConceptRef dco_decode_box_autoadd_concept_ref(dynamic raw);
 
   @protected
+  ConceptRow dco_decode_box_autoadd_concept_row(dynamic raw);
+
+  @protected
   Confidence dco_decode_box_autoadd_confidence(dynamic raw);
 
   @protected
@@ -185,6 +188,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  Card dco_decode_card(dynamic raw);
 
   @protected
   Chapter dco_decode_chapter(dynamic raw);
@@ -275,6 +281,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AddedOp> dco_decode_list_added_op(dynamic raw);
+
+  @protected
+  List<Card> dco_decode_list_card(dynamic raw);
 
   @protected
   List<Chapter> dco_decode_list_chapter(dynamic raw);
@@ -559,6 +568,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ThreadMessage dco_decode_thread_message(dynamic raw);
 
   @protected
+  ThreadPage dco_decode_thread_page(dynamic raw);
+
+  @protected
   TimelineItem dco_decode_timeline_item(dynamic raw);
 
   @protected
@@ -676,6 +688,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConceptRef sse_decode_box_autoadd_concept_ref(SseDeserializer deserializer);
 
   @protected
+  ConceptRow sse_decode_box_autoadd_concept_row(SseDeserializer deserializer);
+
+  @protected
   Confidence sse_decode_box_autoadd_confidence(SseDeserializer deserializer);
 
   @protected
@@ -773,6 +788,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  Card sse_decode_card(SseDeserializer deserializer);
+
+  @protected
   Chapter sse_decode_chapter(SseDeserializer deserializer);
 
   @protected
@@ -861,6 +879,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AddedOp> sse_decode_list_added_op(SseDeserializer deserializer);
+
+  @protected
+  List<Card> sse_decode_list_card(SseDeserializer deserializer);
 
   @protected
   List<Chapter> sse_decode_list_chapter(SseDeserializer deserializer);
@@ -1193,6 +1214,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ThreadMessage sse_decode_thread_message(SseDeserializer deserializer);
 
   @protected
+  ThreadPage sse_decode_thread_page(SseDeserializer deserializer);
+
+  @protected
   TimelineItem sse_decode_timeline_item(SseDeserializer deserializer);
 
   @protected
@@ -1330,6 +1354,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_concept_ref(
     ConceptRef self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_concept_row(
+    ConceptRow self,
     SseSerializer serializer,
   );
 
@@ -1487,6 +1517,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
+  void sse_encode_card(Card self, SseSerializer serializer);
+
+  @protected
   void sse_encode_chapter(Chapter self, SseSerializer serializer);
 
   @protected
@@ -1584,6 +1617,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_added_op(List<AddedOp> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_card(List<Card> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_chapter(List<Chapter> self, SseSerializer serializer);
@@ -1995,6 +2031,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_thread_message(ThreadMessage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_thread_page(ThreadPage self, SseSerializer serializer);
 
   @protected
   void sse_encode_timeline_item(TimelineItem self, SseSerializer serializer);

@@ -32,6 +32,8 @@ Any key works except `bad-key`, which is rejected (also when loading models).
 | `refusal`, `max-tokens` | Ends as declined, or cut at the token limit |
 | `concept`, `check`, `step`, `all-directives` | Ends with `@@concept math.partial_derivatives`, `@@check L01.Q03`, `@@step L01.S07`, or all three |
 | `malformed-directive`, `unknown-directive`, `unknown-id` | Directive lines the app must hide and ignore |
+| `cards` | Ends with an `a2ui` block: a `Check` card (`L01.Q03`, offered on step 10) and two suggestions |
+| `long-steps` | A `Steps` card over its limits, which the app shows as a numbered list |
 | `error-401`, `error-404`, `error-429`, `error-500` | That status |
 | anything else | 404, model not found |
 

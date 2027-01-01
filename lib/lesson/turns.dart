@@ -4,11 +4,12 @@ library;
 
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
+import 'turn_text.dart';
 
 /// Where a turn's words appear.
 enum TurnPlace {
-  /// The page's conversation.
-  drawer,
+  /// The lesson's conversation.
+  thread,
 
   /// Under the prediction comparison.
   feedback,
@@ -59,6 +60,9 @@ class Turn {
   /// Set when nothing was sent because of the reply limit.
   int? limit;
 
+  /// The id the reply will be stored under, once it has begun.
+  String? msgId;
+
   /// The stored messages, once the turn has finished.
   List<ThreadMessage> messages = const [];
 
@@ -66,7 +70,7 @@ class Turn {
     TurnKind.predictionFeedback => TurnPlace.feedback,
     TurnKind.lessonOpen => TurnPlace.opening,
     TurnKind.lessonClose => TurnPlace.closing,
-    _ => TurnPlace.drawer,
+    _ => TurnPlace.thread,
   };
 
   /// The greeting and the close say nothing when they cannot be had.
@@ -156,6 +160,16 @@ class TeacherTurns {
 
   Turn? at(String pageId, TurnPlace place) => _slots[(pageId, place)];
 
+  /// The turns the thread shows before they are stored messages.
+  List<Turn> get inThread => [
+    for (final t in _slots.values)
+      if (t.place == TurnPlace.thread) t,
+  ];
+
+  /// The learner's message for [questionId] still waits for the model.
+  Turn? waitingFor(String questionId) =>
+      _waiting.where((t) => t.questionId == questionId).firstOrNull;
+
   /// The model's answer to [questionId] is on its way.
   bool answering(String questionId) =>
       (active?.questionId == questionId &&
@@ -191,7 +205,7 @@ class TeacherTurns {
   Future<void> _run(Turn turn) async {
     active = turn;
     // One left without an answer is the line this turn goes on from.
-    final last = study.thread.lastOrNull;
+    final last = study.pageThread.lastOrNull;
     final pending =
         last?.role == MessageRole.learner && last?.textMd == explainLine;
     turn.said = study.timesSaid(explainLine) - (pending ? 1 : 0);
@@ -222,6 +236,11 @@ class TeacherTurns {
           apiKey: key,
         )) {
           switch (event) {
+            case TurnEvent_Started(:final msgId):
+              turn.msgId = msgId;
+            // Done follows with the stored messages, which carry both.
+            case TurnEvent_Cards() || TurnEvent_Plan():
+              break;
             case TurnEvent_Text(:final field0):
               turn.text += field0;
             case TurnEvent_Done(:final messages):
@@ -256,11 +275,22 @@ class TeacherTurns {
     final keep =
         turn.failure != null && !turn.silent ||
         turn.limit != null && !turn.silent ||
-        turn.place != TurnPlace.drawer && turn.messages.isNotEmpty;
+        turn.place != TurnPlace.thread && turn.messages.isNotEmpty;
     if (!keep && _slots[(turn.pageId, turn.place)] == turn) {
       _slots.remove((turn.pageId, turn.place));
     }
     study.notify();
+    if (keep && turn.place == TurnPlace.thread && turn.pageId == study.id) {
+      study.teacherNeeds(
+        turn.limit != null
+            ? limitLine(turn.limit!)
+            : failureLine(turn.failure!, profile),
+      );
+    } else if (turn.place == TurnPlace.thread && !study.panelVisible) {
+      study
+        ..unread = true
+        ..notify();
+    }
     await _next();
   }
 

@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -87,6 +87,12 @@ class AppSettings {
   /// The sheet before the first use of the microphone was accepted.
   final bool introSeen;
 
+  /// The teacher panel is open beside the page (wide windows).
+  final bool panelOpen;
+
+  /// Its width in logical pixels; `None` uses the default for the window.
+  final double? panelWidth;
+
   const AppSettings({
     required this.theme,
     required this.readingSize,
@@ -101,6 +107,8 @@ class AppSettings {
     this.keepListening = true,
     this.interrupt = true,
     this.introSeen = false,
+    this.panelOpen = true,
+    this.panelWidth,
   });
 
   @override
@@ -117,7 +125,9 @@ class AppSettings {
       readAloud.hashCode ^
       keepListening.hashCode ^
       interrupt.hashCode ^
-      introSeen.hashCode;
+      introSeen.hashCode ^
+      panelOpen.hashCode ^
+      panelWidth.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -136,7 +146,9 @@ class AppSettings {
           readAloud == other.readAloud &&
           keepListening == other.keepListening &&
           interrupt == other.interrupt &&
-          introSeen == other.introSeen;
+          introSeen == other.introSeen &&
+          panelOpen == other.panelOpen &&
+          panelWidth == other.panelWidth;
 }
 
 class AskRequest {
@@ -267,6 +279,84 @@ class AskResult {
 }
 
 enum Availability { installed, available, inDevelopment }
+
+@freezed
+sealed class Card with _$Card {
+  const Card._();
+
+  /// A course check; answer it with `answer_quiz` (`quiz.op_id` for a review's check).
+  const factory Card.check({
+    required QuizView quiz,
+    String? segmentId,
+    int? stepNumber,
+  }) = Card_Check;
+  const factory Card.stepLink({
+    required String segmentId,
+    required int number,
+    required String title,
+    required StepKind kind,
+    required double minutes,
+    required bool done,
+  }) = Card_StepLink;
+
+  /// Display only.
+  const factory Card.concept({
+    required ConceptRow concept,
+
+    /// How this lesson relates to it.
+    required Relation relation,
+    required String summaryMd,
+  }) = Card_Concept;
+
+  /// A figure or animation of this lesson.
+  const factory Card.figure({
+    required MediaView media,
+
+    /// `Diagram`, `Manim` or `Video`: what its step shows it as.
+    required StepKind stepKind,
+    required String caption,
+
+    /// The step it is on.
+    required String segmentId,
+    required int stepNumber,
+  }) = Card_Figure;
+  const factory Card.steps({String? title, required List<String> items}) =
+      Card_Steps;
+  const factory Card.compare({
+    required String leftTitle,
+    required List<String> left,
+    required String rightTitle,
+    required List<String> right,
+  }) = Card_Compare;
+  const factory Card.code({
+    String? language,
+    required String code,
+    String? caption,
+  }) = Card_Code;
+
+  /// The on-device result; `plan_updated` when it follows a model's suggestion.
+  const factory Card.result({required AskResult result, bool? planUpdated}) =
+      Card_Result;
+
+  /// "Which one feels shaky?"; choose with `lost_on`.
+  const factory Card.lostMe({
+    required List<ConceptRow> concepts,
+
+    /// Set once the learner picked.
+    String? chosenConceptId,
+  }) = Card_LostMe;
+  const factory Card.reviewOffer({
+    required String lectureId,
+    required String stopId,
+    required String conceptTitle,
+
+    /// Minutes left on the stop.
+    required double minutes,
+
+    /// Nothing is left to do there.
+    required bool done,
+  }) = Card_ReviewOffer;
+}
 
 class Chapter {
   final double tS;
@@ -2315,6 +2405,12 @@ class ThreadMessage {
   /// `Answer` turn to send for "Try again". It is also set while that turn is running.
   final String? retryQuestionId;
 
+  /// Validated cards shown under the text, with their current state (R24.2).
+  final List<Card> cards;
+
+  /// What the learner might say next, as a model offered it; at most 3.
+  final List<String> suggestions;
+
   const ThreadMessage({
     required this.msgId,
     required this.at,
@@ -2329,6 +2425,8 @@ class ThreadMessage {
     this.model,
     required this.stopped,
     this.retryQuestionId,
+    this.cards = const [],
+    this.suggestions = const [],
   });
 
   @override
@@ -2345,7 +2443,9 @@ class ThreadMessage {
       stepLink.hashCode ^
       model.hashCode ^
       stopped.hashCode ^
-      retryQuestionId.hashCode;
+      retryQuestionId.hashCode ^
+      cards.hashCode ^
+      suggestions.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2364,7 +2464,31 @@ class ThreadMessage {
           stepLink == other.stepLink &&
           model == other.model &&
           stopped == other.stopped &&
-          retryQuestionId == other.retryQuestionId;
+          retryQuestionId == other.retryQuestionId &&
+          cards == other.cards &&
+          suggestions == other.suggestions;
+}
+
+/// A page of a lesson's whole conversation, read from the newest backwards (R24.2).
+class ThreadPage {
+  /// Oldest first.
+  final List<ThreadMessage> messages;
+
+  /// Earlier messages exist: pass the first `msg_id` here as `before`.
+  final bool hasMore;
+
+  const ThreadPage({required this.messages, required this.hasMore});
+
+  @override
+  int get hashCode => messages.hashCode ^ hasMore.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThreadPage &&
+          runtimeType == other.runtimeType &&
+          messages == other.messages &&
+          hasMore == other.hasMore;
 }
 
 @freezed
@@ -2461,8 +2585,17 @@ class TodayView {
 sealed class TurnEvent with _$TurnEvent {
   const TurnEvent._();
 
+  /// The reply has begun; `msg_id` is the one it will be stored under.
+  const factory TurnEvent.started({required String msgId}) = TurnEvent_Started;
+
   /// Text to append. Directive lines are already removed.
   const factory TurnEvent.text(String field0) = TurnEvent_Text;
+
+  /// The reply's validated cards.
+  const factory TurnEvent.cards({required List<Card> cards}) = TurnEvent_Cards;
+
+  /// The on-device result after the reply changed, or confirmed, the plan.
+  const factory TurnEvent.plan({required AskResult result}) = TurnEvent_Plan;
 
   /// Finished or stopped; `messages` are the stored messages to show in place of the stream.
   const factory TurnEvent.done({required List<ThreadMessage> messages}) =

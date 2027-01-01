@@ -1,13 +1,14 @@
-// Lesson round 4: the answer first, a drawer sized to the exchange, and the
+// Lesson round 4: the answer first, the panel's size, and the
 // device QA findings.
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
 import 'package:learning_studio/lesson/ask_text.dart';
-import 'package:learning_studio/lesson/conversation_drawer.dart';
+import 'package:learning_studio/lesson/teacher_panel.dart';
 import 'package:learning_studio/lesson/dock_state.dart';
 import 'package:learning_studio/lesson/reply_dock.dart';
-import 'package:learning_studio/lesson/reply_field.dart';
+import 'package:learning_studio/lesson/ask_bar.dart';
+import 'package:learning_studio/lesson/message_box.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/study/outline.dart';
 import 'package:learning_studio/widgets/controls.dart';
@@ -84,15 +85,14 @@ Future<void> ask(Harness h, String text) async {
   await h.reply(text);
 }
 
-double drawer(Harness h) =>
-    h.tester.getSize(find.byType(ConversationDrawer)).height;
+double drawer(Harness h) => h.tester.getSize(find.byType(TeacherPanel)).height;
 
 /// The drawer's own scroll position.
 ScrollPosition thread(Harness h) => h.tester
     .state<ScrollableState>(
       find
           .descendant(
-            of: find.byType(ConversationDrawer),
+            of: find.byType(TeacherPanel),
             matching: find.byType(Scrollable),
           )
           .first,
@@ -114,7 +114,7 @@ void main() {
         greaterThan(tester.getTopLeft(containing(words)).dy),
       );
       expect(containing('Short explanation'), findsNothing);
-      expect(find.text('Go to review'), findsOneWidget);
+      expect(find.textContaining('Go to review'), findsOneWidget);
       await tester.tap(line);
       await h.settle();
       expect(containing('Short explanation'), findsOneWidget);
@@ -166,25 +166,15 @@ void main() {
     });
   });
 
-  group('the drawer (UX §6.1)', () {
-    for (final size in [phone, laptop]) {
-      testWidgets('is sized to the exchange at ${size.width.round()}', (
-        tester,
-      ) async {
-        final h = await model(tester, size: size);
-        await ask(h, 'asdf qwer');
-        expect(drawer(h), inInclusiveRange(120, size.height * .46 + .5));
-        expect(drawer(h), lessThan(size.height * .42));
-      });
-    }
-
-    testWidgets('stops at 46 % for a long answer', (tester) async {
-      final h = await model(
-        tester,
-        studio: FakeStudio()..replies[TurnKind.answer] = essay,
-      );
-      await ask(h, 'what is a jacobian');
-      expect(drawer(h), moreOrLessEquals(phone.height * .46, epsilon: 1));
+  group('the teacher panel (UX §6.1)', () {
+    testWidgets('opens at half on a phone and full height beside the page', (
+      tester,
+    ) async {
+      final h = await model(tester);
+      await ask(h, 'asdf qwer');
+      expect(drawer(h), moreOrLessEquals(phone.height * .5, epsilon: 1));
+      await h.resize(laptop);
+      expect(drawer(h), laptop.height);
     });
 
     for (final stop in [false, true]) {
@@ -219,17 +209,14 @@ void main() {
         );
         // One button, and N19: it keeps off the reply.
         final again = find.descendant(
-          of: find.byType(ConversationDrawer),
-          matching: find.widgetWithText(AppButton, 'Explain it differently'),
+          of: find.byType(TeacherPanel),
+          matching: find.widgetWithText(Tappable, 'Explain it differently'),
         );
         expect(again, findsOneWidget);
         expect(
           tester.getTopLeft(again).dy,
-          greaterThan(
-            tester
-                    .getBottomLeft(containing('llama3.2 · on this device').last)
-                    .dy +
-                8,
+          greaterThanOrEqualTo(
+            tester.getBottomLeft(containing('Take one weight first')).dy,
           ),
         );
       });
@@ -242,8 +229,8 @@ void main() {
       await h.settle();
       await h.reply('what is a jacobian');
       expect(containing(words), findsOneWidget);
-      expect(find.text('Go to review'), findsOneWidget);
-      expect(find.text('Keep reading'), findsOneWidget);
+      expect(find.textContaining('Go to review'), findsOneWidget);
+      expect(find.text('Later'), findsOneWidget);
     });
 
     testWidgets('R23.9: a saved question without an answer offers Try again', (
@@ -290,7 +277,8 @@ void main() {
     for (final field in tester.widgetList<TextField>(find.byType(TextField))) {
       plain(field);
     }
-    expect(find.byKey(replyFieldKey), findsOneWidget);
+    await h.tap('Ask your teacher');
+    plain(tester.widget<TextField>(find.byKey(replyFieldKey)));
   });
 
   testWidgets('P5: the review move stays on one line', (tester) async {
@@ -327,7 +315,7 @@ void main() {
           expect(strip.right, lessThanOrEqualTo(size.width - 47));
           expect(h.tester.getRect(find.byKey(lessonKey)).left, 47);
         } else {
-          final field = tester.getRect(find.byKey(replyFieldKey));
+          final field = tester.getRect(find.byKey(askBarKey));
           expect(field.bottom, lessThanOrEqualTo(size.height - 34));
         }
       },
@@ -344,9 +332,9 @@ void main() {
       await h.app.study!.chooseLost('math.jacobian');
       h.app.study!.closeAsk();
       await h.settle();
-      final replies = find.text('2 replies');
+      final replies = find.text('3 messages');
       expect(replies, findsOneWidget);
-      expect(containing('· 2 replies'), findsNothing);
+      expect(containing('· 3 messages'), findsNothing);
       final meta = containing('9 of 27');
       expect(tester.getSize(meta.first).height, lessThan(24));
       expect(containing('review'), findsWidgets);

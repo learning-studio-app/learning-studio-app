@@ -1154,6 +1154,83 @@ class FakeStudio implements Studio {
 
   List<ThreadMessage> _threadOf(String page) => threads[page] ?? const [];
 
+  /// The order of the core's one file for the lesson: as stored, with a reply
+  /// put under what it answers.
+  final List<String> _order = [];
+
+  List<ThreadMessage> _inOrder() {
+    final byId = {
+      for (final t in threads.values)
+        for (final m in t) m.msgId: m,
+    };
+    _order.removeWhere((id) => !byId.containsKey(id));
+    final known = _order.toSet();
+    int number(String id) =>
+        int.tryParse(id.replaceAll(RegExp(r'\D'), '')) ?? 0;
+    final fresh = [
+      for (final t in threads.values)
+        for (final (i, m) in t.indexed)
+          if (!known.contains(m.msgId)) (t, i, m.msgId),
+    ]..sort((a, b) => number(a.$3).compareTo(number(b.$3)));
+    for (final (thread, i, id) in fresh) {
+      final under =
+          i > 0 && thread.skip(i + 1).any((m) => known.contains(m.msgId))
+          ? _order.indexOf(thread[i - 1].msgId)
+          : -1;
+      under < 0 ? _order.add(id) : _order.insert(under + 1, id);
+      known.add(id);
+    }
+    return [for (final id in _order) _view(byId[id]!, byId.values)];
+  }
+
+  /// What the core fills into a stored message as it is read: its cards, with
+  /// their state now.
+  ThreadMessage _view(ThreadMessage m, Iterable<ThreadMessage> all) {
+    final stored = _asStored(m, _threadOf(m.pageId));
+    final check = m.check;
+    final link = m.stepLink;
+    final result = m.askResult;
+    bool has<T extends Card>() => m.cards.any((c) => c is T);
+    return ThreadMessage(
+      msgId: m.msgId,
+      at: m.at,
+      pageId: m.pageId,
+      role: m.role,
+      source: m.source,
+      textMd: m.textMd,
+      askResult: result,
+      planUpdated: m.planUpdated,
+      check: check,
+      stepLink: link,
+      model: m.model,
+      stopped: m.stopped,
+      retryQuestionId: stored.retryQuestionId,
+      suggestions: m.suggestions,
+      cards: [
+        if (result != null &&
+            m.role == MessageRole.teacher &&
+            !has<Card_Result>())
+          Card.result(result: result, planUpdated: m.planUpdated),
+        ...m.cards,
+        if (check != null && !has<Card_Check>())
+          Card.check(quiz: _quiz(check.quizId), segmentId: m.pageId),
+        if (link != null && !has<Card_StepLink>()) _linkCard(link),
+      ],
+    );
+  }
+
+  Card _linkCard(StepLink link) {
+    final step = segments[link.number - 1];
+    return Card.stepLink(
+      segmentId: link.segmentId,
+      number: link.number,
+      title: link.title,
+      kind: _kind(step['kind'] as String),
+      minutes: _d(step['duration_min']),
+      done: done.contains(link.segmentId),
+    );
+  }
+
   void _sayExplain(String page) {
     const line = 'Explain it differently';
     final last = _threadOf(page).lastOrNull;
@@ -1205,13 +1282,87 @@ class FakeStudio implements Studio {
   Future<List<ThreadMessage>> lessonTranscript({
     required String seriesId,
     required String lectureId,
-  }) async => [for (final thread in threads.values) ...thread];
+  }) async => _inOrder();
+
+  @override
+  Future<ThreadPage> lessonThread({
+    required String seriesId,
+    required String lectureId,
+    String? before,
+    required int limit,
+  }) async {
+    var all = await lessonTranscript(seriesId: seriesId, lectureId: lectureId);
+    if (before != null) {
+      final at = all.indexWhere((m) => m.msgId == before);
+      if (at < 0) throw StateError('unknown message');
+      all = all.sublist(0, at);
+    }
+    final over = all.length - limit.clamp(1, 200);
+    final from = over < 0 ? 0 : over;
+    return ThreadPage(messages: all.sublist(from), hasMore: from > 0);
+  }
+
+  @override
+  Future<ThreadMessage> lostMe({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? pageId,
+  }) async {
+    calls.add('lostMe $segmentId');
+    final concepts = await lostCandidates(
+      seriesId: seriesId,
+      lectureId: lectureId,
+      segmentId: segmentId,
+    );
+    final page = pageId ?? segmentId;
+    final text = concepts.isEmpty
+        ? 'Then tell me what is unclear, in your own words.'
+        : 'This step leans on a few earlier ideas. Which one feels shaky?';
+    final last = _threadOf(page).lastOrNull;
+    if (last != null && last.textMd == text) return last;
+    final message = ThreadMessage(
+      msgId: 'M-${++_messages}',
+      at: _now.toIso8601String(),
+      pageId: page,
+      role: MessageRole.teacher,
+      source: MessageSource.course,
+      textMd: text,
+      cards: [if (concepts.isNotEmpty) Card.lostMe(concepts: concepts)],
+      stopped: false,
+    );
+    (threads[page] ??= []).add(message);
+    return message;
+  }
+
+  /// Marks what was picked under a standing `LostMe` card.
+  void _picked(String page, String conceptId) {
+    final under = threads[page] ?? [];
+    for (var i = 0; i < under.length; i++) {
+      final m = under[i];
+      final card = m.cards.firstOrNull;
+      if (card is! Card_LostMe || card.chosenConceptId != null) continue;
+      under[i] = ThreadMessage(
+        msgId: m.msgId,
+        at: m.at,
+        pageId: m.pageId,
+        role: m.role,
+        source: m.source,
+        textMd: m.textMd,
+        cards: [card.copyWith(chosenConceptId: conceptId)],
+        stopped: false,
+      );
+    }
+  }
 
   @override
   Future<void> clearConversation({
     required String seriesId,
     required String lectureId,
-  }) async => threads.clear();
+  }) async {
+    threads.clear();
+    _order.clear();
+  }
 
   @override
   Future<List<ConceptRow>> lostCandidates({
@@ -1309,6 +1460,7 @@ class FakeStudio implements Studio {
     String? pageId,
   }) async {
     calls.add('lostOn $segmentId $conceptId');
+    _picked(pageId ?? segmentId, conceptId);
     final title = _ref(conceptId).title;
     final result = _planned(
       'Q-lost-${_messages + 1}',
@@ -1468,6 +1620,8 @@ class FakeStudio implements Studio {
       keepListening: appSettings.keepListening,
       interrupt: appSettings.interrupt,
       introSeen: appSettings.introSeen,
+      panelOpen: appSettings.panelOpen,
+      panelWidth: appSettings.panelWidth,
     );
   }
 
@@ -1502,6 +1656,11 @@ class FakeStudio implements Studio {
   String? offerCheck;
   String? offerStep;
   bool? planUpdated;
+
+  /// Cards and suggestion chips of the next reply (UX 6.3). `offerCheck` and
+  /// `offerStep` add their own cards.
+  List<Card> offerCards = const [];
+  List<String> offerSuggestions = const [];
 
   Completer<void>? _hold;
   bool _halted = false;
@@ -1544,6 +1703,8 @@ class FakeStudio implements Studio {
       return;
     }
     failures = 0;
+    final msgId = 'M-${++_messages}';
+    yield TurnEvent.started(msgId: msgId);
     final words = replies[request.kind]!.split(' ');
     var text = words.take(3).join(' ');
     yield TurnEvent.text(text);
@@ -1572,8 +1733,10 @@ class FakeStudio implements Studio {
       ModelTag? model,
       AskResult? result,
       bool? updated,
+      List<Card> cards = const [],
+      List<String> suggestions = const [],
     }) => ThreadMessage(
-      msgId: 'M-${++_messages}',
+      msgId: model == null ? 'M-${++_messages}' : msgId,
       at: _now.toIso8601String(),
       pageId: request.pageId,
       role: MessageRole.teacher,
@@ -1584,6 +1747,8 @@ class FakeStudio implements Studio {
       stepLink: link,
       askResult: result,
       planUpdated: updated,
+      cards: cards,
+      suggestions: suggestions,
       stopped: model != null && _halted,
     );
     final link = offerStep == null
@@ -1592,31 +1757,62 @@ class FakeStudio implements Studio {
     if (request.kind == TurnKind.reexplain) {
       _sayExplain(request.pageId);
     }
-    final stored = [
-      message(
-        text,
-        model: _tag(),
-        check: offerCheck == null ? null : _quiz(offerCheck!),
-        link: link == null
-            ? null
-            : StepLink(
-                segmentId: offerStep!,
-                number: link + 1,
-                title: segments[link]['title'] as String,
+    final check = offerCheck == null ? null : _quiz(offerCheck!);
+    final stepLink = link == null
+        ? null
+        : StepLink(
+            segmentId: offerStep!,
+            number: link + 1,
+            title: segments[link]['title'] as String,
+          );
+    // A stopped reply gets no cards, like the core's.
+    final cards = _halted
+        ? const <Card>[]
+        : [
+            ...offerCards,
+            if (check != null)
+              Card.check(
+                quiz: check,
+                segmentId: request.pageId,
+                stepNumber: null,
               ),
-      ),
-      if (planUpdated != null)
-        message(
-          '',
-          updated: planUpdated,
-          result: _planned(
+            if (stepLink != null)
+              Card.stepLink(
+                segmentId: stepLink.segmentId,
+                number: stepLink.number,
+                title: stepLink.title,
+                kind: _kind(segments[link!]['kind'] as String),
+                minutes: _d(segments[link]['duration_min']),
+                done: false,
+              ),
+          ];
+    final result = planUpdated == null
+        ? null
+        : _planned(
             request.questionId ?? 'Q-model',
             'math.jacobian',
             segmentId: request.pageId,
             questionText: 'What is a Jacobian?',
-          ),
+          );
+    final stored = [
+      message(
+        text,
+        model: _tag(),
+        check: check,
+        link: stepLink,
+        cards: cards,
+        suggestions: _halted ? const [] : offerSuggestions,
+      ),
+      if (result != null)
+        message(
+          '',
+          updated: planUpdated,
+          result: result,
+          cards: [Card.result(result: result, planUpdated: planUpdated)],
         ),
     ];
+    offerCards = const [];
+    offerSuggestions = const [];
     offerCheck = offerStep = null;
     planUpdated = null;
     // A reply goes right after what it answers.
@@ -1633,6 +1829,8 @@ class FakeStudio implements Studio {
       }
     }
     under.insertAll(at, stored);
+    if (cards.isNotEmpty) yield TurnEvent.cards(cards: cards);
+    if (result != null) yield TurnEvent.plan(result: result);
     yield TurnEvent.done(messages: stored);
   }
 

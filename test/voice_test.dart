@@ -2,7 +2,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
-import 'package:learning_studio/lesson/reply_field.dart';
+import 'package:learning_studio/lesson/message_box.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/voice/speech_io.dart';
 import 'package:learning_studio/voice/spoken_form.dart';
@@ -75,6 +75,14 @@ Future<(Harness, FakeSpeechIo)> talking(
 String field(WidgetTester tester) =>
     tester.widget<TextField>(find.byKey(replyFieldKey)).controller!.text;
 
+extension on Harness {
+  /// A narrow window's message box is in the panel, closed until asked for.
+  Future<void> openBox() async {
+    app.study!.openPanel();
+    await settle();
+  }
+}
+
 void main() {
   testWidgets('without speech there is no voice control', (tester) async {
     final h = await pumpApp(tester);
@@ -135,6 +143,7 @@ void main() {
       findsOneWidget,
     );
     expect(io.listens, isEmpty);
+    await h.openBox();
     await tester.enterText(find.byKey(replyFieldKey), 'typed anyway');
     await h.settle();
     expect(field(tester), 'typed anyway');
@@ -241,6 +250,7 @@ void main() {
   testWidgets('a message is sent once, after a second', (tester) async {
     final (h, io) = await talking(tester, step: 9);
     final study = h.app.study!;
+    await h.openBox();
     await tester.enterText(find.byKey(replyFieldKey), 'half typed');
     await tester.pump();
     await tester.hear(io, 'what comes next?');
@@ -269,6 +279,7 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pump(const Duration(seconds: 2));
     expect(study.thread, isEmpty);
+    await h.openBox();
     expect(field(tester), 'why reverse mode');
     await tester.closeVoice(h);
   });
@@ -351,9 +362,9 @@ void main() {
   testWidgets('a tap stops the teacher and listens', (tester) async {
     final io = FakeSpeechIo()..holdSpeech = true;
     final (h, _) = await talking(tester, speech: io);
-    expect(find.text('▸ Speaking · tap to interrupt'), findsOneWidget);
+    expect(find.text('▸ Speaking'), findsOneWidget);
     expect(io.listening, isNull);
-    await tester.tap(find.text('▸ Speaking · tap to interrupt'));
+    await tester.tap(find.text('▸ Speaking'));
     await tester.pump();
     expect(io.stops, 1);
     expect(io.speaking, isFalse);
@@ -452,6 +463,7 @@ void main() {
     await h.tapLabel('Dictate');
     await tester.hear(io, 'why reverse mode');
     await tester.pump(const Duration(seconds: 2));
+    await h.openBox();
     expect(field(tester), 'why reverse mode');
     expect(h.app.study!.thread, isEmpty);
     expect(io.spoken, isEmpty);
@@ -472,7 +484,8 @@ void main() {
   testWidgets('on a laptop M talks and Esc stops the teacher', (tester) async {
     final io = FakeSpeechIo();
     final (h, _) = await lesson(tester, speech: io, size: laptop);
-    expect(find.text('Talk'), findsOneWidget);
+    // In the open panel's message box.
+    expect(find.bySemanticsLabel(talkLabel), findsOneWidget);
     io.holdSpeech = true;
     await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
     await h.settle();

@@ -726,6 +726,11 @@ pub struct AppSettings {
     /// The sheet before the first use of the microphone was accepted.
     #[frb(default = false)]
     pub intro_seen: bool,
+    /// The teacher panel is open beside the page (wide windows).
+    #[frb(default = true)]
+    pub panel_open: bool,
+    /// Its width in logical pixels; `None` uses the default for the window.
+    pub panel_width: Option<f64>,
 }
 
 #[derive(Debug, Clone)]
@@ -828,6 +833,7 @@ pub enum MessageSource {
 }
 
 /// One message of a page's conversation.
+#[frb]
 #[derive(Debug, Clone)]
 pub struct ThreadMessage {
     pub msg_id: String,
@@ -850,6 +856,93 @@ pub struct ThreadMessage {
     /// Set on a learner's question that no model reply has answered: the `question_id` of the
     /// `Answer` turn to send for "Try again". It is also set while that turn is running.
     pub retry_question_id: Option<String>,
+    /// Validated cards shown under the text, with their current state (R24.2).
+    #[frb(default = "const []")]
+    pub cards: Vec<Card>,
+    /// What the learner might say next, as a model offered it; at most 3.
+    #[frb(default = "const []")]
+    pub suggestions: Vec<String>,
+}
+
+/// A page of a lesson's whole conversation, read from the newest backwards (R24.2).
+#[derive(Debug, Clone)]
+pub struct ThreadPage {
+    /// Oldest first.
+    pub messages: Vec<ThreadMessage>,
+    /// Earlier messages exist: pass the first `msg_id` here as `before`.
+    pub has_more: bool,
+}
+
+/// A card under a teacher message (UX 6.3). The core validates it and fills every fact from
+/// course and learner records; none holds the answer of a check the learner has not answered.
+#[derive(Debug, Clone)]
+pub enum Card {
+    /// A course check; answer it with `answer_quiz` (`quiz.op_id` for a review's check).
+    Check {
+        quiz: QuizView,
+        segment_id: Option<String>,
+        step_number: Option<u32>,
+    },
+    StepLink {
+        segment_id: String,
+        number: u32,
+        title: String,
+        kind: StepKind,
+        minutes: f64,
+        done: bool,
+    },
+    /// Display only.
+    Concept {
+        concept: ConceptRow,
+        /// How this lesson relates to it.
+        relation: Relation,
+        summary_md: String,
+    },
+    /// A figure or animation of this lesson.
+    Figure {
+        media: MediaView,
+        /// `Diagram`, `Manim` or `Video`: what its step shows it as.
+        step_kind: StepKind,
+        caption: String,
+        /// The step it is on.
+        segment_id: String,
+        step_number: u32,
+    },
+    Steps {
+        title: Option<String>,
+        items: Vec<String>,
+    },
+    Compare {
+        left_title: String,
+        left: Vec<String>,
+        right_title: String,
+        right: Vec<String>,
+    },
+    Code {
+        language: Option<String>,
+        code: String,
+        caption: Option<String>,
+    },
+    /// The on-device result; `plan_updated` when it follows a model's suggestion.
+    Result {
+        result: AskResult,
+        plan_updated: Option<bool>,
+    },
+    /// "Which one feels shaky?"; choose with `lost_on`.
+    LostMe {
+        concepts: Vec<ConceptRow>,
+        /// Set once the learner picked.
+        chosen_concept_id: Option<String>,
+    },
+    ReviewOffer {
+        lecture_id: String,
+        stop_id: String,
+        concept_title: String,
+        /// Minutes left on the stop.
+        minutes: f64,
+        /// Nothing is left to do there.
+        done: bool,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -900,11 +993,27 @@ pub struct TurnRequest {
     pub past_limit: bool,
 }
 
-/// Events of one model turn: any number of `Text`, then exactly one of the others.
+/// Events of one model turn: `Started` when a model is called, any number of `Text`, then
+/// `Cards` and `Plan` when there are any, then exactly one of `Done`, `Failed` and
+/// `LimitReached`.
 #[derive(Debug, Clone)]
+// One value per step of a reply, handed straight to Dart: boxing would only complicate the binding.
+#[allow(clippy::large_enum_variant)]
 pub enum TurnEvent {
+    /// The reply has begun; `msg_id` is the one it will be stored under.
+    Started {
+        msg_id: String,
+    },
     /// Text to append. Directive lines are already removed.
     Text(String),
+    /// The reply's validated cards.
+    Cards {
+        cards: Vec<Card>,
+    },
+    /// The on-device result after the reply changed, or confirmed, the plan.
+    Plan {
+        result: AskResult,
+    },
     /// Finished or stopped; `messages` are the stored messages to show in place of the stream.
     Done {
         messages: Vec<ThreadMessage>,

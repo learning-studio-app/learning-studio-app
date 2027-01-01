@@ -129,6 +129,9 @@ addresses and names ending in `.local`. Everything else needs `https`. If a
   learning data but not the key store (Android 9 or later; older versions
   transfer nothing). On iOS and macOS your learning data can be part of a
   backup, and Apple's encrypted device backups can include keychain items.
+- If you use voice, your device's speech service turns your speech into text.
+  On iOS, macOS and Android its maker may process the audio; on Windows
+  recognition stays on the device. The app keeps no recordings.
 - Links to videos and sources open outside the app.
 
 ## Develop
@@ -144,6 +147,12 @@ flutter analyze
 dart format --output=none --set-exit-if-changed lib test tool
 flutter test
 ```
+
+After a deliberate change to how the teacher's cards look, retake their golden
+images with `flutter test --update-goldens test/cards_test.dart` and look at
+them before committing. The cards are rendered with
+[a2ui_flutter](https://pub.dev/packages/a2ui_flutter) from the app's own catalog
+in `lib/cards`.
 
 [tool/mock_provider](tool/mock_provider) is a small local server for trying the
 model connection without a real provider. Icons are generated from

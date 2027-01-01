@@ -19,6 +19,9 @@ const delay = Number(arg('delay', 5000));
 const TEXT = 'A Jacobian collects every partial derivative: row i, column j holds ∂fᵢ/∂xⱼ. '
   + 'Multiply a row vector uᵀ by it and you get the **vector–Jacobian product** uᵀ·J.';
 
+const a2ui = (...cards) => `\n\n\`\`\`a2ui\n${JSON.stringify({ cards })}\n\`\`\``;
+const LONG_ITEM = 'Write the Jacobian out entry by entry, then '.repeat(4).trim() + '.';
+
 // model name -> script
 const SCRIPTS = {
   'normal': {},
@@ -36,6 +39,15 @@ const SCRIPTS = {
   'malformed-directive': { tail: '\n\n@@concept\n@@ check L01.Q03\n@@step L01.S07 now' },
   'unknown-directive': { tail: '\n\n@@grade correct\n@@mastery 1.0' },
   'unknown-id': { tail: '\n\n@@concept math.no_such_concept\n@@check L99.Q99' },
+  'cards': {
+    tail: a2ui(
+      { card: 'Check', quiz_id: 'L01.Q03' },
+      { card: 'Suggestions', items: ['Why only one pass?', 'Give me an example'] },
+    ),
+  },
+  'long-steps': {
+    tail: a2ui({ card: 'Steps', items: [LONG_ITEM, 'Multiply by uᵀ.'] }),
+  },
   'error-401': { status: 401 },
   'error-404': { status: 404 },
   'error-429': { status: 429 },

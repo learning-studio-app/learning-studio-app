@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../lesson/voice_widgets.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
+import '../study/study_page.dart';
 import '../widgets/controls.dart';
 import 'app_controller.dart';
 import 'context.dart';
@@ -11,9 +12,10 @@ import 'context.dart';
 const _shortcuts = [
   ('→ or N, ← or P', 'Next and previous step'),
   ('O', 'Outline'),
-  ('/', 'Reply or ask'),
+  ('/ or R', 'Reply or ask'),
   ('.', 'Stop a reply'),
   ('Shift + Esc', 'Full-height conversation'),
+  ('Ctrl/⌘ + Shift + ← →', 'Width of the teacher panel'),
   ('F', 'Focus'),
   ('Space or K', 'Play or pause an animation'),
   ('J, L', 'Back and forward 5 s'),
@@ -79,8 +81,8 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
   if (key == LogicalKeyboardKey.escape &&
       keyboard.isShiftPressed &&
       study != null) {
-    study.drawerFull = !(study.askOpen && study.drawerFull);
-    study.openDrawer();
+    study.panelFull = !(study.askOpen && study.panelFull);
+    study.openPanel();
     return true;
   }
 
@@ -90,8 +92,11 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
       study.voice.interrupt();
       return true;
     }
+    // In the message box, the first press only leaves it.
+    final boxed = study != null && study.replyFocus.hasFocus;
     if (editing) focused!.unfocus();
     if (study != null) {
+      if (boxed) return true;
       if (study.askOpen) {
         study.closeAsk();
       } else if (study.noteOpen) {
@@ -104,6 +109,8 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
         study
           ..focus = false
           ..notify();
+      } else if (study.panelVisible && study.askState.draft.trim().isEmpty) {
+        study.collapsePanel();
       } else {
         return false;
       }
@@ -117,6 +124,24 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
   }
 
   if (command) {
+    final widen = key == LogicalKeyboardKey.arrowLeft;
+    if (keyboard.isShiftPressed &&
+        (widen || key == LogicalKeyboardKey.arrowRight) &&
+        study != null &&
+        study.docked &&
+        study.panelVisible) {
+      final width = panelWidthFor(
+        MediaQuery.sizeOf(context).width,
+        app.settings.panelWidth,
+      );
+      app.saveSettings(
+        panelWidth: (width + (widen ? 20 : -20)).clamp(
+          minPanelWidth,
+          maxPanelWidth,
+        ),
+      );
+      return true;
+    }
     final size = app.settings.readingSize;
     switch (key) {
       case LogicalKeyboardKey.digit1:
@@ -140,11 +165,14 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
         app.saveSettings(readingSize: 2);
       case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter:
         if (study == null) return false;
-        if (study.askOpen) {
+        if (study.replyFocus.hasFocus) {
           study.send();
         } else if (study.item case TimelineItem_Step(:final field0)
             when field0.prediction?.status == PredictionStatus.open) {
           study.resolveGate(field0, skip: false);
+        } else if (study.panelVisible &&
+            study.askState.draft.trim().isNotEmpty) {
+          study.send();
         } else {
           return false;
         }
@@ -184,7 +212,7 @@ bool _studyKey(
     case LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.keyP:
       study.previous();
     case LogicalKeyboardKey.keyO:
-      if (context.layout.expanded) {
+      if (study.outlineFits) {
         study.outlinePane = !study.outlinePane;
       } else {
         study.outlineSheet = !study.outlineSheet;
@@ -195,7 +223,7 @@ bool _studyKey(
         return false;
       }
       talk(context, study);
-    case LogicalKeyboardKey.slash:
+    case LogicalKeyboardKey.slash || LogicalKeyboardKey.keyR:
       study.openAsk();
     case LogicalKeyboardKey.period:
       if (!study.turns.speaking) return false;

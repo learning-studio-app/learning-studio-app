@@ -13,6 +13,974 @@ part of 'types.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
+mixin _$Card {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'Card()';
+}
+
+
+}
+
+/// @nodoc
+class $CardCopyWith<$Res>  {
+$CardCopyWith(Card _, $Res Function(Card) __);
+}
+
+
+/// Adds pattern-matching-related methods to [Card].
+extension CardPatterns on Card {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( Card_Check value)?  check,TResult Function( Card_StepLink value)?  stepLink,TResult Function( Card_Concept value)?  concept,TResult Function( Card_Figure value)?  figure,TResult Function( Card_Steps value)?  steps,TResult Function( Card_Compare value)?  compare,TResult Function( Card_Code value)?  code,TResult Function( Card_Result value)?  result,TResult Function( Card_LostMe value)?  lostMe,TResult Function( Card_ReviewOffer value)?  reviewOffer,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case Card_Check() when check != null:
+return check(_that);case Card_StepLink() when stepLink != null:
+return stepLink(_that);case Card_Concept() when concept != null:
+return concept(_that);case Card_Figure() when figure != null:
+return figure(_that);case Card_Steps() when steps != null:
+return steps(_that);case Card_Compare() when compare != null:
+return compare(_that);case Card_Code() when code != null:
+return code(_that);case Card_Result() when result != null:
+return result(_that);case Card_LostMe() when lostMe != null:
+return lostMe(_that);case Card_ReviewOffer() when reviewOffer != null:
+return reviewOffer(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( Card_Check value)  check,required TResult Function( Card_StepLink value)  stepLink,required TResult Function( Card_Concept value)  concept,required TResult Function( Card_Figure value)  figure,required TResult Function( Card_Steps value)  steps,required TResult Function( Card_Compare value)  compare,required TResult Function( Card_Code value)  code,required TResult Function( Card_Result value)  result,required TResult Function( Card_LostMe value)  lostMe,required TResult Function( Card_ReviewOffer value)  reviewOffer,}){
+final _that = this;
+switch (_that) {
+case Card_Check():
+return check(_that);case Card_StepLink():
+return stepLink(_that);case Card_Concept():
+return concept(_that);case Card_Figure():
+return figure(_that);case Card_Steps():
+return steps(_that);case Card_Compare():
+return compare(_that);case Card_Code():
+return code(_that);case Card_Result():
+return result(_that);case Card_LostMe():
+return lostMe(_that);case Card_ReviewOffer():
+return reviewOffer(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( Card_Check value)?  check,TResult? Function( Card_StepLink value)?  stepLink,TResult? Function( Card_Concept value)?  concept,TResult? Function( Card_Figure value)?  figure,TResult? Function( Card_Steps value)?  steps,TResult? Function( Card_Compare value)?  compare,TResult? Function( Card_Code value)?  code,TResult? Function( Card_Result value)?  result,TResult? Function( Card_LostMe value)?  lostMe,TResult? Function( Card_ReviewOffer value)?  reviewOffer,}){
+final _that = this;
+switch (_that) {
+case Card_Check() when check != null:
+return check(_that);case Card_StepLink() when stepLink != null:
+return stepLink(_that);case Card_Concept() when concept != null:
+return concept(_that);case Card_Figure() when figure != null:
+return figure(_that);case Card_Steps() when steps != null:
+return steps(_that);case Card_Compare() when compare != null:
+return compare(_that);case Card_Code() when code != null:
+return code(_that);case Card_Result() when result != null:
+return result(_that);case Card_LostMe() when lostMe != null:
+return lostMe(_that);case Card_ReviewOffer() when reviewOffer != null:
+return reviewOffer(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( QuizView quiz,  String? segmentId,  int? stepNumber)?  check,TResult Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)?  stepLink,TResult Function( ConceptRow concept,  Relation relation,  String summaryMd)?  concept,TResult Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)?  figure,TResult Function( String? title,  List<String> items)?  steps,TResult Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)?  compare,TResult Function( String? language,  String code,  String? caption)?  code,TResult Function( AskResult result,  bool? planUpdated)?  result,TResult Function( List<ConceptRow> concepts,  String? chosenConceptId)?  lostMe,TResult Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)?  reviewOffer,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case Card_Check() when check != null:
+return check(_that.quiz,_that.segmentId,_that.stepNumber);case Card_StepLink() when stepLink != null:
+return stepLink(_that.segmentId,_that.number,_that.title,_that.kind,_that.minutes,_that.done);case Card_Concept() when concept != null:
+return concept(_that.concept,_that.relation,_that.summaryMd);case Card_Figure() when figure != null:
+return figure(_that.media,_that.stepKind,_that.caption,_that.segmentId,_that.stepNumber);case Card_Steps() when steps != null:
+return steps(_that.title,_that.items);case Card_Compare() when compare != null:
+return compare(_that.leftTitle,_that.left,_that.rightTitle,_that.right);case Card_Code() when code != null:
+return code(_that.language,_that.code,_that.caption);case Card_Result() when result != null:
+return result(_that.result,_that.planUpdated);case Card_LostMe() when lostMe != null:
+return lostMe(_that.concepts,_that.chosenConceptId);case Card_ReviewOffer() when reviewOffer != null:
+return reviewOffer(_that.lectureId,_that.stopId,_that.conceptTitle,_that.minutes,_that.done);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( QuizView quiz,  String? segmentId,  int? stepNumber)  check,required TResult Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)  stepLink,required TResult Function( ConceptRow concept,  Relation relation,  String summaryMd)  concept,required TResult Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)  figure,required TResult Function( String? title,  List<String> items)  steps,required TResult Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)  compare,required TResult Function( String? language,  String code,  String? caption)  code,required TResult Function( AskResult result,  bool? planUpdated)  result,required TResult Function( List<ConceptRow> concepts,  String? chosenConceptId)  lostMe,required TResult Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)  reviewOffer,}) {final _that = this;
+switch (_that) {
+case Card_Check():
+return check(_that.quiz,_that.segmentId,_that.stepNumber);case Card_StepLink():
+return stepLink(_that.segmentId,_that.number,_that.title,_that.kind,_that.minutes,_that.done);case Card_Concept():
+return concept(_that.concept,_that.relation,_that.summaryMd);case Card_Figure():
+return figure(_that.media,_that.stepKind,_that.caption,_that.segmentId,_that.stepNumber);case Card_Steps():
+return steps(_that.title,_that.items);case Card_Compare():
+return compare(_that.leftTitle,_that.left,_that.rightTitle,_that.right);case Card_Code():
+return code(_that.language,_that.code,_that.caption);case Card_Result():
+return result(_that.result,_that.planUpdated);case Card_LostMe():
+return lostMe(_that.concepts,_that.chosenConceptId);case Card_ReviewOffer():
+return reviewOffer(_that.lectureId,_that.stopId,_that.conceptTitle,_that.minutes,_that.done);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( QuizView quiz,  String? segmentId,  int? stepNumber)?  check,TResult? Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)?  stepLink,TResult? Function( ConceptRow concept,  Relation relation,  String summaryMd)?  concept,TResult? Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)?  figure,TResult? Function( String? title,  List<String> items)?  steps,TResult? Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)?  compare,TResult? Function( String? language,  String code,  String? caption)?  code,TResult? Function( AskResult result,  bool? planUpdated)?  result,TResult? Function( List<ConceptRow> concepts,  String? chosenConceptId)?  lostMe,TResult? Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)?  reviewOffer,}) {final _that = this;
+switch (_that) {
+case Card_Check() when check != null:
+return check(_that.quiz,_that.segmentId,_that.stepNumber);case Card_StepLink() when stepLink != null:
+return stepLink(_that.segmentId,_that.number,_that.title,_that.kind,_that.minutes,_that.done);case Card_Concept() when concept != null:
+return concept(_that.concept,_that.relation,_that.summaryMd);case Card_Figure() when figure != null:
+return figure(_that.media,_that.stepKind,_that.caption,_that.segmentId,_that.stepNumber);case Card_Steps() when steps != null:
+return steps(_that.title,_that.items);case Card_Compare() when compare != null:
+return compare(_that.leftTitle,_that.left,_that.rightTitle,_that.right);case Card_Code() when code != null:
+return code(_that.language,_that.code,_that.caption);case Card_Result() when result != null:
+return result(_that.result,_that.planUpdated);case Card_LostMe() when lostMe != null:
+return lostMe(_that.concepts,_that.chosenConceptId);case Card_ReviewOffer() when reviewOffer != null:
+return reviewOffer(_that.lectureId,_that.stopId,_that.conceptTitle,_that.minutes,_that.done);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class Card_Check extends Card {
+  const Card_Check({required this.quiz, this.segmentId, this.stepNumber}): super._();
+  
+
+ final  QuizView quiz;
+ final  String? segmentId;
+ final  int? stepNumber;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_CheckCopyWith<Card_Check> get copyWith => _$Card_CheckCopyWithImpl<Card_Check>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_Check&&(identical(other.quiz, quiz) || other.quiz == quiz)&&(identical(other.segmentId, segmentId) || other.segmentId == segmentId)&&(identical(other.stepNumber, stepNumber) || other.stepNumber == stepNumber));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,quiz,segmentId,stepNumber);
+}
+
+@override
+String toString() {
+    return 'Card.check(quiz: $quiz, segmentId: $segmentId, stepNumber: $stepNumber)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_CheckCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_CheckCopyWith(Card_Check value, $Res Function(Card_Check) _then) = _$Card_CheckCopyWithImpl;
+@useResult
+$Res call({
+ QuizView quiz, String? segmentId, int? stepNumber
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_CheckCopyWithImpl<$Res>
+    implements $Card_CheckCopyWith<$Res> {
+  _$Card_CheckCopyWithImpl(this._self, this._then);
+
+  final Card_Check _self;
+  final $Res Function(Card_Check) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? quiz = null,Object? segmentId = freezed,Object? stepNumber = freezed,}) {
+  return _then(Card_Check(
+quiz: null == quiz ? _self.quiz : quiz // ignore: cast_nullable_to_non_nullable
+as QuizView,segmentId: freezed == segmentId ? _self.segmentId : segmentId // ignore: cast_nullable_to_non_nullable
+as String?,stepNumber: freezed == stepNumber ? _self.stepNumber : stepNumber // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class Card_StepLink extends Card {
+  const Card_StepLink({required this.segmentId, required this.number, required this.title, required this.kind, required this.minutes, required this.done}): super._();
+  
+
+ final  String segmentId;
+ final  int number;
+ final  String title;
+ final  StepKind kind;
+ final  double minutes;
+ final  bool done;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_StepLinkCopyWith<Card_StepLink> get copyWith => _$Card_StepLinkCopyWithImpl<Card_StepLink>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_StepLink&&(identical(other.segmentId, segmentId) || other.segmentId == segmentId)&&(identical(other.number, number) || other.number == number)&&(identical(other.title, title) || other.title == title)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.minutes, minutes) || other.minutes == minutes)&&(identical(other.done, done) || other.done == done));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,segmentId,number,title,kind,minutes,done);
+}
+
+@override
+String toString() {
+    return 'Card.stepLink(segmentId: $segmentId, number: $number, title: $title, kind: $kind, minutes: $minutes, done: $done)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_StepLinkCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_StepLinkCopyWith(Card_StepLink value, $Res Function(Card_StepLink) _then) = _$Card_StepLinkCopyWithImpl;
+@useResult
+$Res call({
+ String segmentId, int number, String title, StepKind kind, double minutes, bool done
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_StepLinkCopyWithImpl<$Res>
+    implements $Card_StepLinkCopyWith<$Res> {
+  _$Card_StepLinkCopyWithImpl(this._self, this._then);
+
+  final Card_StepLink _self;
+  final $Res Function(Card_StepLink) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? segmentId = null,Object? number = null,Object? title = null,Object? kind = null,Object? minutes = null,Object? done = null,}) {
+  return _then(Card_StepLink(
+segmentId: null == segmentId ? _self.segmentId : segmentId // ignore: cast_nullable_to_non_nullable
+as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
+as int,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as StepKind,minutes: null == minutes ? _self.minutes : minutes // ignore: cast_nullable_to_non_nullable
+as double,done: null == done ? _self.done : done // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class Card_Concept extends Card {
+  const Card_Concept({required this.concept, required this.relation, required this.summaryMd}): super._();
+  
+
+ final  ConceptRow concept;
+/// How this lesson relates to it.
+ final  Relation relation;
+ final  String summaryMd;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_ConceptCopyWith<Card_Concept> get copyWith => _$Card_ConceptCopyWithImpl<Card_Concept>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_Concept&&(identical(other.concept, concept) || other.concept == concept)&&(identical(other.relation, relation) || other.relation == relation)&&(identical(other.summaryMd, summaryMd) || other.summaryMd == summaryMd));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,concept,relation,summaryMd);
+}
+
+@override
+String toString() {
+    return 'Card.concept(concept: $concept, relation: $relation, summaryMd: $summaryMd)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_ConceptCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_ConceptCopyWith(Card_Concept value, $Res Function(Card_Concept) _then) = _$Card_ConceptCopyWithImpl;
+@useResult
+$Res call({
+ ConceptRow concept, Relation relation, String summaryMd
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_ConceptCopyWithImpl<$Res>
+    implements $Card_ConceptCopyWith<$Res> {
+  _$Card_ConceptCopyWithImpl(this._self, this._then);
+
+  final Card_Concept _self;
+  final $Res Function(Card_Concept) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? concept = null,Object? relation = null,Object? summaryMd = null,}) {
+  return _then(Card_Concept(
+concept: null == concept ? _self.concept : concept // ignore: cast_nullable_to_non_nullable
+as ConceptRow,relation: null == relation ? _self.relation : relation // ignore: cast_nullable_to_non_nullable
+as Relation,summaryMd: null == summaryMd ? _self.summaryMd : summaryMd // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class Card_Figure extends Card {
+  const Card_Figure({required this.media, required this.stepKind, required this.caption, required this.segmentId, required this.stepNumber}): super._();
+  
+
+ final  MediaView media;
+/// `Diagram`, `Manim` or `Video`: what its step shows it as.
+ final  StepKind stepKind;
+ final  String caption;
+/// The step it is on.
+ final  String segmentId;
+ final  int stepNumber;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_FigureCopyWith<Card_Figure> get copyWith => _$Card_FigureCopyWithImpl<Card_Figure>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_Figure&&(identical(other.media, media) || other.media == media)&&(identical(other.stepKind, stepKind) || other.stepKind == stepKind)&&(identical(other.caption, caption) || other.caption == caption)&&(identical(other.segmentId, segmentId) || other.segmentId == segmentId)&&(identical(other.stepNumber, stepNumber) || other.stepNumber == stepNumber));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,media,stepKind,caption,segmentId,stepNumber);
+}
+
+@override
+String toString() {
+    return 'Card.figure(media: $media, stepKind: $stepKind, caption: $caption, segmentId: $segmentId, stepNumber: $stepNumber)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_FigureCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_FigureCopyWith(Card_Figure value, $Res Function(Card_Figure) _then) = _$Card_FigureCopyWithImpl;
+@useResult
+$Res call({
+ MediaView media, StepKind stepKind, String caption, String segmentId, int stepNumber
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_FigureCopyWithImpl<$Res>
+    implements $Card_FigureCopyWith<$Res> {
+  _$Card_FigureCopyWithImpl(this._self, this._then);
+
+  final Card_Figure _self;
+  final $Res Function(Card_Figure) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? media = null,Object? stepKind = null,Object? caption = null,Object? segmentId = null,Object? stepNumber = null,}) {
+  return _then(Card_Figure(
+media: null == media ? _self.media : media // ignore: cast_nullable_to_non_nullable
+as MediaView,stepKind: null == stepKind ? _self.stepKind : stepKind // ignore: cast_nullable_to_non_nullable
+as StepKind,caption: null == caption ? _self.caption : caption // ignore: cast_nullable_to_non_nullable
+as String,segmentId: null == segmentId ? _self.segmentId : segmentId // ignore: cast_nullable_to_non_nullable
+as String,stepNumber: null == stepNumber ? _self.stepNumber : stepNumber // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class Card_Steps extends Card {
+  const Card_Steps({this.title, required  List<String> items}): _items = items,super._();
+  
+
+ final  String? title;
+ final  List<String> _items;
+ List<String> get items {
+  if (_items is EqualUnmodifiableListView) return _items;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_items);
+}
+
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_StepsCopyWith<Card_Steps> get copyWith => _$Card_StepsCopyWithImpl<Card_Steps>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_Steps&&(identical(other.title, title) || other.title == title)&&const DeepCollectionEquality().equals(other.items, _items));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,title,const DeepCollectionEquality().hash(_items));
+}
+
+@override
+String toString() {
+    return 'Card.steps(title: $title, items: $items)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_StepsCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_StepsCopyWith(Card_Steps value, $Res Function(Card_Steps) _then) = _$Card_StepsCopyWithImpl;
+@useResult
+$Res call({
+ String? title, List<String> items
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_StepsCopyWithImpl<$Res>
+    implements $Card_StepsCopyWith<$Res> {
+  _$Card_StepsCopyWithImpl(this._self, this._then);
+
+  final Card_Steps _self;
+  final $Res Function(Card_Steps) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? title = freezed,Object? items = null,}) {
+  return _then(Card_Steps(
+title: freezed == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String?,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class Card_Compare extends Card {
+  const Card_Compare({required this.leftTitle, required  List<String> left, required this.rightTitle, required  List<String> right}): _left = left,_right = right,super._();
+  
+
+ final  String leftTitle;
+ final  List<String> _left;
+ List<String> get left {
+  if (_left is EqualUnmodifiableListView) return _left;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_left);
+}
+
+ final  String rightTitle;
+ final  List<String> _right;
+ List<String> get right {
+  if (_right is EqualUnmodifiableListView) return _right;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_right);
+}
+
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_CompareCopyWith<Card_Compare> get copyWith => _$Card_CompareCopyWithImpl<Card_Compare>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_Compare&&(identical(other.leftTitle, leftTitle) || other.leftTitle == leftTitle)&&const DeepCollectionEquality().equals(other.left, _left)&&(identical(other.rightTitle, rightTitle) || other.rightTitle == rightTitle)&&const DeepCollectionEquality().equals(other.right, _right));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,leftTitle,const DeepCollectionEquality().hash(_left),rightTitle,const DeepCollectionEquality().hash(_right));
+}
+
+@override
+String toString() {
+    return 'Card.compare(leftTitle: $leftTitle, left: $left, rightTitle: $rightTitle, right: $right)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_CompareCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_CompareCopyWith(Card_Compare value, $Res Function(Card_Compare) _then) = _$Card_CompareCopyWithImpl;
+@useResult
+$Res call({
+ String leftTitle, List<String> left, String rightTitle, List<String> right
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_CompareCopyWithImpl<$Res>
+    implements $Card_CompareCopyWith<$Res> {
+  _$Card_CompareCopyWithImpl(this._self, this._then);
+
+  final Card_Compare _self;
+  final $Res Function(Card_Compare) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? leftTitle = null,Object? left = null,Object? rightTitle = null,Object? right = null,}) {
+  return _then(Card_Compare(
+leftTitle: null == leftTitle ? _self.leftTitle : leftTitle // ignore: cast_nullable_to_non_nullable
+as String,left: null == left ? _self._left : left // ignore: cast_nullable_to_non_nullable
+as List<String>,rightTitle: null == rightTitle ? _self.rightTitle : rightTitle // ignore: cast_nullable_to_non_nullable
+as String,right: null == right ? _self._right : right // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class Card_Code extends Card {
+  const Card_Code({this.language, required this.code, this.caption}): super._();
+  
+
+ final  String? language;
+ final  String code;
+ final  String? caption;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_CodeCopyWith<Card_Code> get copyWith => _$Card_CodeCopyWithImpl<Card_Code>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_Code&&(identical(other.language, language) || other.language == language)&&(identical(other.code, code) || other.code == code)&&(identical(other.caption, caption) || other.caption == caption));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,language,code,caption);
+}
+
+@override
+String toString() {
+    return 'Card.code(language: $language, code: $code, caption: $caption)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_CodeCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_CodeCopyWith(Card_Code value, $Res Function(Card_Code) _then) = _$Card_CodeCopyWithImpl;
+@useResult
+$Res call({
+ String? language, String code, String? caption
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_CodeCopyWithImpl<$Res>
+    implements $Card_CodeCopyWith<$Res> {
+  _$Card_CodeCopyWithImpl(this._self, this._then);
+
+  final Card_Code _self;
+  final $Res Function(Card_Code) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? language = freezed,Object? code = null,Object? caption = freezed,}) {
+  return _then(Card_Code(
+language: freezed == language ? _self.language : language // ignore: cast_nullable_to_non_nullable
+as String?,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
+as String,caption: freezed == caption ? _self.caption : caption // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class Card_Result extends Card {
+  const Card_Result({required this.result, this.planUpdated}): super._();
+  
+
+ final  AskResult result;
+ final  bool? planUpdated;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_ResultCopyWith<Card_Result> get copyWith => _$Card_ResultCopyWithImpl<Card_Result>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_Result&&(identical(other.result, result) || other.result == result)&&(identical(other.planUpdated, planUpdated) || other.planUpdated == planUpdated));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,result,planUpdated);
+}
+
+@override
+String toString() {
+    return 'Card.result(result: $result, planUpdated: $planUpdated)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_ResultCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_ResultCopyWith(Card_Result value, $Res Function(Card_Result) _then) = _$Card_ResultCopyWithImpl;
+@useResult
+$Res call({
+ AskResult result, bool? planUpdated
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_ResultCopyWithImpl<$Res>
+    implements $Card_ResultCopyWith<$Res> {
+  _$Card_ResultCopyWithImpl(this._self, this._then);
+
+  final Card_Result _self;
+  final $Res Function(Card_Result) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? result = null,Object? planUpdated = freezed,}) {
+  return _then(Card_Result(
+result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
+as AskResult,planUpdated: freezed == planUpdated ? _self.planUpdated : planUpdated // ignore: cast_nullable_to_non_nullable
+as bool?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class Card_LostMe extends Card {
+  const Card_LostMe({required  List<ConceptRow> concepts, this.chosenConceptId}): _concepts = concepts,super._();
+  
+
+ final  List<ConceptRow> _concepts;
+ List<ConceptRow> get concepts {
+  if (_concepts is EqualUnmodifiableListView) return _concepts;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_concepts);
+}
+
+/// Set once the learner picked.
+ final  String? chosenConceptId;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_LostMeCopyWith<Card_LostMe> get copyWith => _$Card_LostMeCopyWithImpl<Card_LostMe>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_LostMe&&const DeepCollectionEquality().equals(other.concepts, _concepts)&&(identical(other.chosenConceptId, chosenConceptId) || other.chosenConceptId == chosenConceptId));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_concepts),chosenConceptId);
+}
+
+@override
+String toString() {
+    return 'Card.lostMe(concepts: $concepts, chosenConceptId: $chosenConceptId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_LostMeCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_LostMeCopyWith(Card_LostMe value, $Res Function(Card_LostMe) _then) = _$Card_LostMeCopyWithImpl;
+@useResult
+$Res call({
+ List<ConceptRow> concepts, String? chosenConceptId
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_LostMeCopyWithImpl<$Res>
+    implements $Card_LostMeCopyWith<$Res> {
+  _$Card_LostMeCopyWithImpl(this._self, this._then);
+
+  final Card_LostMe _self;
+  final $Res Function(Card_LostMe) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? concepts = null,Object? chosenConceptId = freezed,}) {
+  return _then(Card_LostMe(
+concepts: null == concepts ? _self._concepts : concepts // ignore: cast_nullable_to_non_nullable
+as List<ConceptRow>,chosenConceptId: freezed == chosenConceptId ? _self.chosenConceptId : chosenConceptId // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class Card_ReviewOffer extends Card {
+  const Card_ReviewOffer({required this.lectureId, required this.stopId, required this.conceptTitle, required this.minutes, required this.done}): super._();
+  
+
+ final  String lectureId;
+ final  String stopId;
+ final  String conceptTitle;
+/// Minutes left on the stop.
+ final  double minutes;
+/// Nothing is left to do there.
+ final  bool done;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_ReviewOfferCopyWith<Card_ReviewOffer> get copyWith => _$Card_ReviewOfferCopyWithImpl<Card_ReviewOffer>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_ReviewOffer&&(identical(other.lectureId, lectureId) || other.lectureId == lectureId)&&(identical(other.stopId, stopId) || other.stopId == stopId)&&(identical(other.conceptTitle, conceptTitle) || other.conceptTitle == conceptTitle)&&(identical(other.minutes, minutes) || other.minutes == minutes)&&(identical(other.done, done) || other.done == done));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,lectureId,stopId,conceptTitle,minutes,done);
+}
+
+@override
+String toString() {
+    return 'Card.reviewOffer(lectureId: $lectureId, stopId: $stopId, conceptTitle: $conceptTitle, minutes: $minutes, done: $done)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_ReviewOfferCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_ReviewOfferCopyWith(Card_ReviewOffer value, $Res Function(Card_ReviewOffer) _then) = _$Card_ReviewOfferCopyWithImpl;
+@useResult
+$Res call({
+ String lectureId, String stopId, String conceptTitle, double minutes, bool done
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_ReviewOfferCopyWithImpl<$Res>
+    implements $Card_ReviewOfferCopyWith<$Res> {
+  _$Card_ReviewOfferCopyWithImpl(this._self, this._then);
+
+  final Card_ReviewOffer _self;
+  final $Res Function(Card_ReviewOffer) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? lectureId = null,Object? stopId = null,Object? conceptTitle = null,Object? minutes = null,Object? done = null,}) {
+  return _then(Card_ReviewOffer(
+lectureId: null == lectureId ? _self.lectureId : lectureId // ignore: cast_nullable_to_non_nullable
+as String,stopId: null == stopId ? _self.stopId : stopId // ignore: cast_nullable_to_non_nullable
+as String,conceptTitle: null == conceptTitle ? _self.conceptTitle : conceptTitle // ignore: cast_nullable_to_non_nullable
+as String,minutes: null == minutes ? _self.minutes : minutes // ignore: cast_nullable_to_non_nullable
+as double,done: null == done ? _self.done : done // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$TimelineItem {
 
  Object get field0;
@@ -357,11 +1325,14 @@ extension TurnEventPatterns on TurnEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( TurnEvent_Text value)?  text,TResult Function( TurnEvent_Done value)?  done,TResult Function( TurnEvent_Failed value)?  failed,TResult Function( TurnEvent_LimitReached value)?  limitReached,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( TurnEvent_Started value)?  started,TResult Function( TurnEvent_Text value)?  text,TResult Function( TurnEvent_Cards value)?  cards,TResult Function( TurnEvent_Plan value)?  plan,TResult Function( TurnEvent_Done value)?  done,TResult Function( TurnEvent_Failed value)?  failed,TResult Function( TurnEvent_LimitReached value)?  limitReached,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
-case TurnEvent_Text() when text != null:
-return text(_that);case TurnEvent_Done() when done != null:
+case TurnEvent_Started() when started != null:
+return started(_that);case TurnEvent_Text() when text != null:
+return text(_that);case TurnEvent_Cards() when cards != null:
+return cards(_that);case TurnEvent_Plan() when plan != null:
+return plan(_that);case TurnEvent_Done() when done != null:
 return done(_that);case TurnEvent_Failed() when failed != null:
 return failed(_that);case TurnEvent_LimitReached() when limitReached != null:
 return limitReached(_that);case _:
@@ -382,11 +1353,14 @@ return limitReached(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( TurnEvent_Text value)  text,required TResult Function( TurnEvent_Done value)  done,required TResult Function( TurnEvent_Failed value)  failed,required TResult Function( TurnEvent_LimitReached value)  limitReached,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( TurnEvent_Started value)  started,required TResult Function( TurnEvent_Text value)  text,required TResult Function( TurnEvent_Cards value)  cards,required TResult Function( TurnEvent_Plan value)  plan,required TResult Function( TurnEvent_Done value)  done,required TResult Function( TurnEvent_Failed value)  failed,required TResult Function( TurnEvent_LimitReached value)  limitReached,}){
 final _that = this;
 switch (_that) {
-case TurnEvent_Text():
-return text(_that);case TurnEvent_Done():
+case TurnEvent_Started():
+return started(_that);case TurnEvent_Text():
+return text(_that);case TurnEvent_Cards():
+return cards(_that);case TurnEvent_Plan():
+return plan(_that);case TurnEvent_Done():
 return done(_that);case TurnEvent_Failed():
 return failed(_that);case TurnEvent_LimitReached():
 return limitReached(_that);}
@@ -403,11 +1377,14 @@ return limitReached(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( TurnEvent_Text value)?  text,TResult? Function( TurnEvent_Done value)?  done,TResult? Function( TurnEvent_Failed value)?  failed,TResult? Function( TurnEvent_LimitReached value)?  limitReached,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( TurnEvent_Started value)?  started,TResult? Function( TurnEvent_Text value)?  text,TResult? Function( TurnEvent_Cards value)?  cards,TResult? Function( TurnEvent_Plan value)?  plan,TResult? Function( TurnEvent_Done value)?  done,TResult? Function( TurnEvent_Failed value)?  failed,TResult? Function( TurnEvent_LimitReached value)?  limitReached,}){
 final _that = this;
 switch (_that) {
-case TurnEvent_Text() when text != null:
-return text(_that);case TurnEvent_Done() when done != null:
+case TurnEvent_Started() when started != null:
+return started(_that);case TurnEvent_Text() when text != null:
+return text(_that);case TurnEvent_Cards() when cards != null:
+return cards(_that);case TurnEvent_Plan() when plan != null:
+return plan(_that);case TurnEvent_Done() when done != null:
 return done(_that);case TurnEvent_Failed() when failed != null:
 return failed(_that);case TurnEvent_LimitReached() when limitReached != null:
 return limitReached(_that);case _:
@@ -427,10 +1404,13 @@ return limitReached(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String field0)?  text,TResult Function( List<ThreadMessage> messages)?  done,TResult Function( TurnFailure field0)?  failed,TResult Function( int replies)?  limitReached,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String msgId)?  started,TResult Function( String field0)?  text,TResult Function( List<Card> cards)?  cards,TResult Function( AskResult result)?  plan,TResult Function( List<ThreadMessage> messages)?  done,TResult Function( TurnFailure field0)?  failed,TResult Function( int replies)?  limitReached,required TResult orElse(),}) {final _that = this;
 switch (_that) {
-case TurnEvent_Text() when text != null:
-return text(_that.field0);case TurnEvent_Done() when done != null:
+case TurnEvent_Started() when started != null:
+return started(_that.msgId);case TurnEvent_Text() when text != null:
+return text(_that.field0);case TurnEvent_Cards() when cards != null:
+return cards(_that.cards);case TurnEvent_Plan() when plan != null:
+return plan(_that.result);case TurnEvent_Done() when done != null:
 return done(_that.messages);case TurnEvent_Failed() when failed != null:
 return failed(_that.field0);case TurnEvent_LimitReached() when limitReached != null:
 return limitReached(_that.replies);case _:
@@ -451,10 +1431,13 @@ return limitReached(_that.replies);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String field0)  text,required TResult Function( List<ThreadMessage> messages)  done,required TResult Function( TurnFailure field0)  failed,required TResult Function( int replies)  limitReached,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String msgId)  started,required TResult Function( String field0)  text,required TResult Function( List<Card> cards)  cards,required TResult Function( AskResult result)  plan,required TResult Function( List<ThreadMessage> messages)  done,required TResult Function( TurnFailure field0)  failed,required TResult Function( int replies)  limitReached,}) {final _that = this;
 switch (_that) {
-case TurnEvent_Text():
-return text(_that.field0);case TurnEvent_Done():
+case TurnEvent_Started():
+return started(_that.msgId);case TurnEvent_Text():
+return text(_that.field0);case TurnEvent_Cards():
+return cards(_that.cards);case TurnEvent_Plan():
+return plan(_that.result);case TurnEvent_Done():
 return done(_that.messages);case TurnEvent_Failed():
 return failed(_that.field0);case TurnEvent_LimitReached():
 return limitReached(_that.replies);}
@@ -471,10 +1454,13 @@ return limitReached(_that.replies);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String field0)?  text,TResult? Function( List<ThreadMessage> messages)?  done,TResult? Function( TurnFailure field0)?  failed,TResult? Function( int replies)?  limitReached,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String msgId)?  started,TResult? Function( String field0)?  text,TResult? Function( List<Card> cards)?  cards,TResult? Function( AskResult result)?  plan,TResult? Function( List<ThreadMessage> messages)?  done,TResult? Function( TurnFailure field0)?  failed,TResult? Function( int replies)?  limitReached,}) {final _that = this;
 switch (_that) {
-case TurnEvent_Text() when text != null:
-return text(_that.field0);case TurnEvent_Done() when done != null:
+case TurnEvent_Started() when started != null:
+return started(_that.msgId);case TurnEvent_Text() when text != null:
+return text(_that.field0);case TurnEvent_Cards() when cards != null:
+return cards(_that.cards);case TurnEvent_Plan() when plan != null:
+return plan(_that.result);case TurnEvent_Done() when done != null:
 return done(_that.messages);case TurnEvent_Failed() when failed != null:
 return failed(_that.field0);case TurnEvent_LimitReached() when limitReached != null:
 return limitReached(_that.replies);case _:
@@ -482,6 +1468,74 @@ return limitReached(_that.replies);case _:
 
 }
 }
+
+}
+
+/// @nodoc
+
+
+class TurnEvent_Started extends TurnEvent {
+  const TurnEvent_Started({required this.msgId}): super._();
+  
+
+ final  String msgId;
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TurnEvent_StartedCopyWith<TurnEvent_Started> get copyWith => _$TurnEvent_StartedCopyWithImpl<TurnEvent_Started>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TurnEvent_Started&&(identical(other.msgId, msgId) || other.msgId == msgId));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,msgId);
+}
+
+@override
+String toString() {
+    return 'TurnEvent.started(msgId: $msgId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TurnEvent_StartedCopyWith<$Res> implements $TurnEventCopyWith<$Res> {
+  factory $TurnEvent_StartedCopyWith(TurnEvent_Started value, $Res Function(TurnEvent_Started) _then) = _$TurnEvent_StartedCopyWithImpl;
+@useResult
+$Res call({
+ String msgId
+});
+
+
+
+
+}
+/// @nodoc
+class _$TurnEvent_StartedCopyWithImpl<$Res>
+    implements $TurnEvent_StartedCopyWith<$Res> {
+  _$TurnEvent_StartedCopyWithImpl(this._self, this._then);
+
+  final TurnEvent_Started _self;
+  final $Res Function(TurnEvent_Started) _then;
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? msgId = null,}) {
+  return _then(TurnEvent_Started(
+msgId: null == msgId ? _self.msgId : msgId // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
 
 }
 
@@ -547,6 +1601,148 @@ class _$TurnEvent_TextCopyWithImpl<$Res>
   return _then(TurnEvent_Text(
 null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
 as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class TurnEvent_Cards extends TurnEvent {
+  const TurnEvent_Cards({required  List<Card> cards}): _cards = cards,super._();
+  
+
+ final  List<Card> _cards;
+ List<Card> get cards {
+  if (_cards is EqualUnmodifiableListView) return _cards;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_cards);
+}
+
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TurnEvent_CardsCopyWith<TurnEvent_Cards> get copyWith => _$TurnEvent_CardsCopyWithImpl<TurnEvent_Cards>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TurnEvent_Cards&&const DeepCollectionEquality().equals(other.cards, _cards));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_cards));
+}
+
+@override
+String toString() {
+    return 'TurnEvent.cards(cards: $cards)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TurnEvent_CardsCopyWith<$Res> implements $TurnEventCopyWith<$Res> {
+  factory $TurnEvent_CardsCopyWith(TurnEvent_Cards value, $Res Function(TurnEvent_Cards) _then) = _$TurnEvent_CardsCopyWithImpl;
+@useResult
+$Res call({
+ List<Card> cards
+});
+
+
+
+
+}
+/// @nodoc
+class _$TurnEvent_CardsCopyWithImpl<$Res>
+    implements $TurnEvent_CardsCopyWith<$Res> {
+  _$TurnEvent_CardsCopyWithImpl(this._self, this._then);
+
+  final TurnEvent_Cards _self;
+  final $Res Function(TurnEvent_Cards) _then;
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? cards = null,}) {
+  return _then(TurnEvent_Cards(
+cards: null == cards ? _self._cards : cards // ignore: cast_nullable_to_non_nullable
+as List<Card>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class TurnEvent_Plan extends TurnEvent {
+  const TurnEvent_Plan({required this.result}): super._();
+  
+
+ final  AskResult result;
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TurnEvent_PlanCopyWith<TurnEvent_Plan> get copyWith => _$TurnEvent_PlanCopyWithImpl<TurnEvent_Plan>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TurnEvent_Plan&&(identical(other.result, result) || other.result == result));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,result);
+}
+
+@override
+String toString() {
+    return 'TurnEvent.plan(result: $result)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TurnEvent_PlanCopyWith<$Res> implements $TurnEventCopyWith<$Res> {
+  factory $TurnEvent_PlanCopyWith(TurnEvent_Plan value, $Res Function(TurnEvent_Plan) _then) = _$TurnEvent_PlanCopyWithImpl;
+@useResult
+$Res call({
+ AskResult result
+});
+
+
+
+
+}
+/// @nodoc
+class _$TurnEvent_PlanCopyWithImpl<$Res>
+    implements $TurnEvent_PlanCopyWith<$Res> {
+  _$TurnEvent_PlanCopyWithImpl(this._self, this._then);
+
+  final TurnEvent_Plan _self;
+  final $Res Function(TurnEvent_Plan) _then;
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? result = null,}) {
+  return _then(TurnEvent_Plan(
+result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
+as AskResult,
   ));
 }
 

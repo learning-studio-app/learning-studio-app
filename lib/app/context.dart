@@ -9,6 +9,19 @@ extension AppContext on BuildContext {
 
   /// Room a page leaves at the end of its scrolling for the home indicator.
   double get bottomInset => MediaQuery.paddingOf(this).bottom;
-  AppText get text =>
-      AppText(colors, compact: layout.compact, readingStep: layout.readingStep);
+  AppText get text => AppText(
+    colors,
+    compact: layout.compact,
+    readingStep: layout.readingStep,
+    panel: dependOnInheritedWidgetOfExactType<PanelType>() != null,
+  );
+}
+
+/// Below this, reading type is sized for the teacher panel, which is narrow,
+/// and not for the lesson page.
+class PanelType extends InheritedWidget {
+  const PanelType({super.key, required super.child});
+
+  @override
+  bool updateShouldNotify(PanelType old) => false;
 }

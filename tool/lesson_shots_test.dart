@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:learning_studio/lesson/panel_thread.dart';
 import 'package:learning_studio/lesson/transcript_page.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/app/app_controller.dart';
@@ -182,7 +183,7 @@ Future<void> main() async {
         h.app.study!.openAsk();
         h.app.study!.setDraft('what is a jacobian?');
         await h.app.study!.send();
-        h.app.study!.setDrawerFull(true);
+        h.app.study!.setPanelFull(true);
         await _shot(h, '${tag}_03_answer');
         studio.holdTurns = true;
         h.app.study!.setDraft('why reverse mode?');
@@ -275,6 +276,56 @@ Future<void> main() async {
         await h.study(1);
         h.app.study!.greet();
         await _shot(h, '${tag}_04_greeting_s01');
+        debugDisableShadows = true;
+      });
+    }
+  }
+
+  // The teacher panel at the sizes the plan names (PLAN §8).
+  for (final theme in [ThemeChoice.light, ThemeChoice.dark]) {
+    for (final (name, size) in const [
+      ('laptop', laptop),
+      ('ipad_land', Size(1180, 820)),
+      ('ipad_port', tablet),
+      ('phone', phone),
+    ]) {
+      final tag = 'panel_${name}_${theme.name}';
+      testWidgets('lesson shots $tag', (tester) async {
+        debugDisableShadows = false;
+        final studio = FakeStudio()..useModel();
+        final h = await pumpApp(tester, size: size, studio: studio);
+        await h.app.saveSettings(theme: theme);
+        await h.study(9);
+        final study = h.app.study!;
+        await studio.clearConversation(
+          seriesId: study.seriesId,
+          lectureId: study.lectureId,
+        );
+        await study.forgetConversation();
+        await h.settle();
+        await _shot(h, '${tag}_0_closed');
+        study.openPanel();
+        await _shot(h, '${tag}_1_empty');
+        await study.openLost();
+        await study.chooseLost('math.jacobian');
+        await _shot(h, '${tag}_2_result');
+        studio
+          ..offerCheck = 'L01.Q03'
+          ..offerStep = 'L01.S07';
+        study.setDraft('what is a jacobian?');
+        await study.send();
+        await _shot(h, '${tag}_3_answer');
+        if (!study.docked) {
+          study.setPanelFull(true);
+          await _shot(h, '${tag}_4_full');
+          await tester.drag(find.byType(PanelThread), const Offset(0, 400));
+          await _shot(h, '${tag}_5_full_back');
+        } else {
+          await tester.drag(find.byType(PanelThread), const Offset(0, 400));
+          await _shot(h, '${tag}_5_back');
+          study.collapsePanel();
+          await _shot(h, '${tag}_6_collapsed');
+        }
         debugDisableShadows = true;
       });
     }

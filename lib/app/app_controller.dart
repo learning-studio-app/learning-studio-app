@@ -298,6 +298,8 @@ class AppController extends ChangeNotifier {
     bool? keepListening,
     bool? interrupt,
     bool? introSeen,
+    bool? panelOpen,
+    double? panelWidth,
   }) async {
     settings = AppSettings(
       theme: theme ?? settings.theme,
@@ -315,6 +317,8 @@ class AppController extends ChangeNotifier {
       keepListening: keepListening ?? settings.keepListening,
       interrupt: interrupt ?? settings.interrupt,
       introSeen: introSeen ?? settings.introSeen,
+      panelOpen: panelOpen ?? settings.panelOpen,
+      panelWidth: panelWidth ?? settings.panelWidth,
     );
     notifyListeners();
     try {

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
-import '../lesson/thread_view.dart';
+import '../lesson/page_reply.dart';
 import '../lesson/turn_view.dart';
 import '../lesson/turns.dart';
 import '../src/rust/api/types.dart';
@@ -57,7 +57,7 @@ class StepContent extends StatelessWidget {
         place: place,
         top: top,
         bottom: bottom,
-        stored: (messages) => ThreadView(study: study, messages: messages),
+        stored: (messages) => PageReply(messages),
       );
 
   Widget _md(BuildContext context, String source, {TextStyle? style}) =>

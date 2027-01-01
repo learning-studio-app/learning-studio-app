@@ -11,7 +11,7 @@ Warm paper, ink, hairline rules. Lists and running text, not cards. Three voices
 | Voice | Set in | Marked by |
 |---|---|---|
 | **The course** (authored material) | Reading serif on paper | Nothing. It is the page. |
-| **The teacher** | UI sans, `ink` | 2 px `accent` rule at the leading edge, and a source tag: `from the course`, `on-device check`, or the model's name |
+| **The teacher** | UI sans, `ink` | The teacher mark (a small `accent` open-book circle, §6.2) before the first line, and a source: `from the course`, `on-device check`, or the model's name. No rule beside it |
 | **The learner** (replies, predictions, notes, reviews added for them) | UI sans, `ink` | 3 px `mark` rule and `mark-tint` ground |
 
 Recurring devices:
@@ -74,57 +74,96 @@ Loading rule everywhere: what is local appears without spinners; only network wo
 
 ### 5.1 Layout
 
-Top to bottom, every page: spine → step title → **teacher's line** → **the material** → (end of page) → **dock**.
+A lesson has two parts side by side in meaning: **the page** (spine → step title → teacher's line → the material → dock) and **the conversation panel** (§6.1), which holds everything the learner and the teacher say to each other. The page never grows when they talk.
 
-**Compact**
+**Compact (phone), panel closed**
 ```
 ┌────────────────────────────────────┐
 │ ‹  L01 · JAX, autodiff, tokens…  ⋮ │ top bar 48: back · lesson · menu (Outline, Pace, Add note, Lesson details)
 │ ▮▮▮▮▮▮▮▮▯▯▯ · ▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯      │ spine 28
-│ 9 of 27 · 0:34–0:39 · Reading      │ meta 20 (+ " · 2 replies" when the page has a thread)
+│ 9 of 27 · 0:34–0:39 · Reading      │ meta 20
 ├────────────────────────────────────┤
 │ From the Jacobian to JVP, VJP and  │ step title (serif)
 │ grad: one worked example           │
-│ ▏This is where you meet            │ teacher's line (sans, accent rule)
-│ ▏Computational graphs. The check   │   from the course
-│ ▏right after this covers it.       │
-│                                    │
+│ ◍ This is where you meet           │ teacher's line (sans, teacher mark)
+│   Computational graphs. The check  │
+│   right after this covers it.      │
 │ One function, three objects. Take  │ the material (serif), as authored
-│ f(x, y) = …                        │
 │▕ code block, edge to edge         ▏│
 ├────────────────────────────────────┤
-│ ▏Take your time. Tell me when      │ dock: teacher's prompt + quick replies
-│ ▏you're ready.       That lost me  │   (always visible)
-│ ‹  [ Reply or ask…        ] Continue › │ dock row 64 + safe area: previous · field · move-on
+│ Take your time.       That lost me │ prompt 36: teacher's prompt + first quick reply
+│ ‹ ( ◍ Ask your teacher      🎤 ) Continue › │ dock row 64 + safe area
 └────────────────────────────────────┘
 ```
-Top bar and spine scroll away with content and return on any upward scroll; the dock row never hides.
-
-**Medium**: as compact with rail 72, 32 side margins, reading column `min(680, width − 64)` centred; the dock spans the column. Outline is a left side sheet (320, scrim).
-
-**Expanded**
+**Compact, panel at half** (and **full**: the sheet's top edge sits under the status bar, the page is covered)
 ```
-┌────┬──────────────┬──────────────────────────────────────────────────────┐
-│rail│ OUTLINE 280  │ ▮▮▮▮▮▮▮▮▯▯▯ · ▯▯▯▯▯▯▯▯▯   9 of 27 · 0:34–0:39 · Reading │
-│ 80 │ A JAX model  │──────────────────────────────────────────────────────│
-│    │  ✓ 1 Orient… │ Step title                               ┆ margin 240 │
-│    │ B Jacobians  │ ▏Teacher's line                          ┆ notes,     │
-│    │  ● 9 From t… │ Material, column max 680                 ┆ why this   │
-│    │  ◇ review 6m │ …                                        ┆            │
-│    │    10 Check… │──────────────────────────────────────────┘            │
-│    │              │ ▏Take your time. Tell me when you're ready.  That lost me│
-│    │              │ ‹ Previous  [ Reply or ask…            ]  Continue ›   │ dock, column width
-└────┴──────────────┴──────────────────────────────────────────────────────┘
+┌────────────────────────────────────┐
+│ ‹  L01 · JAX, autodiff, tokens…  ⋮ │
+│ From the Jacobian to JVP, VJP and  │ page stays live: scrolls, selects, plays
+│ grad: one worked example           │
+╭────────────── ━━ ──────────────────╮ sheet: full app width, radius 16, handle
+│ ◍ Teacher · from the course   ⋮  ✕ │ header 48
+│ ─────── Step 9 · From the Jac… ─── │ step divider
+│                 ( what is a Jacobian? ) │ learner bubble, right
+│ ◍ Teacher                          │ teacher reply, plain, full width
+│ For f: ℝⁿ → ℝᵐ the Jacobian …      │
+│ ┌ ◑ Jacobian matrix · gap ───────┐ │ card
+│ └ Go to review · 6 min   Later ──┘ │
+│ (That lost me) (Explain it differently) │ suggestion chips
+│ ( Ask or reply…             🎤  ↑ ) │ message box, above the keyboard
+└────────────────────────────────────┘
 ```
-- Content width `Wc` = window − rail − outline (if open). Reading column = `min(680, Wc − 64)`, left-aligned to a 32 margin when the margin column shows, else centred. The dock and the conversation drawer are exactly as wide as the reading column and aligned with it: there is no side chat panel at any size.
-- Margin column (240, 24 gutter) shows when `Wc ≥ 1008`; otherwise its items render inline at their anchor.
-- Outline toggles with its button or `O`; width 280.
-- **Focus** (`F`): hides rail and outline, centres the column.
+Top bar and spine scroll away with content and return on any upward scroll; the dock row never hides. At half the dock is covered by the sheet; the move-on reply is reached by closing the sheet (or saying "next").
+
+**Medium (iPad portrait)**: the page as compact with rail 72, 32 side margins, reading column `min(680, width − 64)` centred; the dock spans the column. Outline is a left side sheet (320, scrim). The panel is the same bottom sheet, edge to edge across the whole window **including over the rail**; its content is a centred column of max 720.
+```
+┌──┬─────────────────────────────────────┐
+│ra│ spine · 9 of 27 · Reading           │
+│il│   Step title                        │
+│  │   ◍ Teacher's line                  │
+│  │   Material, column ≤ 680            │
+╭──┴──────────────── ━━ ─────────────────╮
+│      ◍ Teacher · Claude Opus 5.6  ⋮ ✕  │  sheet over rail and page
+│      thread, column ≤ 720              │
+│      ( Ask or reply…          🎤  ↑ )  │
+└────────────────────────────────────────┘
+```
+**Expanded (iPad landscape 1024–1279)**: rail · page · panel. The outline is a sheet opened from its button.
+```
+┌────┬───────────────────────────────────────┬──────────────────┐
+│rail│ ☰  ▮▮▮▮▮▯▯▯ · ▯▯▯   9 of 27 · Reading │ ◍ Teacher  ⋮  »  │
+│ 80 │ Step title                            │ ── Step 9 ─────  │
+│    │ ◍ Teacher's line                      │     ( question ) │
+│    │ Material, column ≤ 680                │ ◍ reply …        │
+│    │                                       │ [card]           │
+│    ├───────────────────────────────────────┤ (chips)          │
+│    │ ‹ Previous   Take your time.  Continue ›│ ( Ask… 🎤 ↑ )  │
+└────┴───────────────────────────────────────┴──────────────────┘
+                                               panel 320–480
+```
+**Expanded (laptop, ≥ 1280)**: rail · outline · page · panel.
+```
+┌────┬────────────┬──────────────────────────────────────┬────────────────────┐
+│rail│ OUTLINE 280│ ▮▮▮▮▮▮▯▯▯ · ▯▯▯    9 of 27 · Reading │ ◍ Teacher · from   │
+│ 80 │ A JAX model│ Step title                            │   the course  ⋮ »  │
+│    │  ✓ 1 Orien…│ ◍ Teacher's line                      │ ── Step 9 ───────  │
+│    │ B Jacobians│ Material, column ≤ 680                │      ( question )  │
+│    │  ● 9 From… │ …                                     │ ◍ reply …          │
+│    │  ◇ review  │                                       │ [card]             │
+│    │   10 Check…│───────────────────────────────────────│ (chips)            │
+│    │            │ ‹ Previous  Take your time. Continue ›│ ( Ask or reply… 🎤 ↑ )│
+└────┴────────────┴──────────────────────────────────────┴────────────────────┘
+```
+- The panel is part of the layout in expanded, from under the window's top edge to the bottom, with a 1 px `rule` on its leading edge. Width: default `clamp(320, 30 % of window, 380)`, resizable 320–480 by dragging its leading edge (or `Ctrl/⌘+Shift+←/→`, 20 px a step), remembered. Collapsed it leaves a **teacher button** (◍, 40, with an unread dot) at the trailing end of the page's spine row.
+- Content width `Wc` = window − rail − outline (if docked) − panel (if open). Reading column = `min(680, Wc − 64)`, centred. The outline docks only when the window is ≥ 1280 **and** `Wc ≥ 560` with it docked; otherwise it is a sheet from the ☰ button.
+- Margin column (240, 24 gutter) shows when `Wc ≥ 1008` (in practice: panel collapsed on a wide window); otherwise its items render inline at their anchor.
+- The dock spans the page, not the panel: Previous · the teacher's prompt (one line, `ink-2`) · move-on reply. It holds no text field in expanded.
+- **Focus** (`F`): hides rail, outline and panel, centres the column; the teacher button stays.
 - Media frames may exceed the reading column up to `min(960, Wc − 64)`.
 
-**Short modifier** (height < 480): top bar, spine and meta collapse into one 40 row; the dock becomes a 56-wide vertical strip on the trailing edge (Previous, Reply, move-on; each 56×56); Reply opens the conversation as a trailing side sheet at 50 % width; media fits the remaining height.
+**Short modifier** (height < 480): top bar, spine and meta collapse into one 40 row; the dock becomes a 56-wide vertical strip on the trailing edge (Previous, teacher button, move-on; each 56×56); the teacher button opens the panel as a trailing side sheet at 50 % width, full height; media fits the remaining height.
 
-**On my own pace** (R4.9): no teacher's line; the dock row is `‹ Previous · Ask · Next ›` and shows no prompt.
+**On my own pace** (R4.9): no teacher's line and no prompt; the panel starts collapsed (expanded) or closed (narrow) and its bar reads "Ask".
 
 ### 5.2 The spine
 
@@ -147,19 +186,18 @@ Solves "27 steps on a phone": the learner never scrolls a flat list of 27.
 
 ### 5.4 The dock
 
-The dock replaces a "Next" bar: the learner moves on by answering the teacher.
+The dock is how the learner moves; the panel is how they talk.
 
 | Part | Spec |
 |---|---|
 | Previous | Icon button `‹` (48; the word "Previous" in expanded). Disabled on the first page. |
-| Reply field | Single line, grows to 5; placeholder "Reply or ask…"; send button appears with the first character; `Enter` sends with a hardware keyboard, `Shift+Enter` new line; on touch the keyboard's send key sends. 4000 max. |
+| Teacher's prompt | Teacher voice, `ink-2`, one line (two in medium). Narrow: on its own 36 row above the dock row, with the first quick reply (text button) at its trailing end. Expanded: inside the dock row between Previous and the move-on reply; the quick replies are the panel's suggestion chips, and when the panel is collapsed the first one shows after the prompt. |
+| Ask bar (narrow only) | A pill that looks like the message box at rest: 44 high, radius 22, `surface`, 1 px `rule-strong`; teacher mark, "Ask your teacher", microphone at its trailing end where voice exists; an unread dot on the mark when the teacher has said something the learner has not seen. Tap: panel to half with the message box focused. Pull up: half without the keyboard. Microphone: starts a voice session without opening (§6.6.2). |
 | Move-on reply | The only filled (`accent`) control on the screen, trailing. Labels per R22.2: "Continue", "Skip checks" (outlined, not filled), "Review · 6 min" (outlined in `mark`), "Finish lesson". Absent while a prediction is uncommitted. |
-| Teacher's prompt | One or two lines above the row, teacher voice, with the other quick replies (text buttons, max 2) at its trailing end; wraps under on compact. |
 
-- The prompt line and its quick replies are always visible above the row, from the moment the page opens: the learner can always see what the teacher expects next and can always say **That lost me** without scrolling. One line on compact (the prompt truncates with an ellipsis before the quick reply does; full text on focus); up to two lines otherwise. Height 36 compact, 44 otherwise.
+- The prompt and the first quick reply are visible from the moment the page opens, panel open or not: the learner can always see what the teacher expects next and can always say **That lost me** without scrolling or opening anything.
 - Moving on: 120 ms cross-fade, scroll to top (or the saved offset when returning), focus to the step title, title and teacher's line announced. There is no horizontal swipe between pages.
-- While a model reply is streaming the field stays usable (the message queues, shown greyed above the field with ✕ to withdraw) and the send button is replaced by **Stop**.
-- With touch, tapping the field raises the keyboard and the dock rides on it; at least 35 % of the page stays visible.
+- With touch, the keyboard belongs to the panel's message box; the dock does not ride on it.
 
 ### 5.5 Step templates
 
@@ -251,48 +289,115 @@ A stop is one page in the flow (one scroll), between two steps.
 - Stretch card: header "Ahead of the course · 2 min", body, "Taught properly in L07" link, **Done**.
 - All items complete → stop shows "Review complete ✓" and collapses to a single line on later visits.
 
-### 5.11 Why this does not become a chat log
+### 5.11 Why the page does not become a chat log
 
-- **One page at a time.** The conversation belongs to a page. Moving on closes it; nothing from step 3 is above you at step 9.
 - **The material is never inside a message.** Readings, figures, animations, checks and labs render on the page at full width with their own components. The teacher's line is at most 3 sentences; model replies are capped (R23.4).
-- **A page's thread is short by construction.** It lives in the drawer (§6), not in the column; the column does not grow when you talk.
-- **History is by place, not by time.** Going back to a page shows its thread; the lesson transcript (§7.8) is grouped by step.
+- **The page's teacher line is not a message.** It leads the page and is not repeated in the panel. The panel shows, under a divider for each step, only what was said at that step.
+- **Talking happens beside the page, not in it.** The column does not grow; the page stays readable and usable while the panel is open.
+- **One conversation per lesson, ordered by step.** Moving on adds a divider; earlier steps stay above and can be scrolled to. The model still sees only the current step's last messages (R23.3).
 
 ## 6. Conversation
 
-### 6.1 The drawer
+### 6.1 The panel
 
-The conversation for the current page is a drawer that rises from the dock, in every size class: same widget, same width as the dock (full width on compact, column width otherwise), never a side panel (except under the short modifier, §5.1).
+One component, `TeacherPanel`, in two placements. It holds the lesson's whole conversation and the only message box.
 
-| Detent | Height | When |
-|---|---|---|
-| Closed | Dock only | Default. Meta line shows "· n replies" if the page has a thread; tapping it opens the drawer. |
-| Open | As tall as the newest exchange needs (the learner's message, the teacher's reply, its attachments and quick replies), min 120, max 46 % of window height; older turns scroll inside | Opens automatically when the learner sends a message or taps a quick reply that produces a teacher turn, and grows as a reply streams. A two-line answer therefore covers two lines of page, not half of it. The page above stays visible and scrollable. |
-| Full | 92 % | Drag up, or `Shift+Esc`; for long replies and for answering an inline check. |
+| | Expanded (≥ 1024) | Narrow (compact, medium) | Short |
+|---|---|---|---|
+| Placement | Right-hand sheet that is part of the layout (§5.1), full height | Bottom sheet across the full app width, over the rail and bottom bar, edge to edge | Trailing side sheet, 50 % width |
+| Sizes | 320–480 wide, default `clamp(320, 30 %, 380)` | Detents: **closed** (the Ask bar, §5.4), **half** (50 % of window height, at least 320), **full** (to the status bar) | Open / closed |
+| Default | Open. Width and open/collapsed are remembered per device | Closed on every page | Closed |
+| Chrome | 1 px `rule` on the leading edge, no shadow, no scrim | Top radius 16, drag handle 36×4 `rule-strong` in a 20 high zone, shadow level 2; no scrim at half (the page stays live), page inert at full | Scrim |
+| Ground | `surface` | `surface` | `surface` |
 
-Header 40: "Step 9 · conversation", ✕ (`Esc`). Non-modal: no scrim, focus is not trapped. The dock row is the drawer's footer. Moving on closes it. Drag handle on touch; resize buttons (▴ ▾) with a pointer.
+**Header, 48.** Teacher mark (24) · "Teacher" (UI label, `ink`) · source in UI small `ink-3`: "from the course" or the model name with its host class ("llama3.2 · on this device"). Trailing: `⋮` (Lesson transcript, Clear this lesson's conversation, Teacher model, Voice) and the close control: `»` collapse in expanded, `✕` in narrow. Below the header a 1 px `rule`.
 
-### 6.2 Anatomy of a thread
+**What opens it during a lesson**
+- The learner asks for it: taps the Ask bar or pulls it up (narrow), the teacher button (expanded, collapsed), a quick reply that produces a teacher turn (**That lost me**, **Explain it differently**, **Tell me your reasoning**), `/` or `R`, or speaks in a voice session.
+- The teacher has something that needs an answer: an on-device result that added a review, the reply-limit question, a model failure with **Try again**. Narrow: opens to half. Expanded and collapsed: it does **not** open; the teacher button shows an unread dot and the newest line as a tooltip-sized toast (one line, 4 s) above the dock.
+- It never opens because a page opened, and no model is called when it opens.
 
-Oldest at top, newest at the bottom above the dock; opening scrolls to the newest.
+**What closes it**
+- `✕` / `»`, `Esc` with the message box empty and unfocused, dragging the sheet down past half, tapping the page at **full**.
+- Narrow only: the move-on reply, **Go to review**, a step link, or **Keep reading** close it to the Ask bar so the page is what the learner sees next. Expanded: it stays as it is across pages.
+- Keyboard up at half: if fewer than 120 px of thread would remain, the sheet goes to full while the keyboard is up and returns to half after.
+
+**Moving on while it is open** adds the new step's divider at the bottom and scrolls to it. The message box keeps its draft across pages and across open/close.
+
+### 6.2 The thread
+
+The look is the chat panel people already know: the learner's words in bubbles at the right, the teacher's replies as plain text across the width, one rounded message box at the bottom.
+
 ```
- ▍what is a Jacobian?                                               (learner voice)
- ▏◑ Jacobian matrix · gap · reviewed in this lesson                 (teacher voice) on-device check
- ▏Short explanation  For f: ℝⁿ → ℝᵐ the Jacobian J(x) is the m×n matrix …   More
- ▏Added after this step: a 4 min bridge and 2 checks (+6 min). Added to L04: a 3 min warm-up.
- ▏[ Go to review ]   Keep reading
- ▏A Jacobian collects every partial derivative of a vector function …▌        Claude Opus 5.6 · Stop
- ▏                                               1,240 in · 182 out tokens
+ ───────────  Step 9 · From the Jacobian to JVP, VJP and grad  ───────────
+                                            ╭─────────────────────────╮
+                                            │ what is a Jacobian?     │
+                                            ╰─────────────────────────╯
+ ◍ Teacher · Claude Opus 5.6
+ A Jacobian collects every partial derivative of a vector function: row i
+ is the gradient of output i. Which row would a scalar loss have?
+ ┌──────────────────────────────────────────────────────────────────┐
+ │ ◑ Jacobian matrix · gap · reviewed in this lesson             ▸ │
+ │ Added after this step: a 4 min bridge and 2 checks (+6 min).     │
+ │ [ Go to review · 6 min ]   Later                                 │
+ └──────────────────────────────────────────────────────────────────┘
+ ⧉  🔊  ↻ Explain it differently   ⋯
+                                   ( ↓ )
+ ( That lost me )  ( Give me an example )  ( Why one row? )
+ ╭──────────────────────────────────────────────────────────────────╮
+ │ Ask or reply…                                            🎤  ↑   │
+ ╰──────────────────────────────────────────────────────────────────╯
 ```
-- Teacher turns: text in UI label size +1 (15/22), markdown-lite allowed (inline code, bold, lists, code blocks with Copy); source tag right-aligned under the turn in UI small `ink-3`.
-- Learner turns: their text, `mark` rule and tint, no name.
-- Attached to a teacher turn, when present: an on-device result (§6.3), an inline check (the §5.7 component, header "Check from the lesson"), a step link (text button "Go to step 7 · The Jacobian matrix"), quick replies.
-- Usage footer on model turns: "1,240 in · 182 out tokens" or "tokens unknown"; for a `this device` host append " · on this device"; a currency figure only if the server sent one.
-- Quick replies under the newest teacher turn only (max 3): after a model answer **Explain it differently**; after That lost me the concept choices; after an on-device no-match **Choose a concept**, **Set up a model**.
 
-### 6.3 On-device result
+**Measures.** Side padding 16 (12 under 360 wide). Thread column max 720, centred. Gap between turns by different speakers 16, within one speaker 4, above and below a divider 20. Everything on the 4 grid.
 
-Shown as a teacher turn tagged `on-device check` for every free-text message and every lost-me choice. Order: verdict line → short explanation → what changed → actions.
+| Part | Spec |
+|---|---|
+| Learner message | Bubble at the trailing side, max 82 % of the column, padding 10×14, radius 16 with the bottom-trailing corner 4, ground `mark-tint`, text `ink`, UI 15/22. No name, no rule. A message still queued or waiting to send is at 60 % opacity with ✕ to withdraw. |
+| Teacher message | No bubble, full column width, ground is the panel. First message of a teacher group has a name row: teacher mark 20 + "Teacher" (UI small, `ink-2`) + " · " + source (UI small, `ink-3`: "from the course", "on-device check", or the model's name). Text `ink`, UI 15/22, markdown-lite (bold, inline code on `sunken`, lists, code blocks with Copy, tables scroll sideways inside themselves). No accent rule. |
+| Teacher mark | A 20/24/40 circle, ground `accent-tint`, with the app's open-book glyph in `accent`. It is the one sign for "the teacher" everywhere: panel header, name rows, the page's teacher line, the Ask bar, the teacher button. |
+| Cards | Under the text of the message that carries them, full column width, 8 apart (§6.3). |
+| Message actions | A row of 32 icon buttons (48 touch targets) under a teacher message, `ink-3`, `ink` on hover: Copy, Read aloud (where voice exists), **Explain it differently** (model replies, icon + label), `⋯` (Details: model, tokens in and out, host class). Always shown under the newest teacher message; under older ones on hover or focus (pointer) or by long-press / the message's `⋯` (touch). |
+| Step divider | Centred label in UI small `ink-3` between two 1 px `rule` lines: "Step 9 · <title, ellipsised>". It is a button: goes to that step (narrow: closes to the bar). The current step's divider label is `ink-2` and reads "Step 9 · here". A review stop's divider reads "Review after step 9". |
+| Day divider | When the date changes between two messages: "Today", "Yesterday" or "Mon 4 Jan", same style, no lines. |
+| Suggestion chips | One row above the message box, scrolls sideways, max 3: pill 32 high (40 on touch), radius 16, 1 px `rule-strong`, label `accent` UI label, ground `surface`, pressed `accent-tint`. Content: the page state's quick replies other than move-on (R22.2), then a `Suggestions` card's items (§6.3) or, with a model and none offered, "Give me an example". Tapping one sends it as the learner's message. |
+| Message box | One rounded box: radius 20, 1 px `rule-strong` (2 px `accent` when focused), ground `surface`, min height 48, grows to 6 lines then scrolls; placeholder "Ask or reply…" (`ink-3`); 12 from the panel's edges and bottom safe area. Inside, trailing: microphone (32, where voice exists) and **Send** (32 circle, ground `ink`, arrow in `paper`; disabled at 40 % until there is text). While a reply streams Send becomes **Stop** (same circle, square glyph). `Enter` sends with a hardware keyboard, `Shift+Enter` new line; on touch the keyboard's send key sends. 4,000 max, counter from 3,800. |
+| Scroll to newest | 36 circle, `surface`, 1 px `rule-strong`, ↓ in `ink-2`, centred 12 above the chips; shown when the thread is more than 120 px from its end; carries a dot in `accent` when something arrived below. The thread follows a streaming reply only while the learner is at the end. |
+| Waiting | Name row, then a three-dot pulse where the text will start. Under reduced motion: the word "Thinking…". |
+
+**Colours** are tokens only (§9.2), so dark follows: panel `surface` (`#FFFFFF` / `#1B1E22`), bubble `mark-tint` (`#F6E9D2` / `#33290F`) with `ink`, cards `paper` (`#FAF8F3` / `#15171A`) with a 1 px `rule` border, chips and box outlines `rule-strong`, Send `ink` on which the arrow is `paper`. `accent` stays for the teacher mark, links, chip labels and the page's move-on reply.
+
+**Opening position.** The thread opens at the current step's divider with that step's messages below it; earlier steps are above, loaded 30 messages at a time as the learner scrolls up.
+
+**Empty.** A step with nothing said shows its divider and, if the whole lesson is empty, a centred block: teacher mark 40, "Ask me about this page." (UI title), then with a model "I'll answer from the page you're on." and without "Without a model I match your words to course ideas. **Set up a model**" (UI small, `ink-2`). The chips are below as always.
+
+**Motion.** A new message fades in over 120 ms; nothing slides. Sheet and panel open and close in 200 / 160 ms (§9.5). Streaming text appears as it arrives. Reduced motion: all instant, and a reply appears sentence by sentence.
+
+**Relation to the page.** The page's teacher line is not copied into the thread. The page meta shows "· n messages" when the current step has any; tapping it opens the panel.
+
+### 6.3 Cards
+
+A card is a bordered block inside a teacher message: ground `paper`, 1 px `rule`, radius 12, padding 12, title row in UI label. Cards are native components rendered through `a2ui_flutter` from an A2UI description; the catalog below is the only one registered. A reply carries at most 3 cards plus `Suggestions`. A card never shows a grade, a verdict or the answer to a check that is still open.
+
+| Card | From | Content | Actions | States |
+|---|---|---|---|---|
+| `Result` | core only | The on-device result: severity mark + verdict line (table below), short explanation (4 lines, **More**), what changed | Gap cases: **Go to review · n min** (outlined `mark`) and **Later**. No-match without a model: **Choose a concept**, **Set up a model** | Collapsed to its verdict line with ▸ when a model reply sits above it (R23.10); expanded otherwise; "Plan updated" / "No change" heading when it follows a model's `@@concept` |
+| `LostMe` | core only | "Which one feels shaky?" and up to 4 concepts (title + mastery ladder or gap circle) | One button per concept, **None of these** | Answered: the chosen row stays marked, the rest disabled |
+| `Check` | model or core, `quiz_id` | Header "Check from the lesson · step 10", then the §5.7 question component | Choices, confidence, **Check**, then **Try again** where allowed | Open → selected → graded (verdict and authored explanation). Already answered on its step: shown read-only with that result. Graded by the core and recorded as on its step |
+| `StepLink` | model or core, `segment_id` | Kind icon, "Step 7 · The Jacobian matrix", minutes, status mark | The row is a button: go to the step | Current step: "You are here", disabled |
+| `Concept` | model, `concept_id` | Concept title, status word with its mark, relation to this lesson, first 4 lines of its summary, **More** | **Open in Concepts** | All facts are filled by the core from the id; the model supplies only the id |
+| `Figure` | model, `media_id` | A figure or animation poster from this lesson, caption, alt text | Tap: viewer (figure) or go to its step (animation) | Not downloaded: placeholder with "On step 8" and the download size |
+| `Steps` | model | Optional title; 2–6 numbered items, each ≤ 140 characters | – | – |
+| `Compare` | model | Two titled columns, 1–4 points each, ≤ 100 characters a point | – | Stacks under 360 wide |
+| `Code` | model | Language label, ≤ 40 lines, optional caption; rendered by `CodeBlock` | **Copy** | The app does not run it |
+| `Suggestions` | model | Up to 3 things the learner might say next, ≤ 60 characters each | Rendered as the chips above the message box, not as a block | Replaced by the next turn |
+| `ReviewOffer`, `Limit`, `Failure` | core only | The review added, the reply-limit question (§6.5), a model failure line (§8.6) | **Go to review** / **Later**; **Keep going** / **Course only for now**; **Try again** | Resolved: actions disabled, the choice shown |
+
+**Validation (R23.5).** The core parses the reply's card block, keeps only cards in this catalog, checks every id against the lists it offered in the context pack, enforces the limits above, and stores the cards with the message. A card that fails is shown as text when it has text (`Steps` as a numbered list, `Compare` as two lists, `Code` as a code block) and dropped otherwise; the rest of the reply is unaffected. The shell never renders a card the core did not pass.
+
+**Without a model** the panel is complete: `Result`, `LostMe`, `ReviewOffer`, `Check` (from a review offer) and `StepLink` are produced by the core from the same records.
+
+**The on-device result's verdict lines** (`Result` card), for every free-text message and every lost-me choice. Order inside the card: verdict line → short explanation → what changed → actions.
 
 | Case | Verdict line (severity mark + text) | What changed |
 |---|---|---|
@@ -311,56 +416,62 @@ Relation words: `taught` "taught in this lesson"; `reviewed` "reviewed in this l
 
 **Without a model** the full result is shown as above, and matched cases open with "I matched your question to **<Concept>**."
 **With a model, the answer comes first.** The model's reply is the turn the learner reads; under it the on-device result is one collapsed line in UI small, `ink-2`, with its severity mark: "◑ Jacobian matrix · gap · 6 min review added ▸" (gap cases, with **Go to review** beside it), "✓ Jacobian matrix · on level ▸", "↗ Rotary embeddings · taught in L07 ▸". Tapping ▸ expands the short explanation and what changed. A no-match result is not shown. While waiting for the first token only the collapsed line shows. If the model fails, the full result replaces the line.
-**Short explanation**: the concept's `remedial_bridge_summary`, collapsed to 4 lines with "More". **Actions**: gap cases → **Go to review** (filled inside the drawer) and **Keep reading**; other cases none.
+**Short explanation**: the concept's `remedial_bridge_summary`, collapsed to 4 lines with "More". **Actions**: gap cases → **Go to review** (outlined in `mark`) and **Keep reading**; other cases none.
 When a model's `@@concept` changes the plan, a second on-device result follows the model's reply, headed "Plan updated" (or "No change").
 
 ### 6.4 That lost me
 
-Teacher turn, `from the course`: "This step leans on a few earlier ideas. Which one feels shaky?" then up to 4 concept buttons (title + mastery ladder or gap circle), **None of these**, and with a model **Explain it differently**. Choosing a concept adds the learner turn "<Concept>" and its on-device result. **None of these** → "Then tell me what is unclear, in your own words." and focus to the field. With no candidates only that last line is shown.
+Opens the panel with a teacher message, `from the course`, carrying a `LostMe` card: "This step leans on a few earlier ideas. Which one feels shaky?" then up to 4 concept buttons (title + mastery ladder or gap circle), **None of these**, and with a model **Explain it differently**. Choosing a concept adds the learner's bubble "<Concept>" and its `Result` card. **None of these** → "Then tell me what is unclear, in your own words." and focus to the message box. With no candidates only that last line is shown.
 
 ### 6.5 Model replies
 
-- First token wait: three-dot pulse after the source tag; no spinner over the page. Text streams in place; the drawer does not auto-scroll once the learner has scrolled up.
+- First token wait: the name row, then a three-dot pulse; no spinner over the page. Text streams in place; the thread follows it only while the learner is at the end (§6.2, scroll to newest).
 - **Stop** ends the stream; the turn keeps what arrived, tagged "stopped".
-- Failure: one teacher line per §8.6 with **Try again**; the on-device result above it is unaffected.
+- Failure: a `Failure` card with one teacher line per §8.6 and **Try again**; the on-device result above it is unaffected.
 - After the reply limit (R23.8): "That is 40 model replies in this lesson. Keep using the model here?" **Keep going** / **Course only for now**.
 - Fallen back after three errors: "The model is not responding. I'll carry on from the course." **Try the model again**.
 - Disagreement with a graded check: the model explains; a fixed line follows, `from the course`: "The answer key is the course's and stays as graded."
 
 ### 6.6 Voice
 
-Voice is the same conversation, spoken. It adds one control (**Talk**), one strip (the voice strip) and nothing else: no voice screen, no avatar, no waveform. Absent on Linux. Requirements: R27.
+Voice is the same conversation, spoken. It adds one control (**Talk**, the microphone in the message box) and one state row in that box, and nothing else: no voice screen, no avatar, no waveform. Absent on Linux. Requirements: R27.
 
 #### 6.6.1 Where Talk lives
 
-| | Compact (phone) | Medium (iPad portrait) | Expanded (iPad landscape, laptop) |
-|---|---|---|---|
-| Talk control | Microphone icon inside the reply field's trailing end (48 target). With text in the field it gives way to Send. | Icon button between the field and the move-on reply. | Same, with the label "Talk"; `M` toggles it. |
-| Voice strip | Replaces the teacher's prompt line in the dock while a session runs (same height, one line). | Same, up to two lines. | Same. |
-| Conversation drawer | Unchanged. The dock, and so Talk and the strip, stay below it at every detent. A spoken reply opens the drawer exactly as a typed one does (sized to the exchange, §6.1). | | |
-| Teacher's line | A small speaker button at its trailing end reads that line once (no session needed). | | |
+| | Narrow (phone, iPad portrait) | Expanded (iPad landscape, laptop) |
+|---|---|---|
+| Talk control | The microphone inside the message box (panel open) and inside the Ask bar (panel closed). 32 glyph, 48 target. | The microphone inside the panel's message box; with the panel collapsed, a microphone beside the teacher button. `M` toggles it. |
+| Voice state | The message box itself (§6.6.2). Panel closed: the Ask bar shows it. | The message box. Panel collapsed: a pill (max 320 wide, 44 high, `surface`, 1 px `rule-strong`) above the dock's trailing end. |
+| Thread | A voice session does not open the panel by itself. What is said and answered is added to the thread as usual; the panel opens only for the reasons in §6.1. | |
+| Teacher's line | A small speaker button at its trailing end reads that line once (no session needed). | |
 
-Talk is outlined when idle and tinted `mark` with the word of its state next to it when a session runs; the move-on reply stays the only filled `accent` control. Talk is not shown on Today, Course, Review (the review session reuses the lesson dock and so has it) or Settings.
+The microphone is `ink-2` when idle and `mark` with the state word beside it while a session runs; the page's move-on reply stays the only filled `accent` control. Talk is not shown on Today, Course or Settings.
 
-#### 6.6.2 The voice strip
+#### 6.6.2 Voice in the message box
+
+While a session runs the message box carries the state on a 28 high row inside its top edge; the text area below shows the learner's live words.
 
 ```
- ● Listening…   "why does reverse mode need"                 [ End ]
- ● Sending · Cancel   "why does reverse mode need only one pass"
- … Thinking                                                  [ End ]
- ▸ Speaking · tap to interrupt                               [ End ]
- ‖ Paused while the clip plays                    [ Resume ] [ End ]
+ ╭──────────────────────────────────────────────────────────────╮
+ │ ● Listening                                            End   │
+ │ why does reverse mode need                          🎤   ↑   │
+ ╰──────────────────────────────────────────────────────────────╯
+   ● Sending · Cancel        (1 s, then the text becomes a bubble)
+   … Thinking                                            End
+   ▸ Speaking · "Which row would a scalar loss have?"    End      tap the row to interrupt
+   ‖ Paused while the clip plays                 Resume  End
 ```
-- The state word is always present; the mark before it is decoration. The learner's words appear live, in learner voice, truncated from the front on one line.
-- **Sending · Cancel** shows for 1 s as a determinate bar under the strip (no bar with reduced motion: the word alone). Speaking again restarts listening with the text kept; **Cancel** moves the text into the reply field for editing.
-- A command is acknowledged in the strip for 1 s ("Heard: next") and then acted on; it leaves no message in the thread.
-- Tapping anywhere on the strip while **Speaking** stops the speech and starts listening.
-- When a session ends by itself the strip shows the reason for 4 s, then the teacher's prompt returns: "Voice ended: nobody spoke." · "Voice ended when you left the app." · "Voice ended: the microphone is in use elsewhere."
+- The state word is always present; the mark before it is decoration. While **Speaking** the row shows the sentence being spoken, ellipsised to one line; the full text is in the thread or on the page.
+- **Sending · Cancel** shows for 1 s as a determinate bar along the box's top edge (no bar with reduced motion: the word alone). Speaking again restarts listening with the text kept; **Cancel** leaves the text in the box for editing.
+- A command is acknowledged on the row for 1 s ("Heard: next") and then acted on; it leaves no message in the thread.
+- Tapping the row while **Speaking** stops the speech and starts listening.
+- **Compact form** (panel closed or collapsed): the Ask bar, or the pill in expanded, shows the same row on one line: state word, then the live words or the spoken sentence, then **End**. Tapping it elsewhere opens the panel.
+- When a session ends by itself the row shows the reason for 4 s: "Voice ended: nobody spoke." · "Voice ended when you left the app." · "Voice ended: the microphone is in use elsewhere."
 
 #### 6.6.3 Captions
 
-- Teacher speech: the text being spoken is the text on screen (teacher's line, question, explanation, thread reply). The voice strip shows the sentence being spoken; the page does not scroll by itself.
-- Learner speech: live in the strip; final text lands where typing would put it (thread message, prediction box, or a selected choice).
+- Teacher speech: the text being spoken is the text on screen (teacher's line, question, explanation, thread reply). The message box's state row shows the sentence being spoken; the page does not scroll by itself.
+- Learner speech: live in the message box; final text lands where typing would put it (thread message, prediction box, or a selected choice).
 - Nothing is spoken that is not also readable, and nothing heard is acted on without being shown.
 
 #### 6.6.4 What the teacher says, step by step
@@ -412,7 +523,7 @@ Sentences are split on `.`, `?`, `!`, `:` followed by a space and on line breaks
 
 - Course media starts (or another app takes audio, or a call comes in): the session pauses, microphone released. Strip: "Paused while the clip plays". It resumes when playback stops; Talk never listens over course audio.
 - App leaves the foreground, the screen locks, or the learner leaves the lesson: the session ends and the microphone is released at once. Nothing listens in the background.
-- Split View and rotation (§12): the session continues; the strip re-lays out.
+- Split View and rotation (§12): the session continues; the panel changes placement with the class.
 
 #### 6.6.8 First use and settings
 
@@ -429,7 +540,7 @@ Settings gains a **Voice** section after Teacher model: Voice (picker, with **Te
 
 #### 6.6.9 When voice can't work
 
-| Situation | What shows (strip or under the field; never a dialog) |
+| Situation | What shows (in the message box's state row, or the Ask bar when the panel is closed; never a dialog) |
 |---|---|
 | Microphone or speech permission denied | "Microphone access is off. You can still type." **Open Settings** |
 | No recogniser, or no English recognition on this device | Talk is absent. The speaker button and Read aloud still work. Settings → Voice: "This device can't turn speech into text." |
@@ -441,7 +552,23 @@ Settings gains a **Voice** section after Teacher model: Voice (picker, with **Te
 
 #### 6.6.10 Screen readers and motion
 
-With VoiceOver or TalkBack running: the app itself does not speak and there are no sessions; Talk is labelled "Dictate" and puts one utterance into the reply field without sending. Otherwise: Talk's label is "Talk with the teacher" and its value is the state word; state changes are announced politely; the strip is a live region. Reduced motion: no pulse, no level meter, no progress bar under **Sending**.
+With VoiceOver or TalkBack running: the app itself does not speak and there are no sessions; Talk is labelled "Dictate" and puts one utterance into the message box without sending. Otherwise: Talk's label is "Talk with the teacher" and its value is the state word; state changes are announced politely; the strip is a live region. Reduced motion: no pulse, no level meter, no progress bar under **Sending**.
+
+### 6.7 Events and the AG-UI names
+
+The shell renders a turn from the core's `TurnEvent` stream. The events map one to one onto AG-UI event types, so a backend speaking AG-UI can later replace the in-process stream without changing the panel. This is a naming seam only: no AG-UI package is used.
+
+| Core `TurnEvent` | AG-UI event | Panel |
+|---|---|---|
+| `Started { msg_id }` | `RUN_STARTED`, then `TEXT_MESSAGE_START` | Name row and waiting dots |
+| `Text(chunk)` | `TEXT_MESSAGE_CONTENT` | Append to the message |
+| `Cards(cards)` (validated) | `CUSTOM` with name `a2ui`, value = the A2UI description | Render cards under the text |
+| `Plan(result)` (on-device result, plan change) | `STATE_DELTA` | `Result` card; outline, spine and badges refresh |
+| `Done { messages }` | `TEXT_MESSAGE_END`, then `RUN_FINISHED` | Replace the stream with the stored messages; show actions and chips |
+| `Failed(failure)` | `RUN_ERROR` | `Failure` card |
+| `LimitReached { replies }` | `CUSTOM` with name `limit_reached` | `Limit` card |
+| Learner sends / taps a card action | the run's input message / `CUSTOM` with name `action` | Bubble; card state |
+| **Stop** | the client ends the run | Message kept, tagged "stopped" |
 
 ## 7. Other screens
 
@@ -538,6 +665,154 @@ Full-screen, no navigation: "Your saved progress could not be read." + body "Not
 ### 7.8 Lesson transcript
 
 From Lesson detail → Conversation. Read-only list grouped by step ("Step 9 · From the Jacobian to JVP…" as a heading linking to the page), each group its thread in the §6.2 styles, without quick replies. Empty: "No conversation in this lesson yet." Footer: **Clear this lesson's conversation** (§8.5).
+
+### 7.9 Paper reader
+
+A paper is read like a lesson page: the paper in the reading area, the teacher in the panel (§6.1, unchanged). There are no tabs. What the learner can do starts from the paper itself: select a passage, then ask, explain, pin or note. Requirements: R29.
+
+#### 7.9.1 Ways in
+
+| Where | Control | Copy |
+|---|---|---|
+| A `paper` step, under the excerpt and attribution | Outlined button | **Read the paper** · "Opens beside your teacher. p. <n> is where this step's idea is." (second sentence only when the course gives a section or page) |
+| Lesson detail → Resources; review-stop bridge links; Concept detail → Resources | Text button at the row's trailing end, beside the external-link icon | **Read** |
+| Library → **Papers** (second section under Courses; first when no course is installed) | Rows + **Add a paper** | see §7.9.2 |
+| Today, when a paper is `reading` and was opened in the last 7 days | One quiet line under the lesson block | "You were on page 6 of 15 of <short title>. **Keep reading**" |
+
+Library → Papers row: title (serif, 2 lines), "Vaswani et al. · 2017 · 15 pages", status word with its mark (○ Queued · ◐ Reading p. 6 · ✓ Studied · ✓✓ Implemented), "PDF saved · 2.1 MB" or "No PDF yet"; trailing `⋯` (Details, Set status, Remove PDF, Remove paper). Empty: "No papers yet. Add one by arXiv id, link or file, or open one from a lesson."
+
+#### 7.9.2 Add a paper
+
+A sheet (compact: full screen) with one field and one alternative:
+```
+ Add a paper
+ [ arXiv id or link, or a link to a PDF                    ]   [ Add ]
+ e.g. 1706.03762 · https://arxiv.org/abs/2106.09685 · https://…/paper.pdf
+ or  [ Choose a PDF file ]
+ Papers are saved on this device. Limit 50 MB.
+```
+| State | What shows |
+|---|---|
+| Fetching | "Getting details from arXiv…" then "Downloading PDF · 1.2 of 2.1 MB" (determinate when the size is known) with **Cancel** |
+| Done | The paper opens |
+| Not an id or https link | "That isn't an arXiv id or an https link." |
+| `http://`, a private or local address | "I only fetch papers over https from public sites. Choose the file instead." |
+| Offline | "You're offline. Saved papers still open. To add one now, choose a PDF file." |
+| arXiv has no such id | "arXiv has no paper with that id." |
+| Details found, PDF refused (web page, sign-in page, 403, 404, too many redirects, timeout) | The paper is added without a PDF: "I have the details but <host> didn't give me the PDF (<it sent a web page | it said no: 403 | it took too long>). Open it in your browser, save the PDF, then choose the file." **Open in browser** · **Choose a PDF file** |
+| Too large | "This PDF is 61 MB. The limit is 50 MB." |
+| Not a PDF (file or download) | "That file isn't a PDF." |
+| Already saved | Opens the saved paper at its last page |
+| No space | "Not enough space to save this PDF (needs 2.1 MB)." |
+
+#### 7.9.3 Layouts
+
+**Laptop and iPad landscape (expanded)**: rail · paper · teacher panel. Contents is a left sheet.
+```
+┌────┬──────────────────────────────────────────────┬────────────────────┐
+│rail│ ‹  ☰  Attention Is All You Need   6 / 15  🔍 ⋮│ ◍ Teacher · model »│
+│ 80 │ ┌──────────────────────────────────────────┐ │ ── Page 6 ───────  │
+│    │ │                                          │ │   ❝ p. 6 · We call │
+│    │ │   PDF page, fit to width                 │ │     our particular…│
+│    │ │   ▓▓▓▓ selected passage ▓▓▓▓             │ │   ( why √dₖ ? )    │
+│    │ │   ╭ Ask  Explain  Pin  Note  Copy  ⋯ ╮   │ │ ◍ Teacher          │
+│    │ │                                          │ │ The dot products … │
+│    │ └──────────────────────────────────────────┘ │ [ p. 4 · §3.2.1 ]  │
+│    ├──────────────────────────────────────────────┤ (Derive it)(Quiz me)│
+│    │ ‹ 5   Page 6 of 15   7 ›        ◐ Reading ▾  │ ( Ask or reply… 🎤 ↑)│
+└────┴──────────────────────────────────────────────┴────────────────────┘
+```
+Paper area ground `sunken`; pages are white in both themes with a 1 px `rule` edge, 12 apart, centred, at most 960 wide at fit-width. At 1024 the panel defaults to 320 (§5.1) so the page is at least 560 wide.
+
+**iPad portrait (medium)**: rail · paper; the teacher panel is the full-width bottom sheet.
+```
+┌──┬──────────────────────────────────────┐
+│ra│ ‹ ☰ Attention Is All…   6 / 15  🔍 ⋮ │
+│il│ ┌──────────────────────────────────┐ │
+│  │ │ PDF page                         │ │
+│  │ │ ▓▓ selected ▓▓  ╭Ask Explain Pin⋯╮│ │
+│  │ └──────────────────────────────────┘ │
+│  │ ‹ 5  Page 6 of 15  7 ›   ◐ Reading ▾ │
+│  │ ( ◍ Ask your teacher            🎤 ) │
+╭──┴───────────────── ━━ ─────────────────╮  after Ask: sheet at half, over the rail,
+│ ❝ p. 6 · We call our particular…     ✕ │  the passage stays highlighted above it
+│ ( Ask or reply…                  🎤 ↑ ) │
+└─────────────────────────────────────────┘
+```
+**Phone (compact)**
+```
+┌────────────────────────────────────┐
+│ ‹ Attention Is All…    6/15   ⋮    │ top bar 48; ⋮: Contents, Find, Text view, Details, Set status
+│ ┌────────────────────────────────┐ │
+│ │ PDF page, fit to width         │ │ double-tap: zoom to the column under the tap
+│ │ ▓▓ selected ▓▓                 │ │ long-press selects; handles adjust
+│ └────────────────────────────────┘ │
+│ ╭ Ask   Explain   Pin   ⋯ ╮        │ selection actions, above the bar, never over the selection
+│ ‹ 5   6 of 15   7 ›      Aa        │ page row 44: previous · go to · next · Text view
+│ ( ◍ Ask your teacher          🎤 ) │ Ask bar 44 + safe area
+└────────────────────────────────────┘
+```
+Top bar and page row hide on scroll down and return on scroll up; the Ask bar stays. Short windows (phone landscape): page row joins the top bar; the panel is the trailing side sheet (§5.1).
+
+#### 7.9.4 The paper area
+
+- **Top bar**: back · Contents ☰ (expanded, medium) · title (serif, one line) · "6 / 15" (tap: go to page) · Find 🔍 · `⋮` (Text view, Details, Set status, Open original in browser, Remove PDF).
+- **Page row** (bottom): previous / next page, "Page 6 of 15", status menu (○ Queued · ◐ Reading · ✓ Studied · ✓✓ Implemented; words always shown in the menu). On narrow windows the Ask bar sits under it.
+- **Contents** (left sheet 320, scrim; compact: full-height sheet): three parts, each a list. **Sections** (from the PDF outline or added by hand; "§3.2 Attention · p. 3"; a done section shows ✓; empty: "This PDF has no outline. Use the page numbers, or pin the places you want to return to."). **Pinned** (quote in 2 lines, "p. 6", newest first; `⋯`: Ask about this, Add note, Remove pin; empty: "Select a passage and choose Pin to keep it here."). **Details** (title, authors, year, venue, abstract with More, source link, "Used in L04 step 15", "Asked in the plugin" with those questions read-only, file size, **Remove PDF**, **Remove paper**).
+- **Find**: a field under the top bar, "3 of 12" with previous / next, matches marked with `mark-tint`, the current one outlined in `mark`. On an image-only paper: "This PDF has no text to search."
+- **Selection actions**: a floating row (radius 12, `surface`, 1 px `rule-strong`, shadow level 2; 40 high with a pointer, 48 on touch) placed above the selection, or below when there is no room, never covering it. **Ask** focuses the message box with the passage attached. **Explain** sends "Explain this passage at my level." at once. **Pin** pins and the row changes to "Pinned ✓ · Undo" for 4 s. **Note** opens the note editor with the quote. **Copy**. **⋯**: Derive it · Quiz me · What does this assume? · What do I need first? · Compare with related work. Without a model the model-only items are shown disabled with one line under the row: "Explaining needs a model. **Set up a model**"; **What do I need first?**, Pin, Note and Copy work.
+- **Pinned passages** are highlighted `mark-tint` with a 2 px `mark` underline (visible without colour). Tapping one shows the row **Ask · Note · Remove pin**.
+- **Links in the PDF**: a citation or section link jumps and shows the chip "Back to page 6" for 8 s. A web link shows "Open arxiv.org in your browser?" **Open** · **Cancel**; nothing opens without that tap.
+- **Text view** (`Aa`, `T`): the page's text in the reading serif at the reading size, one paragraph per block, selectable; above it, once: "Text view shows the words only. Figures and formulas are in the page view." Each paragraph has a `⋯` with the selection actions, so no drag is needed.
+
+#### 7.9.5 The teacher in a paper
+
+The panel is the lesson's panel with these differences only.
+
+- **Header source** as usual; `⋮` adds **What is sent?** and **Clear this paper's conversation**.
+- **Brief** (first open; a teacher message, `from the course` or `on-device check`): "<Title>, <n> pages. Your course uses §3.2 for step 15 of L04. Two of the ideas it leans on are still open for you: **Scaled dot-product attention**, **Softmax**. Select any passage and ask me about it." Without a course link: "<Title>, <n> pages. Select any passage and ask me about it." Without a model the last sentence is "Select a passage to pin it or to see which course ideas it leans on. To have me explain passages, **set up a model**."
+- **Dividers** are pages: "Page 6". Tapping one goes to that page.
+- **Attached passage.** With a selection, the message box carries a quote chip above its text: "❝ p. 6 · We call our particular attention…  ✕" (one line, `mark-tint`). The learner's bubble then shows the quote (2 lines, **More**) above the question. With nothing selected the chip reads "❝ p. 6 · this page" and can be removed to ask about the paper in general (abstract only).
+- **Chips**: with a selection "Explain this" · "Derive it" · "Quiz me"; without "What is this page saying?" · "What do I need first?"; a model's `Suggestions` replace the model chips as in §6.2.
+- **Cards**: `PageLink` ("p. 4 · §3.2.1 Scaled dot-product attention", goes there; "You are here" when current), `Passage` (a pinned quote with "p. 6"; goes to it), `Section`, `Concept` (as §6.3; **Open in Concepts**), `Steps`, `Compare`, `Code` ("Not run. Copy it to try it yourself."), `Suggestions`.
+- **Quiz me**: the teacher asks one question in words; the reply is marked "Practice · not graded" in the name row. Nothing else on screen changes.
+- **Possibly garbled formula**: under the quote chip, "This looks like a formula. The text I can read from it may be wrong; I'll say if I can't follow it."
+- **On-device answers** (no model, or **What do I need first?**): "I looked for course ideas in this passage and found: " + up to 4 `Concept` cards; or "I looked for course ideas in this passage and found none."; with no course installed "There's no course installed to compare this with."; for typed text without a model, the §6.3 no-match line with **Set up a model**.
+- **Image-only page**: "This page is a picture of text, so I can't read it. I can still answer from the paper's abstract, and you can pin the page." The quote chip reads "❝ p. 6 · page image (not readable)".
+- **Privacy** (§8.7 wording): empty state and first-send sheet: "The passage you select, or the text of the page you are on, and your question are sent to <Provider>. The PDF itself is not." **Send** · **Not now** · "Don't ask again for papers". Local model: "Nothing leaves this device." and no sheet.
+- **Voice**: as §6.6; `next` and `back` turn pages; `read the page` reads the page's text in spoken form; a selection made by touch is the passage for the next spoken question.
+
+#### 7.9.6 States
+
+| Situation | What shows |
+|---|---|
+| Opening a saved paper | Page 1 or the last page read, at the saved zoom; a determinate bar only if rendering takes over 300 ms |
+| Paper without a PDF | Title, authors, abstract in the reading area and: "No PDF saved for this paper." **Download PDF** (when a link is known) · **Choose a PDF file**. The teacher answers from the abstract and says so. |
+| PDF cannot be opened (damaged, encrypted) | "This PDF can't be opened (<it is password-protected | it is damaged>)." **Choose another file** · **Remove PDF** |
+| Whole paper is images | Banner once: "This PDF is scanned images. You can read and pin pages; selecting, searching and text view need a PDF with text." |
+| Offline | Nothing changes for a saved paper; model failures follow §8.6 |
+| Removed PDF | The record, pins, notes and conversation stay; pins show their quotes without highlights |
+| Paper removed | Confirmation: "Remove this paper, its pins and its conversation from this device? Notes stay in Notes." |
+
+#### 7.9.7 Keyboard, screen readers, large text
+
+| Keys | Action |
+|---|---|
+| `↑` `↓` `Space` `Shift+Space` `PgUp` `PgDn` | Scroll |
+| `←` / `→` | Previous / next page |
+| `G` | Go to page |
+| `Ctrl/⌘+F` | Find; `Enter` / `Shift+Enter` next / previous |
+| `Ctrl/⌘ +` / `−` / `0` | Zoom in / out / fit width |
+| `T` | Text view on / off |
+| `O` | Contents |
+| `P` | Pin the selection, or the page when nothing is selected |
+| `A` | Ask about the selection, or the page |
+| `/` or `R`, `Ctrl/⌘+\`, `M`, `Esc` | As in a lesson |
+
+- Screen readers: the page view is announced as "Page 6 of 15, image of the page. Text view available."; Text view is the default while a screen reader runs, with paragraphs as separate items, each with custom actions Ask, Explain, Pin, Note. Pins are announced ("pinned passage"). The selection actions are a toolbar reachable by Tab after a selection.
+- 200 % text: all chrome and Text view scale; the page view is zoomed by the learner. At 200 % on compact the selection actions wrap to two rows and the page row keeps only previous, "6/15", next.
+- Reduced motion: page jumps and zoom are instant.
+- Targets ≥ 48 on touch; selection handles 48.
 
 ## 8. Copy
 
@@ -672,7 +947,7 @@ Reading size `R`: default 17 (compact) / 18 (medium, expanded); Settings steps �
 | Heading | Noto Serif | R+2 / 1.35 | 600 | In-content headings, section labels in detail pages |
 | Body | Noto Serif | R / 1.6 | 400 | All course prose; bold 700, italic true italic |
 | Body small | Noto Serif | R−1 / 1.5 | 400 | Tables, margin items, attributions |
-| Teacher | IBM Plex Sans | 16 / 24 (Today greeting 18 / 28; in the drawer 15 / 22) | 400 | Everything the teacher says; scales with the reading-size setting |
+| Teacher | IBM Plex Sans | 16 / 24 (Today greeting 18 / 28; in the panel 15 / 22, as are the learner's bubbles) | 400 | Everything the teacher says; scales with the reading-size setting |
 | UI label | IBM Plex Sans | 14 / 20 | 500 | Rows, chips, captions |
 | UI small | IBM Plex Sans | 12 / 16 | 500 | Meta, badges (never below 12) |
 | Button | IBM Plex Sans | 15 / 20 | 600 | All buttons |
@@ -695,7 +970,7 @@ Contrast figures are against `paper`; every text token is ≥ 4.5:1 on `paper`, 
 | `ink` | Body text, titles | `#1A1916` 16.6 | `#E8E5DE` 14.3 |
 | `ink-2` | Secondary text, done spine bars | `#45423B` 9.4 | `#C4C0B7` 9.9 |
 | `ink-3` | Meta, captions, disabled labels | `#66625A` 5.7 | `#9A968D` 6.1 |
-| `accent` | The teacher's rule; course actions: the move-on reply, Continue, links, current step, selection | `#0B5D54` 7.3 | `#6FC7B4` 9.0 |
+| `accent` | The teacher mark; course actions: the move-on reply, Continue, links, current step, selection | `#0B5D54` 7.3 | `#6FC7B4` 9.0 |
 | `on-accent` | Text on filled accent (figure is against `accent`) | `#FFFFFF` 7.8 | `#0A1F1C` 8.6 |
 | `accent-tint` | Continue block, selected row, key idea | `#DCEDE9` | `#17332F` |
 | `mark` | The learner's own: replies, predictions, notes, reviews added for them | `#8A5200` 6.0 | `#E0B15A` 9.1 |
@@ -719,7 +994,7 @@ Focus ring: 2 px `accent`, 2 px offset, on every focusable element, pointer or k
 | Tier 1–5 | five-bar ladder, n filled | "Tier n" |
 | Step: to do / current / done | hollow short bar, tall filled bar, filled short bar; ○ ● ✓ in lists | – |
 | Correct / incorrect | ✓ / ✕ with the words | – |
-| Course / teacher / learner | no rule, serif / 2 px rule, sans, source tag / 3 px rule + tint, sans | header text where needed ("Key idea", "You predicted") |
+| Course / teacher / learner | no rule, serif / teacher mark, sans, source / on the page 3 px `mark` rule + tint, sans; in the panel a `mark-tint` bubble at the trailing side | header text where needed ("Key idea", "You predicted") |
 
 In greyscale and for all common colour-vision deficiencies every state above remains distinguishable by shape, fill or weight.
 
@@ -741,8 +1016,8 @@ Nothing moves on its own: no autoplay, no auto-advance, no animated illustration
 ## 10. Accessibility
 
 - **Text scale.** Layouts are tested at OS scale 200 % × reading size +4 at 360 wide. At ≥ 160 %: the dock stacks to two rows (Previous + field, then full-width move-on reply) and its quick replies wrap; choice rows grow; the meta line wraps; the bottom bar keeps icons and drops to single-line labels with ellipsis; the rail drops labels. Nothing is clipped, truncated titles get a full-text semantics label, and the Code/Table viewers honour the scale.
-- **Screen readers.** Headings: step title is the page's level-1 heading; in-content headings follow. Landmarks: navigation, main, complementary (outline, conversation, margin). Reading order: spine → title → teacher's line → material → margin → dock prompt → replies → field. Each teacher turn is announced with its source ("Teacher, from the course: …"; "Teacher, llama3.2: …"); learner turns as "You: …". Spine label per §5.2. Maths is read as the Unicode text; code blocks are announced "Code, Python, 12 lines" and are navigable by line. Diagrams use `alt`; animations offer the transcript as their text alternative, announced as available. Gate placeholder: "Content hidden until you predict or skip." Live regions: quiz verdict, on-device verdict line, a model reply when it completes (not per token), download completion, "Step 10 of 27, Check".
-- **Keyboard.** Every action is reachable with Tab/Shift+Tab, activates with Enter or Space, and has a visible focus ring. Sheets trap focus and return it to their opener; the conversation drawer does not trap. Shortcuts (§11) are inactive while a text field has focus, except those with `Ctrl/⌘` and `Esc`.
+- **Screen readers.** Headings: step title is the page's level-1 heading; in-content headings follow. Landmarks: navigation, main, complementary (outline, conversation, margin). Reading order: spine → title → teacher's line → material → margin → dock (Previous, prompt, move-on) → teacher panel (header, thread, chips, message box). The panel is a complementary landmark labelled "Conversation with your teacher"; the thread is a log whose new messages are announced once, when complete, not token by token; step dividers are level-2 headings; each card is a group named by its title ("Check from the lesson", "Jacobian matrix, gap"); the scroll button is "Jump to newest"; the sheet's detents are reachable as the adjustable actions "Half" and "Full" and by the header buttons, never by drag alone. Each teacher turn is announced with its source ("Teacher, from the course: …"; "Teacher, llama3.2: …"); learner turns as "You: …". Spine label per §5.2. Maths is read as the Unicode text; code blocks are announced "Code, Python, 12 lines" and are navigable by line. Diagrams use `alt`; animations offer the transcript as their text alternative, announced as available. Gate placeholder: "Content hidden until you predict or skip." Live regions: quiz verdict, on-device verdict line, a model reply when it completes (not per token), download completion, "Step 10 of 27, Check".
+- **Keyboard.** Every action is reachable with Tab/Shift+Tab, activates with Enter or Space, and has a visible focus ring. Sheets trap focus and return it to their opener; the teacher panel does not trap, except at the full detent. Panel order: header, thread (one tab stop; `↑`/`↓` move between messages, `End` jumps to the newest, `Enter` enters a message's cards and actions), chips, message box. Shortcuts (§11) are inactive while a text field has focus, except those with `Ctrl/⌘` and `Esc`.
 - **Contrast and colour.** Tokens per §9.2; §9.3 guarantees non-colour cues. Disabled controls keep ≥ 3:1 and say why in a tooltip or adjacent text where it is not obvious.
 - **Motion and time.** §9.5. The break timer never expires anything. No time limits anywhere.
 - **Pointer and touch.** No action requires a gesture: every swipe, pinch, long-press and drag has a button or menu equivalent (sheet close buttons, zoom +/−, row ⋯ menu, viewer font size buttons).
@@ -752,10 +1027,12 @@ Nothing moves on its own: no autoplay, no auto-advance, no animated illustration
 | Keys | Action | Where |
 |---|---|---|
 | `→` / `←` | Move on (the dock's move-on reply) / Previous | Lesson, field not focused |
-| `/` or `R` | Focus the reply field | Lesson |
-| `Enter` / `Shift+Enter` | Send / new line | Reply field |
+| `/` or `R` | Focus the message box (opens the panel if needed) | Lesson |
+| `Ctrl/⌘+\` | Open or collapse the teacher panel | Lesson |
+| `Ctrl/⌘+Shift+←` / `→` | Panel wider / narrower | Lesson, expanded |
+| `Enter` / `Shift+Enter` | Send / new line | Message box |
 | `L` | That lost me | Lesson, when offered |
-| `Esc` / `Shift+Esc` | Close drawer, sheet, viewer, Focus / drawer to Full | Anywhere |
+| `Esc` / `Shift+Esc` | Leave the message box, then close the panel (narrow), sheet, viewer, Focus / panel to full (narrow) | Anywhere |
 | `.` | Stop a streaming reply | Lesson |
 | `M` | Talk: start or end a voice session; `Esc` stops speech first | Lesson, where voice exists (§6.6) |
 | `O` | Outline open/close | Lesson |
@@ -775,9 +1052,9 @@ Single-key shortcuts are inactive while any text field has focus. Tooltips on po
 ## 12. iPad, split view, landscape
 
 - **iPad full screen, landscape**: expanded. Portrait: medium. Touch targets stay ≥ 48 regardless of class; with a trackpad the pointer rules add hover and tooltips, and with a keyboard §11 applies.
-- **Split View / Slide Over / Stage Manager**: the class follows the window. 1/3 split and Slide Over are compact (the full phone layout); 1/2 is compact on 11-inch, medium on 13-inch; 2/3 is medium. Dragging the divider re-lays out live with no reload: the outline pane becomes a sheet (closed), the conversation drawer keeps its detent, thread and draft at the new width, the margin column folds inline at its anchors, the playing animation keeps playing.
+- **Split View / Slide Over / Stage Manager**: the class follows the window. 1/3 split and Slide Over are compact (the full phone layout); 1/2 is compact on 11-inch, medium on 13-inch; 2/3 is medium. Dragging the divider re-lays out live with no reload: the outline pane becomes a sheet (closed), the teacher panel keeps its thread, scroll position and draft and takes the placement of the new class (right-hand sheet ↔ bottom sheet at half), the margin column folds inline at its anchors, the playing animation keeps playing.
 - **Beside a terminal or notebook** (the expected laptop and iPad use): at compact width on desktop the player is fully usable; R8.2's commands appear only in expanded, so at narrower desktop widths the exercise shows the file path and the note "Widen the window to see the commands."
-- **Phone landscape** (medium + short): §5.1 short layout. Intended for animations, diagrams, wide code and tables; the Code/Table viewers and diagram zoom use the full screen with a single ✕. The conversation is a trailing side sheet at 50 % so the keyboard does not cover the page.
+- **Phone landscape** (medium + short): §5.1 short layout. Intended for animations, diagrams, wide code and tables; the Code/Table viewers and diagram zoom use the full screen with a single ✕. The teacher panel is a trailing side sheet at 50 % so the keyboard does not cover the page.
 - **Safe areas**: content respects notches and the home indicator; the dock and bottom bar extend their background under the home indicator with controls above it.
 - **Desktop window minimum**: 320×480. Window size and position are restored on launch.
 
@@ -785,8 +1062,8 @@ Single-key shortcuts are inactive while any text field has focus. Tooltips on po
 
 Kept as built: `Spine` (full, mini), `OutlineList`, `MarkdownLite` (`CodeBlock`, `DataTable`, viewers), `MediaFrame`, `QuizQuestion`, `ConfidencePicker`, `ReviewStop`, `ExercisePanel`, `SeverityMark`, `MasteryLadder`, `TierLadder`, `NeighbourDiagram`, `OwnBlock` (learner voice container), `AdaptiveScaffold`, `LayoutInfo`.
 
-Changed: `ActionBar` → kept for On my own pace and as the row inside `ReplyDock`; `PredictionGate` → teacher-voiced prompt, self-rating, feedback slot; `AskContainer`/`AskPanel` → `ConversationDrawer` (one container, three detents) reusing the result widgets as `EngineResultTurn`; `StepView` gains `TeacherLine` and drops `notes_md` under media; `ResumeBar` removed; shell gains the Today destination.
+Changed: `ActionBar` → kept for On my own pace and as the row inside `ReplyDock`; `PredictionGate` → teacher-voiced prompt, self-rating, feedback slot; `AskContainer`/`AskPanel` and `ConversationDrawer` → `TeacherPanel` (right-hand sheet or bottom sheet) with the result widgets re-housed in the `Result` card; `ReplyDock` → `LessonDock` (Previous, prompt, Ask bar on narrow, move-on) with its field removed; `StepView` gains `TeacherLine` and drops `notes_md` under media; `ResumeBar` removed; shell gains the Today destination.
 
-New: `TeacherLine` (text + source tag; accent rule), `ReplyDock` (prompt, quick replies, field, move-on, stop), `ConversationDrawer`, `ThreadView` (`TeacherTurn`, `LearnerTurn`, `EngineResultTurn`, `InlineCheck`, `StepLink`, `UsageFooter`), `LostMePicker`, `TodayPage`, `ProviderSetup` (kind picker, form, host-class line, test result), `TranscriptPage`.
+New: `TeacherMark`, `TeacherLine` (mark + text + source; no rule), `LessonDock`, `AskBar`, `TeacherPanel` (`PanelHeader`, `Thread` on our own list: `LearnerBubble`, `TeacherMessage`, `StepDivider`, `DayDivider`, `MessageActions`, `ScrollToNewest`; `SuggestionChips`; `MessageBox` with Send/Stop/microphone and the voice state row), the card catalog registered with `genui` (`ResultCard`, `LostMeCard`, `CheckCard`, `StepLinkCard`, `ConceptCard`, `FigureCard`, `StepsCard`, `CompareCard`, `CodeCard`, `ReviewOfferCard`, `LimitCard`, `FailureCard`), `TodayPage`, `ProviderSetup` (kind picker, form, host-class line, test result), `TranscriptPage`. `flutter_chat_ui` supplies list virtualisation, keyboard handling and scroll anchoring only; every visible part is ours, drawn with §9 tokens.
 
 Each takes size class and modifiers from `LayoutInfo`; none reads screen size or platform itself.

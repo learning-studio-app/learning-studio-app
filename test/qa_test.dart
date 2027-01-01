@@ -3,9 +3,10 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:learning_studio/lesson/conversation_drawer.dart';
+import 'package:learning_studio/lesson/ask_bar.dart';
+import 'package:learning_studio/lesson/teacher_panel.dart';
 import 'package:learning_studio/lesson/reply_dock.dart';
-import 'package:learning_studio/lesson/reply_field.dart';
+import 'package:learning_studio/lesson/message_box.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -74,7 +75,7 @@ void main() {
       await h.study(9);
       if (end) await h.toEnd();
       expect(tester.testTextInput.isVisible, isFalse);
-      await tester.tap(find.byKey(replyFieldKey));
+      await tester.tap(find.byKey(askBarKey));
       await h.settle();
       expect(tester.testTextInput.isVisible, isTrue);
       expect(h.app.study!.replyFocus.hasPrimaryFocus, isTrue);
@@ -133,7 +134,7 @@ void main() {
       final thread = tester.getSize(
         find
             .descendant(
-              of: find.byType(ConversationDrawer),
+              of: find.byType(TeacherPanel),
               matching: find.byType(SingleChildScrollView),
             )
             .first,
@@ -148,17 +149,20 @@ void main() {
     });
   }
 
+  // The page is what shows above the sheet.
+  double above(Harness h) =>
+      h.tester.getRect(find.byType(TeacherPanel)).top - 12;
   for (final (how, act) in <(String, Future<void> Function(Harness))>[
-    ('tap', (h) => h.tester.tapAt(const Offset(195, 200))),
+    ('tap', (h) => h.tester.tapAt(Offset(195, above(h)))),
     (
       'drag',
-      (h) => h.tester.dragFrom(const Offset(195, 300), const Offset(0, -120)),
+      (h) => h.tester.dragFrom(Offset(195, above(h)), const Offset(0, -120)),
     ),
   ]) {
     testWidgets('e: a $how on the page puts the keyboard away', (tester) async {
       final h = await pumpApp(tester, size: iphone);
       await h.study(9);
-      await tester.tap(find.byKey(replyFieldKey));
+      await tester.tap(find.byKey(askBarKey));
       await h.settle();
       await keyboard(h, 336);
       expect(back, findsNothing);
@@ -167,6 +171,9 @@ void main() {
       expect(h.app.study!.replyFocus.hasFocus, isFalse);
       expect(tester.testTextInput.isVisible, isFalse);
       await keyboard(h, 0);
+      // The sheet stays, over a page with no header; closed, it is back.
+      h.app.study!.closeAsk();
+      await h.settle();
       if (how == 'tap') expect(back, findsOneWidget);
     }, variant: ios);
   }
@@ -174,16 +181,13 @@ void main() {
   testWidgets('f: the conversation can be expanded on touch', (tester) async {
     final h = await pumpApp(tester, size: ipad);
     await h.study(9);
-    h.app.study!.openDrawer();
+    h.app.study!.openPanel();
     await h.settle();
-    final half = tester.getSize(find.byType(ConversationDrawer)).height;
-    await h.tapLabel('Expand conversation');
-    expect(
-      tester.getSize(find.byType(ConversationDrawer)).height,
-      greaterThan(half),
-    );
-    await h.tapLabel('Shrink conversation');
-    expect(tester.getSize(find.byType(ConversationDrawer)).height, half);
+    final half = tester.getSize(find.byType(TeacherPanel)).height;
+    await h.tapLabel('Full');
+    expect(tester.getSize(find.byType(TeacherPanel)).height, greaterThan(half));
+    await h.tapLabel('Half');
+    expect(tester.getSize(find.byType(TeacherPanel)).height, half);
   }, variant: ios);
 
   testWidgets('g: a review is named for the concept its opening names', (
@@ -272,7 +276,7 @@ void main() {
     await h.settle();
     await h.reply('what is a jacobian');
     final text = find.descendant(
-      of: find.byType(ConversationDrawer),
+      of: find.byType(TeacherPanel),
       matching: find.textContaining('For f: ℝⁿ'),
     );
     expect(tester.widget<Text>(text).maxLines, 4);

@@ -2,8 +2,9 @@
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:learning_studio/lesson/ask_bar.dart';
 import 'package:learning_studio/lesson/reply_dock.dart';
-import 'package:learning_studio/lesson/reply_field.dart';
+import 'package:learning_studio/lesson/message_box.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/study/review_stop.dart';
 import 'package:learning_studio/app/app_controller.dart';
@@ -175,11 +176,12 @@ void main() {
       await h.app.saveSettings(pace: pace);
       await h.study(9);
       if (drawer) {
-        h.app.study!.openDrawer();
+        h.app.study!.openPanel();
         await h.settle();
       }
       final field = find.byKey(replyFieldKey);
-      await tester.tap(field);
+      // Closed on a narrow window: the Ask bar is the way in.
+      await tester.tap(drawer ? field : find.byKey(askBarKey));
       await h.settle();
       final editable = find.descendant(
         of: field,
@@ -256,17 +258,17 @@ void main() {
   }
 
   testWidgets('e: Stop in the field does not cut its words', (tester) async {
-    final studio = FakeStudio()
-      ..useModel()
-      ..holdTurns = true;
+    final studio = FakeStudio()..useModel();
     final h = await pumpApp(tester, size: const Size(320, 700), studio: studio);
     await h.study(9);
     await h.app.study!.openLost();
     await h.app.study!.chooseLost('math.jacobian');
+    // Only the turn under test is held; the lesson's greeting runs.
+    studio.holdTurns = true;
     h.app.study!.reexplain();
-    h.app.study!.closeAsk();
     await h.settle();
     expect(find.bySemanticsLabel('Stop'), findsWidgets);
+    expectNothingCut(find.byKey(messageBoxKey));
     expectNothingCut(find.byKey(const ValueKey('dock')));
     studio.releaseTurn();
     await h.settle();

@@ -4,11 +4,12 @@ import 'package:learning_studio/app/app_controller.dart';
 import 'package:learning_studio/app/layout.dart';
 import 'package:learning_studio/theme/theme.dart';
 import 'package:learning_studio/lesson/ask_text.dart';
-import 'package:learning_studio/lesson/conversation_drawer.dart';
+import 'package:learning_studio/lesson/teacher_panel.dart';
 import 'package:learning_studio/lesson/dock_state.dart';
 import 'package:learning_studio/lesson/lost_me.dart';
 import 'package:learning_studio/lesson/reply_dock.dart';
-import 'package:learning_studio/lesson/reply_field.dart';
+import 'package:learning_studio/lesson/ask_bar.dart';
+import 'package:learning_studio/lesson/message_box.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/study/study_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -223,9 +224,10 @@ void main() {
       find.text('Added after this step: a 4 min bridge and 2 checks (+6 min).'),
       findsOneWidget,
     );
-    expect(find.text(lostQuestion), findsNothing);
+    // The card stays in the thread with the pick marked.
+    expect(find.text(lostQuestion), findsOneWidget);
     expect(find.text('Review · 6 min'), findsOneWidget);
-    expect(containing('2 replies'), findsOneWidget);
+    expect(containing('3 messages'), findsOneWidget);
 
     await h.tapLabel('Close conversation');
     await h.quick('Not now');
@@ -280,7 +282,7 @@ void main() {
     expect(find.text('why does vjp give a row'), findsOneWidget);
     await h.study(10);
     expect(find.text('why does vjp give a row'), findsNothing);
-    expect(containing('repl'), findsNothing);
+    expect(containing('messages'), findsNothing);
 
     final studio = h.studio;
     await tester.pumpWidget(const SizedBox());
@@ -288,8 +290,8 @@ void main() {
     await h.study(9);
     // Closed until asked for.
     expect(find.text('why does vjp give a row'), findsNothing);
-    await h.tapLabel('2 replies, opens conversation');
-    expect(find.text('Step 9 · conversation'), findsOneWidget);
+    await h.tapLabel('2 messages, opens conversation');
+    expect(find.text('Step 9 · here'), findsOneWidget);
     expect(find.text('why does vjp give a row'), findsOneWidget);
   });
 
@@ -314,15 +316,14 @@ void main() {
     await h.settle();
     expect(h.studio.questions.single.questionText, 'what is a jacobian');
 
-    final half = tester.getSize(find.byType(ConversationDrawer)).height;
+    // Full height is the bottom sheet's.
+    await h.resize(tablet);
+    final half = tester.getSize(find.byType(TeacherPanel)).height;
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await h.settle();
-    expect(
-      tester.getSize(find.byType(ConversationDrawer)).height,
-      greaterThan(half),
-    );
+    expect(tester.getSize(find.byType(TeacherPanel)).height, greaterThan(half));
   });
 
   testWidgets('a question from a review stop stays on that page', (
@@ -334,7 +335,9 @@ void main() {
     await h.study(9, 'after:L01.S09');
     await h.reply('asdf');
     expect(find.text('asdf'), findsOneWidget);
-    expect(find.text('what is a jacobian'), findsNothing);
+    // The thread is the lesson's: the step's question is above the divider.
+    expect(find.text('what is a jacobian'), findsOneWidget);
+    expect(h.app.study!.pageThread.first.textMd, 'asdf');
   });
 
   testWidgets('prediction: hidden until commit, then rated', (tester) async {
@@ -411,7 +414,8 @@ void main() {
     await h.settle();
     expect(h.studio.appSettings.pace, Pace.withTeacher);
     expect(find.text('from the course'), findsOneWidget);
-    expect(find.byKey(replyFieldKey), findsOneWidget);
+    // Narrow windows have the Ask bar, not a field, in the dock.
+    expect(find.byKey(askBarKey), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
   });
 
@@ -483,7 +487,7 @@ void main() {
         h.app.study!.setDraft('asdf qwer');
         await h.app.study!.send();
         await h.settle();
-        h.app.study!.setDrawerFull(true);
+        h.app.study!.setPanelFull(true);
         await h.settle();
         await h.study(9, 'after:L01.S09');
         await h.toEnd();
@@ -501,12 +505,12 @@ void main() {
     await h.study(8);
     await h.tap('Just show me');
     await h.study(9);
-    await h.tapLabel('Reply or ask');
+    await h.tapLabel('Ask your teacher');
     await h.tap('That lost me');
     expect(find.text(lostQuestion), findsOneWidget);
   });
 
-  testWidgets('targets and labels in the dock and drawer', (tester) async {
+  testWidgets('targets and labels in the dock and panel', (tester) async {
     final semantics = tester.ensureSemantics();
     final h = await pumpApp(tester, textScale: 2);
     await h.study(9);
@@ -527,10 +531,10 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final h = await pumpApp(tester);
     await h.study(9);
-    h.app.study!.openDrawer();
+    h.app.study!.openPanel();
     await tester.pump();
     await tester.pump();
-    expect(find.text('Step 9 · conversation'), findsOneWidget);
+    expect(find.text('Step 9 · here'), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
 }

@@ -603,15 +603,11 @@ class VoiceSession extends ChangeNotifier {
     _pending = null;
     _kept = '';
     if (message == null || _disposed) return;
-    // To the page it was said on, even if that one is no longer shown.
-    final segment = _pageSegment;
-    if (segment == null) return;
-    final ask = study.asks.putIfAbsent(segment, () => AskState(uuidV4()));
+    // The draft is the lesson's, whatever page is shown.
+    final ask = study.askState;
     ask.draft = '${ask.draft.trim()} $message'.trim();
     if (!_observing) study.notify();
   }
-
-  String? _pageSegment;
 
   Future<void> _send(String message) async {
     final session = _session;
@@ -685,7 +681,7 @@ class VoiceSession extends ChangeNotifier {
       case VoiceCommand.noneOfThese:
         applied = listing;
         if (applied) {
-          lost.none = true;
+          study.open.add('none:${lost.msgId}');
           study.notify();
         }
       case VoiceCommand.first ||
@@ -810,8 +806,8 @@ class VoiceSession extends ChangeNotifier {
   };
 
   /// A check the model put in the open conversation.
-  List<QuizView> get _offered => study.askOpen
-      ? [?study.thread.map((m) => m.check).nonNulls.lastOrNull]
+  List<QuizView> get _offered => study.panelVisible
+      ? [?study.pageThread.map((m) => m.check).nonNulls.lastOrNull]
       : const [];
 
   /// The one unanswered question a choice word would go to.
@@ -921,8 +917,7 @@ class VoiceSession extends ChangeNotifier {
   /// Nothing that was already on the page is news.
   void _arrived() {
     _page = study.id;
-    _pageSegment = study.anchorStep.segmentId;
-    _messages.addAll(study.thread.map((m) => m.msgId));
+    _messages.addAll(study.pageThread.map((m) => m.msgId));
     for (final quiz in [..._pageQuizzes, ..._offered]) {
       final result = study.quizState(quiz).result;
       if (result != null) _results.add(result);
@@ -1117,10 +1112,12 @@ class VoiceSession extends ChangeNotifier {
   /// Stored messages the model did not stream: on-device results.
   List<String> _newMessages() {
     final lines = <String>[];
-    final thread = study.thread;
+    final thread = study.pageThread;
     for (final (i, m) in thread.indexed) {
       if (!_messages.add(m.msgId)) continue;
       if (m.role != MessageRole.teacher || m.model != null) continue;
+      // Its question is read with the choices.
+      if (m.cards.any((c) => c is Card_LostMe)) continue;
       final result = m.askResult;
       if (result == null) {
         lines.addAll(spokenForm(m.textMd));

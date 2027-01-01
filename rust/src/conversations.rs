@@ -11,10 +11,12 @@ use serde_json::{json, Value};
 
 use crate::api::types::*;
 use crate::app::{lecture_of, lock, provider_kind, Core, Installed};
-use crate::course::{is_lecture_id, Lecture};
+use crate::cards::Resolver;
+use crate::course::{is_lecture_id, Course, Lecture};
 use crate::error::{err, invalid, io, Result};
 use crate::storage::{atomic_write, Faults};
-use crate::util::{f, flag, list, s, set, string, uuid_v4};
+use crate::util::{f, flag, list, s, set, string, strs, uuid_v4};
+use crate::views::LectureData;
 
 const UNREADABLE: &str = "I can't read free text without a model. \
     I looked for course concepts in your question and found none.";
@@ -120,6 +122,35 @@ fn unmatched(record: &Value, answered: &HashSet<&str>) -> bool {
 /// The on-device line that says it could not read the question.
 pub(crate) fn is_unread(record: &Value) -> bool {
     s(record, "source") == Some("engine") && s(record, "text_md") == Some(UNREADABLE)
+}
+
+/// The concept the learner picked under the `LostMe` card of `record`, from what followed.
+fn picked(course: &Course, record: &Value, later: &[Value]) -> Option<String> {
+    let offered = lost_ids(record)?;
+    later
+        .iter()
+        .filter(|m| page_of(m) == page_of(record))
+        .take_while(|m| lost_ids(m).is_none())
+        .filter(|m| s(m, "kind") == Some("lost_me") && s(m, "role") == Some("learner"))
+        .find_map(|m| {
+            offered
+                .iter()
+                .find(|id| {
+                    course
+                        .graph
+                        .get(id)
+                        .is_some_and(|c| s(m, "text_md") == Some(&c.title))
+                })
+                .cloned()
+        })
+}
+
+/// The concepts of a record's `LostMe` card.
+fn lost_ids(record: &Value) -> Option<Vec<String>> {
+    list(record, "cards")
+        .iter()
+        .find(|c| s(c, "card") == Some("LostMe"))
+        .map(|c| strs(c, "concept_ids"))
 }
 
 /// Replies per page id: the teacher's messages, not the learner's own.
@@ -289,8 +320,10 @@ fn result_from_json(v: &Value) -> Option<AskResult> {
     })
 }
 
-/// `quizzes` is the lesson's progress, for the state of a check the model asked.
-pub(crate) fn view(record: &Value, lecture: &Lecture, quizzes: &Value) -> ThreadMessage {
+/// A record as it reads now: `chosen` is the concept picked under its `LostMe` card.
+pub(crate) fn view(record: &Value, resolve: &Resolver, chosen: Option<&str>) -> ThreadMessage {
+    let lecture = resolve.view.lecture;
+    let quizzes = &resolve.view.progress()["quizzes"];
     let role = match s(record, "role") {
         Some("learner") => MessageRole::Learner,
         _ => MessageRole::Teacher,
@@ -323,6 +356,18 @@ pub(crate) fn view(record: &Value, lecture: &Lecture, quizzes: &Value) -> Thread
             title: lecture.segment(id)?.title.clone(),
         })
     });
+    let ask_result = record.get("ask_result").and_then(result_from_json);
+    let mut refs: Vec<Value> = Vec::new();
+    if role == MessageRole::Teacher {
+        if ask_result.is_some() {
+            refs.push(json!({ "card": "Result" }));
+        }
+        refs.extend(list(record, "cards").iter().cloned());
+    }
+    let cards = refs
+        .iter()
+        .filter_map(|c| resolve.card(c, ask_result.as_ref(), record, chosen))
+        .collect();
     ThreadMessage {
         msg_id: string(record, "msg_id"),
         at: string(record, "ts"),
@@ -330,7 +375,7 @@ pub(crate) fn view(record: &Value, lecture: &Lecture, quizzes: &Value) -> Thread
         role,
         source,
         text_md: string(record, "text_md"),
-        ask_result: record.get("ask_result").and_then(result_from_json),
+        ask_result,
         plan_updated: record["plan_updated"].as_bool(),
         check: s(record, "check")
             .and_then(|id| lecture.quiz(id))
@@ -340,6 +385,8 @@ pub(crate) fn view(record: &Value, lecture: &Lecture, quizzes: &Value) -> Thread
         model,
         stopped: flag(record, "stopped"),
         retry_question_id: None,
+        cards,
+        suggestions: strs(record, "suggestions"),
     }
 }
 
@@ -363,7 +410,12 @@ impl Core {
         out
     }
 
-    pub(crate) fn result_message(&self, page: Option<&str>, result: &AskResult) -> Value {
+    pub(crate) fn result_message(
+        &self,
+        lecture: &Lecture,
+        page: Option<&str>,
+        result: &AskResult,
+    ) -> Value {
         let text = match &result.classification {
             Some(c) if !result.low_confidence => {
                 format!("I matched your question to **{}**.", c.concept.title)
@@ -374,6 +426,22 @@ impl Core {
         set(&mut out, "source", "engine");
         set(&mut out, "question_id", result.question_id.clone());
         set(&mut out, "ask_result", result_to_json(result));
+        // What this lesson teaches on another step is one tap away (R22.8).
+        let taught = result
+            .classification
+            .as_ref()
+            .filter(|c| !result.low_confidence && c.relation == Relation::Taught)
+            .and_then(|c| {
+                lecture
+                    .segments
+                    .iter()
+                    .find(|s| s.concept_ids.contains(&c.concept.concept_id))
+            })
+            .filter(|s| Some(s.segment_id.as_str()) != page);
+        if let Some(segment) = taught {
+            let card = json!({ "card": "StepLink", "segment_id": segment.segment_id });
+            set(&mut out, "cards", json!([card]));
+        }
         out
     }
 
@@ -388,6 +456,8 @@ impl Core {
         text: &str,
         result: &AskResult,
     ) -> Result<()> {
+        let installed = self.installed(series)?;
+        let at = lecture_of(&installed.course, lecture)?;
         let path = self.layout.conversation_file(series, lecture);
         let _guard = lock(&self.inner);
         let known = read(&path)?
@@ -400,7 +470,7 @@ impl Core {
         set(&mut turn, "question_id", result.question_id.clone());
         append(
             &path,
-            &[turn, self.result_message(page, result)],
+            &[turn, self.result_message(at, page, result)],
             &self.faults,
         )
     }
@@ -429,10 +499,11 @@ impl Core {
             .map_or_else(String::new, |c| c.title.clone());
         let mut turn = self.message(page, "learner", "concept_choice", &title);
         set(&mut turn, "question_id", result.question_id.clone());
+        let at = lecture_of(&installed.course, &lecture)?;
         let _guard = lock(&self.inner);
         append(
             &self.layout.conversation_file(series, &lecture),
-            &[turn, self.result_message(page, result)],
+            &[turn, self.result_message(at, page, result)],
             &self.faults,
         )
     }
@@ -446,15 +517,19 @@ impl Core {
         let installed = self.installed(series)?;
         let lecture = lecture_of(&installed.course, lecture_id)?;
         let data = self.snapshot(series, &installed)?;
-        let state = data.state.as_ref().unwrap_or(&Value::Null);
-        let quizzes = &crate::reducer::progress(state, lecture_id)["quizzes"];
+        let resolve = Resolver {
+            view: LectureData::new(&installed.course, lecture, &data),
+            media_dir: self.media_dir(series, &installed),
+        };
         let records = self.conversation(series, lecture_id)?;
         let answered = answered(&records);
         Ok(records
             .iter()
-            .filter(|m| !unmatched(m, &answered))
-            .map(|m| {
-                let mut out = view(m, lecture, quizzes);
+            .enumerate()
+            .filter(|(_, m)| !unmatched(m, &answered))
+            .map(|(i, m)| {
+                let chosen = picked(&installed.course, m, &records[i + 1..]);
+                let mut out = view(m, &resolve, chosen.as_deref());
                 if matches!(s(m, "kind"), Some("question" | "lost_me")) {
                     out.retry_question_id = s(m, "question_id")
                         .filter(|id| out.role == MessageRole::Learner && !answered.contains(id))
@@ -477,6 +552,99 @@ impl Core {
         let mut all = self.lesson_transcript(series, lecture_id)?;
         all.retain(|m| m.page_id == page_id);
         Ok(all)
+    }
+
+    /// "That lost me" (R22.3, UX 6.4): the teacher asks which idea is shaky, in the thread.
+    /// Asking again before picking adds nothing. Pick with `lost_on`.
+    pub fn lost_me(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        segment_id: &str,
+        page_id: Option<&str>,
+    ) -> Result<ThreadMessage> {
+        self.check_page(series, lecture_id, page_id)?;
+        let concepts: Vec<String> = self
+            .lost_candidates(series, lecture_id, segment_id)?
+            .into_iter()
+            .map(|c| c.concept_id)
+            .collect();
+        let text = if concepts.is_empty() {
+            "Then tell me what is unclear, in your own words."
+        } else {
+            "This step leans on a few earlier ideas. Which one feels shaky?"
+        };
+        let page = page_id.unwrap_or(segment_id);
+        let mut message = self.message(Some(page), "teacher", "lost_me_offer", text);
+        if !concepts.is_empty() {
+            let card = json!({ "card": "LostMe", "concept_ids": concepts });
+            set(&mut message, "cards", json!([card]));
+        }
+        let path = self.layout.conversation_file(series, lecture_id);
+        let id = {
+            let _guard = lock(&self.inner);
+            let records = read(&path)?;
+            let standing = records
+                .iter()
+                .rev()
+                .find(|m| page_of(m) == page)
+                .filter(|m| s(m, "text_md") == Some(text) && m["cards"] == message["cards"]);
+            match standing {
+                Some(earlier) => string(earlier, "msg_id"),
+                None => {
+                    append(&path, std::slice::from_ref(&message), &self.faults)?;
+                    string(&message, "msg_id")
+                }
+            }
+        };
+        self.lesson_transcript(series, lecture_id)?
+            .into_iter()
+            .find(|m| m.msg_id == id)
+            .ok_or_else(|| err(ErrorKind::NotFound, "unknown message"))
+    }
+
+    /// R22.8: says that an answer added a review, with the way to it.
+    pub(crate) fn offer_review(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        page: &str,
+        stop_id: &str,
+        concept: &ConceptRef,
+    ) -> Result<()> {
+        let text = format!("I added a short review of **{}**.", concept.title);
+        let mut message = self.message(Some(page), "teacher", "review_added", &text);
+        let card = json!({
+            "card": "ReviewOffer", "stop_id": stop_id, "concept_id": concept.concept_id,
+        });
+        set(&mut message, "cards", json!([card]));
+        let _guard = lock(&self.inner);
+        append(
+            &self.layout.conversation_file(series, lecture_id),
+            &[message],
+            &self.faults,
+        )
+    }
+
+    /// R24.2: `limit` messages ending just before `before`, or at the end.
+    pub fn lesson_thread(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        before: Option<&str>,
+        limit: u32,
+    ) -> Result<ThreadPage> {
+        let mut all = self.lesson_transcript(series, lecture_id)?;
+        if let Some(id) = before {
+            let at = all.iter().position(|m| m.msg_id == id);
+            all.truncate(at.ok_or_else(|| err(ErrorKind::NotFound, "unknown message"))?);
+        }
+        let from = all.len().saturating_sub(limit.clamp(1, 200) as usize);
+        let messages = all.split_off(from);
+        Ok(ThreadPage {
+            messages,
+            has_more: from > 0,
+        })
     }
 
     /// Removes one lesson's conversation; questions, gaps and progress are untouched.

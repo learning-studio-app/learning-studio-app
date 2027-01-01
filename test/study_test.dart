@@ -1,7 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
-import 'package:learning_studio/lesson/reply_field.dart';
+import 'package:learning_studio/lesson/message_box.dart';
+import 'package:learning_studio/lesson/teacher_panel.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/study/study_controller.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,7 +60,9 @@ void main() {
     expect(find.text('Added to L04: a 3 min warm-up.'), findsOneWidget);
     expect(h.studio.ops.where((o) => o.lecture == 'L01').length, 3);
 
-    await h.tap('Go to review');
+    // The button carries the minutes left on the stop.
+    await tester.tap(find.textContaining('Go to review'));
+    await h.settle();
     expect(find.text('Review added for you · 6 min'), findsOneWidget);
     expect(containing('Review after step 9 · 6 min'), findsOneWidget);
     await h.tap('Done');
@@ -81,7 +84,7 @@ void main() {
     final h = await pumpApp(tester);
     await h.study(9);
     await h.reply('what is a jacobian');
-    await h.tap('Keep reading');
+    await h.tap('Later');
     await h.tap('Review · 6 min');
     await h.quick('Not needed');
     expect(
@@ -98,16 +101,17 @@ void main() {
   testWidgets('R19.1: the draft survives class changes', (tester) async {
     final h = await pumpApp(tester);
     await h.study(9);
-    await tester.enterText(find.byKey(replyFieldKey), 'half a question');
-    await h.settle();
     h.app.study!.openAsk();
+    await h.settle();
+    await tester.enterText(find.byKey(replyFieldKey), 'half a question');
     await h.settle();
     for (final size in [tablet, laptop, const Size(700, 380), phone]) {
       await h.resize(size);
       expect(find.widgetWithText(TextField, 'half a question'), findsOneWidget);
+      // Still asked from step 9.
       expect(
-        containing('Step 9 · From the Jacobian'),
-        findsWidgets,
+        h.app.study!.askState.pinLabel,
+        startsWith('Step 9 · From the Jacobian'),
         reason: '$size',
       );
     }
@@ -314,12 +318,15 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.slash);
     await h.settle();
     expect(h.app.study!.replyFocus.hasFocus, isTrue);
-    expect(find.text('Step 6 · conversation'), findsNothing);
-    expect(find.textContaining('· conversation'), findsOneWidget);
+    expect(find.byType(TeacherPanel), findsOneWidget);
+    // Out of the box first; only then does Esc collapse the panel.
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await h.settle();
-    expect(find.textContaining('· conversation'), findsNothing);
     expect(h.app.study!.replyFocus.hasFocus, isFalse);
+    expect(find.byType(TeacherPanel), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await h.settle();
+    expect(find.byType(TeacherPanel), findsNothing);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
@@ -352,6 +359,9 @@ void main() {
     await h.tap('Save');
     expect(find.text('  ✎ 1'), findsOneWidget);
     await h.resize(laptop);
+    // The margin needs the room the panel takes (UX §5.1).
+    h.app.study!.collapsePanel();
+    await h.settle();
     expect(containing('Rows are outputs'), findsOneWidget);
     await h.tapLabel(RegExp('Edit note'));
     await h.tap('Delete');

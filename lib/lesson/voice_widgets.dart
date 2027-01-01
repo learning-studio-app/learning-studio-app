@@ -1,5 +1,5 @@
-/// The one control and the one strip of voice (UX §6.6): nothing here is built
-/// where the device has no speech service.
+/// The one control and the one state row of voice (UX §6.6): nothing here is
+/// built where the device has no speech service.
 library;
 
 import 'package:flutter/foundation.dart';
@@ -176,10 +176,12 @@ class SpeakerButton extends StatelessWidget {
   );
 }
 
-/// What the session is doing and hearing, in the dock's prompt line.
-class VoiceStrip extends StatelessWidget {
-  const VoiceStrip({super.key, required this.study});
+/// What the session is doing and hearing: inside the top of the message box,
+/// or, with [compact], on the one line of the **Ask** bar and the pill.
+class VoiceRow extends StatelessWidget {
+  const VoiceRow({super.key, required this.study, this.compact = false});
   final StudyController study;
+  final bool compact;
 
   /// Where the learner can allow the microphone again.
   static String? get _settingsUrl => switch (defaultTargetPlatform) {
@@ -194,13 +196,14 @@ class VoiceStrip extends StatelessWidget {
     listenable: study.voice,
     builder: (context, _) {
       final voice = study.voice;
+      if (!voice.showStrip) return const SizedBox.shrink();
       final c = context.colors;
       final live = voice.live || voice.dictating;
       final state = voice.state;
       final (mark, word) = !live
           ? ('', voice.notice ?? '')
           : switch (state) {
-              VoiceState.speaking => ('▸', 'Speaking · tap to interrupt'),
+              VoiceState.speaking => ('▸', 'Speaking'),
               VoiceState.paused => ('‖', voice.pausedBy ?? 'Paused'),
               VoiceState.thinking => ('…', voice.ack ?? 'Thinking'),
               VoiceState.sending => ('●', 'Sending'),
@@ -227,35 +230,44 @@ class VoiceStrip extends StatelessWidget {
           ),
       ];
       final large = context.layout.largeText;
+      final status = Text(
+        mark.isEmpty ? word : '$mark $word',
+        maxLines: compact && !large ? 1 : null,
+        overflow: compact && !large ? TextOverflow.ellipsis : null,
+        style: context.text.label.copyWith(color: live ? c.mark : c.ink),
+      );
+      final said = words.isEmpty
+          ? null
+          : state == VoiceState.speaking
+          ? Text(
+              words,
+              maxLines: compact
+                  ? 1
+                  : large
+                  ? 3
+                  : 2,
+              overflow: TextOverflow.ellipsis,
+              style: voiceStyle(context),
+            )
+          : _Tail(words, style: voiceStyle(context));
       final text = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            mark.isEmpty ? word : '$mark $word',
-            style: context.text.label.copyWith(color: live ? c.mark : c.ink),
-          ),
-          if (words.isNotEmpty)
-            if (state == VoiceState.speaking)
-              Text(
-                words,
-                maxLines: large ? 3 : 2,
-                overflow: TextOverflow.ellipsis,
-                style: voiceStyle(context),
-              )
-            else
-              _Tail(words, style: voiceStyle(context)),
+          status,
+          ?said,
           if (state == VoiceState.sending && !context.layout.reduceMotion)
             const _SendingBar(),
         ],
       );
       final body = Semantics(
         liveRegion: true,
+        label: state == VoiceState.speaking ? 'Tap to interrupt' : null,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
-          onTap: voice.interrupt,
-          child: Padding(padding: const EdgeInsets.only(left: 12), child: text),
+          onTap: state == VoiceState.speaking ? voice.interrupt : null,
+          child: Padding(padding: const EdgeInsets.only(left: 14), child: text),
         ),
       );
       if (large) {
@@ -268,7 +280,7 @@ class VoiceStrip extends StatelessWidget {
         );
       }
       return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: 44),
         child: Row(
           children: [
             Expanded(child: body),

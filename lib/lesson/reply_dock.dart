@@ -8,8 +8,8 @@ import '../study/review_stop.dart';
 import '../study/study_controller.dart';
 import '../widgets/controls.dart';
 import '../widgets/teacher_line.dart';
+import 'ask_bar.dart';
 import 'dock_state.dart';
-import 'reply_field.dart';
 import 'voice_widgets.dart';
 
 /// The dock's state for the page on screen.
@@ -52,7 +52,8 @@ DockModel dockModel(StudyController study) {
   });
 }
 
-void _reply(BuildContext context, StudyController study, DockReplyKind kind) {
+/// What a quick reply does, from the dock or from a chip.
+void runReply(BuildContext context, StudyController study, DockReplyKind kind) {
   switch (kind) {
     case DockReplyKind.justShowMe:
       study.resolveGate(study.anchorStep, skip: true);
@@ -69,7 +70,7 @@ void _reply(BuildContext context, StudyController study, DockReplyKind kind) {
   }
 }
 
-/// The teacher's question and the quick replies other than moving on.
+/// The teacher's question and the first quick reply other than moving on.
 /// The teacher's question in the dock: the one text there that may be cut.
 const dockQuestionKey = ValueKey('dock question');
 
@@ -79,9 +80,13 @@ class DockPrompt extends StatefulWidget {
     required this.study,
     required this.model,
     this.lines,
+    this.replies = true,
   });
   final StudyController study;
   final DockModel model;
+
+  /// Beside an open panel the replies are its chips.
+  final bool replies;
 
   /// The most lines the question takes before it is cut; whole on a tap or
   /// with focus. `null` never cuts.
@@ -100,7 +105,7 @@ class _DockPromptState extends State<DockPrompt> {
       maxLines: lines,
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
-    )..layout(maxWidth: math.max(0, room.maxWidth - 14));
+    )..layout(maxWidth: math.max(0, room.maxWidth - 2));
     final cut = painter.didExceedMaxLines;
     painter.dispose();
     return cut;
@@ -118,12 +123,16 @@ class _DockPromptState extends State<DockPrompt> {
     // Coming back partway down a page, the teacher first says where that is.
     final reentry = study.reentryLine;
     final prompt = reentry ?? widget.model.prompt;
+    // The others are chips in the panel.
+    final shown = widget.replies
+        ? widget.model.replies.take(1)
+        : const <DockReplyKind>[];
     final replies = [
-      for (final kind in widget.model.replies)
+      for (final DockReplyKind kind in shown)
         AppButton(
           kind.labelFor(one: study.recapSuggestion?.oneCheck ?? false),
           maxLines: 1,
-          onPressed: () => _reply(context, study, kind),
+          onPressed: () => runReply(context, study, kind),
         ),
     ];
     final large = context.layout.largeText;
@@ -134,22 +143,14 @@ class _DockPromptState extends State<DockPrompt> {
         : widget.lines;
     final text = prompt == null
         ? null
-        : Container(
-            padding: const EdgeInsets.only(left: 12),
-            decoration: BoxDecoration(
-              border: Border(
-                left: BorderSide(color: context.colors.accent, width: 2),
-              ),
-            ),
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                prompt,
-                key: dockQuestionKey,
-                maxLines: lines,
-                overflow: lines == null ? null : TextOverflow.ellipsis,
-                style: voiceStyle(context),
-              ),
+        : Semantics(
+            liveRegion: true,
+            child: Text(
+              prompt,
+              key: dockQuestionKey,
+              maxLines: lines,
+              overflow: lines == null ? null : TextOverflow.ellipsis,
+              style: voiceStyle(context).copyWith(color: context.colors.ink2),
             ),
           );
     // Only a question that was cut, or opened, is something to press.
@@ -204,7 +205,7 @@ class _DockPromptState extends State<DockPrompt> {
     return LayoutBuilder(
       builder: (context, room) {
         var taken = 4.0;
-        for (final kind in widget.model.replies) {
+        for (final DockReplyKind kind in shown) {
           final painter = TextPainter(
             text: TextSpan(
               text: kind.labelFor(
@@ -260,12 +261,20 @@ class _Move extends StatelessWidget {
   );
 }
 
-/// The row that never hides: Previous, the reply field and the move-on reply.
-/// On one's own pace it is Previous, Ask, Next.
+/// The row that never hides: Previous, the prompt beside the page or the
+/// **Ask** bar on narrow windows, and the move-on reply. No text field.
 class DockRow extends StatelessWidget {
-  const DockRow({super.key, required this.study, required this.model});
+  const DockRow({
+    super.key,
+    required this.study,
+    required this.model,
+    this.middle,
+  });
   final StudyController study;
   final DockModel model;
+
+  /// Beside the page: the teacher's prompt. Narrow windows have the bar.
+  final Widget? middle;
 
   @override
   Widget build(BuildContext context) {
@@ -284,117 +293,53 @@ class DockRow extends StatelessWidget {
             label: 'Previous step',
             onPressed: previous,
           );
-    final own = study.pace == Pace.onMyOwn;
-    final canTalk = study.app.services.speech.canSpeak && study.voice.canTalk;
-    // On a phone it lives in the field; elsewhere it has its own place.
-    final inField = canTalk && layout.compact && !own;
-    final Widget? talk = !canTalk || inField
-        ? null
-        : TalkButton(study: study, wide: layout.expanded);
-    final Widget middle = own
-        ? Center(
-            child: AppButton(
-              'Ask',
-              icon: Icons.chat_bubble_outline,
-              tooltip: layout.keys ? 'Ask  /' : null,
-              onPressed: study.openAsk,
-            ),
-          )
-        : ReplyField(
-            study: study,
-            maxLines: layout.largeText ? 3 : 5,
-            talk: inField,
-          );
+    final centre = layout.expanded
+        ? middle ?? const SizedBox.shrink()
+        : AskBar(study: study);
     final move = model.move;
     if (layout.largeText) {
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!own) ...[middle, const SizedBox(height: 8)],
+          if (!layout.expanded || middle != null) ...[
+            centre,
+            const SizedBox(height: 8),
+          ],
           Row(
             children: [
               back,
               const SizedBox(width: 8),
-              if (talk != null) ...[talk, const SizedBox(width: 8)],
-              if (own) Expanded(child: middle),
               if (move != null)
                 Expanded(
                   child: _Move(study: study, move: move, expand: true),
-                ),
+                )
+              else
+                const Spacer(),
             ],
           ),
         ],
       );
     }
-    // The move-on reply keeps its name on one line; the field's hint gives way.
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final widest = layout.compact ? 180.0 : 240.0;
-        var short = false;
-        var icon = layout.size.width >= 360;
-        if (!own && move != null) {
-          final label = _textWidth(context, move.label, context.text.button);
-          final full = _fieldWidth(context, replyHint);
-          // What Talk takes beside the field, or inside it.
-          final mic = inField
-              ? 48.0
-              : talk == null
-              ? 0.0
-              : layout.expanded
-              ? 120.0
-              : 56.0;
-          double field() =>
-              constraints.maxWidth - 60 - mic - (label + 36 + (icon ? 20 : 0));
-          short = study.turns.speaking || field() < full;
-          if (field() < _fieldWidth(context, shortReplyHint)) icon = false;
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            back,
-            const SizedBox(width: 4),
-            Expanded(
-              child: own
-                  ? middle
-                  : ReplyField(
-                      study: study,
-                      maxLines: 5,
-                      shortHint: short,
-                      talk: inField,
-                    ),
+    return Row(
+      children: [
+        back,
+        const SizedBox(width: 4),
+        Expanded(child: centre),
+        if (move != null) ...[
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: layout.compact ? 180 : 240),
+            child: _Move(
+              study: study,
+              move: move,
+              icon: layout.size.width >= 360,
             ),
-            if (talk != null) ...[const SizedBox(width: 8), talk],
-            if (move != null) ...[
-              const SizedBox(width: 8),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: widest),
-                child: _Move(study: study, move: move, icon: icon),
-              ),
-            ],
-          ],
-        );
-      },
+          ),
+        ],
+      ],
     );
   }
-
-  double _textWidth(BuildContext context, String text, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
-
-  /// What the field needs to show [hint] whole, with **Stop** while the teacher
-  /// is speaking.
-  double _fieldWidth(BuildContext context, String hint) =>
-      _textWidth(context, hint, voiceStyle(context)) +
-      30 +
-      (study.turns.speaking ? 48 : 0);
 }
 
 /// Short windows: the dock stands on the trailing edge (UX §5.1).
@@ -429,12 +374,7 @@ class DockStrip extends StatelessWidget {
                 size: 56,
                 onPressed: study.index == 0 ? null : study.previous,
               ),
-              AppIconButton(
-                Icons.chat_bubble_outline,
-                label: 'Reply or ask',
-                size: 56,
-                onPressed: study.openAsk,
-              ),
+              TeacherButton(study: study, size: 56),
               if (study.app.services.speech.canSpeak && study.voice.canTalk)
                 TalkButton(study: study, size: 56),
               if (move != null)

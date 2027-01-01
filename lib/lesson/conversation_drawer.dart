@@ -64,6 +64,11 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
   /// Follows the reply until the learner scrolls up.
   bool _follow = true;
 
+  /// Fingers on the conversation. A jump would end their drag, so the view
+  /// keeps still under them.
+  int _touching = 0;
+  bool _up = false;
+
   /// A reply has streamed into this exchange: its end stays in view.
   bool _pinEnd = false;
 
@@ -98,12 +103,15 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
     final length = live == null || !live.running ? 0 : live.text.length + 1;
     if (length == _streamed) return;
     final started = _streamed == 0;
-    if (started) _follow = true;
+    if (started) {
+      _follow = true;
+      _up = false;
+    }
     _streamed = length;
     if (length == 0 || !_follow) return;
     _pinEnd = last;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
+      if (!mounted || !_scroll.hasClients || !_follow || _touching > 0) return;
       final box = _live.currentContext?.findRenderObject();
       // A reply to an earlier question streams above the later ones.
       if (last || box == null) {
@@ -146,8 +154,14 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _settle());
   }
 
+  void _lift() {
+    _touching--;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _settle());
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
   void _settle() {
-    if (!mounted || !_scroll.hasClients) return;
+    if (!mounted || !_scroll.hasClients || _touching > 0) return;
     if (_pinEnd && _follow) {
       _toEnd();
     } else if (_anchor) {
@@ -312,97 +326,110 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
                 Visibility(visible: !slim, child: const Rule()),
                 Expanded(
                   key: _viewport,
-                  child: NotificationListener<ScrollMetricsNotification>(
-                    // The drawer or its words changed size.
-                    onNotification: (n) {
-                      _measure();
-                      WidgetsBinding.instance.addPostFrameCallback(
-                        (_) => _settle(),
-                      );
-                      return false;
-                    },
-                    child: NotificationListener<UserScrollNotification>(
+                  child: Listener(
+                    onPointerDown: (_) => _touching++,
+                    onPointerUp: (_) => _lift(),
+                    onPointerCancel: (_) => _lift(),
+                    child: NotificationListener<ScrollMetricsNotification>(
+                      // The drawer or its words changed size.
                       onNotification: (n) {
-                        // A scroll up stops following at once, before the
-                        // next words of the reply arrive.
-                        _follow =
-                            n.direction != ScrollDirection.forward &&
-                            n.metrics.extentAfter < 24;
-                        _anchor = false;
+                        _measure();
+                        WidgetsBinding.instance.addPostFrameCallback(
+                          (_) => _settle(),
+                        );
                         return false;
                       },
-                      child: SingleChildScrollView(
-                        controller: _scroll,
-                        padding: EdgeInsets.all(slim ? 8 : 16),
-                        child: Column(
-                          key: _column,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (study.thread.isEmpty &&
-                                lost == null &&
-                                live == null)
-                              Text(
-                                'Nothing said on this step yet.',
-                                style: context.text.label.copyWith(
-                                  color: c.ink3,
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: (n) {
+                          if (n is UserScrollNotification) {
+                            _anchor = false;
+                            // Coming to rest after a scroll up is not a
+                            // return to the end.
+                            if (n.direction != ScrollDirection.idle) {
+                              _up = n.direction == ScrollDirection.forward;
+                              _follow = false;
+                            }
+                          }
+                          // At the end again, even if only in passing: more
+                          // words may arrive before the scroll comes to rest.
+                          if (!_up && n.metrics.extentAfter < 24) {
+                            _follow = true;
+                          }
+                          return false;
+                        },
+                        child: SingleChildScrollView(
+                          controller: _scroll,
+                          padding: EdgeInsets.all(slim ? 8 : 16),
+                          child: Column(
+                            key: _column,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (study.thread.isEmpty &&
+                                  lost == null &&
+                                  live == null)
+                                Text(
+                                  'Nothing said on this step yet.',
+                                  style: context.text.label.copyWith(
+                                    color: c.ink3,
+                                  ),
                                 ),
-                              ),
-                            ThreadView(
-                              study: study,
-                              messages: thread.sublist(0, split),
-                              latestKey: _latest,
-                              offers: lost == null,
-                              live: lost == null ? reply : null,
-                              liveAt: liveAt,
-                            ),
-                            if (lost != null) ...[
-                              const SizedBox(height: 16),
-                              LostMePicker(
-                                key: _picker,
+                              ThreadView(
                                 study: study,
-                                state: lost,
+                                messages: thread.sublist(0, split),
+                                latestKey: _latest,
+                                offers: lost == null,
+                                live: lost == null ? reply : null,
+                                liveAt: liveAt,
                               ),
-                              // Anything asked of the teacher since goes below.
-                              if (thread.length > split) ...[
+                              if (lost != null) ...[
                                 const SizedBox(height: 16),
-                                ThreadView(
-                                  key: _underPicker,
+                                LostMePicker(
+                                  key: _picker,
                                   study: study,
-                                  messages: thread.sublist(split),
-                                  offers: true,
+                                  state: lost,
+                                ),
+                                // Anything asked of the teacher since goes below.
+                                if (thread.length > split) ...[
+                                  const SizedBox(height: 16),
+                                  ThreadView(
+                                    key: _underPicker,
+                                    study: study,
+                                    messages: thread.sublist(split),
+                                    offers: true,
+                                  ),
+                                ],
+                                if (reply != null) ...[
+                                  const SizedBox(height: 16),
+                                  reply,
+                                ],
+                              ],
+                              if (pin && !widget.tight) ...[
+                                const SizedBox(height: 16),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: _Pin(state),
                                 ),
                               ],
-                              if (reply != null) ...[
-                                const SizedBox(height: 16),
-                                reply,
-                              ],
-                            ],
-                            if (pin && !widget.tight) ...[
-                              const SizedBox(height: 16),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: _Pin(state),
-                              ),
-                            ],
-                            // Said before anything is sent; the link stays in
-                            // Settings after that.
-                            if (lost == null &&
-                                !study.thread.any(
-                                  (m) => m.role == MessageRole.learner,
-                                ) &&
-                                !widget.tight)
-                              _Privacy(study: study),
-                            // Short windows have no dock prompt; these replies
-                            // live here.
-                            if (widget.side && lost == null && _sideReplies)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 16),
-                                child: DockPrompt(
-                                  study: study,
-                                  model: dockModel(study),
+                              // Said before anything is sent; the link stays in
+                              // Settings after that.
+                              if (lost == null &&
+                                  !study.thread.any(
+                                    (m) => m.role == MessageRole.learner,
+                                  ) &&
+                                  !widget.tight)
+                                _Privacy(study: study),
+                              // Short windows have no dock prompt; these replies
+                              // live here.
+                              if (widget.side && lost == null && _sideReplies)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 16),
+                                  child: DockPrompt(
+                                    study: study,
+                                    model: dockModel(study),
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),

@@ -726,6 +726,21 @@ fn the_end_of_a_lesson_with_open_steps_offers_the_next_one() {
 }
 
 #[test]
+fn the_course_card_moves_on_from_a_lesson_left_at_its_end() {
+    let (_env, core) = Env::installed();
+    let card = || core.course_overview(SERIES).unwrap().resume.unwrap();
+    go(&core, 26);
+    assert_eq!(
+        (card().lecture_id.as_str(), card().step_number),
+        ("L01", 26)
+    );
+    go(&core, 27);
+    assert_eq!((card().lecture_id.as_str(), card().started), ("L02", false));
+    go(&core, 9);
+    assert_eq!((card().lecture_id.as_str(), card().step_number), ("L01", 9));
+}
+
+#[test]
 fn today_stays_with_the_lesson_the_learner_went_back_into() {
     let (_env, core) = Env::installed();
     go(&core, 27);

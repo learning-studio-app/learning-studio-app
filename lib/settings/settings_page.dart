@@ -132,6 +132,7 @@ class _Appearance extends StatelessWidget {
             ExcludeSemantics(child: Text('A', style: context.text.small)),
             Expanded(
               child: TrackSlider(
+                label: 'Reading size',
                 value: size.toDouble(),
                 max: 4,
                 divisions: 4,

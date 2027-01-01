@@ -172,6 +172,62 @@ void main() {
     expect(at(), lessThan(end));
   });
 
+  testWidgets(
+    'a swipe up holds while a fast reply streams',
+    (tester) async {
+      final studio = FakeStudio()..useModel();
+      studio.replies[TurnKind.reexplain] = List.filled(
+        300,
+        'One\n\n',
+      ).join(' ');
+      final h = await pumpApp(
+        tester,
+        size: const Size(402, 874),
+        studio: studio,
+      );
+      await h.arrive(Screen.course, 9);
+      studio.pace = const Duration(milliseconds: 20);
+      h.app.study!.reexplain();
+      Future<void> stream(int pieces) async {
+        for (var i = 0; i < pieces; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+      }
+
+      await stream(100);
+      final list = find
+          .descendant(
+            of: find.byType(ConversationDrawer),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      ScrollPosition at() => tester.state<ScrollableState>(list).position;
+      expect(at().extentAfter, lessThan(1), reason: 'followed');
+      final drag = await tester.startGesture(tester.getCenter(list));
+      for (var i = 0; i < 20; i++) {
+        await drag.moveBy(const Offset(0, 8));
+        await stream(1);
+      }
+      await drag.up();
+      await stream(20);
+      final held = at().pixels;
+      expect(at().extentAfter, greaterThan(100));
+      await stream(40);
+      expect(at().pixels, held);
+      // Back at the end, it follows again.
+      await tester.fling(list, const Offset(0, -2000), 8000);
+      await stream(60);
+      expect(at().extentAfter, lessThan(1));
+      h.app.study!.turns.stop();
+      await stream(3);
+      await h.settle();
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
   testWidgets('Explain it differently is in the thread as the turn starts', (
     tester,
   ) async {

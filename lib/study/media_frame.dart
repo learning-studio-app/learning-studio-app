@@ -198,6 +198,7 @@ class PlayerView extends StatelessWidget {
           ),
           Expanded(
             child: TrackSlider(
+              label: 'Position',
               value: total <= 0 ? 0 : at.clamp(0, total),
               max: total <= 0 ? 1 : total,
               format: timecode,

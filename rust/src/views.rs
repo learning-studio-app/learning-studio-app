@@ -800,6 +800,22 @@ impl Core {
             .and_then(|i| readable[i..].iter().find(open))
             .or_else(|| readable.iter().find(open))
             .or_else(|| readable.first());
+        // Left at its end, a lesson gives way to the next one, as on Today.
+        let here = s(&state["current"], "segment_id");
+        let following = target
+            .filter(|t| {
+                Some(t.lecture.lecture_id.as_str()) == current
+                    && here.is_some()
+                    && here == t.lecture.segments.last().map(|s| s.segment_id.as_str())
+            })
+            .and_then(|t| {
+                readable
+                    .iter()
+                    .skip_while(|l| l.lecture.lecture_id != t.lecture.lecture_id)
+                    .skip(1)
+                    .find(|l| open(l) && !l.lecture.segments.is_empty())
+            });
+        let target = following.or(target);
         let resume = target.map(|l| ResumePoint {
             lecture_id: l.lecture.lecture_id.clone(),
             lecture_short_title: l.lecture.short_title.clone(),

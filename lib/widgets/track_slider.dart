@@ -10,6 +10,7 @@ import '../app/context.dart';
 class TrackSlider extends StatefulWidget {
   const TrackSlider({
     super.key,
+    required this.label,
     required this.value,
     required this.max,
     required this.format,
@@ -17,6 +18,7 @@ class TrackSlider extends StatefulWidget {
     this.divisions,
   });
 
+  final String label;
   final double value;
   final double max;
   final int? divisions;
@@ -72,6 +74,7 @@ class _TrackSliderState extends State<TrackSlider> {
     return Semantics(
       container: true,
       slider: true,
+      label: widget.label,
       enabled: enabled,
       focused: _node.hasFocus,
       value: widget.format(value),

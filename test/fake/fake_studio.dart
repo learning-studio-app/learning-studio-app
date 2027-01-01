@@ -1479,6 +1479,9 @@ class FakeStudio implements Studio {
   /// Turns stream their first words and then wait for [releaseTurn] or Stop.
   bool holdTurns = false;
 
+  /// Turns stream word by word, this far apart.
+  Duration? pace;
+
   /// Nothing is sent until the learner agrees to go past this many.
   int? limitAt;
 
@@ -1534,7 +1537,15 @@ class FakeStudio implements Studio {
       await hold.future;
       _hold = null;
     }
-    if (!_halted) {
+    final every = pace;
+    if (every != null) {
+      for (final word in words.skip(3)) {
+        await Future<void>.delayed(every);
+        if (_halted) break;
+        text += ' $word';
+        yield TurnEvent.text(' $word');
+      }
+    } else if (!_halted) {
       final rest = ' ${words.skip(3).join(' ')}';
       text += rest;
       yield TurnEvent.text(rest);

@@ -983,7 +983,7 @@ Settings → **Where your learning is kept** (always the first row of Settings).
 ```
 On laptops the folder row reads "A folder · any folder, such as one in iCloud Drive, Google Drive or Dropbox". Rows for places not built yet are absent, not greyed: today only GitHub is shown; the iCloud folder is next, Google Drive is postponed.
 
-**What is kept in step** (a sheet, two columns): *Kept in step*: your answers and progress · your topics and their pages · your notes, highlights and handwriting · your papers list · your conversations with the teacher (switch). *Stays on this device*: keys and sign-ins · the model you chose and what it may see · PDF files · downloaded courses · Pause and other settings.
+**What is kept in step** (a sheet, two columns): *Kept in step*: your answers and progress · your topics and their pages · your notes, highlights and handwriting · your papers list · your conversations with the teacher (switch). *Stays on this device*: keys and sign-ins · the model you chose and what it may see · PDF files (until slice 11s; after it they are kept in step, up to 50 MB each) · downloaded courses · Pause and other settings.
 
 **GitHub, three steps** (a sheet; each step one screen):
 1. "Make a private repository": **Create it on GitHub** (opens GitHub's page with the name my-learning and Private chosen) · **I've made it, or have one already**.
@@ -1051,7 +1051,14 @@ Nothing about sync ever appears inside a lesson. Compact: all of the above are f
 
 **Settings → Teacher → the model's row** gains "Can look at pictures: Yes / No / Not checked" with **Check** and a manual override.
 
-**Another device.** A PDF not on this device: the page area shows its name, its marks list still works, and "This file isn't on this device. **Add it again**", which accepts only the same file ("That's a different file. Add it as new material instead?"). Pictures arrive with sync if that option is chosen.
+**Files in step** (slice 11s, R32.10).
+- *Another device, file on its way:* the page area shows the name, the marks list works, and "Not on this device yet. 12 MB." with **Get it now** (filled). On Wi-Fi this state lasts only until the sync's second step finishes; a thin progress line under the toolbar shows "Getting 3 files · 18 of 34 MB".
+- *File too large or switch off:* "This file isn't on this device. **Add it again**", which accepts only the same file ("That's a different file. Add it as new material instead?"). On the device that has it: "84 MB. Too large to keep in step, so it stays on this device."
+- *The once-only sheet* after the upgrade or at setup: title "Keep your PDFs and pictures in step?"; "23 files, 310 MB will be uploaded to your private repository yourname/my-learning. 2 files are over 50 MB and stay on this device."; **Upload** · **Upload on Wi-Fi only** · **Keep files on this device**. On compact it is a full-height sheet with the three choices stacked; the default button is the Wi-Fi one on phones and tablets and Upload on laptops.
+- *Settings → Sync* gains: switch **Keep PDFs and pictures in step**; switch **Use mobile data for files** (phones and tablets with mobile data only); "Files kept in step: 310 MB of 4 GB" and "On this device: 640 MB".
+- *Sync status* (§7.11) reads "In step · 2 files waiting for Wi-Fi" when that is the case; it is never an error.
+- *Delete confirmation* adds: "GitHub keeps a copy in your repository's history. To remove it for good, delete the repository on GitHub."
+- *What is kept in step* sheet: PDF files and pictures move to the *Kept in step* column ("up to 50 MB each").
 
 **Screen readers.** Material row: "Your material, 2 items, button". A picture: "Photo, added 3 January, 2 marks"; each mark is a focusable item "Mark 2, upper right, note: the chain rule step", with the same four actions. A picture has no text to read: the app says so once ("This picture has no text the app can read. Notes on your marks are read instead.") and never invents a description. A description by the model is only ever a reply the learner asked for.
 
@@ -1059,10 +1066,12 @@ Nothing about sync ever appears inside a lesson. Compact: all of the above are f
 
 ### 7.13 Maths, figures and demos (R33, increment 12)
 
-**Maths.** Inline maths sits on the text baseline at the text size, in the text colour, and wraps with the line only at spaces around it (a formula itself never breaks). A display formula is centred in its own row with 8 points above and below; if wider than the column it scrolls sideways within the row, with a fade on the cut edge, and is reachable by keyboard (arrow keys scroll it when focused). Long-press or right-click a formula: **Copy as LaTeX** · **Copy as text** (the spoken form). Selecting text across a formula copies its source between dollar signs.
+**Maths.** Inline maths sits on the text baseline at the text size, in the text colour, and wraps with the line only at spaces around it (a formula itself never breaks; one wider than the line moves to its own scrolling row at inline size). A display formula is centred in its own row with 8 points above and below; if wider than the column it scrolls sideways within the row, with a fade on the cut edge, and is reachable by keyboard (arrow keys scroll it when focused). Long-press or right-click a formula: **Copy as LaTeX** · **Copy as text** (the spoken form). Selecting text across a formula copies its source between dollar signs.
 
 - While a reply streams, an open `$` shows as typed; the formula snaps to typeset when it closes. Height changes are made without moving the text above.
-- Cannot typeset: the source in the code style, nothing else. No red text, no "error".
+- Cannot typeset: the source with its delimiters as typed, in the code style, nothing else. No red text, no "error". The full list of where the source shows is R33.1.
+- Single-line labels (list titles, chips, buttons, notifications, search results) show the source without delimiters.
+- The learner's own messages are typeset by the same rules.
 - Notes and topic pages: typeset when reading; tapping Edit shows the source. The note editor gets no maths keyboard in these slices.
 - Dark and high-contrast themes: maths takes the text colour; no images are involved.
 - Screen readers: one item per formula, label = the spoken form, hint "maths"; read aloud uses the same words. Display formulas are their own stop.
@@ -1115,17 +1124,17 @@ Offline: "I can't reach the model while you're offline. Your message is saved, a
 
 ### 8.7 Privacy
 
-Settings → About: "Your progress, answers, questions, conversations and notes stay on this device and in your own device backups, unless you turn on a teacher model or sync. There is no account. The app downloads course files from GitHub, and papers from the address you give. If you turn on a teacher model, what you write in a lesson is sent to that model together with the page you are on; the exact destination is shown where you set it up. If you agree, your topic pages and notes for the lesson go with it. If you set up sync, your progress, answers, topic pages and notes are kept in your own private GitHub repository. Video links open in YouTube, outside this app."
+Settings → About: "Your progress, answers, questions, conversations and notes stay on this device and in your own device backups, unless you turn on a teacher model or sync. There is no account. The app downloads course files from GitHub, and papers from the address you give. If you turn on a teacher model, what you write in a lesson or a paper is sent to that model together with the page you are on; the exact destination is shown where you set it up. If you agree, your topic pages and notes for the lesson or paper go with it. If you set up sync, your progress, answers, topic pages and notes are kept in your own private GitHub repository. Video links open in YouTube, outside this app."
 
 Line under **Use this model**, and the basis of each reply's tag:
 
 | Kind, host class | Copy |
 |---|---|
 | From the course only | "Nothing you write leaves this device." |
-| Claude | "What you write in a lesson, with the page you are on, is sent to Anthropic using your key." |
-| OpenAI | "What you write in a lesson, with the page you are on, is sent to OpenAI using your key." |
-| Gemini | "What you write in a lesson, with the page you are on, is sent to Google using your key." |
-| OpenRouter | "What you write in a lesson, with the page you are on, is sent to OpenRouter, which passes it to the provider of the model you chose." |
+| Claude | "What you write in a lesson or a paper, with the page you are on, is sent to Anthropic using your key." |
+| OpenAI | "What you write in a lesson or a paper, with the page you are on, is sent to OpenAI using your key." |
+| Gemini | "What you write in a lesson or a paper, with the page you are on, is sent to Google using your key." |
+| OpenRouter | "What you write in a lesson or a paper, with the page you are on, is sent to OpenRouter, which passes it to the provider of the model you chose." |
 | Local, this device | "Stays on this device. Nothing you write leaves this device." |
 | Local, your network | "Sent to <host> on your network and nowhere else. The connection is not encrypted." (omit the last sentence for https) |
 | Local or custom, internet | "Sent to <host>. Learning Studio does not know who runs that server." |

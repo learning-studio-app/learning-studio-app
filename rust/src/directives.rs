@@ -67,7 +67,8 @@ const NAMED: [(u8, [&str; 2], [&str; 2]); 4] = [
     (b'V', ["the", "video"], ["those", "videos"]),
 ];
 
-/// Words that already say what the id beside them names.
+/// Words that say what an id beside them names: in turn of a step, a check, a figure and a
+/// video.
 const NOUNS: [&str; 12] = [
     "step",
     "steps",
@@ -83,10 +84,19 @@ const NOUNS: [&str; 12] = [
     "videos",
 ];
 
+fn nouns(letter: u8) -> &'static [&'static str] {
+    match letter {
+        b'S' => &NOUNS[..3],
+        b'Q' => &NOUNS[3..8],
+        b'M' => &NOUNS[8..10],
+        _ => &NOUNS[10..],
+    }
+}
+
 /// Words after which only the noun is missing.
-const BEFORE_NOUN: [&str; 14] = [
-    "the", "this", "that", "these", "those", "a", "an", "your", "next", "last", "same", "open",
-    "previous", "first",
+const BEFORE_NOUN: [&str; 13] = [
+    "the", "this", "that", "these", "those", "a", "an", "your", "next", "last", "same", "previous",
+    "first",
 ];
 
 /// The highest number a bare `S03` or `Q01` is taken for an id with.
@@ -116,7 +126,8 @@ fn id_at(text: &str) -> Option<(usize, u8)> {
     // Not the start of a longer word or a file's name.
     let after = text[end..].chars().next();
     let next = text[end..].chars().nth(1);
-    let longer = after.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '/'))
+    let longer = after.is_some_and(|c| c.is_alphanumeric() || c == '_')
+        || (after == Some('/') && id_at(&text[end + 1..]).is_none())
         || (after == Some('.') && next.is_some_and(char::is_alphanumeric));
     (!longer).then_some((end, letter))
 }
@@ -138,7 +149,8 @@ fn settled(text: &str) -> usize {
                 .chars()
                 .all(|c| c.is_ascii_digit() || matches!(c, '.' | 'S' | 'Q' | 'M' | 'V'));
         let mut may_follow = JOINING.iter().chain(&NOUNS);
-        if word.is_empty() || !(id_like || may_follow.any(|j| j.starts_with(word))) {
+        let lower = word.to_lowercase();
+        if word.is_empty() || !(id_like || may_follow.any(|j| j.starts_with(&lower))) {
             return head.len();
         }
         end = start;
@@ -211,8 +223,7 @@ fn scrub(piece: &str, out: &mut String) {
         }
         out.push_str(&rest[..from]);
         rest = &rest[to..];
-        if let Some(words) = stand_in(out, rest, letter, several) {
-            out.push_str(&words);
+        if stand_in(out, &mut rest, letter, several) {
             continue;
         }
         for (open, close) in [("**", "**"), ("(", ")"), ("[", "]")] {
@@ -236,38 +247,75 @@ fn scrub(piece: &str, out: &mut String) {
     }
 }
 
-/// What to say in place of an id between `before` and `after`; nothing if it can just go.
-fn stand_in(before: &str, after: &str, letter: u8, several: bool) -> Option<String> {
-    let bold = before.ends_with("**") && after.starts_with("**");
-    let (before, after) = if bold {
-        (&before[..before.len() - 2], &after[2..])
+/// Ends `out` with what the id removed before `rest` names. False if it can just go.
+fn stand_in(out: &mut String, rest: &mut &str, letter: u8, several: bool) -> bool {
+    let bold = out.ends_with("**") && rest.starts_with("**");
+    let (mark, after) = if bold {
+        ("**", &rest[2..])
     } else {
-        (before, after)
+        ("", *rest)
     };
-    let (open, close) = (before.chars().next_back(), after.chars().next());
-    if matches!(
-        (open, close),
-        (Some('('), Some(')')) | (Some('['), Some(']'))
-    ) {
-        return None;
+    let mut before = &out[..out.len() - mark.len()];
+    let word = |c: char| !c.is_alphanumeric();
+    let last_word = |text: &str| {
+        let line = text.rsplit('\n').next().unwrap_or_default();
+        let last = line.trim_end_matches([' ', '*']).rsplit(word).next();
+        last.unwrap_or_default().to_lowercase()
+    };
+    let lacks_noun = |text: &str| BEFORE_NOUN.contains(&last_word(text).as_str());
+
+    // "step L01.S03": the noun goes with its id, unless it stands on its own.
+    let mut named = false;
+    let last = last_word(before);
+    if before.ends_with(' ') && nouns(letter).contains(&last.as_str()) {
+        let upto = before.trim_end_matches([' ', '*']);
+        let head = &upto[..upto.len() - last.len()];
+        if upto.len() == before.trim_end_matches(' ').len() {
+            if lacks_noun(head) {
+                return false;
+            }
+            before = head;
+            named = true;
+        }
     }
+
+    let next = after.chars().next();
+    let pair = matches!(
+        (before.chars().next_back(), next),
+        (Some('('), Some(')')) | (Some('['), Some(']'))
+    );
+    if pair && !bold {
+        let keep = before[..before.len() - 1].trim_end_matches(' ').len();
+        let space = before.len() - 1 > keep;
+        out.truncate(keep);
+        *rest = &after[1..];
+        let joins = rest.chars().next().is_some_and(char::is_alphanumeric);
+        if space && joins {
+            out.push(' ');
+        }
+        return true;
+    }
+
     let line = before.rsplit('\n').next().unwrap_or_default();
     let label = after.trim_start_matches(' ').chars().next();
-    if line.trim().is_empty() && label.is_none_or(|c| matches!(c, ':' | '.' | '\u{2014}' | '\n')) {
-        return None;
+    let ends = label.is_none_or(|c| matches!(c, ':' | '.' | '\u{2014}' | '\n'));
+    if line.trim().is_empty() && ends && !named {
+        return false;
     }
-    let word = |c: char| !c.is_alphanumeric();
-    let previous = line.trim_end_matches([' ', '*']).rsplit(word).next();
-    let previous = previous.unwrap_or_default().to_lowercase();
-    let next = after.strip_prefix(' ').unwrap_or_default();
-    let next = next.split(word).next().unwrap_or_default();
-    if NOUNS.contains(&previous.as_str()) || NOUNS.contains(&next) {
-        return None;
+    let following = after.strip_prefix(' ').unwrap_or_default();
+    let following = following.split(word).next().unwrap_or_default();
+    let noun_follows = nouns(letter).contains(&following);
+    let lacks = lacks_noun(before);
+    if noun_follows && lacks {
+        return false;
     }
-    let (_, one, many) = NAMED.iter().find(|(l, _, _)| *l == letter)?;
-    let [which, noun] = if several { many } else { one };
-    if BEFORE_NOUN.contains(&previous.as_str()) {
-        return Some(noun.to_string());
+    let Some((_, one, many)) = NAMED.iter().find(|(l, _, _)| *l == letter) else {
+        return false;
+    };
+    let [mut which, noun] = *if several { many } else { one };
+    let titled = after.trim_start_matches(' ').strip_prefix('(');
+    if titled.is_some_and(|t| id_at(t).is_none()) && !several {
+        which = "the";
     }
     let said = line.trim_end();
     let starts = said.is_empty() || (said.len() < line.len() && said.ends_with(['.', '!', '?']));
@@ -276,11 +324,23 @@ fn stand_in(before: &str, after: &str, letter: u8, several: bool) -> Option<Stri
     } else {
         which.to_string()
     };
-    Some(format!("{which} {noun}"))
+    let words = match (lacks, noun_follows) {
+        (true, _) => noun.to_string(),
+        (_, true) => which,
+        _ => format!("{which} {noun}"),
+    };
+    let keep = before.len();
+    out.truncate(keep);
+    out.push_str(mark);
+    out.push_str(&words);
+    true
 }
 
 /// How the JSON of a cards block begins, blank space aside.
 const CARDS: [&str; 2] = ["{\"card", "[{\"card"];
+
+/// Stands for the fence of cards that came without one.
+const BARE: char = '{';
 
 /// Whether what a fence holds is cards: `None` while it may still be.
 fn is_cards(body: &str) -> Option<bool> {
@@ -368,10 +428,10 @@ pub struct DisplayFilter {
     code: Option<(char, usize)>,
     /// The fence of the open `a2ui` block, and what it holds so far.
     open: Option<(char, usize, String)>,
-    /// The opening line of a fence not labelled `a2ui`, until its content tells whether it
-    /// holds cards.
+    /// What came before the content held back (a fence not labelled `a2ui`, or nothing but
+    /// indentation), until the content tells whether it is cards.
     unsure: Option<String>,
-    /// The fence being read again holds no cards.
+    /// The text being read again holds no cards.
     ordinary: bool,
     block: Option<String>,
     /// Directive lines with no visible text after them.
@@ -396,6 +456,9 @@ impl DisplayFilter {
     fn read(&mut self, text: &str, out: &mut String) {
         for c in text.chars() {
             match (self.line, c) {
+                (Line::Start, '{' | '[') if self.code.is_none() && !self.ordinary => {
+                    self.hold_json(c);
+                }
                 (Line::Hidden, '\n') => self.end_directive(),
                 (Line::Hidden, _) => self.head.push(c),
                 (Line::Block, '\n') => self.end_block_line(),
@@ -427,6 +490,32 @@ impl DisplayFilter {
                 _ => self.plain(c, out),
             }
             self.tell_cards(out);
+            if matches!(c, '}' | ']') {
+                self.end_json();
+            }
+        }
+    }
+
+    /// A line begins like JSON: it may be cards without a fence.
+    fn hold_json(&mut self, first: char) {
+        let keep = self.space.rfind('\n').map_or(0, |i| i + 1);
+        self.unsure = Some(self.space.split_off(keep));
+        self.open = Some((BARE, 0, String::new()));
+        self.head = first.to_string();
+        self.line = Line::Block;
+    }
+
+    /// Cards without a fence end where their JSON does.
+    fn end_json(&mut self) {
+        let Some((BARE, _, body)) = &self.open else {
+            return;
+        };
+        let json = format!("{body}{}", self.head);
+        if self.unsure.is_none() && serde_json::from_str::<serde_json::Value>(&json).is_ok() {
+            self.block.get_or_insert(json);
+            self.open = None;
+            self.head.clear();
+            self.line = Line::Start;
         }
     }
 
@@ -451,7 +540,7 @@ impl DisplayFilter {
             return;
         };
         let (_, _, body) = self.open.take().unwrap_or_default();
-        let held = opener + "\n" + &body + &take(&mut self.head);
+        let held = opener + &body + &take(&mut self.head);
         self.line = Line::Start;
         self.ordinary = true;
         self.read(&held, out);
@@ -509,8 +598,11 @@ impl DisplayFilter {
             self.line = Line::Start;
             return;
         };
-        let closes =
-            fence(&line).is_some_and(|(m, n, rest)| m == *mark && n >= *run && rest.is_empty());
+        let closes = if *mark == BARE {
+            line.trim().is_empty()
+        } else {
+            fence(&line).is_some_and(|(m, n, rest)| m == *mark && n >= *run && rest.is_empty())
+        };
         if closes {
             // Only the first block counts.
             let body = take(body);
@@ -540,7 +632,7 @@ impl DisplayFilter {
                 // The block takes its indentation with it.
                 let keep = self.space.rfind('\n').map_or(0, |i| i + 1);
                 let indent = self.space.split_off(keep);
-                self.unsure = (info != "a2ui").then(|| indent + &self.head);
+                self.unsure = (info != "a2ui").then(|| indent + &self.head + "\n");
                 self.open = Some((mark, run, String::new()));
                 self.head.clear();
                 self.line = Line::Block;
@@ -567,6 +659,9 @@ impl DisplayFilter {
     }
 
     fn plain(&mut self, c: char, out: &mut String) {
+        if matches!(c, '{' | '[') {
+            self.ordinary = false;
+        }
         if c == '\n' {
             self.track_code();
             self.space.push(c);
@@ -609,7 +704,7 @@ mod id_tests {
         ```\nid = L01.S09\n```\nDone with L02.";
 
     const SHOWN: &str = "You missed those checks today.\n\
-        See step for the shapes, as in L01.\n\
+        See that step for the shapes, as in L01.\n\
         **The check** asks it. Keep `L01.Q01`, L01.py and the L2 norm.\n\
         ```\nid = L01.S09\n```\nDone with L02.";
 
@@ -648,6 +743,26 @@ mod id_tests {
             ("Look at L01.M3 again.", "Look at the figure again."),
             ("Open the L01.S03 step now.", "Open the step now."),
             ("Open the S03 stack.", "Open the step stack."),
+            (
+                "The rules are in S03/S04 here.",
+                "The rules are in those steps here.",
+            ),
+            (
+                "See **S03 (execution pipeline)** and S04 (four rules).",
+                "See **the step (execution pipeline)** and the step (four rules).",
+            ),
+            (
+                "Want to open step L01.S04 to see?",
+                "Want to open that step to see?",
+            ),
+            ("Step L01.S04 shows it.", "That step shows it."),
+            ("Open step **L01.S04** now.", "Open **that step** now."),
+            (
+                "Walk through the example (step L01.S04) to see.",
+                "Walk through the example to see.",
+            ),
+            ("In L01.S03 step one.", "In that step one."),
+            ("See S03/shapes.py and [S04].", "See S03/shapes.py and."),
             ("Try this L01.Q02.", "Try this check."),
             ("Q01: what is traced?", "what is traced?"),
             ("It holds. S04 shows why.", "It holds. That step shows why."),
@@ -668,6 +783,9 @@ mod id_tests {
             assert_eq!(text, "Look here.", "{label}");
             assert_eq!(block.as_deref(), Some(format!("{json}\n").as_str()));
         }
+        let (text, block) = shown(&format!("Look here.\n\n  {json}\n\nThen go on."));
+        assert_eq!(text, "Look here.\n\n\n\nThen go on.");
+        assert_eq!(block.as_deref(), Some(json));
     }
 
     #[test]
@@ -675,6 +793,8 @@ mod id_tests {
         for code in [
             "```json\n{\"lr\": 0.1}\n```",
             "```\n{\n```",
+            "{\n  a set }",
+            "  [a link](b) and [x]",
             "```\n```",
             "  ```\n  x = 1\n\n  ```",
             "```json\n[{\"a\": 1}]\n```\nThen:\n```\nx = f(1)\n```",

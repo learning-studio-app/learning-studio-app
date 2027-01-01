@@ -1416,7 +1416,7 @@ fn no_turn_carries_the_words_of_an_unanswered_check() {
 }
 
 #[test]
-fn a_check_the_learner_asks_about_goes_without_its_key() {
+fn a_check_the_learner_asks_about_goes_without_its_words() {
     let (_env, core, model) = setup();
     go(&core, 5);
     let lecture = lecture_json();
@@ -1426,7 +1426,8 @@ fn a_check_the_learner_asks_about_goes_without_its_key() {
     turn.quiz_id = Some("L01.Q01".into());
     run(&core, &turn);
     let sent = model.sent();
-    assert!(sent.contains("<open_check>\n") && sent.contains(&head(&quiz["prompt"])));
+    assert!(sent.contains("<open_check>\nTopic: ") && sent.contains("You are not shown"));
+    assert!(!sent.contains(&head(&quiz["prompt"])));
     assert!(sent.contains("ask what they tried"));
     assert!(!sent.contains(&head(&quiz["explanation"])) && !sent.contains("Correct:"));
     let body = model.last();

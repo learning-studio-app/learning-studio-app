@@ -222,6 +222,7 @@ pub struct LectureView {
 }
 
 #[derive(Debug, Clone)]
+#[allow(clippy::large_enum_variant)]
 pub enum TimelineItem {
     Step(StepView),
     Stop(ReviewStop),

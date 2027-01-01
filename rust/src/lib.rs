@@ -1,7 +1,16 @@
-//! Learning Studio core: course loading, gap engine, review scheduling, storage and downloads.
-//!
-//! `api` is the only module Flutter sees. Everything else is plain Rust and is tested with
-//! `cargo test`, without Flutter.
-
 pub mod api;
+pub mod app;
+pub mod archive;
+pub mod course;
+pub mod download;
+pub mod engine;
+pub mod error;
 mod frb_generated;
+pub mod fsrs;
+pub mod net;
+pub mod notes;
+pub mod policy;
+pub mod reducer;
+pub mod storage;
+pub mod util;
+pub mod views;

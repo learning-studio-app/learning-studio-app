@@ -5,3959 +5,6843 @@
 
 import 'api/studio.dart';
 import 'api/types.dart';
+
 import 'dart:async';
 import 'dart:convert';
+
 import 'frb_generated.dart';
-import 'frb_generated.io.dart' if (dart.library.js_interop) 'frb_generated.web.dart';
+import 'frb_generated.io.dart'
+    if (dart.library.js_interop) 'frb_generated.web.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+/// Main entrypoint of the Rust API
+class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
+  @internal
+  static final instance = RustLib._();
 
-                /// Main entrypoint of the Rust API
-                class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
-                  @internal
-                  static final instance = RustLib._();
+  RustLib._();
 
-                  RustLib._();
+  /// Initialize flutter_rust_bridge
+  static Future<void> init({
+    RustLibApi? api,
+    BaseHandler? handler,
+    ExternalLibrary? externalLibrary,
+    bool forceSameCodegenVersion = true,
+  }) async {
+    await instance.initImpl(
+      api: api,
+      handler: handler,
+      externalLibrary: externalLibrary,
+      forceSameCodegenVersion: forceSameCodegenVersion,
+    );
+  }
 
-                  /// Initialize flutter_rust_bridge
-                  static Future<void> init({
-                    RustLibApi? api,
-                    BaseHandler? handler,
-                    ExternalLibrary? externalLibrary,
-                    bool forceSameCodegenVersion = true,
-                  }) async {
-                    await instance.initImpl(
-                      api: api,
-                      handler: handler,
-                      externalLibrary: externalLibrary,
-                      forceSameCodegenVersion: forceSameCodegenVersion,
-                    );
-                  }
+  /// Initialize flutter_rust_bridge in mock mode.
+  /// No libraries for FFI are loaded.
+  static void initMock({required RustLibApi api}) {
+    instance.initMockImpl(api: api);
+  }
 
-                  /// Initialize flutter_rust_bridge in mock mode.
-                  /// No libraries for FFI are loaded.
-                  static void initMock({
-                    required RustLibApi api,
-                  }) {
-                    instance.initMockImpl(
-                      api: api,
-                    );
-                  }
+  /// Dispose flutter_rust_bridge
+  ///
+  /// The call to this function is optional, since flutter_rust_bridge (and everything else)
+  /// is automatically disposed when the app stops.
+  static void dispose() => instance.disposeImpl();
 
-                  /// Dispose flutter_rust_bridge
-                  ///
-                  /// The call to this function is optional, since flutter_rust_bridge (and everything else)
-                  /// is automatically disposed when the app stops.
-                  static void dispose() => instance.disposeImpl();
+  @override
+  ApiImplConstructor<RustLibApiImpl, RustLibWire> get apiImplConstructor =>
+      RustLibApiImpl.new;
 
-                  @override
-                  ApiImplConstructor<RustLibApiImpl, RustLibWire> get apiImplConstructor => RustLibApiImpl.new;
+  @override
+  WireConstructor<RustLibWire> get wireConstructor =>
+      RustLibWire.fromExternalLibrary;
 
-                  @override
-                  WireConstructor<RustLibWire> get wireConstructor => RustLibWire.fromExternalLibrary;
+  @override
+  Future<void> executeRustInitializers() async {
+    await api.crateApiStudioInitApp();
+  }
 
-                  @override
-                  Future<void> executeRustInitializers() async {
-                    await api.crateApiStudioInitApp();
+  @override
+  ExternalLibraryLoaderConfig get defaultExternalLibraryLoaderConfig =>
+      kDefaultExternalLibraryLoaderConfig;
 
-                    
-                  }
+  @override
+  String get codegenVersion => '2.13.0';
 
-                  @override
-                  ExternalLibraryLoaderConfig get defaultExternalLibraryLoaderConfig => kDefaultExternalLibraryLoaderConfig;
+  @override
+  int get rustContentHash => 1408412532;
 
-                  @override
-                  String get codegenVersion => '2.13.0';
+  static const kDefaultExternalLibraryLoaderConfig =
+      ExternalLibraryLoaderConfig(
+        stem: 'rust_lib_learning_studio',
+        ioDirectory: 'rust/target/release/',
+        webPrefix: 'pkg/',
+        wasmBindgenName: 'wasm_bindgen',
+      );
+}
 
-                  @override
-                  int get rustContentHash => 1408412532;
+abstract class RustLibApi extends BaseApi {
+  Future<QuizResult> crateApiStudioStudioAnswerDueCard({
+    required Studio that,
+    required String seriesId,
+    required String cardId,
+    required int answerIndex,
+    Confidence? confidence,
+  });
 
-                  static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
-                    stem: 'rust_lib_learning_studio',
-                    ioDirectory: 'rust/target/release/',
-                    webPrefix: 'pkg/',
-                    wasmBindgenName: 'wasm_bindgen',
-                  );
-                }
-                
+  Future<QuizResult> crateApiStudioStudioAnswerQuiz({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String quizId,
+    String? opId,
+    required int answerIndex,
+    Confidence? confidence,
+    String? reasoning,
+  });
 
-                abstract class RustLibApi extends BaseApi {
-                  Future<QuizResult> crateApiStudioStudioAnswerDueCard({required Studio that , required String seriesId , required String cardId , required int answerIndex , Confidence? confidence });
+  Future<AskResult> crateApiStudioStudioAsk({
+    required Studio that,
+    required AskRequest request,
+  });
 
-Future<QuizResult> crateApiStudioStudioAnswerQuiz({required Studio that , required String seriesId , required String lectureId , required String quizId , String? opId , required int answerIndex , Confidence? confidence , String? reasoning });
+  Stream<TutorEvent> crateApiStudioStudioAskTutor({
+    required Studio that,
+    required String seriesId,
+    required String questionId,
+    required String apiKey,
+  });
 
-Future<AskResult> crateApiStudioStudioAsk({required Studio that , required AskRequest request });
+  Future<void> crateApiStudioStudioCancelDownloads({
+    required Studio that,
+    required String seriesId,
+  });
 
-Stream<TutorEvent> crateApiStudioStudioAskTutor({required Studio that , required String seriesId , required String questionId , required String apiKey });
+  Future<AskResult> crateApiStudioStudioChooseConcept({
+    required Studio that,
+    required String seriesId,
+    required String questionId,
+    required String conceptId,
+  });
 
-Future<void> crateApiStudioStudioCancelDownloads({required Studio that , required String seriesId });
+  Future<void> crateApiStudioStudioCompleteOp({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String opId,
+  });
 
-Future<AskResult> crateApiStudioStudioChooseConcept({required Studio that , required String seriesId , required String questionId , required String conceptId });
+  Future<ConceptDetail> crateApiStudioStudioConceptDetail({
+    required Studio that,
+    required String seriesId,
+    required String conceptId,
+  });
 
-Future<void> crateApiStudioStudioCompleteOp({required Studio that , required String seriesId , required String lectureId , required String opId });
+  Future<List<ConceptRow>> crateApiStudioStudioConcepts({
+    required Studio that,
+    required String seriesId,
+  });
 
-Future<ConceptDetail> crateApiStudioStudioConceptDetail({required Studio that , required String seriesId , required String conceptId });
+  Future<CourseOverview> crateApiStudioStudioCourseOverview({
+    required Studio that,
+    required String seriesId,
+  });
 
-Future<List<ConceptRow>> crateApiStudioStudioConcepts({required Studio that , required String seriesId });
+  Future<void> crateApiStudioStudioDeleteNote({
+    required Studio that,
+    required String seriesId,
+    required String noteId,
+  });
 
-Future<CourseOverview> crateApiStudioStudioCourseOverview({required Studio that , required String seriesId });
+  Future<void> crateApiStudioStudioDismissGap({
+    required Studio that,
+    required String seriesId,
+    required String gapId,
+  });
 
-Future<void> crateApiStudioStudioDeleteNote({required Studio that , required String seriesId , required String noteId });
+  Future<void> crateApiStudioStudioDismissOps({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required List<String> opIds,
+  });
 
-Future<void> crateApiStudioStudioDismissGap({required Studio that , required String seriesId , required String gapId });
+  Stream<DownloadProgress> crateApiStudioStudioDownloadMedia({
+    required Studio that,
+    required String seriesId,
+    String? lectureId,
+  });
 
-Future<void> crateApiStudioStudioDismissOps({required Studio that , required String seriesId , required String lectureId , required List<String> opIds });
+  Stream<DownloadProgress> crateApiStudioStudioDownloadStepMedia({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String mediaId,
+  });
 
-Stream<DownloadProgress> crateApiStudioStudioDownloadMedia({required Studio that , required String seriesId , String? lectureId });
+  Future<List<DueCard>> crateApiStudioStudioDueCards({
+    required Studio that,
+    required String seriesId,
+  });
 
-Stream<DownloadProgress> crateApiStudioStudioDownloadStepMedia({required Studio that , required String seriesId , required String lectureId , required String mediaId });
+  Future<void> crateApiStudioStudioExportData({
+    required Studio that,
+    required String path,
+  });
 
-Future<List<DueCard>> crateApiStudioStudioDueCards({required Studio that , required String seriesId });
+  Future<void> crateApiStudioStudioImportData({
+    required Studio that,
+    required String path,
+  });
 
-Future<void> crateApiStudioStudioExportData({required Studio that , required String path });
+  Stream<DownloadProgress> crateApiStudioStudioInstallCourse({
+    required Studio that,
+    required String seriesId,
+  });
 
-Future<void> crateApiStudioStudioImportData({required Studio that , required String path });
+  Future<LectureDetail> crateApiStudioStudioLectureDetail({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+  });
 
-Stream<DownloadProgress> crateApiStudioStudioInstallCourse({required Studio that , required String seriesId });
+  Future<LectureView> crateApiStudioStudioLectureView({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+  });
 
-Future<LectureDetail> crateApiStudioStudioLectureDetail({required Studio that , required String seriesId , required String lectureId });
+  Future<List<LibraryCourse>> crateApiStudioStudioLibrary({
+    required Studio that,
+  });
 
-Future<LectureView> crateApiStudioStudioLectureView({required Studio that , required String seriesId , required String lectureId });
+  Future<List<NoteView>> crateApiStudioStudioNotes({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+  });
 
-Future<List<LibraryCourse>> crateApiStudioStudioLibrary({required Studio that });
+  Future<Studio> crateApiStudioStudioOpen({required CoreConfig config});
 
-Future<List<NoteView>> crateApiStudioStudioNotes({required Studio that , required String seriesId , required String lectureId });
+  Future<void> crateApiStudioStudioRemoveCourse({
+    required Studio that,
+    required String seriesId,
+  });
 
-Future<Studio> crateApiStudioStudioOpen({required CoreConfig config });
+  Future<void> crateApiStudioStudioRemoveMedia({
+    required Studio that,
+    required String seriesId,
+  });
 
-Future<void> crateApiStudioStudioRemoveCourse({required Studio that , required String seriesId });
+  Future<void> crateApiStudioStudioResetProgress({
+    required Studio that,
+    required String seriesId,
+  });
 
-Future<void> crateApiStudioStudioRemoveMedia({required Studio that , required String seriesId });
+  Future<PredictionView> crateApiStudioStudioResolvePrediction({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? text,
+    Confidence? confidence,
+  });
 
-Future<void> crateApiStudioStudioResetProgress({required Studio that , required String seriesId });
+  Future<void> crateApiStudioStudioRestoreOp({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String opId,
+  });
 
-Future<PredictionView> crateApiStudioStudioResolvePrediction({required Studio that , required String seriesId , required String lectureId , required String segmentId , String? text , Confidence? confidence });
+  Future<ReviewOverview> crateApiStudioStudioReviewOverview({
+    required Studio that,
+    required String seriesId,
+  });
 
-Future<void> crateApiStudioStudioRestoreOp({required Studio that , required String seriesId , required String lectureId , required String opId });
+  Future<NoteView> crateApiStudioStudioSaveNote({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? noteId,
+    required String title,
+    required String bodyMd,
+  });
 
-Future<ReviewOverview> crateApiStudioStudioReviewOverview({required Studio that , required String seriesId });
+  Future<void> crateApiStudioStudioSaveSettings({
+    required Studio that,
+    required AppSettings settings,
+  });
 
-Future<NoteView> crateApiStudioStudioSaveNote({required Studio that , required String seriesId , required String lectureId , required String segmentId , String? noteId , required String title , required String bodyMd });
+  Future<double> crateApiStudioStudioScrollOffset({
+    required Studio that,
+    required String seriesId,
+    required String itemId,
+  });
 
-Future<void> crateApiStudioStudioSaveSettings({required Studio that , required AppSettings settings });
+  Future<void> crateApiStudioStudioSetExerciseStatus({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String exerciseId,
+    required ExerciseStatus status,
+  });
 
-Future<double> crateApiStudioStudioScrollOffset({required Studio that , required String seriesId , required String itemId });
+  Future<void> crateApiStudioStudioSetPosition({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? mediaId,
+    double? mediaTimeS,
+  });
 
-Future<void> crateApiStudioStudioSetExerciseStatus({required Studio that , required String seriesId , required String lectureId , required String exerciseId , required ExerciseStatus status });
+  Future<void> crateApiStudioStudioSetScrollOffset({
+    required Studio that,
+    required String seriesId,
+    required String itemId,
+    required double offset,
+  });
 
-Future<void> crateApiStudioStudioSetPosition({required Studio that , required String seriesId , required String lectureId , required String segmentId , String? mediaId , double? mediaTimeS });
+  Future<void> crateApiStudioStudioSetStepDone({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    required bool done,
+  });
 
-Future<void> crateApiStudioStudioSetScrollOffset({required Studio that , required String seriesId , required String itemId , required double offset });
+  Future<AppSettings> crateApiStudioStudioSettings({required Studio that});
 
-Future<void> crateApiStudioStudioSetStepDone({required Studio that , required String seriesId , required String lectureId , required String segmentId , required bool done });
+  Future<void> crateApiStudioStudioStartFresh({required Studio that});
 
-Future<AppSettings> crateApiStudioStudioSettings({required Studio that });
+  Future<List<CourseStorage>> crateApiStudioStudioStorage({
+    required Studio that,
+  });
 
-Future<void> crateApiStudioStudioStartFresh({required Studio that });
+  Future<void> crateApiStudioStudioTestTutorKey({
+    required Studio that,
+    required String apiKey,
+  });
 
-Future<List<CourseStorage>> crateApiStudioStudioStorage({required Studio that });
+  Future<void> crateApiStudioInitApp();
 
-Future<void> crateApiStudioStudioTestTutorKey({required Studio that , required String apiKey });
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_Studio;
 
-Future<void> crateApiStudioInitApp();
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_Studio;
 
-RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_Studio;
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_StudioPtr;
+}
 
-RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_Studio;
+class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
+  RustLibApiImpl({
+    required super.handler,
+    required super.wire,
+    required super.generalizedFrbRustBinding,
+    required super.portManager,
+  });
 
-CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_StudioPtr;
-
-
-                }
-                
-
-                class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
-                  RustLibApiImpl({
-                    required super.handler,
-                    required super.wire,
-                    required super.generalizedFrbRustBinding,
-                    required super.portManager,
-                  });
-
-                  @override Future<QuizResult> crateApiStudioStudioAnswerDueCard({required Studio that , required String seriesId , required String cardId , required int answerIndex , Confidence? confidence })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(cardId, serializer);
-sse_encode_u_32(answerIndex, serializer);
-sse_encode_opt_box_autoadd_confidence(confidence, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<QuizResult> crateApiStudioStudioAnswerDueCard({
+    required Studio that,
+    required String seriesId,
+    required String cardId,
+    required int answerIndex,
+    Confidence? confidence,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(cardId, serializer);
+          sse_encode_u_32(answerIndex, serializer);
+          sse_encode_opt_box_autoadd_confidence(confidence, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 1,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_quiz_result,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioAnswerDueCardConstMeta,
-            argValues: [that, seriesId, cardId, answerIndex, confidence],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioAnswerDueCardConstMeta,
+        argValues: [that, seriesId, cardId, answerIndex, confidence],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioAnswerDueCardConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_answer_due_card",
+        argNames: ["that", "seriesId", "cardId", "answerIndex", "confidence"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioAnswerDueCardConstMeta => const TaskConstMeta(
-            debugName: "Studio_answer_due_card",
-            argNames: ["that", "seriesId", "cardId", "answerIndex", "confidence"],
-        );
-        
-
-@override Future<QuizResult> crateApiStudioStudioAnswerQuiz({required Studio that , required String seriesId , required String lectureId , required String quizId , String? opId , required int answerIndex , Confidence? confidence , String? reasoning })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-sse_encode_String(quizId, serializer);
-sse_encode_opt_String(opId, serializer);
-sse_encode_u_32(answerIndex, serializer);
-sse_encode_opt_box_autoadd_confidence(confidence, serializer);
-sse_encode_opt_String(reasoning, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<QuizResult> crateApiStudioStudioAnswerQuiz({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String quizId,
+    String? opId,
+    required int answerIndex,
+    Confidence? confidence,
+    String? reasoning,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(lectureId, serializer);
+          sse_encode_String(quizId, serializer);
+          sse_encode_opt_String(opId, serializer);
+          sse_encode_u_32(answerIndex, serializer);
+          sse_encode_opt_box_autoadd_confidence(confidence, serializer);
+          sse_encode_opt_String(reasoning, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 2,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_quiz_result,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioAnswerQuizConstMeta,
-            argValues: [that, seriesId, lectureId, quizId, opId, answerIndex, confidence, reasoning],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioAnswerQuizConstMeta,
+        argValues: [
+          that,
+          seriesId,
+          lectureId,
+          quizId,
+          opId,
+          answerIndex,
+          confidence,
+          reasoning,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioAnswerQuizConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_answer_quiz",
+        argNames: [
+          "that",
+          "seriesId",
+          "lectureId",
+          "quizId",
+          "opId",
+          "answerIndex",
+          "confidence",
+          "reasoning",
+        ],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioAnswerQuizConstMeta => const TaskConstMeta(
-            debugName: "Studio_answer_quiz",
-            argNames: ["that", "seriesId", "lectureId", "quizId", "opId", "answerIndex", "confidence", "reasoning"],
-        );
-        
-
-@override Future<AskResult> crateApiStudioStudioAsk({required Studio that , required AskRequest request })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_box_autoadd_ask_request(request, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<AskResult> crateApiStudioStudioAsk({
+    required Studio that,
+    required AskRequest request,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_box_autoadd_ask_request(request, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_ask_result,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioAskConstMeta,
-            argValues: [that, request],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioAskConstMeta,
+        argValues: [that, request],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioAskConstMeta => const TaskConstMeta(
+    debugName: "Studio_ask",
+    argNames: ["that", "request"],
+  );
 
-        TaskConstMeta get kCrateApiStudioStudioAskConstMeta => const TaskConstMeta(
-            debugName: "Studio_ask",
-            argNames: ["that", "request"],
-        );
-        
+  @override
+  Stream<TutorEvent> crateApiStudioStudioAskTutor({
+    required Studio that,
+    required String seriesId,
+    required String questionId,
+    required String apiKey,
+  }) {
+    final sink = RustStreamSink<TutorEvent>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+              that,
+              serializer,
+            );
+            sse_encode_String(seriesId, serializer);
+            sse_encode_String(questionId, serializer);
+            sse_encode_String(apiKey, serializer);
+            sse_encode_StreamSink_tutor_event_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 4,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_studio_error,
+          ),
+          constMeta: kCrateApiStudioStudioAskTutorConstMeta,
+          argValues: [that, seriesId, questionId, apiKey, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
 
-@override Stream<TutorEvent> crateApiStudioStudioAskTutor({required Studio that , required String seriesId , required String questionId , required String apiKey })  { 
-            final sink = RustStreamSink<TutorEvent>();
-            unawaited(handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(questionId, serializer);
-sse_encode_String(apiKey, serializer);
-sse_encode_StreamSink_tutor_event_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioAskTutorConstMeta,
-            argValues: [that, seriesId, questionId, apiKey, sink],
-            apiImpl: this,
-        )));
-            return sink.stream;
-             }
+  TaskConstMeta get kCrateApiStudioStudioAskTutorConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_ask_tutor",
+        argNames: ["that", "seriesId", "questionId", "apiKey", "sink"],
+      );
 
-
-        TaskConstMeta get kCrateApiStudioStudioAskTutorConstMeta => const TaskConstMeta(
-            debugName: "Studio_ask_tutor",
-            argNames: ["that", "seriesId", "questionId", "apiKey", "sink"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioCancelDownloads({required Studio that , required String seriesId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioCancelDownloads({
+    required Studio that,
+    required String seriesId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 5,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioCancelDownloadsConstMeta,
-            argValues: [that, seriesId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioCancelDownloadsConstMeta,
+        argValues: [that, seriesId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioCancelDownloadsConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_cancel_downloads",
+        argNames: ["that", "seriesId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioCancelDownloadsConstMeta => const TaskConstMeta(
-            debugName: "Studio_cancel_downloads",
-            argNames: ["that", "seriesId"],
-        );
-        
-
-@override Future<AskResult> crateApiStudioStudioChooseConcept({required Studio that , required String seriesId , required String questionId , required String conceptId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(questionId, serializer);
-sse_encode_String(conceptId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<AskResult> crateApiStudioStudioChooseConcept({
+    required Studio that,
+    required String seriesId,
+    required String questionId,
+    required String conceptId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(questionId, serializer);
+          sse_encode_String(conceptId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 6,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_ask_result,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioChooseConceptConstMeta,
-            argValues: [that, seriesId, questionId, conceptId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioChooseConceptConstMeta,
+        argValues: [that, seriesId, questionId, conceptId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioChooseConceptConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_choose_concept",
+        argNames: ["that", "seriesId", "questionId", "conceptId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioChooseConceptConstMeta => const TaskConstMeta(
-            debugName: "Studio_choose_concept",
-            argNames: ["that", "seriesId", "questionId", "conceptId"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioCompleteOp({required Studio that , required String seriesId , required String lectureId , required String opId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-sse_encode_String(opId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioCompleteOp({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String opId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(lectureId, serializer);
+          sse_encode_String(opId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioCompleteOpConstMeta,
-            argValues: [that, seriesId, lectureId, opId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioCompleteOpConstMeta,
+        argValues: [that, seriesId, lectureId, opId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioCompleteOpConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_complete_op",
+        argNames: ["that", "seriesId", "lectureId", "opId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioCompleteOpConstMeta => const TaskConstMeta(
-            debugName: "Studio_complete_op",
-            argNames: ["that", "seriesId", "lectureId", "opId"],
-        );
-        
-
-@override Future<ConceptDetail> crateApiStudioStudioConceptDetail({required Studio that , required String seriesId , required String conceptId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(conceptId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<ConceptDetail> crateApiStudioStudioConceptDetail({
+    required Studio that,
+    required String seriesId,
+    required String conceptId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(conceptId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_concept_detail,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioConceptDetailConstMeta,
-            argValues: [that, seriesId, conceptId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioConceptDetailConstMeta,
+        argValues: [that, seriesId, conceptId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioConceptDetailConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_concept_detail",
+        argNames: ["that", "seriesId", "conceptId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioConceptDetailConstMeta => const TaskConstMeta(
-            debugName: "Studio_concept_detail",
-            argNames: ["that", "seriesId", "conceptId"],
-        );
-        
-
-@override Future<List<ConceptRow>> crateApiStudioStudioConcepts({required Studio that , required String seriesId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<List<ConceptRow>> crateApiStudioStudioConcepts({
+    required Studio that,
+    required String seriesId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_list_concept_row,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioConceptsConstMeta,
-            argValues: [that, seriesId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioConceptsConstMeta,
+        argValues: [that, seriesId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioConceptsConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_concepts",
+        argNames: ["that", "seriesId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioConceptsConstMeta => const TaskConstMeta(
-            debugName: "Studio_concepts",
-            argNames: ["that", "seriesId"],
-        );
-        
-
-@override Future<CourseOverview> crateApiStudioStudioCourseOverview({required Studio that , required String seriesId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<CourseOverview> crateApiStudioStudioCourseOverview({
+    required Studio that,
+    required String seriesId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_course_overview,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioCourseOverviewConstMeta,
-            argValues: [that, seriesId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioCourseOverviewConstMeta,
+        argValues: [that, seriesId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioCourseOverviewConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_course_overview",
+        argNames: ["that", "seriesId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioCourseOverviewConstMeta => const TaskConstMeta(
-            debugName: "Studio_course_overview",
-            argNames: ["that", "seriesId"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioDeleteNote({required Studio that , required String seriesId , required String noteId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(noteId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioDeleteNote({
+    required Studio that,
+    required String seriesId,
+    required String noteId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(noteId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioDeleteNoteConstMeta,
-            argValues: [that, seriesId, noteId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioDeleteNoteConstMeta,
+        argValues: [that, seriesId, noteId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioDeleteNoteConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_delete_note",
+        argNames: ["that", "seriesId", "noteId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioDeleteNoteConstMeta => const TaskConstMeta(
-            debugName: "Studio_delete_note",
-            argNames: ["that", "seriesId", "noteId"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioDismissGap({required Studio that , required String seriesId , required String gapId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(gapId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioDismissGap({
+    required Studio that,
+    required String seriesId,
+    required String gapId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(gapId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioDismissGapConstMeta,
-            argValues: [that, seriesId, gapId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioDismissGapConstMeta,
+        argValues: [that, seriesId, gapId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioDismissGapConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_dismiss_gap",
+        argNames: ["that", "seriesId", "gapId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioDismissGapConstMeta => const TaskConstMeta(
-            debugName: "Studio_dismiss_gap",
-            argNames: ["that", "seriesId", "gapId"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioDismissOps({required Studio that , required String seriesId , required String lectureId , required List<String> opIds })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-sse_encode_list_String(opIds, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioDismissOps({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required List<String> opIds,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(lectureId, serializer);
+          sse_encode_list_String(opIds, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioDismissOpsConstMeta,
-            argValues: [that, seriesId, lectureId, opIds],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioDismissOpsConstMeta,
+        argValues: [that, seriesId, lectureId, opIds],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioDismissOpsConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_dismiss_ops",
+        argNames: ["that", "seriesId", "lectureId", "opIds"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioDismissOpsConstMeta => const TaskConstMeta(
-            debugName: "Studio_dismiss_ops",
-            argNames: ["that", "seriesId", "lectureId", "opIds"],
-        );
-        
+  @override
+  Stream<DownloadProgress> crateApiStudioStudioDownloadMedia({
+    required Studio that,
+    required String seriesId,
+    String? lectureId,
+  }) {
+    final sink = RustStreamSink<DownloadProgress>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+              that,
+              serializer,
+            );
+            sse_encode_String(seriesId, serializer);
+            sse_encode_opt_String(lectureId, serializer);
+            sse_encode_StreamSink_download_progress_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 14,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_studio_error,
+          ),
+          constMeta: kCrateApiStudioStudioDownloadMediaConstMeta,
+          argValues: [that, seriesId, lectureId, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
 
-@override Stream<DownloadProgress> crateApiStudioStudioDownloadMedia({required Studio that , required String seriesId , String? lectureId })  { 
-            final sink = RustStreamSink<DownloadProgress>();
-            unawaited(handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_opt_String(lectureId, serializer);
-sse_encode_StreamSink_download_progress_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioDownloadMediaConstMeta,
-            argValues: [that, seriesId, lectureId, sink],
-            apiImpl: this,
-        )));
-            return sink.stream;
-             }
+  TaskConstMeta get kCrateApiStudioStudioDownloadMediaConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_download_media",
+        argNames: ["that", "seriesId", "lectureId", "sink"],
+      );
 
+  @override
+  Stream<DownloadProgress> crateApiStudioStudioDownloadStepMedia({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String mediaId,
+  }) {
+    final sink = RustStreamSink<DownloadProgress>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+              that,
+              serializer,
+            );
+            sse_encode_String(seriesId, serializer);
+            sse_encode_String(lectureId, serializer);
+            sse_encode_String(mediaId, serializer);
+            sse_encode_StreamSink_download_progress_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 15,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_studio_error,
+          ),
+          constMeta: kCrateApiStudioStudioDownloadStepMediaConstMeta,
+          argValues: [that, seriesId, lectureId, mediaId, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
 
-        TaskConstMeta get kCrateApiStudioStudioDownloadMediaConstMeta => const TaskConstMeta(
-            debugName: "Studio_download_media",
-            argNames: ["that", "seriesId", "lectureId", "sink"],
-        );
-        
+  TaskConstMeta get kCrateApiStudioStudioDownloadStepMediaConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_download_step_media",
+        argNames: ["that", "seriesId", "lectureId", "mediaId", "sink"],
+      );
 
-@override Stream<DownloadProgress> crateApiStudioStudioDownloadStepMedia({required Studio that , required String seriesId , required String lectureId , required String mediaId })  { 
-            final sink = RustStreamSink<DownloadProgress>();
-            unawaited(handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-sse_encode_String(mediaId, serializer);
-sse_encode_StreamSink_download_progress_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioDownloadStepMediaConstMeta,
-            argValues: [that, seriesId, lectureId, mediaId, sink],
-            apiImpl: this,
-        )));
-            return sink.stream;
-             }
-
-
-        TaskConstMeta get kCrateApiStudioStudioDownloadStepMediaConstMeta => const TaskConstMeta(
-            debugName: "Studio_download_step_media",
-            argNames: ["that", "seriesId", "lectureId", "mediaId", "sink"],
-        );
-        
-
-@override Future<List<DueCard>> crateApiStudioStudioDueCards({required Studio that , required String seriesId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<List<DueCard>> crateApiStudioStudioDueCards({
+    required Studio that,
+    required String seriesId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_list_due_card,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioDueCardsConstMeta,
-            argValues: [that, seriesId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioDueCardsConstMeta,
+        argValues: [that, seriesId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioDueCardsConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_due_cards",
+        argNames: ["that", "seriesId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioDueCardsConstMeta => const TaskConstMeta(
-            debugName: "Studio_due_cards",
-            argNames: ["that", "seriesId"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioExportData({required Studio that , required String path })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(path, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioExportData({
+    required Studio that,
+    required String path,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(path, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioExportDataConstMeta,
-            argValues: [that, path],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioExportDataConstMeta,
+        argValues: [that, path],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioExportDataConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_export_data",
+        argNames: ["that", "path"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioExportDataConstMeta => const TaskConstMeta(
-            debugName: "Studio_export_data",
-            argNames: ["that", "path"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioImportData({required Studio that , required String path })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(path, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioImportData({
+    required Studio that,
+    required String path,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(path, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioImportDataConstMeta,
-            argValues: [that, path],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioImportDataConstMeta,
+        argValues: [that, path],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioImportDataConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_import_data",
+        argNames: ["that", "path"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioImportDataConstMeta => const TaskConstMeta(
-            debugName: "Studio_import_data",
-            argNames: ["that", "path"],
-        );
-        
+  @override
+  Stream<DownloadProgress> crateApiStudioStudioInstallCourse({
+    required Studio that,
+    required String seriesId,
+  }) {
+    final sink = RustStreamSink<DownloadProgress>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+              that,
+              serializer,
+            );
+            sse_encode_String(seriesId, serializer);
+            sse_encode_StreamSink_download_progress_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 19,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_studio_error,
+          ),
+          constMeta: kCrateApiStudioStudioInstallCourseConstMeta,
+          argValues: [that, seriesId, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
 
-@override Stream<DownloadProgress> crateApiStudioStudioInstallCourse({required Studio that , required String seriesId })  { 
-            final sink = RustStreamSink<DownloadProgress>();
-            unawaited(handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_StreamSink_download_progress_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioInstallCourseConstMeta,
-            argValues: [that, seriesId, sink],
-            apiImpl: this,
-        )));
-            return sink.stream;
-             }
+  TaskConstMeta get kCrateApiStudioStudioInstallCourseConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_install_course",
+        argNames: ["that", "seriesId", "sink"],
+      );
 
-
-        TaskConstMeta get kCrateApiStudioStudioInstallCourseConstMeta => const TaskConstMeta(
-            debugName: "Studio_install_course",
-            argNames: ["that", "seriesId", "sink"],
-        );
-        
-
-@override Future<LectureDetail> crateApiStudioStudioLectureDetail({required Studio that , required String seriesId , required String lectureId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<LectureDetail> crateApiStudioStudioLectureDetail({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(lectureId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_lecture_detail,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioLectureDetailConstMeta,
-            argValues: [that, seriesId, lectureId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioLectureDetailConstMeta,
+        argValues: [that, seriesId, lectureId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioLectureDetailConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_lecture_detail",
+        argNames: ["that", "seriesId", "lectureId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioLectureDetailConstMeta => const TaskConstMeta(
-            debugName: "Studio_lecture_detail",
-            argNames: ["that", "seriesId", "lectureId"],
-        );
-        
-
-@override Future<LectureView> crateApiStudioStudioLectureView({required Studio that , required String seriesId , required String lectureId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<LectureView> crateApiStudioStudioLectureView({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(lectureId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_lecture_view,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioLectureViewConstMeta,
-            argValues: [that, seriesId, lectureId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioLectureViewConstMeta,
+        argValues: [that, seriesId, lectureId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioLectureViewConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_lecture_view",
+        argNames: ["that", "seriesId", "lectureId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioLectureViewConstMeta => const TaskConstMeta(
-            debugName: "Studio_lecture_view",
-            argNames: ["that", "seriesId", "lectureId"],
-        );
-        
-
-@override Future<List<LibraryCourse>> crateApiStudioStudioLibrary({required Studio that })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<List<LibraryCourse>> crateApiStudioStudioLibrary({
+    required Studio that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 22,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_list_library_course,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioLibraryConstMeta,
-            argValues: [that],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioLibraryConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioLibraryConstMeta =>
+      const TaskConstMeta(debugName: "Studio_library", argNames: ["that"]);
 
-        TaskConstMeta get kCrateApiStudioStudioLibraryConstMeta => const TaskConstMeta(
-            debugName: "Studio_library",
-            argNames: ["that"],
-        );
-        
-
-@override Future<List<NoteView>> crateApiStudioStudioNotes({required Studio that , required String seriesId , required String lectureId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<List<NoteView>> crateApiStudioStudioNotes({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(lectureId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 23,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_list_note_view,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioNotesConstMeta,
-            argValues: [that, seriesId, lectureId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioNotesConstMeta,
+        argValues: [that, seriesId, lectureId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioNotesConstMeta => const TaskConstMeta(
+    debugName: "Studio_notes",
+    argNames: ["that", "seriesId", "lectureId"],
+  );
 
-        TaskConstMeta get kCrateApiStudioStudioNotesConstMeta => const TaskConstMeta(
-            debugName: "Studio_notes",
-            argNames: ["that", "seriesId", "lectureId"],
-        );
-        
-
-@override Future<Studio> crateApiStudioStudioOpen({required CoreConfig config })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_box_autoadd_core_config(config, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
-          decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio,
+  @override
+  Future<Studio> crateApiStudioStudioOpen({required CoreConfig config}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_core_config(config, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 24,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioOpenConstMeta,
-            argValues: [config],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioOpenConstMeta,
+        argValues: [config],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioOpenConstMeta =>
+      const TaskConstMeta(debugName: "Studio_open", argNames: ["config"]);
 
-        TaskConstMeta get kCrateApiStudioStudioOpenConstMeta => const TaskConstMeta(
-            debugName: "Studio_open",
-            argNames: ["config"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioRemoveCourse({required Studio that , required String seriesId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioRemoveCourse({
+    required Studio that,
+    required String seriesId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioRemoveCourseConstMeta,
-            argValues: [that, seriesId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioRemoveCourseConstMeta,
+        argValues: [that, seriesId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioRemoveCourseConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_remove_course",
+        argNames: ["that", "seriesId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioRemoveCourseConstMeta => const TaskConstMeta(
-            debugName: "Studio_remove_course",
-            argNames: ["that", "seriesId"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioRemoveMedia({required Studio that , required String seriesId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioRemoveMedia({
+    required Studio that,
+    required String seriesId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioRemoveMediaConstMeta,
-            argValues: [that, seriesId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioRemoveMediaConstMeta,
+        argValues: [that, seriesId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioRemoveMediaConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_remove_media",
+        argNames: ["that", "seriesId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioRemoveMediaConstMeta => const TaskConstMeta(
-            debugName: "Studio_remove_media",
-            argNames: ["that", "seriesId"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioResetProgress({required Studio that , required String seriesId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioResetProgress({
+    required Studio that,
+    required String seriesId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 27,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioResetProgressConstMeta,
-            argValues: [that, seriesId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioResetProgressConstMeta,
+        argValues: [that, seriesId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioResetProgressConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_reset_progress",
+        argNames: ["that", "seriesId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioResetProgressConstMeta => const TaskConstMeta(
-            debugName: "Studio_reset_progress",
-            argNames: ["that", "seriesId"],
-        );
-        
-
-@override Future<PredictionView> crateApiStudioStudioResolvePrediction({required Studio that , required String seriesId , required String lectureId , required String segmentId , String? text , Confidence? confidence })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-sse_encode_String(segmentId, serializer);
-sse_encode_opt_String(text, serializer);
-sse_encode_opt_box_autoadd_confidence(confidence, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<PredictionView> crateApiStudioStudioResolvePrediction({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? text,
+    Confidence? confidence,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(lectureId, serializer);
+          sse_encode_String(segmentId, serializer);
+          sse_encode_opt_String(text, serializer);
+          sse_encode_opt_box_autoadd_confidence(confidence, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 28,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_prediction_view,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioResolvePredictionConstMeta,
-            argValues: [that, seriesId, lectureId, segmentId, text, confidence],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioResolvePredictionConstMeta,
+        argValues: [that, seriesId, lectureId, segmentId, text, confidence],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioResolvePredictionConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_resolve_prediction",
+        argNames: [
+          "that",
+          "seriesId",
+          "lectureId",
+          "segmentId",
+          "text",
+          "confidence",
+        ],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioResolvePredictionConstMeta => const TaskConstMeta(
-            debugName: "Studio_resolve_prediction",
-            argNames: ["that", "seriesId", "lectureId", "segmentId", "text", "confidence"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioRestoreOp({required Studio that , required String seriesId , required String lectureId , required String opId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-sse_encode_String(opId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioRestoreOp({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String opId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(lectureId, serializer);
+          sse_encode_String(opId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioRestoreOpConstMeta,
-            argValues: [that, seriesId, lectureId, opId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioRestoreOpConstMeta,
+        argValues: [that, seriesId, lectureId, opId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioRestoreOpConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_restore_op",
+        argNames: ["that", "seriesId", "lectureId", "opId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioRestoreOpConstMeta => const TaskConstMeta(
-            debugName: "Studio_restore_op",
-            argNames: ["that", "seriesId", "lectureId", "opId"],
-        );
-        
-
-@override Future<ReviewOverview> crateApiStudioStudioReviewOverview({required Studio that , required String seriesId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<ReviewOverview> crateApiStudioStudioReviewOverview({
+    required Studio that,
+    required String seriesId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_review_overview,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioReviewOverviewConstMeta,
-            argValues: [that, seriesId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioReviewOverviewConstMeta,
+        argValues: [that, seriesId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioReviewOverviewConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_review_overview",
+        argNames: ["that", "seriesId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioReviewOverviewConstMeta => const TaskConstMeta(
-            debugName: "Studio_review_overview",
-            argNames: ["that", "seriesId"],
-        );
-        
-
-@override Future<NoteView> crateApiStudioStudioSaveNote({required Studio that , required String seriesId , required String lectureId , required String segmentId , String? noteId , required String title , required String bodyMd })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-sse_encode_String(segmentId, serializer);
-sse_encode_opt_String(noteId, serializer);
-sse_encode_String(title, serializer);
-sse_encode_String(bodyMd, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<NoteView> crateApiStudioStudioSaveNote({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? noteId,
+    required String title,
+    required String bodyMd,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(lectureId, serializer);
+          sse_encode_String(segmentId, serializer);
+          sse_encode_opt_String(noteId, serializer);
+          sse_encode_String(title, serializer);
+          sse_encode_String(bodyMd, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 31,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_note_view,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioSaveNoteConstMeta,
-            argValues: [that, seriesId, lectureId, segmentId, noteId, title, bodyMd],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioSaveNoteConstMeta,
+        argValues: [
+          that,
+          seriesId,
+          lectureId,
+          segmentId,
+          noteId,
+          title,
+          bodyMd,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioSaveNoteConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_save_note",
+        argNames: [
+          "that",
+          "seriesId",
+          "lectureId",
+          "segmentId",
+          "noteId",
+          "title",
+          "bodyMd",
+        ],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioSaveNoteConstMeta => const TaskConstMeta(
-            debugName: "Studio_save_note",
-            argNames: ["that", "seriesId", "lectureId", "segmentId", "noteId", "title", "bodyMd"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioSaveSettings({required Studio that , required AppSettings settings })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_box_autoadd_app_settings(settings, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioSaveSettings({
+    required Studio that,
+    required AppSettings settings,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_box_autoadd_app_settings(settings, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 32,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioSaveSettingsConstMeta,
-            argValues: [that, settings],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioSaveSettingsConstMeta,
+        argValues: [that, settings],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioSaveSettingsConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_save_settings",
+        argNames: ["that", "settings"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioSaveSettingsConstMeta => const TaskConstMeta(
-            debugName: "Studio_save_settings",
-            argNames: ["that", "settings"],
-        );
-        
-
-@override Future<double> crateApiStudioStudioScrollOffset({required Studio that , required String seriesId , required String itemId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(itemId, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<double> crateApiStudioStudioScrollOffset({
+    required Studio that,
+    required String seriesId,
+    required String itemId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(itemId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_f_64,
           decodeErrorData: null,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioScrollOffsetConstMeta,
-            argValues: [that, seriesId, itemId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioScrollOffsetConstMeta,
+        argValues: [that, seriesId, itemId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioScrollOffsetConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_scroll_offset",
+        argNames: ["that", "seriesId", "itemId"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioScrollOffsetConstMeta => const TaskConstMeta(
-            debugName: "Studio_scroll_offset",
-            argNames: ["that", "seriesId", "itemId"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioSetExerciseStatus({required Studio that , required String seriesId , required String lectureId , required String exerciseId , required ExerciseStatus status })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-sse_encode_String(exerciseId, serializer);
-sse_encode_exercise_status(status, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioSetExerciseStatus({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String exerciseId,
+    required ExerciseStatus status,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(lectureId, serializer);
+          sse_encode_String(exerciseId, serializer);
+          sse_encode_exercise_status(status, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioSetExerciseStatusConstMeta,
-            argValues: [that, seriesId, lectureId, exerciseId, status],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioSetExerciseStatusConstMeta,
+        argValues: [that, seriesId, lectureId, exerciseId, status],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioSetExerciseStatusConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_set_exercise_status",
+        argNames: ["that", "seriesId", "lectureId", "exerciseId", "status"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioSetExerciseStatusConstMeta => const TaskConstMeta(
-            debugName: "Studio_set_exercise_status",
-            argNames: ["that", "seriesId", "lectureId", "exerciseId", "status"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioSetPosition({required Studio that , required String seriesId , required String lectureId , required String segmentId , String? mediaId , double? mediaTimeS })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-sse_encode_String(segmentId, serializer);
-sse_encode_opt_String(mediaId, serializer);
-sse_encode_opt_box_autoadd_f_64(mediaTimeS, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioSetPosition({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? mediaId,
+    double? mediaTimeS,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(lectureId, serializer);
+          sse_encode_String(segmentId, serializer);
+          sse_encode_opt_String(mediaId, serializer);
+          sse_encode_opt_box_autoadd_f_64(mediaTimeS, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 35,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioSetPositionConstMeta,
-            argValues: [that, seriesId, lectureId, segmentId, mediaId, mediaTimeS],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioSetPositionConstMeta,
+        argValues: [that, seriesId, lectureId, segmentId, mediaId, mediaTimeS],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioSetPositionConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_set_position",
+        argNames: [
+          "that",
+          "seriesId",
+          "lectureId",
+          "segmentId",
+          "mediaId",
+          "mediaTimeS",
+        ],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioSetPositionConstMeta => const TaskConstMeta(
-            debugName: "Studio_set_position",
-            argNames: ["that", "seriesId", "lectureId", "segmentId", "mediaId", "mediaTimeS"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioSetScrollOffset({required Studio that , required String seriesId , required String itemId , required double offset })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(itemId, serializer);
-sse_encode_f_64(offset, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioSetScrollOffset({
+    required Studio that,
+    required String seriesId,
+    required String itemId,
+    required double offset,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(itemId, serializer);
+          sse_encode_f_64(offset, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 36,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioSetScrollOffsetConstMeta,
-            argValues: [that, seriesId, itemId, offset],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioSetScrollOffsetConstMeta,
+        argValues: [that, seriesId, itemId, offset],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioSetScrollOffsetConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_set_scroll_offset",
+        argNames: ["that", "seriesId", "itemId", "offset"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioSetScrollOffsetConstMeta => const TaskConstMeta(
-            debugName: "Studio_set_scroll_offset",
-            argNames: ["that", "seriesId", "itemId", "offset"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioSetStepDone({required Studio that , required String seriesId , required String lectureId , required String segmentId , required bool done })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(seriesId, serializer);
-sse_encode_String(lectureId, serializer);
-sse_encode_String(segmentId, serializer);
-sse_encode_bool(done, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioSetStepDone({
+    required Studio that,
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    required bool done,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(seriesId, serializer);
+          sse_encode_String(lectureId, serializer);
+          sse_encode_String(segmentId, serializer);
+          sse_encode_bool(done, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 37,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioSetStepDoneConstMeta,
-            argValues: [that, seriesId, lectureId, segmentId, done],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioSetStepDoneConstMeta,
+        argValues: [that, seriesId, lectureId, segmentId, done],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioSetStepDoneConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_set_step_done",
+        argNames: ["that", "seriesId", "lectureId", "segmentId", "done"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioSetStepDoneConstMeta => const TaskConstMeta(
-            debugName: "Studio_set_step_done",
-            argNames: ["that", "seriesId", "lectureId", "segmentId", "done"],
-        );
-        
-
-@override Future<AppSettings> crateApiStudioStudioSettings({required Studio that })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<AppSettings> crateApiStudioStudioSettings({required Studio that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 38,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_app_settings,
           decodeErrorData: null,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioSettingsConstMeta,
-            argValues: [that],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioSettingsConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioSettingsConstMeta =>
+      const TaskConstMeta(debugName: "Studio_settings", argNames: ["that"]);
 
-        TaskConstMeta get kCrateApiStudioStudioSettingsConstMeta => const TaskConstMeta(
-            debugName: "Studio_settings",
-            argNames: ["that"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioStartFresh({required Studio that })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioStartFresh({required Studio that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 39,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioStartFreshConstMeta,
-            argValues: [that],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioStartFreshConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioStartFreshConstMeta =>
+      const TaskConstMeta(debugName: "Studio_start_fresh", argNames: ["that"]);
 
-        TaskConstMeta get kCrateApiStudioStudioStartFreshConstMeta => const TaskConstMeta(
-            debugName: "Studio_start_fresh",
-            argNames: ["that"],
-        );
-        
-
-@override Future<List<CourseStorage>> crateApiStudioStudioStorage({required Studio that })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<List<CourseStorage>> crateApiStudioStudioStorage({
+    required Studio that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 40,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_list_course_storage,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioStorageConstMeta,
-            argValues: [that],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioStorageConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioStorageConstMeta =>
+      const TaskConstMeta(debugName: "Studio_storage", argNames: ["that"]);
 
-        TaskConstMeta get kCrateApiStudioStudioStorageConstMeta => const TaskConstMeta(
-            debugName: "Studio_storage",
-            argNames: ["that"],
-        );
-        
-
-@override Future<void> crateApiStudioStudioTestTutorKey({required Studio that , required String apiKey })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(that, serializer);
-sse_encode_String(apiKey, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioStudioTestTutorKey({
+    required Studio that,
+    required String apiKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(apiKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 41,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_studio_error,
-        )
-        ,
-            constMeta: kCrateApiStudioStudioTestTutorKeyConstMeta,
-            argValues: [that, apiKey],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioStudioTestTutorKeyConstMeta,
+        argValues: [that, apiKey],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioStudioTestTutorKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_test_tutor_key",
+        argNames: ["that", "apiKey"],
+      );
 
-        TaskConstMeta get kCrateApiStudioStudioTestTutorKeyConstMeta => const TaskConstMeta(
-            debugName: "Studio_test_tutor_key",
-            argNames: ["that", "apiKey"],
-        );
-        
-
-@override Future<void> crateApiStudioInitApp()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            final serializer = SseSerializer(generalizedFrbRustBinding);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 42, port: port_);
-            
-            },
-            codec: 
-        SseCodec(
+  @override
+  Future<void> crateApiStudioInitApp() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 42,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
-        )
-        ,
-            constMeta: kCrateApiStudioInitAppConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStudioInitAppConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStudioInitAppConstMeta =>
+      const TaskConstMeta(debugName: "init_app", argNames: []);
 
-        TaskConstMeta get kCrateApiStudioInitAppConstMeta => const TaskConstMeta(
-            debugName: "init_app",
-            argNames: [],
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_Studio => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_Studio => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio;
+
+  @protected
+  AnyhowException dco_decode_AnyhowException(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return AnyhowException(raw as String);
+  }
+
+  @protected
+  Studio
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return StudioImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  Studio
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return StudioImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  Studio
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return StudioImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  RustStreamSink<DownloadProgress> dco_decode_StreamSink_download_progress_Sse(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<TutorEvent> dco_decode_StreamSink_tutor_event_Sse(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  String dco_decode_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as String;
+  }
+
+  @protected
+  AddedOp dco_decode_added_op(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return AddedOp(
+      opId: dco_decode_String(arr[0]),
+      kind: dco_decode_op_kind(arr[1]),
+      lectureId: dco_decode_String(arr[2]),
+      estMin: dco_decode_f_64(arr[3]),
+      overflow: dco_decode_bool(arr[4]),
+      diagnostic: dco_decode_bool(arr[5]),
+    );
+  }
+
+  @protected
+  AppSettings dco_decode_app_settings(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return AppSettings(
+      theme: dco_decode_theme_choice(arr[0]),
+      readingSize: dco_decode_u_32(arr[1]),
+      tutorModel: dco_decode_String(arr[2]),
+      lastSeriesId: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  AskRequest dco_decode_ask_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return AskRequest(
+      requestId: dco_decode_String(arr[0]),
+      seriesId: dco_decode_String(arr[1]),
+      lectureId: dco_decode_String(arr[2]),
+      segmentId: dco_decode_opt_String(arr[3]),
+      mediaId: dco_decode_opt_String(arr[4]),
+      mediaTimeS: dco_decode_opt_box_autoadd_f_64(arr[5]),
+      questionText: dco_decode_String(arr[6]),
+    );
+  }
+
+  @protected
+  AskResult dco_decode_ask_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return AskResult(
+      questionId: dco_decode_String(arr[0]),
+      classification: dco_decode_opt_box_autoadd_classification(arr[1]),
+      lowConfidence: dco_decode_bool(arr[2]),
+      shortExplanationMd: dco_decode_opt_String(arr[3]),
+      added: dco_decode_list_added_op(arr[4]),
+      alreadyInPlace: dco_decode_bool(arr[5]),
+      stopId: dco_decode_opt_String(arr[6]),
+    );
+  }
+
+  @protected
+  Availability dco_decode_availability(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return Availability.values[raw as int];
+  }
+
+  @protected
+  bool dco_decode_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
+
+  @protected
+  AppSettings dco_decode_box_autoadd_app_settings(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_app_settings(raw);
+  }
+
+  @protected
+  AskRequest dco_decode_box_autoadd_ask_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_ask_request(raw);
+  }
+
+  @protected
+  bool dco_decode_box_autoadd_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
+
+  @protected
+  Classification dco_decode_box_autoadd_classification(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_classification(raw);
+  }
+
+  @protected
+  ClipView dco_decode_box_autoadd_clip_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_clip_view(raw);
+  }
+
+  @protected
+  ConceptRef dco_decode_box_autoadd_concept_ref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_concept_ref(raw);
+  }
+
+  @protected
+  Confidence dco_decode_box_autoadd_confidence(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_confidence(raw);
+  }
+
+  @protected
+  CoreConfig dco_decode_box_autoadd_core_config(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_core_config(raw);
+  }
+
+  @protected
+  ExerciseView dco_decode_box_autoadd_exercise_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_exercise_view(raw);
+  }
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  int dco_decode_box_autoadd_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  MediaView dco_decode_box_autoadd_media_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_media_view(raw);
+  }
+
+  @protected
+  PredictionView dco_decode_box_autoadd_prediction_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_prediction_view(raw);
+  }
+
+  @protected
+  QuestionView dco_decode_box_autoadd_question_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_question_view(raw);
+  }
+
+  @protected
+  QuizVerdict dco_decode_box_autoadd_quiz_verdict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_quiz_verdict(raw);
+  }
+
+  @protected
+  ResumePoint dco_decode_box_autoadd_resume_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_resume_point(raw);
+  }
+
+  @protected
+  ReviewStop dco_decode_box_autoadd_review_stop(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_review_stop(raw);
+  }
+
+  @protected
+  Severity dco_decode_box_autoadd_severity(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_severity(raw);
+  }
+
+  @protected
+  StepView dco_decode_box_autoadd_step_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_step_view(raw);
+  }
+
+  @protected
+  StopTarget dco_decode_box_autoadd_stop_target(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_stop_target(raw);
+  }
+
+  @protected
+  TutorOutcome dco_decode_box_autoadd_tutor_outcome(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_tutor_outcome(raw);
+  }
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  Chapter dco_decode_chapter(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return Chapter(
+      tS: dco_decode_f_64(arr[0]),
+      title: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  Classification dco_decode_classification(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return Classification(
+      concept: dco_decode_concept_ref(arr[0]),
+      probe: dco_decode_probe(arr[1]),
+      relation: dco_decode_relation(arr[2]),
+      severity: dco_decode_severity(arr[3]),
+      depth: dco_decode_f_64(arr[4]),
+      probeWeight: dco_decode_f_64(arr[5]),
+      masteryBefore: dco_decode_f_64(arr[6]),
+      gapScore: dco_decode_f_64(arr[7]),
+      taughtIn: dco_decode_opt_String(arr[8]),
+    );
+  }
+
+  @protected
+  ClipView dco_decode_clip_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ClipView(
+      url: dco_decode_String(arr[0]),
+      credit: dco_decode_String(arr[1]),
+      startS: dco_decode_f_64(arr[2]),
+      endS: dco_decode_opt_box_autoadd_f_64(arr[3]),
+    );
+  }
+
+  @protected
+  ConceptDetail dco_decode_concept_detail(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return ConceptDetail(
+      row: dco_decode_concept_row(arr[0]),
+      summaryMd: dco_decode_String(arr[1]),
+      prerequisites: dco_decode_list_concept_row(arr[2]),
+      dependents: dco_decode_list_concept_row(arr[3]),
+      resources: dco_decode_list_resource_view(arr[4]),
+      openGapId: dco_decode_opt_String(arr[5]),
+    );
+  }
+
+  @protected
+  ConceptRef dco_decode_concept_ref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ConceptRef(
+      conceptId: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  ConceptRow dco_decode_concept_row(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return ConceptRow(
+      conceptId: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      tier: dco_decode_u_32(arr[2]),
+      tierName: dco_decode_String(arr[3]),
+      status: dco_decode_concept_status(arr[4]),
+      openGapSeverity: dco_decode_opt_box_autoadd_severity(arr[5]),
+      evidenceCount: dco_decode_u_32(arr[6]),
+      taughtIn: dco_decode_opt_String(arr[7]),
+      keywords: dco_decode_list_String(arr[8]),
+    );
+  }
+
+  @protected
+  ConceptStatus dco_decode_concept_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ConceptStatus.values[raw as int];
+  }
+
+  @protected
+  Confidence dco_decode_confidence(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return Confidence.values[raw as int];
+  }
+
+  @protected
+  CoreConfig dco_decode_core_config(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return CoreConfig(
+      dataDir: dco_decode_String(arr[0]),
+      catalogJson: dco_decode_String(arr[1]),
+      pinsJson: dco_decode_String(arr[2]),
+      rawBaseUrl: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  CourseOverview dco_decode_course_overview(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    return CourseOverview(
+      seriesId: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      subtitle: dco_decode_String(arr[2]),
+      gitUrl: dco_decode_String(arr[3]),
+      commit: dco_decode_String(arr[4]),
+      lecturesCompleted: dco_decode_u_32(arr[5]),
+      lecturesTotal: dco_decode_u_32(arr[6]),
+      hoursDone: dco_decode_f_64(arr[7]),
+      coreHours: dco_decode_f_64(arr[8]),
+      resume: dco_decode_opt_box_autoadd_resume_point(arr[9]),
+      remedialPace: dco_decode_bool(arr[10]),
+      reviewBadge: dco_decode_u_32(arr[11]),
+      phases: dco_decode_list_phase_view(arr[12]),
+    );
+  }
+
+  @protected
+  CourseStorage dco_decode_course_storage(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return CourseStorage(
+      seriesId: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      textBytes: dco_decode_u_64(arr[2]),
+      mediaBytesCached: dco_decode_u_64(arr[3]),
+      mediaBytesTotal: dco_decode_u_64(arr[4]),
+    );
+  }
+
+  @protected
+  DownloadProgress dco_decode_download_progress(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return DownloadProgress(
+      filesDone: dco_decode_u_32(arr[0]),
+      filesTotal: dco_decode_u_32(arr[1]),
+      bytesDone: dco_decode_u_64(arr[2]),
+      bytesTotal: dco_decode_u_64(arr[3]),
+      done: dco_decode_bool(arr[4]),
+    );
+  }
+
+  @protected
+  DueCard dco_decode_due_card(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return DueCard(
+      cardId: dco_decode_String(arr[0]),
+      quiz: dco_decode_quiz_view(arr[1]),
+    );
+  }
+
+  @protected
+  ErrorKind dco_decode_error_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ErrorKind.values[raw as int];
+  }
+
+  @protected
+  ExerciseStatus dco_decode_exercise_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ExerciseStatus.values[raw as int];
+  }
+
+  @protected
+  ExerciseView dco_decode_exercise_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    return ExerciseView(
+      exerciseId: dco_decode_String(arr[0]),
+      difficulty: dco_decode_String(arr[1]),
+      estMin: dco_decode_f_64(arr[2]),
+      homeworkMin: dco_decode_f_64(arr[3]),
+      briefMd: dco_decode_String(arr[4]),
+      doneWhenMd: dco_decode_String(arr[5]),
+      hintsMd: dco_decode_opt_String(arr[6]),
+      functions: dco_decode_list_String(arr[7]),
+      starterFile: dco_decode_opt_String(arr[8]),
+      testFile: dco_decode_opt_String(arr[9]),
+      commandsPosix: dco_decode_list_String(arr[10]),
+      commandsPowershell: dco_decode_list_String(arr[11]),
+      status: dco_decode_exercise_status(arr[12]),
+    );
+  }
+
+  @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  GapOp dco_decode_gap_op(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return GapOp(
+      opId: dco_decode_String(arr[0]),
+      lectureId: dco_decode_String(arr[1]),
+      kind: dco_decode_op_kind(arr[2]),
+      status: dco_decode_op_status(arr[3]),
+      title: dco_decode_String(arr[4]),
+      estMin: dco_decode_f_64(arr[5]),
+    );
+  }
+
+  @protected
+  GapView dco_decode_gap_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return GapView(
+      gapId: dco_decode_String(arr[0]),
+      classification: dco_decode_classification(arr[1]),
+      minutesLeft: dco_decode_f_64(arr[2]),
+      target: dco_decode_opt_box_autoadd_stop_target(arr[3]),
+      question: dco_decode_opt_box_autoadd_question_view(arr[4]),
+      ops: dco_decode_list_gap_op(arr[5]),
+      openedAt: dco_decode_String(arr[6]),
+      resolvedAt: dco_decode_opt_String(arr[7]),
+    );
+  }
+
+  @protected
+  int dco_decode_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  LectureDetail dco_decode_lecture_detail(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
+    return LectureDetail(
+      row: dco_decode_lecture_row(arr[0]),
+      title: dco_decode_String(arr[1]),
+      summary: dco_decode_String(arr[2]),
+      objectives: dco_decode_list_objective(arr[3]),
+      buildsOnMath: dco_decode_opt_String(arr[4]),
+      buildsOnMentalModel: dco_decode_opt_String(arr[5]),
+      teaches: dco_decode_list_concept_ref(arr[6]),
+      resources: dco_decode_list_resource_view(arr[7]),
+      mediaBytes: dco_decode_u_64(arr[8]),
+      mediaBytesCached: dco_decode_u_64(arr[9]),
+      resumeSegmentId: dco_decode_opt_String(arr[10]),
+      resumeStepNumber: dco_decode_u_32(arr[11]),
+      questions: dco_decode_list_question_view(arr[12]),
+      notes: dco_decode_list_note_view(arr[13]),
+    );
+  }
+
+  @protected
+  LectureRow dco_decode_lecture_row(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return LectureRow(
+      lectureId: dco_decode_String(arr[0]),
+      number: dco_decode_u_32(arr[1]),
+      shortTitle: dco_decode_String(arr[2]),
+      durationMin: dco_decode_f_64(arr[3]),
+      status: dco_decode_lecture_status(arr[4]),
+      addedMin: dco_decode_f_64(arr[5]),
+      mediaCached: dco_decode_bool(arr[6]),
+      spine: dco_decode_list_spine_step(arr[7]),
+    );
+  }
+
+  @protected
+  LectureStatus dco_decode_lecture_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return LectureStatus.values[raw as int];
+  }
+
+  @protected
+  LectureView dco_decode_lecture_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    return LectureView(
+      seriesId: dco_decode_String(arr[0]),
+      lectureId: dco_decode_String(arr[1]),
+      number: dco_decode_u_32(arr[2]),
+      title: dco_decode_String(arr[3]),
+      shortTitle: dco_decode_String(arr[4]),
+      durationMin: dco_decode_f_64(arr[5]),
+      status: dco_decode_lecture_status(arr[6]),
+      addedMin: dco_decode_f_64(arr[7]),
+      pendingReviewMin: dco_decode_f_64(arr[8]),
+      objectives: dco_decode_list_objective(arr[9]),
+      items: dco_decode_list_timeline_item(arr[10]),
+      resumeIndex: dco_decode_u_32(arr[11]),
+      nextLectureId: dco_decode_opt_String(arr[12]),
+    );
+  }
+
+  @protected
+  LibraryCourse dco_decode_library_course(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    return LibraryCourse(
+      seriesId: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      subtitle: dco_decode_String(arr[2]),
+      excerpt: dco_decode_String(arr[3]),
+      level: dco_decode_String(arr[4]),
+      lectureCount: dco_decode_u_32(arr[5]),
+      estimatedHours: dco_decode_f_64(arr[6]),
+      highlights: dco_decode_list_String(arr[7]),
+      availability: dco_decode_availability(arr[8]),
+      lecturesCompleted: dco_decode_u_32(arr[9]),
+      updateAvailable: dco_decode_bool(arr[10]),
+    );
+  }
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<AddedOp> dco_decode_list_added_op(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_added_op).toList();
+  }
+
+  @protected
+  List<Chapter> dco_decode_list_chapter(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_chapter).toList();
+  }
+
+  @protected
+  List<ConceptRef> dco_decode_list_concept_ref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_concept_ref).toList();
+  }
+
+  @protected
+  List<ConceptRow> dco_decode_list_concept_row(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_concept_row).toList();
+  }
+
+  @protected
+  List<CourseStorage> dco_decode_list_course_storage(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_course_storage).toList();
+  }
+
+  @protected
+  List<DueCard> dco_decode_list_due_card(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_due_card).toList();
+  }
+
+  @protected
+  List<GapOp> dco_decode_list_gap_op(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_gap_op).toList();
+  }
+
+  @protected
+  List<GapView> dco_decode_list_gap_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_gap_view).toList();
+  }
+
+  @protected
+  List<LectureRow> dco_decode_list_lecture_row(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_lecture_row).toList();
+  }
+
+  @protected
+  List<LibraryCourse> dco_decode_list_library_course(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_library_course).toList();
+  }
+
+  @protected
+  List<NoteView> dco_decode_list_note_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_note_view).toList();
+  }
+
+  @protected
+  List<Objective> dco_decode_list_objective(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_objective).toList();
+  }
+
+  @protected
+  List<OpView> dco_decode_list_op_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_op_view).toList();
+  }
+
+  @protected
+  List<PhaseView> dco_decode_list_phase_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_phase_view).toList();
+  }
+
+  @protected
+  Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Uint8List;
+  }
+
+  @protected
+  List<QuestionView> dco_decode_list_question_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_question_view).toList();
+  }
+
+  @protected
+  List<QuizView> dco_decode_list_quiz_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_quiz_view).toList();
+  }
+
+  @protected
+  List<ResourceView> dco_decode_list_resource_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_resource_view).toList();
+  }
+
+  @protected
+  List<SpineStep> dco_decode_list_spine_step(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_spine_step).toList();
+  }
+
+  @protected
+  List<TimelineItem> dco_decode_list_timeline_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_timeline_item).toList();
+  }
+
+  @protected
+  List<UpcomingDue> dco_decode_list_upcoming_due(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_upcoming_due).toList();
+  }
+
+  @protected
+  MediaView dco_decode_media_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return MediaView(
+      mediaId: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      alt: dco_decode_String(arr[2]),
+      transcriptMd: dco_decode_opt_String(arr[3]),
+      durationS: dco_decode_opt_box_autoadd_f_64(arr[4]),
+      chapters: dco_decode_list_chapter(arr[5]),
+      bytes: dco_decode_u_64(arr[6]),
+      localPath: dco_decode_opt_String(arr[7]),
+      clip: dco_decode_opt_box_autoadd_clip_view(arr[8]),
+    );
+  }
+
+  @protected
+  NoteView dco_decode_note_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return NoteView(
+      noteId: dco_decode_String(arr[0]),
+      lectureId: dco_decode_opt_String(arr[1]),
+      segmentId: dco_decode_opt_String(arr[2]),
+      title: dco_decode_String(arr[3]),
+      bodyMd: dco_decode_String(arr[4]),
+      updatedAt: dco_decode_String(arr[5]),
+    );
+  }
+
+  @protected
+  Objective dco_decode_objective(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return Objective(
+      objectiveId: dco_decode_String(arr[0]),
+      text: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  OpKind dco_decode_op_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return OpKind.values[raw as int];
+  }
+
+  @protected
+  OpStatus dco_decode_op_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return OpStatus.values[raw as int];
+  }
+
+  @protected
+  OpView dco_decode_op_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 16)
+      throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
+    return OpView(
+      opId: dco_decode_String(arr[0]),
+      kind: dco_decode_op_kind(arr[1]),
+      status: dco_decode_op_status(arr[2]),
+      title: dco_decode_String(arr[3]),
+      bodyMd: dco_decode_String(arr[4]),
+      estMin: dco_decode_f_64(arr[5]),
+      concept: dco_decode_opt_box_autoadd_concept_ref(arr[6]),
+      resources: dco_decode_list_resource_view(arr[7]),
+      quizzes: dco_decode_list_quiz_view(arr[8]),
+      minCorrect: dco_decode_opt_box_autoadd_u_32(arr[9]),
+      gatePassed: dco_decode_opt_box_autoadd_bool(arr[10]),
+      diagnostic: dco_decode_bool(arr[11]),
+      gapId: dco_decode_opt_String(arr[12]),
+      questionText: dco_decode_opt_String(arr[13]),
+      questionLectureId: dco_decode_opt_String(arr[14]),
+      taughtIn: dco_decode_opt_String(arr[15]),
+    );
+  }
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  bool? dco_decode_opt_box_autoadd_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_bool(raw);
+  }
+
+  @protected
+  Classification? dco_decode_opt_box_autoadd_classification(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_classification(raw);
+  }
+
+  @protected
+  ClipView? dco_decode_opt_box_autoadd_clip_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_clip_view(raw);
+  }
+
+  @protected
+  ConceptRef? dco_decode_opt_box_autoadd_concept_ref(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_concept_ref(raw);
+  }
+
+  @protected
+  Confidence? dco_decode_opt_box_autoadd_confidence(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_confidence(raw);
+  }
+
+  @protected
+  ExerciseView? dco_decode_opt_box_autoadd_exercise_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_exercise_view(raw);
+  }
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_f_64(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_i_32(raw);
+  }
+
+  @protected
+  MediaView? dco_decode_opt_box_autoadd_media_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_media_view(raw);
+  }
+
+  @protected
+  PredictionView? dco_decode_opt_box_autoadd_prediction_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_prediction_view(raw);
+  }
+
+  @protected
+  QuestionView? dco_decode_opt_box_autoadd_question_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_question_view(raw);
+  }
+
+  @protected
+  QuizVerdict? dco_decode_opt_box_autoadd_quiz_verdict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_quiz_verdict(raw);
+  }
+
+  @protected
+  ResumePoint? dco_decode_opt_box_autoadd_resume_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_resume_point(raw);
+  }
+
+  @protected
+  Severity? dco_decode_opt_box_autoadd_severity(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_severity(raw);
+  }
+
+  @protected
+  StopTarget? dco_decode_opt_box_autoadd_stop_target(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_stop_target(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
+  PhaseView dco_decode_phase_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return PhaseView(
+      phaseId: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      summary: dco_decode_String(arr[2]),
+      lectures: dco_decode_list_lecture_row(arr[3]),
+    );
+  }
+
+  @protected
+  PredictionStatus dco_decode_prediction_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return PredictionStatus.values[raw as int];
+  }
+
+  @protected
+  PredictionView dco_decode_prediction_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return PredictionView(
+      promptMd: dco_decode_String(arr[0]),
+      hintMd: dco_decode_opt_String(arr[1]),
+      status: dco_decode_prediction_status(arr[2]),
+      text: dco_decode_opt_String(arr[3]),
+      confidence: dco_decode_opt_box_autoadd_confidence(arr[4]),
+      keyIdeaMd: dco_decode_opt_String(arr[5]),
+    );
+  }
+
+  @protected
+  Probe dco_decode_probe(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return Probe.values[raw as int];
+  }
+
+  @protected
+  QuestionView dco_decode_question_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return QuestionView(
+      questionId: dco_decode_String(arr[0]),
+      askedAt: dco_decode_String(arr[1]),
+      lectureId: dco_decode_String(arr[2]),
+      segmentId: dco_decode_opt_String(arr[3]),
+      stepNumber: dco_decode_opt_box_autoadd_u_32(arr[4]),
+      questionText: dco_decode_String(arr[5]),
+      classification: dco_decode_opt_box_autoadd_classification(arr[6]),
+      answerMd: dco_decode_opt_String(arr[7]),
+    );
+  }
+
+  @protected
+  QuizResult dco_decode_quiz_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return QuizResult(
+      verdict: dco_decode_quiz_verdict(arr[0]),
+      closedGaps: dco_decode_list_String(arr[1]),
+      openedGaps: dco_decode_list_String(arr[2]),
+      nextDueAt: dco_decode_opt_String(arr[3]),
+      concept: dco_decode_opt_box_autoadd_concept_ref(arr[4]),
+    );
+  }
+
+  @protected
+  QuizVerdict dco_decode_quiz_verdict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return QuizVerdict(
+      correct: dco_decode_bool(arr[0]),
+      answerIndex: dco_decode_u_32(arr[1]),
+      correctIndex: dco_decode_u_32(arr[2]),
+      explanation: dco_decode_String(arr[3]),
+      highConfidenceMiss: dco_decode_bool(arr[4]),
+    );
+  }
+
+  @protected
+  QuizView dco_decode_quiz_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return QuizView(
+      quizId: dco_decode_String(arr[0]),
+      opId: dco_decode_opt_String(arr[1]),
+      prompt: dco_decode_String(arr[2]),
+      choices: dco_decode_list_String(arr[3]),
+      attempts: dco_decode_u_32(arr[4]),
+      last: dco_decode_opt_box_autoadd_quiz_verdict(arr[5]),
+    );
+  }
+
+  @protected
+  Relation dco_decode_relation(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return Relation.values[raw as int];
+  }
+
+  @protected
+  ResourceView dco_decode_resource_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ResourceView(
+      title: dco_decode_String(arr[0]),
+      kind: dco_decode_String(arr[1]),
+      authors: dco_decode_opt_String(arr[2]),
+      year: dco_decode_opt_box_autoadd_i_32(arr[3]),
+      url: dco_decode_opt_String(arr[4]),
+    );
+  }
+
+  @protected
+  ResumePoint dco_decode_resume_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return ResumePoint(
+      lectureId: dco_decode_String(arr[0]),
+      lectureShortTitle: dco_decode_String(arr[1]),
+      segmentId: dco_decode_opt_String(arr[2]),
+      stepNumber: dco_decode_u_32(arr[3]),
+      stepCount: dco_decode_u_32(arr[4]),
+      minutesLeft: dco_decode_f_64(arr[5]),
+      started: dco_decode_bool(arr[6]),
+    );
+  }
+
+  @protected
+  ReviewOverview dco_decode_review_overview(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ReviewOverview(
+      suggested: dco_decode_list_gap_view(arr[0]),
+      dueCount: dco_decode_u_32(arr[1]),
+      cardCount: dco_decode_u_32(arr[2]),
+      upcoming: dco_decode_list_upcoming_due(arr[3]),
+      closed: dco_decode_list_gap_view(arr[4]),
+    );
+  }
+
+  @protected
+  ReviewStop dco_decode_review_stop(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return ReviewStop(
+      stopId: dco_decode_String(arr[0]),
+      place: dco_decode_stop_place(arr[1]),
+      afterStepNumber: dco_decode_u_32(arr[2]),
+      estMin: dco_decode_f_64(arr[3]),
+      complete: dco_decode_bool(arr[4]),
+      items: dco_decode_list_op_view(arr[5]),
+    );
+  }
+
+  @protected
+  Severity dco_decode_severity(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return Severity.values[raw as int];
+  }
+
+  @protected
+  SpineStep dco_decode_spine_step(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SpineStep(
+      segmentId: dco_decode_String(arr[0]),
+      kind: dco_decode_step_kind(arr[1]),
+      durationMin: dco_decode_f_64(arr[2]),
+      done: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
+  StepKind dco_decode_step_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return StepKind.values[raw as int];
+  }
+
+  @protected
+  StepView dco_decode_step_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 18)
+      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
+    return StepView(
+      segmentId: dco_decode_String(arr[0]),
+      number: dco_decode_u_32(arr[1]),
+      kind: dco_decode_step_kind(arr[2]),
+      title: dco_decode_String(arr[3]),
+      startMin: dco_decode_f_64(arr[4]),
+      durationMin: dco_decode_f_64(arr[5]),
+      objectiveId: dco_decode_opt_String(arr[6]),
+      done: dco_decode_bool(arr[7]),
+      bodyMd: dco_decode_String(arr[8]),
+      attribution: dco_decode_opt_String(arr[9]),
+      paperSection: dco_decode_opt_String(arr[10]),
+      sources: dco_decode_list_resource_view(arr[11]),
+      media: dco_decode_opt_box_autoadd_media_view(arr[12]),
+      prediction: dco_decode_opt_box_autoadd_prediction_view(arr[13]),
+      quizzes: dco_decode_list_quiz_view(arr[14]),
+      exercise: dco_decode_opt_box_autoadd_exercise_view(arr[15]),
+      concepts: dco_decode_list_concept_ref(arr[16]),
+      noteCount: dco_decode_u_32(arr[17]),
+    );
+  }
+
+  @protected
+  StopPlace dco_decode_stop_place(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return StopPlace.values[raw as int];
+  }
+
+  @protected
+  StopTarget dco_decode_stop_target(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return StopTarget(
+      lectureId: dco_decode_String(arr[0]),
+      stopId: dco_decode_String(arr[1]),
+      afterStepNumber: dco_decode_u_32(arr[2]),
+    );
+  }
+
+  @protected
+  StudioError dco_decode_studio_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return StudioError(
+      kind: dco_decode_error_kind(arr[0]),
+      message: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  ThemeChoice dco_decode_theme_choice(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ThemeChoice.values[raw as int];
+  }
+
+  @protected
+  TimelineItem dco_decode_timeline_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return TimelineItem_Step(dco_decode_box_autoadd_step_view(raw[1]));
+      case 1:
+        return TimelineItem_Stop(dco_decode_box_autoadd_review_stop(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  TutorEvent dco_decode_tutor_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return TutorEvent_Text(dco_decode_String(raw[1]));
+      case 1:
+        return TutorEvent_Done(dco_decode_box_autoadd_tutor_outcome(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  TutorOutcome dco_decode_tutor_outcome(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return TutorOutcome_PlanUpdated(
+          added: dco_decode_list_added_op(raw[1]),
         );
-        
-
-RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_Studio => wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio;
-
-RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_Studio => wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio;
-
-
-
-                  @protected AnyhowException dco_decode_AnyhowException(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return AnyhowException(raw as String); }
-
-@protected Studio dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return StudioImpl.frbInternalDcoDecode(raw as List<dynamic>); }
-
-@protected Studio dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return StudioImpl.frbInternalDcoDecode(raw as List<dynamic>); }
-
-@protected Studio dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return StudioImpl.frbInternalDcoDecode(raw as List<dynamic>); }
-
-@protected RustStreamSink<DownloadProgress> dco_decode_StreamSink_download_progress_Sse(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-throw UnimplementedError(); }
-
-@protected RustStreamSink<TutorEvent> dco_decode_StreamSink_tutor_event_Sse(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-throw UnimplementedError(); }
-
-@protected String dco_decode_String(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as String; }
-
-@protected AddedOp dco_decode_added_op(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-                return AddedOp(opId: dco_decode_String(arr[0]),
-kind: dco_decode_op_kind(arr[1]),
-lectureId: dco_decode_String(arr[2]),
-estMin: dco_decode_f_64(arr[3]),
-overflow: dco_decode_bool(arr[4]),
-diagnostic: dco_decode_bool(arr[5]),); }
-
-@protected AppSettings dco_decode_app_settings(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-                return AppSettings(theme: dco_decode_theme_choice(arr[0]),
-readingSize: dco_decode_u_32(arr[1]),
-tutorModel: dco_decode_String(arr[2]),
-lastSeriesId: dco_decode_opt_String(arr[3]),); }
-
-@protected AskRequest dco_decode_ask_request(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
-                return AskRequest(requestId: dco_decode_String(arr[0]),
-seriesId: dco_decode_String(arr[1]),
-lectureId: dco_decode_String(arr[2]),
-segmentId: dco_decode_opt_String(arr[3]),
-mediaId: dco_decode_opt_String(arr[4]),
-mediaTimeS: dco_decode_opt_box_autoadd_f_64(arr[5]),
-questionText: dco_decode_String(arr[6]),); }
-
-@protected AskResult dco_decode_ask_result(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
-                return AskResult(questionId: dco_decode_String(arr[0]),
-classification: dco_decode_opt_box_autoadd_classification(arr[1]),
-lowConfidence: dco_decode_bool(arr[2]),
-shortExplanationMd: dco_decode_opt_String(arr[3]),
-added: dco_decode_list_added_op(arr[4]),
-alreadyInPlace: dco_decode_bool(arr[5]),
-stopId: dco_decode_opt_String(arr[6]),); }
-
-@protected Availability dco_decode_availability(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return Availability.values[raw as int]; }
-
-@protected bool dco_decode_bool(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as bool; }
-
-@protected AppSettings dco_decode_box_autoadd_app_settings(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_app_settings(raw); }
-
-@protected AskRequest dco_decode_box_autoadd_ask_request(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_ask_request(raw); }
-
-@protected bool dco_decode_box_autoadd_bool(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as bool; }
-
-@protected Classification dco_decode_box_autoadd_classification(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_classification(raw); }
-
-@protected ClipView dco_decode_box_autoadd_clip_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_clip_view(raw); }
-
-@protected ConceptRef dco_decode_box_autoadd_concept_ref(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_concept_ref(raw); }
-
-@protected Confidence dco_decode_box_autoadd_confidence(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_confidence(raw); }
-
-@protected CoreConfig dco_decode_box_autoadd_core_config(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_core_config(raw); }
-
-@protected ExerciseView dco_decode_box_autoadd_exercise_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_exercise_view(raw); }
-
-@protected double dco_decode_box_autoadd_f_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as double; }
-
-@protected int dco_decode_box_autoadd_i_32(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as int; }
-
-@protected MediaView dco_decode_box_autoadd_media_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_media_view(raw); }
-
-@protected PredictionView dco_decode_box_autoadd_prediction_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_prediction_view(raw); }
-
-@protected QuestionView dco_decode_box_autoadd_question_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_question_view(raw); }
-
-@protected QuizVerdict dco_decode_box_autoadd_quiz_verdict(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_quiz_verdict(raw); }
-
-@protected ResumePoint dco_decode_box_autoadd_resume_point(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_resume_point(raw); }
-
-@protected ReviewStop dco_decode_box_autoadd_review_stop(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_review_stop(raw); }
-
-@protected Severity dco_decode_box_autoadd_severity(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_severity(raw); }
-
-@protected StepView dco_decode_box_autoadd_step_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_step_view(raw); }
-
-@protected StopTarget dco_decode_box_autoadd_stop_target(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_stop_target(raw); }
-
-@protected TutorOutcome dco_decode_box_autoadd_tutor_outcome(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_tutor_outcome(raw); }
-
-@protected int dco_decode_box_autoadd_u_32(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as int; }
-
-@protected Chapter dco_decode_chapter(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-                return Chapter(tS: dco_decode_f_64(arr[0]),
-title: dco_decode_String(arr[1]),); }
-
-@protected Classification dco_decode_classification(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 9) throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
-                return Classification(concept: dco_decode_concept_ref(arr[0]),
-probe: dco_decode_probe(arr[1]),
-relation: dco_decode_relation(arr[2]),
-severity: dco_decode_severity(arr[3]),
-depth: dco_decode_f_64(arr[4]),
-probeWeight: dco_decode_f_64(arr[5]),
-masteryBefore: dco_decode_f_64(arr[6]),
-gapScore: dco_decode_f_64(arr[7]),
-taughtIn: dco_decode_opt_String(arr[8]),); }
-
-@protected ClipView dco_decode_clip_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-                return ClipView(url: dco_decode_String(arr[0]),
-credit: dco_decode_String(arr[1]),
-startS: dco_decode_f_64(arr[2]),
-endS: dco_decode_opt_box_autoadd_f_64(arr[3]),); }
-
-@protected ConceptDetail dco_decode_concept_detail(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-                return ConceptDetail(row: dco_decode_concept_row(arr[0]),
-summaryMd: dco_decode_String(arr[1]),
-prerequisites: dco_decode_list_concept_row(arr[2]),
-dependents: dco_decode_list_concept_row(arr[3]),
-resources: dco_decode_list_resource_view(arr[4]),
-openGapId: dco_decode_opt_String(arr[5]),); }
-
-@protected ConceptRef dco_decode_concept_ref(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-                return ConceptRef(conceptId: dco_decode_String(arr[0]),
-title: dco_decode_String(arr[1]),); }
-
-@protected ConceptRow dco_decode_concept_row(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 9) throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
-                return ConceptRow(conceptId: dco_decode_String(arr[0]),
-title: dco_decode_String(arr[1]),
-tier: dco_decode_u_32(arr[2]),
-tierName: dco_decode_String(arr[3]),
-status: dco_decode_concept_status(arr[4]),
-openGapSeverity: dco_decode_opt_box_autoadd_severity(arr[5]),
-evidenceCount: dco_decode_u_32(arr[6]),
-taughtIn: dco_decode_opt_String(arr[7]),
-keywords: dco_decode_list_String(arr[8]),); }
-
-@protected ConceptStatus dco_decode_concept_status(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return ConceptStatus.values[raw as int]; }
-
-@protected Confidence dco_decode_confidence(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return Confidence.values[raw as int]; }
-
-@protected CoreConfig dco_decode_core_config(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-                return CoreConfig(dataDir: dco_decode_String(arr[0]),
-catalogJson: dco_decode_String(arr[1]),
-pinsJson: dco_decode_String(arr[2]),
-rawBaseUrl: dco_decode_opt_String(arr[3]),); }
-
-@protected CourseOverview dco_decode_course_overview(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 13) throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
-                return CourseOverview(seriesId: dco_decode_String(arr[0]),
-title: dco_decode_String(arr[1]),
-subtitle: dco_decode_String(arr[2]),
-gitUrl: dco_decode_String(arr[3]),
-commit: dco_decode_String(arr[4]),
-lecturesCompleted: dco_decode_u_32(arr[5]),
-lecturesTotal: dco_decode_u_32(arr[6]),
-hoursDone: dco_decode_f_64(arr[7]),
-coreHours: dco_decode_f_64(arr[8]),
-resume: dco_decode_opt_box_autoadd_resume_point(arr[9]),
-remedialPace: dco_decode_bool(arr[10]),
-reviewBadge: dco_decode_u_32(arr[11]),
-phases: dco_decode_list_phase_view(arr[12]),); }
-
-@protected CourseStorage dco_decode_course_storage(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-                return CourseStorage(seriesId: dco_decode_String(arr[0]),
-title: dco_decode_String(arr[1]),
-textBytes: dco_decode_u_64(arr[2]),
-mediaBytesCached: dco_decode_u_64(arr[3]),
-mediaBytesTotal: dco_decode_u_64(arr[4]),); }
-
-@protected DownloadProgress dco_decode_download_progress(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-                return DownloadProgress(filesDone: dco_decode_u_32(arr[0]),
-filesTotal: dco_decode_u_32(arr[1]),
-bytesDone: dco_decode_u_64(arr[2]),
-bytesTotal: dco_decode_u_64(arr[3]),
-done: dco_decode_bool(arr[4]),); }
-
-@protected DueCard dco_decode_due_card(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-                return DueCard(cardId: dco_decode_String(arr[0]),
-quiz: dco_decode_quiz_view(arr[1]),); }
-
-@protected ErrorKind dco_decode_error_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return ErrorKind.values[raw as int]; }
-
-@protected ExerciseStatus dco_decode_exercise_status(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return ExerciseStatus.values[raw as int]; }
-
-@protected ExerciseView dco_decode_exercise_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 13) throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
-                return ExerciseView(exerciseId: dco_decode_String(arr[0]),
-difficulty: dco_decode_String(arr[1]),
-estMin: dco_decode_f_64(arr[2]),
-homeworkMin: dco_decode_f_64(arr[3]),
-briefMd: dco_decode_String(arr[4]),
-doneWhenMd: dco_decode_String(arr[5]),
-hintsMd: dco_decode_opt_String(arr[6]),
-functions: dco_decode_list_String(arr[7]),
-starterFile: dco_decode_opt_String(arr[8]),
-testFile: dco_decode_opt_String(arr[9]),
-commandsPosix: dco_decode_list_String(arr[10]),
-commandsPowershell: dco_decode_list_String(arr[11]),
-status: dco_decode_exercise_status(arr[12]),); }
-
-@protected double dco_decode_f_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as double; }
-
-@protected GapOp dco_decode_gap_op(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-                return GapOp(opId: dco_decode_String(arr[0]),
-lectureId: dco_decode_String(arr[1]),
-kind: dco_decode_op_kind(arr[2]),
-status: dco_decode_op_status(arr[3]),
-title: dco_decode_String(arr[4]),
-estMin: dco_decode_f_64(arr[5]),); }
-
-@protected GapView dco_decode_gap_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
-                return GapView(gapId: dco_decode_String(arr[0]),
-classification: dco_decode_classification(arr[1]),
-minutesLeft: dco_decode_f_64(arr[2]),
-target: dco_decode_opt_box_autoadd_stop_target(arr[3]),
-question: dco_decode_opt_box_autoadd_question_view(arr[4]),
-ops: dco_decode_list_gap_op(arr[5]),
-openedAt: dco_decode_String(arr[6]),
-resolvedAt: dco_decode_opt_String(arr[7]),); }
-
-@protected int dco_decode_i_32(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as int; }
-
-@protected LectureDetail dco_decode_lecture_detail(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 14) throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
-                return LectureDetail(row: dco_decode_lecture_row(arr[0]),
-title: dco_decode_String(arr[1]),
-summary: dco_decode_String(arr[2]),
-objectives: dco_decode_list_objective(arr[3]),
-buildsOnMath: dco_decode_opt_String(arr[4]),
-buildsOnMentalModel: dco_decode_opt_String(arr[5]),
-teaches: dco_decode_list_concept_ref(arr[6]),
-resources: dco_decode_list_resource_view(arr[7]),
-mediaBytes: dco_decode_u_64(arr[8]),
-mediaBytesCached: dco_decode_u_64(arr[9]),
-resumeSegmentId: dco_decode_opt_String(arr[10]),
-resumeStepNumber: dco_decode_u_32(arr[11]),
-questions: dco_decode_list_question_view(arr[12]),
-notes: dco_decode_list_note_view(arr[13]),); }
-
-@protected LectureRow dco_decode_lecture_row(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
-                return LectureRow(lectureId: dco_decode_String(arr[0]),
-number: dco_decode_u_32(arr[1]),
-shortTitle: dco_decode_String(arr[2]),
-durationMin: dco_decode_f_64(arr[3]),
-status: dco_decode_lecture_status(arr[4]),
-addedMin: dco_decode_f_64(arr[5]),
-mediaCached: dco_decode_bool(arr[6]),
-spine: dco_decode_list_spine_step(arr[7]),); }
-
-@protected LectureStatus dco_decode_lecture_status(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return LectureStatus.values[raw as int]; }
-
-@protected LectureView dco_decode_lecture_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 13) throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
-                return LectureView(seriesId: dco_decode_String(arr[0]),
-lectureId: dco_decode_String(arr[1]),
-number: dco_decode_u_32(arr[2]),
-title: dco_decode_String(arr[3]),
-shortTitle: dco_decode_String(arr[4]),
-durationMin: dco_decode_f_64(arr[5]),
-status: dco_decode_lecture_status(arr[6]),
-addedMin: dco_decode_f_64(arr[7]),
-pendingReviewMin: dco_decode_f_64(arr[8]),
-objectives: dco_decode_list_objective(arr[9]),
-items: dco_decode_list_timeline_item(arr[10]),
-resumeIndex: dco_decode_u_32(arr[11]),
-nextLectureId: dco_decode_opt_String(arr[12]),); }
-
-@protected LibraryCourse dco_decode_library_course(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 11) throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
-                return LibraryCourse(seriesId: dco_decode_String(arr[0]),
-title: dco_decode_String(arr[1]),
-subtitle: dco_decode_String(arr[2]),
-excerpt: dco_decode_String(arr[3]),
-level: dco_decode_String(arr[4]),
-lectureCount: dco_decode_u_32(arr[5]),
-estimatedHours: dco_decode_f_64(arr[6]),
-highlights: dco_decode_list_String(arr[7]),
-availability: dco_decode_availability(arr[8]),
-lecturesCompleted: dco_decode_u_32(arr[9]),
-updateAvailable: dco_decode_bool(arr[10]),); }
-
-@protected List<String> dco_decode_list_String(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_String).toList(); }
-
-@protected List<AddedOp> dco_decode_list_added_op(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_added_op).toList(); }
-
-@protected List<Chapter> dco_decode_list_chapter(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_chapter).toList(); }
-
-@protected List<ConceptRef> dco_decode_list_concept_ref(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_concept_ref).toList(); }
-
-@protected List<ConceptRow> dco_decode_list_concept_row(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_concept_row).toList(); }
-
-@protected List<CourseStorage> dco_decode_list_course_storage(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_course_storage).toList(); }
-
-@protected List<DueCard> dco_decode_list_due_card(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_due_card).toList(); }
-
-@protected List<GapOp> dco_decode_list_gap_op(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_gap_op).toList(); }
-
-@protected List<GapView> dco_decode_list_gap_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_gap_view).toList(); }
-
-@protected List<LectureRow> dco_decode_list_lecture_row(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_lecture_row).toList(); }
-
-@protected List<LibraryCourse> dco_decode_list_library_course(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_library_course).toList(); }
-
-@protected List<NoteView> dco_decode_list_note_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_note_view).toList(); }
-
-@protected List<Objective> dco_decode_list_objective(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_objective).toList(); }
-
-@protected List<OpView> dco_decode_list_op_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_op_view).toList(); }
-
-@protected List<PhaseView> dco_decode_list_phase_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_phase_view).toList(); }
-
-@protected Uint8List dco_decode_list_prim_u_8_strict(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as Uint8List; }
-
-@protected List<QuestionView> dco_decode_list_question_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_question_view).toList(); }
-
-@protected List<QuizView> dco_decode_list_quiz_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_quiz_view).toList(); }
-
-@protected List<ResourceView> dco_decode_list_resource_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_resource_view).toList(); }
-
-@protected List<SpineStep> dco_decode_list_spine_step(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_spine_step).toList(); }
-
-@protected List<TimelineItem> dco_decode_list_timeline_item(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_timeline_item).toList(); }
-
-@protected List<UpcomingDue> dco_decode_list_upcoming_due(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return (raw as List<dynamic>).map(dco_decode_upcoming_due).toList(); }
-
-@protected MediaView dco_decode_media_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 9) throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
-                return MediaView(mediaId: dco_decode_String(arr[0]),
-title: dco_decode_String(arr[1]),
-alt: dco_decode_String(arr[2]),
-transcriptMd: dco_decode_opt_String(arr[3]),
-durationS: dco_decode_opt_box_autoadd_f_64(arr[4]),
-chapters: dco_decode_list_chapter(arr[5]),
-bytes: dco_decode_u_64(arr[6]),
-localPath: dco_decode_opt_String(arr[7]),
-clip: dco_decode_opt_box_autoadd_clip_view(arr[8]),); }
-
-@protected NoteView dco_decode_note_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-                return NoteView(noteId: dco_decode_String(arr[0]),
-lectureId: dco_decode_opt_String(arr[1]),
-segmentId: dco_decode_opt_String(arr[2]),
-title: dco_decode_String(arr[3]),
-bodyMd: dco_decode_String(arr[4]),
-updatedAt: dco_decode_String(arr[5]),); }
-
-@protected Objective dco_decode_objective(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-                return Objective(objectiveId: dco_decode_String(arr[0]),
-text: dco_decode_String(arr[1]),); }
-
-@protected OpKind dco_decode_op_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return OpKind.values[raw as int]; }
-
-@protected OpStatus dco_decode_op_status(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return OpStatus.values[raw as int]; }
-
-@protected OpView dco_decode_op_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 16) throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
-                return OpView(opId: dco_decode_String(arr[0]),
-kind: dco_decode_op_kind(arr[1]),
-status: dco_decode_op_status(arr[2]),
-title: dco_decode_String(arr[3]),
-bodyMd: dco_decode_String(arr[4]),
-estMin: dco_decode_f_64(arr[5]),
-concept: dco_decode_opt_box_autoadd_concept_ref(arr[6]),
-resources: dco_decode_list_resource_view(arr[7]),
-quizzes: dco_decode_list_quiz_view(arr[8]),
-minCorrect: dco_decode_opt_box_autoadd_u_32(arr[9]),
-gatePassed: dco_decode_opt_box_autoadd_bool(arr[10]),
-diagnostic: dco_decode_bool(arr[11]),
-gapId: dco_decode_opt_String(arr[12]),
-questionText: dco_decode_opt_String(arr[13]),
-questionLectureId: dco_decode_opt_String(arr[14]),
-taughtIn: dco_decode_opt_String(arr[15]),); }
-
-@protected String? dco_decode_opt_String(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_String(raw); }
-
-@protected bool? dco_decode_opt_box_autoadd_bool(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_bool(raw); }
-
-@protected Classification? dco_decode_opt_box_autoadd_classification(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_classification(raw); }
-
-@protected ClipView? dco_decode_opt_box_autoadd_clip_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_clip_view(raw); }
-
-@protected ConceptRef? dco_decode_opt_box_autoadd_concept_ref(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_concept_ref(raw); }
-
-@protected Confidence? dco_decode_opt_box_autoadd_confidence(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_confidence(raw); }
-
-@protected ExerciseView? dco_decode_opt_box_autoadd_exercise_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_exercise_view(raw); }
-
-@protected double? dco_decode_opt_box_autoadd_f_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_f_64(raw); }
-
-@protected int? dco_decode_opt_box_autoadd_i_32(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_i_32(raw); }
-
-@protected MediaView? dco_decode_opt_box_autoadd_media_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_media_view(raw); }
-
-@protected PredictionView? dco_decode_opt_box_autoadd_prediction_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_prediction_view(raw); }
-
-@protected QuestionView? dco_decode_opt_box_autoadd_question_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_question_view(raw); }
-
-@protected QuizVerdict? dco_decode_opt_box_autoadd_quiz_verdict(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_quiz_verdict(raw); }
-
-@protected ResumePoint? dco_decode_opt_box_autoadd_resume_point(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_resume_point(raw); }
-
-@protected Severity? dco_decode_opt_box_autoadd_severity(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_severity(raw); }
-
-@protected StopTarget? dco_decode_opt_box_autoadd_stop_target(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_stop_target(raw); }
-
-@protected int? dco_decode_opt_box_autoadd_u_32(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_u_32(raw); }
-
-@protected PhaseView dco_decode_phase_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-                return PhaseView(phaseId: dco_decode_String(arr[0]),
-title: dco_decode_String(arr[1]),
-summary: dco_decode_String(arr[2]),
-lectures: dco_decode_list_lecture_row(arr[3]),); }
-
-@protected PredictionStatus dco_decode_prediction_status(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return PredictionStatus.values[raw as int]; }
-
-@protected PredictionView dco_decode_prediction_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-                return PredictionView(promptMd: dco_decode_String(arr[0]),
-hintMd: dco_decode_opt_String(arr[1]),
-status: dco_decode_prediction_status(arr[2]),
-text: dco_decode_opt_String(arr[3]),
-confidence: dco_decode_opt_box_autoadd_confidence(arr[4]),
-keyIdeaMd: dco_decode_opt_String(arr[5]),); }
-
-@protected Probe dco_decode_probe(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return Probe.values[raw as int]; }
-
-@protected QuestionView dco_decode_question_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
-                return QuestionView(questionId: dco_decode_String(arr[0]),
-askedAt: dco_decode_String(arr[1]),
-lectureId: dco_decode_String(arr[2]),
-segmentId: dco_decode_opt_String(arr[3]),
-stepNumber: dco_decode_opt_box_autoadd_u_32(arr[4]),
-questionText: dco_decode_String(arr[5]),
-classification: dco_decode_opt_box_autoadd_classification(arr[6]),
-answerMd: dco_decode_opt_String(arr[7]),); }
-
-@protected QuizResult dco_decode_quiz_result(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-                return QuizResult(verdict: dco_decode_quiz_verdict(arr[0]),
-closedGaps: dco_decode_list_String(arr[1]),
-openedGaps: dco_decode_list_String(arr[2]),
-nextDueAt: dco_decode_opt_String(arr[3]),
-concept: dco_decode_opt_box_autoadd_concept_ref(arr[4]),); }
-
-@protected QuizVerdict dco_decode_quiz_verdict(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-                return QuizVerdict(correct: dco_decode_bool(arr[0]),
-answerIndex: dco_decode_u_32(arr[1]),
-correctIndex: dco_decode_u_32(arr[2]),
-explanation: dco_decode_String(arr[3]),
-highConfidenceMiss: dco_decode_bool(arr[4]),); }
-
-@protected QuizView dco_decode_quiz_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-                return QuizView(quizId: dco_decode_String(arr[0]),
-opId: dco_decode_opt_String(arr[1]),
-prompt: dco_decode_String(arr[2]),
-choices: dco_decode_list_String(arr[3]),
-attempts: dco_decode_u_32(arr[4]),
-last: dco_decode_opt_box_autoadd_quiz_verdict(arr[5]),); }
-
-@protected Relation dco_decode_relation(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return Relation.values[raw as int]; }
-
-@protected ResourceView dco_decode_resource_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-                return ResourceView(title: dco_decode_String(arr[0]),
-kind: dco_decode_String(arr[1]),
-authors: dco_decode_opt_String(arr[2]),
-year: dco_decode_opt_box_autoadd_i_32(arr[3]),
-url: dco_decode_opt_String(arr[4]),); }
-
-@protected ResumePoint dco_decode_resume_point(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 7) throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
-                return ResumePoint(lectureId: dco_decode_String(arr[0]),
-lectureShortTitle: dco_decode_String(arr[1]),
-segmentId: dco_decode_opt_String(arr[2]),
-stepNumber: dco_decode_u_32(arr[3]),
-stepCount: dco_decode_u_32(arr[4]),
-minutesLeft: dco_decode_f_64(arr[5]),
-started: dco_decode_bool(arr[6]),); }
-
-@protected ReviewOverview dco_decode_review_overview(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-                return ReviewOverview(suggested: dco_decode_list_gap_view(arr[0]),
-dueCount: dco_decode_u_32(arr[1]),
-cardCount: dco_decode_u_32(arr[2]),
-upcoming: dco_decode_list_upcoming_due(arr[3]),
-closed: dco_decode_list_gap_view(arr[4]),); }
-
-@protected ReviewStop dco_decode_review_stop(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-                return ReviewStop(stopId: dco_decode_String(arr[0]),
-place: dco_decode_stop_place(arr[1]),
-afterStepNumber: dco_decode_u_32(arr[2]),
-estMin: dco_decode_f_64(arr[3]),
-complete: dco_decode_bool(arr[4]),
-items: dco_decode_list_op_view(arr[5]),); }
-
-@protected Severity dco_decode_severity(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return Severity.values[raw as int]; }
-
-@protected SpineStep dco_decode_spine_step(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-                return SpineStep(segmentId: dco_decode_String(arr[0]),
-kind: dco_decode_step_kind(arr[1]),
-durationMin: dco_decode_f_64(arr[2]),
-done: dco_decode_bool(arr[3]),); }
-
-@protected StepKind dco_decode_step_kind(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return StepKind.values[raw as int]; }
-
-@protected StepView dco_decode_step_view(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 18) throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
-                return StepView(segmentId: dco_decode_String(arr[0]),
-number: dco_decode_u_32(arr[1]),
-kind: dco_decode_step_kind(arr[2]),
-title: dco_decode_String(arr[3]),
-startMin: dco_decode_f_64(arr[4]),
-durationMin: dco_decode_f_64(arr[5]),
-objectiveId: dco_decode_opt_String(arr[6]),
-done: dco_decode_bool(arr[7]),
-bodyMd: dco_decode_String(arr[8]),
-attribution: dco_decode_opt_String(arr[9]),
-paperSection: dco_decode_opt_String(arr[10]),
-sources: dco_decode_list_resource_view(arr[11]),
-media: dco_decode_opt_box_autoadd_media_view(arr[12]),
-prediction: dco_decode_opt_box_autoadd_prediction_view(arr[13]),
-quizzes: dco_decode_list_quiz_view(arr[14]),
-exercise: dco_decode_opt_box_autoadd_exercise_view(arr[15]),
-concepts: dco_decode_list_concept_ref(arr[16]),
-noteCount: dco_decode_u_32(arr[17]),); }
-
-@protected StopPlace dco_decode_stop_place(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return StopPlace.values[raw as int]; }
-
-@protected StopTarget dco_decode_stop_target(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-                return StopTarget(lectureId: dco_decode_String(arr[0]),
-stopId: dco_decode_String(arr[1]),
-afterStepNumber: dco_decode_u_32(arr[2]),); }
-
-@protected StudioError dco_decode_studio_error(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-                return StudioError(kind: dco_decode_error_kind(arr[0]),
-message: dco_decode_String(arr[1]),); }
-
-@protected ThemeChoice dco_decode_theme_choice(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return ThemeChoice.values[raw as int]; }
-
-@protected TimelineItem dco_decode_timeline_item(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-switch (raw[0]) {
-                case 0: return TimelineItem_Step(dco_decode_box_autoadd_step_view(raw[1]),);
-case 1: return TimelineItem_Stop(dco_decode_box_autoadd_review_stop(raw[1]),);
-                default: throw Exception("unreachable");
-            } }
-
-@protected TutorEvent dco_decode_tutor_event(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-switch (raw[0]) {
-                case 0: return TutorEvent_Text(dco_decode_String(raw[1]),);
-case 1: return TutorEvent_Done(dco_decode_box_autoadd_tutor_outcome(raw[1]),);
-                default: throw Exception("unreachable");
-            } }
-
-@protected TutorOutcome dco_decode_tutor_outcome(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-switch (raw[0]) {
-                case 0: return TutorOutcome_PlanUpdated(added: dco_decode_list_added_op(raw[1]),);
-case 1: return TutorOutcome_SuggestionWithdrawn();
-case 2: return TutorOutcome_NoChange();
-case 3: return TutorOutcome_ReplyUnusable();
-                default: throw Exception("unreachable");
-            } }
-
-@protected int dco_decode_u_32(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as int; }
-
-@protected BigInt dco_decode_u_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dcoDecodeU64(raw); }
-
-@protected int dco_decode_u_8(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as int; }
-
-@protected void dco_decode_unit(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return; }
-
-@protected UpcomingDue dco_decode_upcoming_due(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-final arr = raw as List<dynamic>;
-                if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-                return UpcomingDue(dueAt: dco_decode_String(arr[0]),
-count: dco_decode_u_32(arr[1]),); }
-
-@protected BigInt dco_decode_usize(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dcoDecodeU64(raw); }
-
-@protected AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_String(deserializer);
-        return AnyhowException(inner); }
-
-@protected Studio sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return StudioImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer)); }
-
-@protected Studio sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return StudioImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer)); }
-
-@protected Studio sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return StudioImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer)); }
-
-@protected RustStreamSink<DownloadProgress> sse_decode_StreamSink_download_progress_Sse(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-throw UnimplementedError('Unreachable ()'); }
-
-@protected RustStreamSink<TutorEvent> sse_decode_StreamSink_tutor_event_Sse(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-throw UnimplementedError('Unreachable ()'); }
-
-@protected String sse_decode_String(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_list_prim_u_8_strict(deserializer);
-        return utf8.decoder.convert(inner); }
-
-@protected AddedOp sse_decode_added_op(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_opId = sse_decode_String(deserializer);
-var var_kind = sse_decode_op_kind(deserializer);
-var var_lectureId = sse_decode_String(deserializer);
-var var_estMin = sse_decode_f_64(deserializer);
-var var_overflow = sse_decode_bool(deserializer);
-var var_diagnostic = sse_decode_bool(deserializer);
-return AddedOp(opId: var_opId, kind: var_kind, lectureId: var_lectureId, estMin: var_estMin, overflow: var_overflow, diagnostic: var_diagnostic); }
-
-@protected AppSettings sse_decode_app_settings(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_theme = sse_decode_theme_choice(deserializer);
-var var_readingSize = sse_decode_u_32(deserializer);
-var var_tutorModel = sse_decode_String(deserializer);
-var var_lastSeriesId = sse_decode_opt_String(deserializer);
-return AppSettings(theme: var_theme, readingSize: var_readingSize, tutorModel: var_tutorModel, lastSeriesId: var_lastSeriesId); }
-
-@protected AskRequest sse_decode_ask_request(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_requestId = sse_decode_String(deserializer);
-var var_seriesId = sse_decode_String(deserializer);
-var var_lectureId = sse_decode_String(deserializer);
-var var_segmentId = sse_decode_opt_String(deserializer);
-var var_mediaId = sse_decode_opt_String(deserializer);
-var var_mediaTimeS = sse_decode_opt_box_autoadd_f_64(deserializer);
-var var_questionText = sse_decode_String(deserializer);
-return AskRequest(requestId: var_requestId, seriesId: var_seriesId, lectureId: var_lectureId, segmentId: var_segmentId, mediaId: var_mediaId, mediaTimeS: var_mediaTimeS, questionText: var_questionText); }
-
-@protected AskResult sse_decode_ask_result(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_questionId = sse_decode_String(deserializer);
-var var_classification = sse_decode_opt_box_autoadd_classification(deserializer);
-var var_lowConfidence = sse_decode_bool(deserializer);
-var var_shortExplanationMd = sse_decode_opt_String(deserializer);
-var var_added = sse_decode_list_added_op(deserializer);
-var var_alreadyInPlace = sse_decode_bool(deserializer);
-var var_stopId = sse_decode_opt_String(deserializer);
-return AskResult(questionId: var_questionId, classification: var_classification, lowConfidence: var_lowConfidence, shortExplanationMd: var_shortExplanationMd, added: var_added, alreadyInPlace: var_alreadyInPlace, stopId: var_stopId); }
-
-@protected Availability sse_decode_availability(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return Availability.values[inner]; }
-
-@protected bool sse_decode_bool(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getUint8() != 0; }
-
-@protected AppSettings sse_decode_box_autoadd_app_settings(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_app_settings(deserializer)); }
-
-@protected AskRequest sse_decode_box_autoadd_ask_request(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_ask_request(deserializer)); }
-
-@protected bool sse_decode_box_autoadd_bool(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_bool(deserializer)); }
-
-@protected Classification sse_decode_box_autoadd_classification(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_classification(deserializer)); }
-
-@protected ClipView sse_decode_box_autoadd_clip_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_clip_view(deserializer)); }
-
-@protected ConceptRef sse_decode_box_autoadd_concept_ref(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_concept_ref(deserializer)); }
-
-@protected Confidence sse_decode_box_autoadd_confidence(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_confidence(deserializer)); }
-
-@protected CoreConfig sse_decode_box_autoadd_core_config(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_core_config(deserializer)); }
-
-@protected ExerciseView sse_decode_box_autoadd_exercise_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_exercise_view(deserializer)); }
-
-@protected double sse_decode_box_autoadd_f_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_f_64(deserializer)); }
-
-@protected int sse_decode_box_autoadd_i_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_i_32(deserializer)); }
-
-@protected MediaView sse_decode_box_autoadd_media_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_media_view(deserializer)); }
-
-@protected PredictionView sse_decode_box_autoadd_prediction_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_prediction_view(deserializer)); }
-
-@protected QuestionView sse_decode_box_autoadd_question_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_question_view(deserializer)); }
-
-@protected QuizVerdict sse_decode_box_autoadd_quiz_verdict(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_quiz_verdict(deserializer)); }
-
-@protected ResumePoint sse_decode_box_autoadd_resume_point(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_resume_point(deserializer)); }
-
-@protected ReviewStop sse_decode_box_autoadd_review_stop(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_review_stop(deserializer)); }
-
-@protected Severity sse_decode_box_autoadd_severity(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_severity(deserializer)); }
-
-@protected StepView sse_decode_box_autoadd_step_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_step_view(deserializer)); }
-
-@protected StopTarget sse_decode_box_autoadd_stop_target(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_stop_target(deserializer)); }
-
-@protected TutorOutcome sse_decode_box_autoadd_tutor_outcome(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_tutor_outcome(deserializer)); }
-
-@protected int sse_decode_box_autoadd_u_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_u_32(deserializer)); }
-
-@protected Chapter sse_decode_chapter(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_tS = sse_decode_f_64(deserializer);
-var var_title = sse_decode_String(deserializer);
-return Chapter(tS: var_tS, title: var_title); }
-
-@protected Classification sse_decode_classification(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_concept = sse_decode_concept_ref(deserializer);
-var var_probe = sse_decode_probe(deserializer);
-var var_relation = sse_decode_relation(deserializer);
-var var_severity = sse_decode_severity(deserializer);
-var var_depth = sse_decode_f_64(deserializer);
-var var_probeWeight = sse_decode_f_64(deserializer);
-var var_masteryBefore = sse_decode_f_64(deserializer);
-var var_gapScore = sse_decode_f_64(deserializer);
-var var_taughtIn = sse_decode_opt_String(deserializer);
-return Classification(concept: var_concept, probe: var_probe, relation: var_relation, severity: var_severity, depth: var_depth, probeWeight: var_probeWeight, masteryBefore: var_masteryBefore, gapScore: var_gapScore, taughtIn: var_taughtIn); }
-
-@protected ClipView sse_decode_clip_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_url = sse_decode_String(deserializer);
-var var_credit = sse_decode_String(deserializer);
-var var_startS = sse_decode_f_64(deserializer);
-var var_endS = sse_decode_opt_box_autoadd_f_64(deserializer);
-return ClipView(url: var_url, credit: var_credit, startS: var_startS, endS: var_endS); }
-
-@protected ConceptDetail sse_decode_concept_detail(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_row = sse_decode_concept_row(deserializer);
-var var_summaryMd = sse_decode_String(deserializer);
-var var_prerequisites = sse_decode_list_concept_row(deserializer);
-var var_dependents = sse_decode_list_concept_row(deserializer);
-var var_resources = sse_decode_list_resource_view(deserializer);
-var var_openGapId = sse_decode_opt_String(deserializer);
-return ConceptDetail(row: var_row, summaryMd: var_summaryMd, prerequisites: var_prerequisites, dependents: var_dependents, resources: var_resources, openGapId: var_openGapId); }
-
-@protected ConceptRef sse_decode_concept_ref(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_conceptId = sse_decode_String(deserializer);
-var var_title = sse_decode_String(deserializer);
-return ConceptRef(conceptId: var_conceptId, title: var_title); }
-
-@protected ConceptRow sse_decode_concept_row(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_conceptId = sse_decode_String(deserializer);
-var var_title = sse_decode_String(deserializer);
-var var_tier = sse_decode_u_32(deserializer);
-var var_tierName = sse_decode_String(deserializer);
-var var_status = sse_decode_concept_status(deserializer);
-var var_openGapSeverity = sse_decode_opt_box_autoadd_severity(deserializer);
-var var_evidenceCount = sse_decode_u_32(deserializer);
-var var_taughtIn = sse_decode_opt_String(deserializer);
-var var_keywords = sse_decode_list_String(deserializer);
-return ConceptRow(conceptId: var_conceptId, title: var_title, tier: var_tier, tierName: var_tierName, status: var_status, openGapSeverity: var_openGapSeverity, evidenceCount: var_evidenceCount, taughtIn: var_taughtIn, keywords: var_keywords); }
-
-@protected ConceptStatus sse_decode_concept_status(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return ConceptStatus.values[inner]; }
-
-@protected Confidence sse_decode_confidence(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return Confidence.values[inner]; }
-
-@protected CoreConfig sse_decode_core_config(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_dataDir = sse_decode_String(deserializer);
-var var_catalogJson = sse_decode_String(deserializer);
-var var_pinsJson = sse_decode_String(deserializer);
-var var_rawBaseUrl = sse_decode_opt_String(deserializer);
-return CoreConfig(dataDir: var_dataDir, catalogJson: var_catalogJson, pinsJson: var_pinsJson, rawBaseUrl: var_rawBaseUrl); }
-
-@protected CourseOverview sse_decode_course_overview(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_seriesId = sse_decode_String(deserializer);
-var var_title = sse_decode_String(deserializer);
-var var_subtitle = sse_decode_String(deserializer);
-var var_gitUrl = sse_decode_String(deserializer);
-var var_commit = sse_decode_String(deserializer);
-var var_lecturesCompleted = sse_decode_u_32(deserializer);
-var var_lecturesTotal = sse_decode_u_32(deserializer);
-var var_hoursDone = sse_decode_f_64(deserializer);
-var var_coreHours = sse_decode_f_64(deserializer);
-var var_resume = sse_decode_opt_box_autoadd_resume_point(deserializer);
-var var_remedialPace = sse_decode_bool(deserializer);
-var var_reviewBadge = sse_decode_u_32(deserializer);
-var var_phases = sse_decode_list_phase_view(deserializer);
-return CourseOverview(seriesId: var_seriesId, title: var_title, subtitle: var_subtitle, gitUrl: var_gitUrl, commit: var_commit, lecturesCompleted: var_lecturesCompleted, lecturesTotal: var_lecturesTotal, hoursDone: var_hoursDone, coreHours: var_coreHours, resume: var_resume, remedialPace: var_remedialPace, reviewBadge: var_reviewBadge, phases: var_phases); }
-
-@protected CourseStorage sse_decode_course_storage(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_seriesId = sse_decode_String(deserializer);
-var var_title = sse_decode_String(deserializer);
-var var_textBytes = sse_decode_u_64(deserializer);
-var var_mediaBytesCached = sse_decode_u_64(deserializer);
-var var_mediaBytesTotal = sse_decode_u_64(deserializer);
-return CourseStorage(seriesId: var_seriesId, title: var_title, textBytes: var_textBytes, mediaBytesCached: var_mediaBytesCached, mediaBytesTotal: var_mediaBytesTotal); }
-
-@protected DownloadProgress sse_decode_download_progress(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_filesDone = sse_decode_u_32(deserializer);
-var var_filesTotal = sse_decode_u_32(deserializer);
-var var_bytesDone = sse_decode_u_64(deserializer);
-var var_bytesTotal = sse_decode_u_64(deserializer);
-var var_done = sse_decode_bool(deserializer);
-return DownloadProgress(filesDone: var_filesDone, filesTotal: var_filesTotal, bytesDone: var_bytesDone, bytesTotal: var_bytesTotal, done: var_done); }
-
-@protected DueCard sse_decode_due_card(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_cardId = sse_decode_String(deserializer);
-var var_quiz = sse_decode_quiz_view(deserializer);
-return DueCard(cardId: var_cardId, quiz: var_quiz); }
-
-@protected ErrorKind sse_decode_error_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return ErrorKind.values[inner]; }
-
-@protected ExerciseStatus sse_decode_exercise_status(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return ExerciseStatus.values[inner]; }
-
-@protected ExerciseView sse_decode_exercise_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_exerciseId = sse_decode_String(deserializer);
-var var_difficulty = sse_decode_String(deserializer);
-var var_estMin = sse_decode_f_64(deserializer);
-var var_homeworkMin = sse_decode_f_64(deserializer);
-var var_briefMd = sse_decode_String(deserializer);
-var var_doneWhenMd = sse_decode_String(deserializer);
-var var_hintsMd = sse_decode_opt_String(deserializer);
-var var_functions = sse_decode_list_String(deserializer);
-var var_starterFile = sse_decode_opt_String(deserializer);
-var var_testFile = sse_decode_opt_String(deserializer);
-var var_commandsPosix = sse_decode_list_String(deserializer);
-var var_commandsPowershell = sse_decode_list_String(deserializer);
-var var_status = sse_decode_exercise_status(deserializer);
-return ExerciseView(exerciseId: var_exerciseId, difficulty: var_difficulty, estMin: var_estMin, homeworkMin: var_homeworkMin, briefMd: var_briefMd, doneWhenMd: var_doneWhenMd, hintsMd: var_hintsMd, functions: var_functions, starterFile: var_starterFile, testFile: var_testFile, commandsPosix: var_commandsPosix, commandsPowershell: var_commandsPowershell, status: var_status); }
-
-@protected double sse_decode_f_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getFloat64(); }
-
-@protected GapOp sse_decode_gap_op(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_opId = sse_decode_String(deserializer);
-var var_lectureId = sse_decode_String(deserializer);
-var var_kind = sse_decode_op_kind(deserializer);
-var var_status = sse_decode_op_status(deserializer);
-var var_title = sse_decode_String(deserializer);
-var var_estMin = sse_decode_f_64(deserializer);
-return GapOp(opId: var_opId, lectureId: var_lectureId, kind: var_kind, status: var_status, title: var_title, estMin: var_estMin); }
-
-@protected GapView sse_decode_gap_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_gapId = sse_decode_String(deserializer);
-var var_classification = sse_decode_classification(deserializer);
-var var_minutesLeft = sse_decode_f_64(deserializer);
-var var_target = sse_decode_opt_box_autoadd_stop_target(deserializer);
-var var_question = sse_decode_opt_box_autoadd_question_view(deserializer);
-var var_ops = sse_decode_list_gap_op(deserializer);
-var var_openedAt = sse_decode_String(deserializer);
-var var_resolvedAt = sse_decode_opt_String(deserializer);
-return GapView(gapId: var_gapId, classification: var_classification, minutesLeft: var_minutesLeft, target: var_target, question: var_question, ops: var_ops, openedAt: var_openedAt, resolvedAt: var_resolvedAt); }
-
-@protected int sse_decode_i_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getInt32(); }
-
-@protected LectureDetail sse_decode_lecture_detail(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_row = sse_decode_lecture_row(deserializer);
-var var_title = sse_decode_String(deserializer);
-var var_summary = sse_decode_String(deserializer);
-var var_objectives = sse_decode_list_objective(deserializer);
-var var_buildsOnMath = sse_decode_opt_String(deserializer);
-var var_buildsOnMentalModel = sse_decode_opt_String(deserializer);
-var var_teaches = sse_decode_list_concept_ref(deserializer);
-var var_resources = sse_decode_list_resource_view(deserializer);
-var var_mediaBytes = sse_decode_u_64(deserializer);
-var var_mediaBytesCached = sse_decode_u_64(deserializer);
-var var_resumeSegmentId = sse_decode_opt_String(deserializer);
-var var_resumeStepNumber = sse_decode_u_32(deserializer);
-var var_questions = sse_decode_list_question_view(deserializer);
-var var_notes = sse_decode_list_note_view(deserializer);
-return LectureDetail(row: var_row, title: var_title, summary: var_summary, objectives: var_objectives, buildsOnMath: var_buildsOnMath, buildsOnMentalModel: var_buildsOnMentalModel, teaches: var_teaches, resources: var_resources, mediaBytes: var_mediaBytes, mediaBytesCached: var_mediaBytesCached, resumeSegmentId: var_resumeSegmentId, resumeStepNumber: var_resumeStepNumber, questions: var_questions, notes: var_notes); }
-
-@protected LectureRow sse_decode_lecture_row(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_lectureId = sse_decode_String(deserializer);
-var var_number = sse_decode_u_32(deserializer);
-var var_shortTitle = sse_decode_String(deserializer);
-var var_durationMin = sse_decode_f_64(deserializer);
-var var_status = sse_decode_lecture_status(deserializer);
-var var_addedMin = sse_decode_f_64(deserializer);
-var var_mediaCached = sse_decode_bool(deserializer);
-var var_spine = sse_decode_list_spine_step(deserializer);
-return LectureRow(lectureId: var_lectureId, number: var_number, shortTitle: var_shortTitle, durationMin: var_durationMin, status: var_status, addedMin: var_addedMin, mediaCached: var_mediaCached, spine: var_spine); }
-
-@protected LectureStatus sse_decode_lecture_status(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return LectureStatus.values[inner]; }
-
-@protected LectureView sse_decode_lecture_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_seriesId = sse_decode_String(deserializer);
-var var_lectureId = sse_decode_String(deserializer);
-var var_number = sse_decode_u_32(deserializer);
-var var_title = sse_decode_String(deserializer);
-var var_shortTitle = sse_decode_String(deserializer);
-var var_durationMin = sse_decode_f_64(deserializer);
-var var_status = sse_decode_lecture_status(deserializer);
-var var_addedMin = sse_decode_f_64(deserializer);
-var var_pendingReviewMin = sse_decode_f_64(deserializer);
-var var_objectives = sse_decode_list_objective(deserializer);
-var var_items = sse_decode_list_timeline_item(deserializer);
-var var_resumeIndex = sse_decode_u_32(deserializer);
-var var_nextLectureId = sse_decode_opt_String(deserializer);
-return LectureView(seriesId: var_seriesId, lectureId: var_lectureId, number: var_number, title: var_title, shortTitle: var_shortTitle, durationMin: var_durationMin, status: var_status, addedMin: var_addedMin, pendingReviewMin: var_pendingReviewMin, objectives: var_objectives, items: var_items, resumeIndex: var_resumeIndex, nextLectureId: var_nextLectureId); }
-
-@protected LibraryCourse sse_decode_library_course(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_seriesId = sse_decode_String(deserializer);
-var var_title = sse_decode_String(deserializer);
-var var_subtitle = sse_decode_String(deserializer);
-var var_excerpt = sse_decode_String(deserializer);
-var var_level = sse_decode_String(deserializer);
-var var_lectureCount = sse_decode_u_32(deserializer);
-var var_estimatedHours = sse_decode_f_64(deserializer);
-var var_highlights = sse_decode_list_String(deserializer);
-var var_availability = sse_decode_availability(deserializer);
-var var_lecturesCompleted = sse_decode_u_32(deserializer);
-var var_updateAvailable = sse_decode_bool(deserializer);
-return LibraryCourse(seriesId: var_seriesId, title: var_title, subtitle: var_subtitle, excerpt: var_excerpt, level: var_level, lectureCount: var_lectureCount, estimatedHours: var_estimatedHours, highlights: var_highlights, availability: var_availability, lecturesCompleted: var_lecturesCompleted, updateAvailable: var_updateAvailable); }
-
-@protected List<String> sse_decode_list_String(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <String>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_String(deserializer)); }
-        return ans_;
-         }
-
-@protected List<AddedOp> sse_decode_list_added_op(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <AddedOp>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_added_op(deserializer)); }
-        return ans_;
-         }
-
-@protected List<Chapter> sse_decode_list_chapter(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <Chapter>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_chapter(deserializer)); }
-        return ans_;
-         }
-
-@protected List<ConceptRef> sse_decode_list_concept_ref(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <ConceptRef>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_concept_ref(deserializer)); }
-        return ans_;
-         }
-
-@protected List<ConceptRow> sse_decode_list_concept_row(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <ConceptRow>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_concept_row(deserializer)); }
-        return ans_;
-         }
-
-@protected List<CourseStorage> sse_decode_list_course_storage(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <CourseStorage>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_course_storage(deserializer)); }
-        return ans_;
-         }
-
-@protected List<DueCard> sse_decode_list_due_card(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <DueCard>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_due_card(deserializer)); }
-        return ans_;
-         }
-
-@protected List<GapOp> sse_decode_list_gap_op(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <GapOp>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_gap_op(deserializer)); }
-        return ans_;
-         }
-
-@protected List<GapView> sse_decode_list_gap_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <GapView>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_gap_view(deserializer)); }
-        return ans_;
-         }
-
-@protected List<LectureRow> sse_decode_list_lecture_row(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <LectureRow>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_lecture_row(deserializer)); }
-        return ans_;
-         }
-
-@protected List<LibraryCourse> sse_decode_list_library_course(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <LibraryCourse>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_library_course(deserializer)); }
-        return ans_;
-         }
-
-@protected List<NoteView> sse_decode_list_note_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <NoteView>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_note_view(deserializer)); }
-        return ans_;
-         }
-
-@protected List<Objective> sse_decode_list_objective(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <Objective>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_objective(deserializer)); }
-        return ans_;
-         }
-
-@protected List<OpView> sse_decode_list_op_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <OpView>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_op_view(deserializer)); }
-        return ans_;
-         }
-
-@protected List<PhaseView> sse_decode_list_phase_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <PhaseView>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_phase_view(deserializer)); }
-        return ans_;
-         }
-
-@protected Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var len_ = sse_decode_i_32(deserializer);
-                return deserializer.buffer.getUint8List(len_); }
-
-@protected List<QuestionView> sse_decode_list_question_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <QuestionView>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_question_view(deserializer)); }
-        return ans_;
-         }
-
-@protected List<QuizView> sse_decode_list_quiz_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <QuizView>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_quiz_view(deserializer)); }
-        return ans_;
-         }
-
-@protected List<ResourceView> sse_decode_list_resource_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <ResourceView>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_resource_view(deserializer)); }
-        return ans_;
-         }
-
-@protected List<SpineStep> sse_decode_list_spine_step(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <SpineStep>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_spine_step(deserializer)); }
-        return ans_;
-         }
-
-@protected List<TimelineItem> sse_decode_list_timeline_item(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <TimelineItem>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_timeline_item(deserializer)); }
-        return ans_;
-         }
-
-@protected List<UpcomingDue> sse_decode_list_upcoming_due(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-        var len_ = sse_decode_i_32(deserializer);
-        var ans_ = <UpcomingDue>[];
-        for (var idx_ = 0; idx_ < len_; ++idx_) { ans_.add(sse_decode_upcoming_due(deserializer)); }
-        return ans_;
-         }
-
-@protected MediaView sse_decode_media_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_mediaId = sse_decode_String(deserializer);
-var var_title = sse_decode_String(deserializer);
-var var_alt = sse_decode_String(deserializer);
-var var_transcriptMd = sse_decode_opt_String(deserializer);
-var var_durationS = sse_decode_opt_box_autoadd_f_64(deserializer);
-var var_chapters = sse_decode_list_chapter(deserializer);
-var var_bytes = sse_decode_u_64(deserializer);
-var var_localPath = sse_decode_opt_String(deserializer);
-var var_clip = sse_decode_opt_box_autoadd_clip_view(deserializer);
-return MediaView(mediaId: var_mediaId, title: var_title, alt: var_alt, transcriptMd: var_transcriptMd, durationS: var_durationS, chapters: var_chapters, bytes: var_bytes, localPath: var_localPath, clip: var_clip); }
-
-@protected NoteView sse_decode_note_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_noteId = sse_decode_String(deserializer);
-var var_lectureId = sse_decode_opt_String(deserializer);
-var var_segmentId = sse_decode_opt_String(deserializer);
-var var_title = sse_decode_String(deserializer);
-var var_bodyMd = sse_decode_String(deserializer);
-var var_updatedAt = sse_decode_String(deserializer);
-return NoteView(noteId: var_noteId, lectureId: var_lectureId, segmentId: var_segmentId, title: var_title, bodyMd: var_bodyMd, updatedAt: var_updatedAt); }
-
-@protected Objective sse_decode_objective(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_objectiveId = sse_decode_String(deserializer);
-var var_text = sse_decode_String(deserializer);
-return Objective(objectiveId: var_objectiveId, text: var_text); }
-
-@protected OpKind sse_decode_op_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return OpKind.values[inner]; }
-
-@protected OpStatus sse_decode_op_status(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return OpStatus.values[inner]; }
-
-@protected OpView sse_decode_op_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_opId = sse_decode_String(deserializer);
-var var_kind = sse_decode_op_kind(deserializer);
-var var_status = sse_decode_op_status(deserializer);
-var var_title = sse_decode_String(deserializer);
-var var_bodyMd = sse_decode_String(deserializer);
-var var_estMin = sse_decode_f_64(deserializer);
-var var_concept = sse_decode_opt_box_autoadd_concept_ref(deserializer);
-var var_resources = sse_decode_list_resource_view(deserializer);
-var var_quizzes = sse_decode_list_quiz_view(deserializer);
-var var_minCorrect = sse_decode_opt_box_autoadd_u_32(deserializer);
-var var_gatePassed = sse_decode_opt_box_autoadd_bool(deserializer);
-var var_diagnostic = sse_decode_bool(deserializer);
-var var_gapId = sse_decode_opt_String(deserializer);
-var var_questionText = sse_decode_opt_String(deserializer);
-var var_questionLectureId = sse_decode_opt_String(deserializer);
-var var_taughtIn = sse_decode_opt_String(deserializer);
-return OpView(opId: var_opId, kind: var_kind, status: var_status, title: var_title, bodyMd: var_bodyMd, estMin: var_estMin, concept: var_concept, resources: var_resources, quizzes: var_quizzes, minCorrect: var_minCorrect, gatePassed: var_gatePassed, diagnostic: var_diagnostic, gapId: var_gapId, questionText: var_questionText, questionLectureId: var_questionLectureId, taughtIn: var_taughtIn); }
-
-@protected String? sse_decode_opt_String(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_String(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_bool(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected Classification? sse_decode_opt_box_autoadd_classification(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_classification(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected ClipView? sse_decode_opt_box_autoadd_clip_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_clip_view(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected ConceptRef? sse_decode_opt_box_autoadd_concept_ref(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_concept_ref(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected Confidence? sse_decode_opt_box_autoadd_confidence(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_confidence(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected ExerciseView? sse_decode_opt_box_autoadd_exercise_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_exercise_view(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_f_64(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_i_32(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected MediaView? sse_decode_opt_box_autoadd_media_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_media_view(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected PredictionView? sse_decode_opt_box_autoadd_prediction_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_prediction_view(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected QuestionView? sse_decode_opt_box_autoadd_question_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_question_view(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected QuizVerdict? sse_decode_opt_box_autoadd_quiz_verdict(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_quiz_verdict(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected ResumePoint? sse_decode_opt_box_autoadd_resume_point(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_resume_point(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected Severity? sse_decode_opt_box_autoadd_severity(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_severity(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected StopTarget? sse_decode_opt_box_autoadd_stop_target(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_stop_target(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_u_32(deserializer));
-            } else {
-                return null;
-            }
-             }
-
-@protected PhaseView sse_decode_phase_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_phaseId = sse_decode_String(deserializer);
-var var_title = sse_decode_String(deserializer);
-var var_summary = sse_decode_String(deserializer);
-var var_lectures = sse_decode_list_lecture_row(deserializer);
-return PhaseView(phaseId: var_phaseId, title: var_title, summary: var_summary, lectures: var_lectures); }
-
-@protected PredictionStatus sse_decode_prediction_status(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return PredictionStatus.values[inner]; }
-
-@protected PredictionView sse_decode_prediction_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_promptMd = sse_decode_String(deserializer);
-var var_hintMd = sse_decode_opt_String(deserializer);
-var var_status = sse_decode_prediction_status(deserializer);
-var var_text = sse_decode_opt_String(deserializer);
-var var_confidence = sse_decode_opt_box_autoadd_confidence(deserializer);
-var var_keyIdeaMd = sse_decode_opt_String(deserializer);
-return PredictionView(promptMd: var_promptMd, hintMd: var_hintMd, status: var_status, text: var_text, confidence: var_confidence, keyIdeaMd: var_keyIdeaMd); }
-
-@protected Probe sse_decode_probe(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return Probe.values[inner]; }
-
-@protected QuestionView sse_decode_question_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_questionId = sse_decode_String(deserializer);
-var var_askedAt = sse_decode_String(deserializer);
-var var_lectureId = sse_decode_String(deserializer);
-var var_segmentId = sse_decode_opt_String(deserializer);
-var var_stepNumber = sse_decode_opt_box_autoadd_u_32(deserializer);
-var var_questionText = sse_decode_String(deserializer);
-var var_classification = sse_decode_opt_box_autoadd_classification(deserializer);
-var var_answerMd = sse_decode_opt_String(deserializer);
-return QuestionView(questionId: var_questionId, askedAt: var_askedAt, lectureId: var_lectureId, segmentId: var_segmentId, stepNumber: var_stepNumber, questionText: var_questionText, classification: var_classification, answerMd: var_answerMd); }
-
-@protected QuizResult sse_decode_quiz_result(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_verdict = sse_decode_quiz_verdict(deserializer);
-var var_closedGaps = sse_decode_list_String(deserializer);
-var var_openedGaps = sse_decode_list_String(deserializer);
-var var_nextDueAt = sse_decode_opt_String(deserializer);
-var var_concept = sse_decode_opt_box_autoadd_concept_ref(deserializer);
-return QuizResult(verdict: var_verdict, closedGaps: var_closedGaps, openedGaps: var_openedGaps, nextDueAt: var_nextDueAt, concept: var_concept); }
-
-@protected QuizVerdict sse_decode_quiz_verdict(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_correct = sse_decode_bool(deserializer);
-var var_answerIndex = sse_decode_u_32(deserializer);
-var var_correctIndex = sse_decode_u_32(deserializer);
-var var_explanation = sse_decode_String(deserializer);
-var var_highConfidenceMiss = sse_decode_bool(deserializer);
-return QuizVerdict(correct: var_correct, answerIndex: var_answerIndex, correctIndex: var_correctIndex, explanation: var_explanation, highConfidenceMiss: var_highConfidenceMiss); }
-
-@protected QuizView sse_decode_quiz_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_quizId = sse_decode_String(deserializer);
-var var_opId = sse_decode_opt_String(deserializer);
-var var_prompt = sse_decode_String(deserializer);
-var var_choices = sse_decode_list_String(deserializer);
-var var_attempts = sse_decode_u_32(deserializer);
-var var_last = sse_decode_opt_box_autoadd_quiz_verdict(deserializer);
-return QuizView(quizId: var_quizId, opId: var_opId, prompt: var_prompt, choices: var_choices, attempts: var_attempts, last: var_last); }
-
-@protected Relation sse_decode_relation(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return Relation.values[inner]; }
-
-@protected ResourceView sse_decode_resource_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_title = sse_decode_String(deserializer);
-var var_kind = sse_decode_String(deserializer);
-var var_authors = sse_decode_opt_String(deserializer);
-var var_year = sse_decode_opt_box_autoadd_i_32(deserializer);
-var var_url = sse_decode_opt_String(deserializer);
-return ResourceView(title: var_title, kind: var_kind, authors: var_authors, year: var_year, url: var_url); }
-
-@protected ResumePoint sse_decode_resume_point(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_lectureId = sse_decode_String(deserializer);
-var var_lectureShortTitle = sse_decode_String(deserializer);
-var var_segmentId = sse_decode_opt_String(deserializer);
-var var_stepNumber = sse_decode_u_32(deserializer);
-var var_stepCount = sse_decode_u_32(deserializer);
-var var_minutesLeft = sse_decode_f_64(deserializer);
-var var_started = sse_decode_bool(deserializer);
-return ResumePoint(lectureId: var_lectureId, lectureShortTitle: var_lectureShortTitle, segmentId: var_segmentId, stepNumber: var_stepNumber, stepCount: var_stepCount, minutesLeft: var_minutesLeft, started: var_started); }
-
-@protected ReviewOverview sse_decode_review_overview(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_suggested = sse_decode_list_gap_view(deserializer);
-var var_dueCount = sse_decode_u_32(deserializer);
-var var_cardCount = sse_decode_u_32(deserializer);
-var var_upcoming = sse_decode_list_upcoming_due(deserializer);
-var var_closed = sse_decode_list_gap_view(deserializer);
-return ReviewOverview(suggested: var_suggested, dueCount: var_dueCount, cardCount: var_cardCount, upcoming: var_upcoming, closed: var_closed); }
-
-@protected ReviewStop sse_decode_review_stop(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_stopId = sse_decode_String(deserializer);
-var var_place = sse_decode_stop_place(deserializer);
-var var_afterStepNumber = sse_decode_u_32(deserializer);
-var var_estMin = sse_decode_f_64(deserializer);
-var var_complete = sse_decode_bool(deserializer);
-var var_items = sse_decode_list_op_view(deserializer);
-return ReviewStop(stopId: var_stopId, place: var_place, afterStepNumber: var_afterStepNumber, estMin: var_estMin, complete: var_complete, items: var_items); }
-
-@protected Severity sse_decode_severity(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return Severity.values[inner]; }
-
-@protected SpineStep sse_decode_spine_step(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_segmentId = sse_decode_String(deserializer);
-var var_kind = sse_decode_step_kind(deserializer);
-var var_durationMin = sse_decode_f_64(deserializer);
-var var_done = sse_decode_bool(deserializer);
-return SpineStep(segmentId: var_segmentId, kind: var_kind, durationMin: var_durationMin, done: var_done); }
-
-@protected StepKind sse_decode_step_kind(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return StepKind.values[inner]; }
-
-@protected StepView sse_decode_step_view(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_segmentId = sse_decode_String(deserializer);
-var var_number = sse_decode_u_32(deserializer);
-var var_kind = sse_decode_step_kind(deserializer);
-var var_title = sse_decode_String(deserializer);
-var var_startMin = sse_decode_f_64(deserializer);
-var var_durationMin = sse_decode_f_64(deserializer);
-var var_objectiveId = sse_decode_opt_String(deserializer);
-var var_done = sse_decode_bool(deserializer);
-var var_bodyMd = sse_decode_String(deserializer);
-var var_attribution = sse_decode_opt_String(deserializer);
-var var_paperSection = sse_decode_opt_String(deserializer);
-var var_sources = sse_decode_list_resource_view(deserializer);
-var var_media = sse_decode_opt_box_autoadd_media_view(deserializer);
-var var_prediction = sse_decode_opt_box_autoadd_prediction_view(deserializer);
-var var_quizzes = sse_decode_list_quiz_view(deserializer);
-var var_exercise = sse_decode_opt_box_autoadd_exercise_view(deserializer);
-var var_concepts = sse_decode_list_concept_ref(deserializer);
-var var_noteCount = sse_decode_u_32(deserializer);
-return StepView(segmentId: var_segmentId, number: var_number, kind: var_kind, title: var_title, startMin: var_startMin, durationMin: var_durationMin, objectiveId: var_objectiveId, done: var_done, bodyMd: var_bodyMd, attribution: var_attribution, paperSection: var_paperSection, sources: var_sources, media: var_media, prediction: var_prediction, quizzes: var_quizzes, exercise: var_exercise, concepts: var_concepts, noteCount: var_noteCount); }
-
-@protected StopPlace sse_decode_stop_place(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return StopPlace.values[inner]; }
-
-@protected StopTarget sse_decode_stop_target(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_lectureId = sse_decode_String(deserializer);
-var var_stopId = sse_decode_String(deserializer);
-var var_afterStepNumber = sse_decode_u_32(deserializer);
-return StopTarget(lectureId: var_lectureId, stopId: var_stopId, afterStepNumber: var_afterStepNumber); }
-
-@protected StudioError sse_decode_studio_error(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_kind = sse_decode_error_kind(deserializer);
-var var_message = sse_decode_String(deserializer);
-return StudioError(kind: var_kind, message: var_message); }
-
-@protected ThemeChoice sse_decode_theme_choice(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_i_32(deserializer);
-        return ThemeChoice.values[inner]; }
-
-@protected TimelineItem sse_decode_timeline_item(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            var tag_ = sse_decode_i_32(deserializer);
-            switch (tag_) { case 0: var var_field0 = sse_decode_box_autoadd_step_view(deserializer);
-return TimelineItem_Step(var_field0);case 1: var var_field0 = sse_decode_box_autoadd_review_stop(deserializer);
-return TimelineItem_Stop(var_field0); default: throw UnimplementedError(''); }
-             }
-
-@protected TutorEvent sse_decode_tutor_event(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            var tag_ = sse_decode_i_32(deserializer);
-            switch (tag_) { case 0: var var_field0 = sse_decode_String(deserializer);
-return TutorEvent_Text(var_field0);case 1: var var_field0 = sse_decode_box_autoadd_tutor_outcome(deserializer);
-return TutorEvent_Done(var_field0); default: throw UnimplementedError(''); }
-             }
-
-@protected TutorOutcome sse_decode_tutor_outcome(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-            var tag_ = sse_decode_i_32(deserializer);
-            switch (tag_) { case 0: var var_added = sse_decode_list_added_op(deserializer);
-return TutorOutcome_PlanUpdated(added: var_added);case 1: return TutorOutcome_SuggestionWithdrawn();case 2: return TutorOutcome_NoChange();case 3: return TutorOutcome_ReplyUnusable(); default: throw UnimplementedError(''); }
-             }
-
-@protected int sse_decode_u_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getUint32(); }
-
-@protected BigInt sse_decode_u_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getBigUint64(); }
-
-@protected int sse_decode_u_8(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getUint8(); }
-
-@protected void sse_decode_unit(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
- }
-
-@protected UpcomingDue sse_decode_upcoming_due(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var var_dueAt = sse_decode_String(deserializer);
-var var_count = sse_decode_u_32(deserializer);
-return UpcomingDue(dueAt: var_dueAt, count: var_count); }
-
-@protected BigInt sse_decode_usize(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getBigUint64(); }
-
-@protected void sse_encode_AnyhowException(AnyhowException self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.message, serializer); }
-
-@protected void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(Studio self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_usize((self as StudioImpl).frbInternalSseEncode(move: true), serializer); }
-
-@protected void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(Studio self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_usize((self as StudioImpl).frbInternalSseEncode(move: false), serializer); }
-
-@protected void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(Studio self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_usize((self as StudioImpl).frbInternalSseEncode(move: null), serializer); }
-
-@protected void sse_encode_StreamSink_download_progress_Sse(RustStreamSink<DownloadProgress> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.setupAndSerialize(codec: SseCodec(
-            decodeSuccessData: sse_decode_download_progress,
-            decodeErrorData: sse_decode_AnyhowException,
-        )), serializer); }
-
-@protected void sse_encode_StreamSink_tutor_event_Sse(RustStreamSink<TutorEvent> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.setupAndSerialize(codec: SseCodec(
-            decodeSuccessData: sse_decode_tutor_event,
-            decodeErrorData: sse_decode_AnyhowException,
-        )), serializer); }
-
-@protected void sse_encode_String(String self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer); }
-
-@protected void sse_encode_added_op(AddedOp self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.opId, serializer);
-sse_encode_op_kind(self.kind, serializer);
-sse_encode_String(self.lectureId, serializer);
-sse_encode_f_64(self.estMin, serializer);
-sse_encode_bool(self.overflow, serializer);
-sse_encode_bool(self.diagnostic, serializer);
- }
-
-@protected void sse_encode_app_settings(AppSettings self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_theme_choice(self.theme, serializer);
-sse_encode_u_32(self.readingSize, serializer);
-sse_encode_String(self.tutorModel, serializer);
-sse_encode_opt_String(self.lastSeriesId, serializer);
- }
-
-@protected void sse_encode_ask_request(AskRequest self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.requestId, serializer);
-sse_encode_String(self.seriesId, serializer);
-sse_encode_String(self.lectureId, serializer);
-sse_encode_opt_String(self.segmentId, serializer);
-sse_encode_opt_String(self.mediaId, serializer);
-sse_encode_opt_box_autoadd_f_64(self.mediaTimeS, serializer);
-sse_encode_String(self.questionText, serializer);
- }
-
-@protected void sse_encode_ask_result(AskResult self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.questionId, serializer);
-sse_encode_opt_box_autoadd_classification(self.classification, serializer);
-sse_encode_bool(self.lowConfidence, serializer);
-sse_encode_opt_String(self.shortExplanationMd, serializer);
-sse_encode_list_added_op(self.added, serializer);
-sse_encode_bool(self.alreadyInPlace, serializer);
-sse_encode_opt_String(self.stopId, serializer);
- }
-
-@protected void sse_encode_availability(Availability self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_bool(bool self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putUint8(self ? 1 : 0); }
-
-@protected void sse_encode_box_autoadd_app_settings(AppSettings self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_app_settings(self, serializer); }
-
-@protected void sse_encode_box_autoadd_ask_request(AskRequest self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_ask_request(self, serializer); }
-
-@protected void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_bool(self, serializer); }
-
-@protected void sse_encode_box_autoadd_classification(Classification self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_classification(self, serializer); }
-
-@protected void sse_encode_box_autoadd_clip_view(ClipView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_clip_view(self, serializer); }
-
-@protected void sse_encode_box_autoadd_concept_ref(ConceptRef self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_concept_ref(self, serializer); }
-
-@protected void sse_encode_box_autoadd_confidence(Confidence self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_confidence(self, serializer); }
-
-@protected void sse_encode_box_autoadd_core_config(CoreConfig self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_core_config(self, serializer); }
-
-@protected void sse_encode_box_autoadd_exercise_view(ExerciseView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_exercise_view(self, serializer); }
-
-@protected void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_f_64(self, serializer); }
-
-@protected void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self, serializer); }
-
-@protected void sse_encode_box_autoadd_media_view(MediaView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_media_view(self, serializer); }
-
-@protected void sse_encode_box_autoadd_prediction_view(PredictionView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_prediction_view(self, serializer); }
-
-@protected void sse_encode_box_autoadd_question_view(QuestionView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_question_view(self, serializer); }
-
-@protected void sse_encode_box_autoadd_quiz_verdict(QuizVerdict self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_quiz_verdict(self, serializer); }
-
-@protected void sse_encode_box_autoadd_resume_point(ResumePoint self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_resume_point(self, serializer); }
-
-@protected void sse_encode_box_autoadd_review_stop(ReviewStop self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_review_stop(self, serializer); }
-
-@protected void sse_encode_box_autoadd_severity(Severity self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_severity(self, serializer); }
-
-@protected void sse_encode_box_autoadd_step_view(StepView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_step_view(self, serializer); }
-
-@protected void sse_encode_box_autoadd_stop_target(StopTarget self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_stop_target(self, serializer); }
-
-@protected void sse_encode_box_autoadd_tutor_outcome(TutorOutcome self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_tutor_outcome(self, serializer); }
-
-@protected void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_u_32(self, serializer); }
-
-@protected void sse_encode_chapter(Chapter self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_f_64(self.tS, serializer);
-sse_encode_String(self.title, serializer);
- }
-
-@protected void sse_encode_classification(Classification self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_concept_ref(self.concept, serializer);
-sse_encode_probe(self.probe, serializer);
-sse_encode_relation(self.relation, serializer);
-sse_encode_severity(self.severity, serializer);
-sse_encode_f_64(self.depth, serializer);
-sse_encode_f_64(self.probeWeight, serializer);
-sse_encode_f_64(self.masteryBefore, serializer);
-sse_encode_f_64(self.gapScore, serializer);
-sse_encode_opt_String(self.taughtIn, serializer);
- }
-
-@protected void sse_encode_clip_view(ClipView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.url, serializer);
-sse_encode_String(self.credit, serializer);
-sse_encode_f_64(self.startS, serializer);
-sse_encode_opt_box_autoadd_f_64(self.endS, serializer);
- }
-
-@protected void sse_encode_concept_detail(ConceptDetail self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_concept_row(self.row, serializer);
-sse_encode_String(self.summaryMd, serializer);
-sse_encode_list_concept_row(self.prerequisites, serializer);
-sse_encode_list_concept_row(self.dependents, serializer);
-sse_encode_list_resource_view(self.resources, serializer);
-sse_encode_opt_String(self.openGapId, serializer);
- }
-
-@protected void sse_encode_concept_ref(ConceptRef self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.conceptId, serializer);
-sse_encode_String(self.title, serializer);
- }
-
-@protected void sse_encode_concept_row(ConceptRow self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.conceptId, serializer);
-sse_encode_String(self.title, serializer);
-sse_encode_u_32(self.tier, serializer);
-sse_encode_String(self.tierName, serializer);
-sse_encode_concept_status(self.status, serializer);
-sse_encode_opt_box_autoadd_severity(self.openGapSeverity, serializer);
-sse_encode_u_32(self.evidenceCount, serializer);
-sse_encode_opt_String(self.taughtIn, serializer);
-sse_encode_list_String(self.keywords, serializer);
- }
-
-@protected void sse_encode_concept_status(ConceptStatus self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_confidence(Confidence self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_core_config(CoreConfig self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.dataDir, serializer);
-sse_encode_String(self.catalogJson, serializer);
-sse_encode_String(self.pinsJson, serializer);
-sse_encode_opt_String(self.rawBaseUrl, serializer);
- }
-
-@protected void sse_encode_course_overview(CourseOverview self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.seriesId, serializer);
-sse_encode_String(self.title, serializer);
-sse_encode_String(self.subtitle, serializer);
-sse_encode_String(self.gitUrl, serializer);
-sse_encode_String(self.commit, serializer);
-sse_encode_u_32(self.lecturesCompleted, serializer);
-sse_encode_u_32(self.lecturesTotal, serializer);
-sse_encode_f_64(self.hoursDone, serializer);
-sse_encode_f_64(self.coreHours, serializer);
-sse_encode_opt_box_autoadd_resume_point(self.resume, serializer);
-sse_encode_bool(self.remedialPace, serializer);
-sse_encode_u_32(self.reviewBadge, serializer);
-sse_encode_list_phase_view(self.phases, serializer);
- }
-
-@protected void sse_encode_course_storage(CourseStorage self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.seriesId, serializer);
-sse_encode_String(self.title, serializer);
-sse_encode_u_64(self.textBytes, serializer);
-sse_encode_u_64(self.mediaBytesCached, serializer);
-sse_encode_u_64(self.mediaBytesTotal, serializer);
- }
-
-@protected void sse_encode_download_progress(DownloadProgress self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_u_32(self.filesDone, serializer);
-sse_encode_u_32(self.filesTotal, serializer);
-sse_encode_u_64(self.bytesDone, serializer);
-sse_encode_u_64(self.bytesTotal, serializer);
-sse_encode_bool(self.done, serializer);
- }
-
-@protected void sse_encode_due_card(DueCard self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.cardId, serializer);
-sse_encode_quiz_view(self.quiz, serializer);
- }
-
-@protected void sse_encode_error_kind(ErrorKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_exercise_status(ExerciseStatus self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_exercise_view(ExerciseView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.exerciseId, serializer);
-sse_encode_String(self.difficulty, serializer);
-sse_encode_f_64(self.estMin, serializer);
-sse_encode_f_64(self.homeworkMin, serializer);
-sse_encode_String(self.briefMd, serializer);
-sse_encode_String(self.doneWhenMd, serializer);
-sse_encode_opt_String(self.hintsMd, serializer);
-sse_encode_list_String(self.functions, serializer);
-sse_encode_opt_String(self.starterFile, serializer);
-sse_encode_opt_String(self.testFile, serializer);
-sse_encode_list_String(self.commandsPosix, serializer);
-sse_encode_list_String(self.commandsPowershell, serializer);
-sse_encode_exercise_status(self.status, serializer);
- }
-
-@protected void sse_encode_f_64(double self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putFloat64(self); }
-
-@protected void sse_encode_gap_op(GapOp self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.opId, serializer);
-sse_encode_String(self.lectureId, serializer);
-sse_encode_op_kind(self.kind, serializer);
-sse_encode_op_status(self.status, serializer);
-sse_encode_String(self.title, serializer);
-sse_encode_f_64(self.estMin, serializer);
- }
-
-@protected void sse_encode_gap_view(GapView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.gapId, serializer);
-sse_encode_classification(self.classification, serializer);
-sse_encode_f_64(self.minutesLeft, serializer);
-sse_encode_opt_box_autoadd_stop_target(self.target, serializer);
-sse_encode_opt_box_autoadd_question_view(self.question, serializer);
-sse_encode_list_gap_op(self.ops, serializer);
-sse_encode_String(self.openedAt, serializer);
-sse_encode_opt_String(self.resolvedAt, serializer);
- }
-
-@protected void sse_encode_i_32(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putInt32(self); }
-
-@protected void sse_encode_lecture_detail(LectureDetail self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_lecture_row(self.row, serializer);
-sse_encode_String(self.title, serializer);
-sse_encode_String(self.summary, serializer);
-sse_encode_list_objective(self.objectives, serializer);
-sse_encode_opt_String(self.buildsOnMath, serializer);
-sse_encode_opt_String(self.buildsOnMentalModel, serializer);
-sse_encode_list_concept_ref(self.teaches, serializer);
-sse_encode_list_resource_view(self.resources, serializer);
-sse_encode_u_64(self.mediaBytes, serializer);
-sse_encode_u_64(self.mediaBytesCached, serializer);
-sse_encode_opt_String(self.resumeSegmentId, serializer);
-sse_encode_u_32(self.resumeStepNumber, serializer);
-sse_encode_list_question_view(self.questions, serializer);
-sse_encode_list_note_view(self.notes, serializer);
- }
-
-@protected void sse_encode_lecture_row(LectureRow self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.lectureId, serializer);
-sse_encode_u_32(self.number, serializer);
-sse_encode_String(self.shortTitle, serializer);
-sse_encode_f_64(self.durationMin, serializer);
-sse_encode_lecture_status(self.status, serializer);
-sse_encode_f_64(self.addedMin, serializer);
-sse_encode_bool(self.mediaCached, serializer);
-sse_encode_list_spine_step(self.spine, serializer);
- }
-
-@protected void sse_encode_lecture_status(LectureStatus self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_lecture_view(LectureView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.seriesId, serializer);
-sse_encode_String(self.lectureId, serializer);
-sse_encode_u_32(self.number, serializer);
-sse_encode_String(self.title, serializer);
-sse_encode_String(self.shortTitle, serializer);
-sse_encode_f_64(self.durationMin, serializer);
-sse_encode_lecture_status(self.status, serializer);
-sse_encode_f_64(self.addedMin, serializer);
-sse_encode_f_64(self.pendingReviewMin, serializer);
-sse_encode_list_objective(self.objectives, serializer);
-sse_encode_list_timeline_item(self.items, serializer);
-sse_encode_u_32(self.resumeIndex, serializer);
-sse_encode_opt_String(self.nextLectureId, serializer);
- }
-
-@protected void sse_encode_library_course(LibraryCourse self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.seriesId, serializer);
-sse_encode_String(self.title, serializer);
-sse_encode_String(self.subtitle, serializer);
-sse_encode_String(self.excerpt, serializer);
-sse_encode_String(self.level, serializer);
-sse_encode_u_32(self.lectureCount, serializer);
-sse_encode_f_64(self.estimatedHours, serializer);
-sse_encode_list_String(self.highlights, serializer);
-sse_encode_availability(self.availability, serializer);
-sse_encode_u_32(self.lecturesCompleted, serializer);
-sse_encode_bool(self.updateAvailable, serializer);
- }
-
-@protected void sse_encode_list_String(List<String> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_String(item, serializer); } }
-
-@protected void sse_encode_list_added_op(List<AddedOp> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_added_op(item, serializer); } }
-
-@protected void sse_encode_list_chapter(List<Chapter> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_chapter(item, serializer); } }
-
-@protected void sse_encode_list_concept_ref(List<ConceptRef> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_concept_ref(item, serializer); } }
-
-@protected void sse_encode_list_concept_row(List<ConceptRow> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_concept_row(item, serializer); } }
-
-@protected void sse_encode_list_course_storage(List<CourseStorage> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_course_storage(item, serializer); } }
-
-@protected void sse_encode_list_due_card(List<DueCard> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_due_card(item, serializer); } }
-
-@protected void sse_encode_list_gap_op(List<GapOp> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_gap_op(item, serializer); } }
-
-@protected void sse_encode_list_gap_view(List<GapView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_gap_view(item, serializer); } }
-
-@protected void sse_encode_list_lecture_row(List<LectureRow> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_lecture_row(item, serializer); } }
-
-@protected void sse_encode_list_library_course(List<LibraryCourse> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_library_course(item, serializer); } }
-
-@protected void sse_encode_list_note_view(List<NoteView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_note_view(item, serializer); } }
-
-@protected void sse_encode_list_objective(List<Objective> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_objective(item, serializer); } }
-
-@protected void sse_encode_list_op_view(List<OpView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_op_view(item, serializer); } }
-
-@protected void sse_encode_list_phase_view(List<PhaseView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_phase_view(item, serializer); } }
-
-@protected void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-                    serializer.buffer.putUint8List(self); }
-
-@protected void sse_encode_list_question_view(List<QuestionView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_question_view(item, serializer); } }
-
-@protected void sse_encode_list_quiz_view(List<QuizView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_quiz_view(item, serializer); } }
-
-@protected void sse_encode_list_resource_view(List<ResourceView> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_resource_view(item, serializer); } }
-
-@protected void sse_encode_list_spine_step(List<SpineStep> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_spine_step(item, serializer); } }
-
-@protected void sse_encode_list_timeline_item(List<TimelineItem> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_timeline_item(item, serializer); } }
-
-@protected void sse_encode_list_upcoming_due(List<UpcomingDue> self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-        for (final item in self) { sse_encode_upcoming_due(item, serializer); } }
-
-@protected void sse_encode_media_view(MediaView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.mediaId, serializer);
-sse_encode_String(self.title, serializer);
-sse_encode_String(self.alt, serializer);
-sse_encode_opt_String(self.transcriptMd, serializer);
-sse_encode_opt_box_autoadd_f_64(self.durationS, serializer);
-sse_encode_list_chapter(self.chapters, serializer);
-sse_encode_u_64(self.bytes, serializer);
-sse_encode_opt_String(self.localPath, serializer);
-sse_encode_opt_box_autoadd_clip_view(self.clip, serializer);
- }
-
-@protected void sse_encode_note_view(NoteView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.noteId, serializer);
-sse_encode_opt_String(self.lectureId, serializer);
-sse_encode_opt_String(self.segmentId, serializer);
-sse_encode_String(self.title, serializer);
-sse_encode_String(self.bodyMd, serializer);
-sse_encode_String(self.updatedAt, serializer);
- }
-
-@protected void sse_encode_objective(Objective self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.objectiveId, serializer);
-sse_encode_String(self.text, serializer);
- }
-
-@protected void sse_encode_op_kind(OpKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_op_status(OpStatus self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_op_view(OpView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.opId, serializer);
-sse_encode_op_kind(self.kind, serializer);
-sse_encode_op_status(self.status, serializer);
-sse_encode_String(self.title, serializer);
-sse_encode_String(self.bodyMd, serializer);
-sse_encode_f_64(self.estMin, serializer);
-sse_encode_opt_box_autoadd_concept_ref(self.concept, serializer);
-sse_encode_list_resource_view(self.resources, serializer);
-sse_encode_list_quiz_view(self.quizzes, serializer);
-sse_encode_opt_box_autoadd_u_32(self.minCorrect, serializer);
-sse_encode_opt_box_autoadd_bool(self.gatePassed, serializer);
-sse_encode_bool(self.diagnostic, serializer);
-sse_encode_opt_String(self.gapId, serializer);
-sse_encode_opt_String(self.questionText, serializer);
-sse_encode_opt_String(self.questionLectureId, serializer);
-sse_encode_opt_String(self.taughtIn, serializer);
- }
-
-@protected void sse_encode_opt_String(String? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_String(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_bool(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_classification(Classification? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_classification(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_clip_view(ClipView? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_clip_view(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_concept_ref(ConceptRef? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_concept_ref(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_confidence(Confidence? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_confidence(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_exercise_view(ExerciseView? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_exercise_view(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_f_64(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_i_32(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_media_view(MediaView? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_media_view(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_prediction_view(PredictionView? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_prediction_view(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_question_view(QuestionView? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_question_view(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_quiz_verdict(QuizVerdict? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_quiz_verdict(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_resume_point(ResumePoint? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_resume_point(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_severity(Severity? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_severity(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_stop_target(StopTarget? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_stop_target(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_u_32(self, serializer);
-                }
-                 }
-
-@protected void sse_encode_phase_view(PhaseView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.phaseId, serializer);
-sse_encode_String(self.title, serializer);
-sse_encode_String(self.summary, serializer);
-sse_encode_list_lecture_row(self.lectures, serializer);
- }
-
-@protected void sse_encode_prediction_status(PredictionStatus self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_prediction_view(PredictionView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.promptMd, serializer);
-sse_encode_opt_String(self.hintMd, serializer);
-sse_encode_prediction_status(self.status, serializer);
-sse_encode_opt_String(self.text, serializer);
-sse_encode_opt_box_autoadd_confidence(self.confidence, serializer);
-sse_encode_opt_String(self.keyIdeaMd, serializer);
- }
-
-@protected void sse_encode_probe(Probe self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_question_view(QuestionView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.questionId, serializer);
-sse_encode_String(self.askedAt, serializer);
-sse_encode_String(self.lectureId, serializer);
-sse_encode_opt_String(self.segmentId, serializer);
-sse_encode_opt_box_autoadd_u_32(self.stepNumber, serializer);
-sse_encode_String(self.questionText, serializer);
-sse_encode_opt_box_autoadd_classification(self.classification, serializer);
-sse_encode_opt_String(self.answerMd, serializer);
- }
-
-@protected void sse_encode_quiz_result(QuizResult self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_quiz_verdict(self.verdict, serializer);
-sse_encode_list_String(self.closedGaps, serializer);
-sse_encode_list_String(self.openedGaps, serializer);
-sse_encode_opt_String(self.nextDueAt, serializer);
-sse_encode_opt_box_autoadd_concept_ref(self.concept, serializer);
- }
-
-@protected void sse_encode_quiz_verdict(QuizVerdict self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_bool(self.correct, serializer);
-sse_encode_u_32(self.answerIndex, serializer);
-sse_encode_u_32(self.correctIndex, serializer);
-sse_encode_String(self.explanation, serializer);
-sse_encode_bool(self.highConfidenceMiss, serializer);
- }
-
-@protected void sse_encode_quiz_view(QuizView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.quizId, serializer);
-sse_encode_opt_String(self.opId, serializer);
-sse_encode_String(self.prompt, serializer);
-sse_encode_list_String(self.choices, serializer);
-sse_encode_u_32(self.attempts, serializer);
-sse_encode_opt_box_autoadd_quiz_verdict(self.last, serializer);
- }
-
-@protected void sse_encode_relation(Relation self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_resource_view(ResourceView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.title, serializer);
-sse_encode_String(self.kind, serializer);
-sse_encode_opt_String(self.authors, serializer);
-sse_encode_opt_box_autoadd_i_32(self.year, serializer);
-sse_encode_opt_String(self.url, serializer);
- }
-
-@protected void sse_encode_resume_point(ResumePoint self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.lectureId, serializer);
-sse_encode_String(self.lectureShortTitle, serializer);
-sse_encode_opt_String(self.segmentId, serializer);
-sse_encode_u_32(self.stepNumber, serializer);
-sse_encode_u_32(self.stepCount, serializer);
-sse_encode_f_64(self.minutesLeft, serializer);
-sse_encode_bool(self.started, serializer);
- }
-
-@protected void sse_encode_review_overview(ReviewOverview self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_list_gap_view(self.suggested, serializer);
-sse_encode_u_32(self.dueCount, serializer);
-sse_encode_u_32(self.cardCount, serializer);
-sse_encode_list_upcoming_due(self.upcoming, serializer);
-sse_encode_list_gap_view(self.closed, serializer);
- }
-
-@protected void sse_encode_review_stop(ReviewStop self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.stopId, serializer);
-sse_encode_stop_place(self.place, serializer);
-sse_encode_u_32(self.afterStepNumber, serializer);
-sse_encode_f_64(self.estMin, serializer);
-sse_encode_bool(self.complete, serializer);
-sse_encode_list_op_view(self.items, serializer);
- }
-
-@protected void sse_encode_severity(Severity self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_spine_step(SpineStep self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.segmentId, serializer);
-sse_encode_step_kind(self.kind, serializer);
-sse_encode_f_64(self.durationMin, serializer);
-sse_encode_bool(self.done, serializer);
- }
-
-@protected void sse_encode_step_kind(StepKind self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_step_view(StepView self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.segmentId, serializer);
-sse_encode_u_32(self.number, serializer);
-sse_encode_step_kind(self.kind, serializer);
-sse_encode_String(self.title, serializer);
-sse_encode_f_64(self.startMin, serializer);
-sse_encode_f_64(self.durationMin, serializer);
-sse_encode_opt_String(self.objectiveId, serializer);
-sse_encode_bool(self.done, serializer);
-sse_encode_String(self.bodyMd, serializer);
-sse_encode_opt_String(self.attribution, serializer);
-sse_encode_opt_String(self.paperSection, serializer);
-sse_encode_list_resource_view(self.sources, serializer);
-sse_encode_opt_box_autoadd_media_view(self.media, serializer);
-sse_encode_opt_box_autoadd_prediction_view(self.prediction, serializer);
-sse_encode_list_quiz_view(self.quizzes, serializer);
-sse_encode_opt_box_autoadd_exercise_view(self.exercise, serializer);
-sse_encode_list_concept_ref(self.concepts, serializer);
-sse_encode_u_32(self.noteCount, serializer);
- }
-
-@protected void sse_encode_stop_place(StopPlace self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_stop_target(StopTarget self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.lectureId, serializer);
-sse_encode_String(self.stopId, serializer);
-sse_encode_u_32(self.afterStepNumber, serializer);
- }
-
-@protected void sse_encode_studio_error(StudioError self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_error_kind(self.kind, serializer);
-sse_encode_String(self.message, serializer);
- }
-
-@protected void sse_encode_theme_choice(ThemeChoice self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.index, serializer); }
-
-@protected void sse_encode_timeline_item(TimelineItem self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-switch (self) { case TimelineItem_Step(field0: final field0): sse_encode_i_32(0, serializer); sse_encode_box_autoadd_step_view(field0, serializer);
-case TimelineItem_Stop(field0: final field0): sse_encode_i_32(1, serializer); sse_encode_box_autoadd_review_stop(field0, serializer);
-  } }
-
-@protected void sse_encode_tutor_event(TutorEvent self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-switch (self) { case TutorEvent_Text(field0: final field0): sse_encode_i_32(0, serializer); sse_encode_String(field0, serializer);
-case TutorEvent_Done(field0: final field0): sse_encode_i_32(1, serializer); sse_encode_box_autoadd_tutor_outcome(field0, serializer);
-  } }
-
-@protected void sse_encode_tutor_outcome(TutorOutcome self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-switch (self) { case TutorOutcome_PlanUpdated(added: final added): sse_encode_i_32(0, serializer); sse_encode_list_added_op(added, serializer);
-case TutorOutcome_SuggestionWithdrawn(): sse_encode_i_32(1, serializer); case TutorOutcome_NoChange(): sse_encode_i_32(2, serializer); case TutorOutcome_ReplyUnusable(): sse_encode_i_32(3, serializer);   } }
-
-@protected void sse_encode_u_32(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putUint32(self); }
-
-@protected void sse_encode_u_64(BigInt self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putBigUint64(self); }
-
-@protected void sse_encode_u_8(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putUint8(self); }
-
-@protected void sse_encode_unit(void self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
- }
-
-@protected void sse_encode_upcoming_due(UpcomingDue self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_String(self.dueAt, serializer);
-sse_encode_u_32(self.count, serializer);
- }
-
-@protected void sse_encode_usize(BigInt self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putBigUint64(self); }
-                }
-                
-
-            @sealed class StudioImpl extends RustOpaque implements Studio {
-                // Not to be used by end users
-                StudioImpl.frbInternalDcoDecode(List<dynamic> wire):
-                    super.frbInternalDcoDecode(wire, _kStaticData);
-
-                // Not to be used by end users
-                StudioImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative):
-                    super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
-
-                static final _kStaticData = RustArcStaticData(
-                    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_Studio,
-                    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_Studio,
-                    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_StudioPtr,
-                );
-
-                 Future<QuizResult>  answerDueCard({required String seriesId , required String cardId , required int answerIndex , Confidence? confidence })=>RustLib.instance.api.crateApiStudioStudioAnswerDueCard(that: this, seriesId: seriesId, cardId: cardId, answerIndex: answerIndex, confidence: confidence);
-
-
- Future<QuizResult>  answerQuiz({required String seriesId , required String lectureId , required String quizId , String? opId , required int answerIndex , Confidence? confidence , String? reasoning })=>RustLib.instance.api.crateApiStudioStudioAnswerQuiz(that: this, seriesId: seriesId, lectureId: lectureId, quizId: quizId, opId: opId, answerIndex: answerIndex, confidence: confidence, reasoning: reasoning);
-
-
-/// Classifies the question on this device and schedules any review it calls for.
- Future<AskResult>  ask({required AskRequest request })=>RustLib.instance.api.crateApiStudioStudioAsk(that: this, request: request);
-
-
-/// Sends a saved question to Claude. The local plan stands whatever happens here.
- Stream<TutorEvent>  askTutor({required String seriesId , required String questionId , required String apiKey })=>RustLib.instance.api.crateApiStudioStudioAskTutor(that: this, seriesId: seriesId, questionId: questionId, apiKey: apiKey);
-
-
-/// Stops every running download of the course; each ends with `Cancelled`.
- Future<void>  cancelDownloads({required String seriesId })=>RustLib.instance.api.crateApiStudioStudioCancelDownloads(that: this, seriesId: seriesId);
-
-
-/// Re-runs a question's classification with the concept the learner picked.
- Future<AskResult>  chooseConcept({required String seriesId , required String questionId , required String conceptId })=>RustLib.instance.api.crateApiStudioStudioChooseConcept(that: this, seriesId: seriesId, questionId: questionId, conceptId: conceptId);
-
-
-/// Marks a bridge, warm-up, stretch card, annotation or resource as read.
- Future<void>  completeOp({required String seriesId , required String lectureId , required String opId })=>RustLib.instance.api.crateApiStudioStudioCompleteOp(that: this, seriesId: seriesId, lectureId: lectureId, opId: opId);
-
-
- Future<ConceptDetail>  conceptDetail({required String seriesId , required String conceptId })=>RustLib.instance.api.crateApiStudioStudioConceptDetail(that: this, seriesId: seriesId, conceptId: conceptId);
-
-
- Future<List<ConceptRow>>  concepts({required String seriesId })=>RustLib.instance.api.crateApiStudioStudioConcepts(that: this, seriesId: seriesId);
-
-
- Future<CourseOverview>  courseOverview({required String seriesId })=>RustLib.instance.api.crateApiStudioStudioCourseOverview(that: this, seriesId: seriesId);
-
-
- Future<void>  deleteNote({required String seriesId , required String noteId })=>RustLib.instance.api.crateApiStudioStudioDeleteNote(that: this, seriesId: seriesId, noteId: noteId);
-
-
-/// Dismisses the gap and every active op it owns.
- Future<void>  dismissGap({required String seriesId , required String gapId })=>RustLib.instance.api.crateApiStudioStudioDismissGap(that: this, seriesId: seriesId, gapId: gapId);
-
-
- Future<void>  dismissOps({required String seriesId , required String lectureId , required List<String> opIds })=>RustLib.instance.api.crateApiStudioStudioDismissOps(that: this, seriesId: seriesId, lectureId: lectureId, opIds: opIds);
-
-
-/// Downloads one lecture's media, or the whole course's when `lecture_id` is `None`.
-/// Files already cached and verified are skipped.
- Stream<DownloadProgress>  downloadMedia({required String seriesId , String? lectureId })=>RustLib.instance.api.crateApiStudioStudioDownloadMedia(that: this, seriesId: seriesId, lectureId: lectureId);
-
-
-/// Downloads a single media file for the step on screen.
- Stream<DownloadProgress>  downloadStepMedia({required String seriesId , required String lectureId , required String mediaId })=>RustLib.instance.api.crateApiStudioStudioDownloadStepMedia(that: this, seriesId: seriesId, lectureId: lectureId, mediaId: mediaId);
-
-
- Future<List<DueCard>>  dueCards({required String seriesId })=>RustLib.instance.api.crateApiStudioStudioDueCards(that: this, seriesId: seriesId);
-
-
-/// Writes a zip of the learner's data to `path`. Works on corrupt data too.
- Future<void>  exportData({required String path })=>RustLib.instance.api.crateApiStudioStudioExportData(that: this, path: path);
-
-
-/// Replaces the learner's data with a zip made by `export_data`; the old tree is kept aside.
- Future<void>  importData({required String path })=>RustLib.instance.api.crateApiStudioStudioImportData(that: this, path: path);
-
-
-/// Downloads the course text at its pinned commit. Nothing is visible until it is complete.
- Stream<DownloadProgress>  installCourse({required String seriesId })=>RustLib.instance.api.crateApiStudioStudioInstallCourse(that: this, seriesId: seriesId);
-
-
- Future<LectureDetail>  lectureDetail({required String seriesId , required String lectureId })=>RustLib.instance.api.crateApiStudioStudioLectureDetail(that: this, seriesId: seriesId, lectureId: lectureId);
-
-
- Future<LectureView>  lectureView({required String seriesId , required String lectureId })=>RustLib.instance.api.crateApiStudioStudioLectureView(that: this, seriesId: seriesId, lectureId: lectureId);
-
-
- Future<List<LibraryCourse>>  library_()=>RustLib.instance.api.crateApiStudioStudioLibrary(that: this, );
-
-
- Future<List<NoteView>>  notes({required String seriesId , required String lectureId })=>RustLib.instance.api.crateApiStudioStudioNotes(that: this, seriesId: seriesId, lectureId: lectureId);
-
-
-/// Deletes the course's content and media. Learner data stays.
- Future<void>  removeCourse({required String seriesId })=>RustLib.instance.api.crateApiStudioStudioRemoveCourse(that: this, seriesId: seriesId);
-
-
- Future<void>  removeMedia({required String seriesId })=>RustLib.instance.api.crateApiStudioStudioRemoveMedia(that: this, seriesId: seriesId);
-
-
- Future<void>  resetProgress({required String seriesId })=>RustLib.instance.api.crateApiStudioStudioResetProgress(that: this, seriesId: seriesId);
-
-
-/// Commits a prediction, or skips the gate when `text` is `None`.
- Future<PredictionView>  resolvePrediction({required String seriesId , required String lectureId , required String segmentId , String? text , Confidence? confidence })=>RustLib.instance.api.crateApiStudioStudioResolvePrediction(that: this, seriesId: seriesId, lectureId: lectureId, segmentId: segmentId, text: text, confidence: confidence);
-
-
- Future<void>  restoreOp({required String seriesId , required String lectureId , required String opId })=>RustLib.instance.api.crateApiStudioStudioRestoreOp(that: this, seriesId: seriesId, lectureId: lectureId, opId: opId);
-
-
- Future<ReviewOverview>  reviewOverview({required String seriesId })=>RustLib.instance.api.crateApiStudioStudioReviewOverview(that: this, seriesId: seriesId);
-
-
-/// Creates a note, or updates it when `note_id` is set.
- Future<NoteView>  saveNote({required String seriesId , required String lectureId , required String segmentId , String? noteId , required String title , required String bodyMd })=>RustLib.instance.api.crateApiStudioStudioSaveNote(that: this, seriesId: seriesId, lectureId: lectureId, segmentId: segmentId, noteId: noteId, title: title, bodyMd: bodyMd);
-
-
- Future<void>  saveSettings({required AppSettings settings })=>RustLib.instance.api.crateApiStudioStudioSaveSettings(that: this, settings: settings);
-
-
- Future<double>  scrollOffset({required String seriesId , required String itemId })=>RustLib.instance.api.crateApiStudioStudioScrollOffset(that: this, seriesId: seriesId, itemId: itemId);
-
-
- Future<void>  setExerciseStatus({required String seriesId , required String lectureId , required String exerciseId , required ExerciseStatus status })=>RustLib.instance.api.crateApiStudioStudioSetExerciseStatus(that: this, seriesId: seriesId, lectureId: lectureId, exerciseId: exerciseId, status: status);
-
-
-/// Saves where the learner is. Opening a lecture's first step starts the lecture.
- Future<void>  setPosition({required String seriesId , required String lectureId , required String segmentId , String? mediaId , double? mediaTimeS })=>RustLib.instance.api.crateApiStudioStudioSetPosition(that: this, seriesId: seriesId, lectureId: lectureId, segmentId: segmentId, mediaId: mediaId, mediaTimeS: mediaTimeS);
-
-
-/// `item_id` is a segment id or `<lecture_id>/<stop_id>`.
- Future<void>  setScrollOffset({required String seriesId , required String itemId , required double offset })=>RustLib.instance.api.crateApiStudioStudioSetScrollOffset(that: this, seriesId: seriesId, itemId: itemId, offset: offset);
-
-
- Future<void>  setStepDone({required String seriesId , required String lectureId , required String segmentId , required bool done })=>RustLib.instance.api.crateApiStudioStudioSetStepDone(that: this, seriesId: seriesId, lectureId: lectureId, segmentId: segmentId, done: done);
-
-
- Future<AppSettings>  settings()=>RustLib.instance.api.crateApiStudioStudioSettings(that: this, );
-
-
-/// Recovery from `CorruptState`: moves the unreadable tree aside.
- Future<void>  startFresh()=>RustLib.instance.api.crateApiStudioStudioStartFresh(that: this, );
-
-
- Future<List<CourseStorage>>  storage()=>RustLib.instance.api.crateApiStudioStudioStorage(that: this, );
-
-
-/// Checks a Claude API key with one minimal request.
- Future<void>  testTutorKey({required String apiKey })=>RustLib.instance.api.crateApiStudioStudioTestTutorKey(that: this, apiKey: apiKey);
-
-
-            }
+      case 1:
+        return TutorOutcome_SuggestionWithdrawn();
+      case 2:
+        return TutorOutcome_NoChange();
+      case 3:
+        return TutorOutcome_ReplyUnusable();
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  int dco_decode_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeU64(raw);
+  }
+
+  @protected
+  int dco_decode_u_8(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  void dco_decode_unit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return;
+  }
+
+  @protected
+  UpcomingDue dco_decode_upcoming_due(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return UpcomingDue(
+      dueAt: dco_decode_String(arr[0]),
+      count: dco_decode_u_32(arr[1]),
+    );
+  }
+
+  @protected
+  BigInt dco_decode_usize(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeU64(raw);
+  }
+
+  @protected
+  AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_String(deserializer);
+    return AnyhowException(inner);
+  }
+
+  @protected
+  Studio
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return StudioImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  Studio
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return StudioImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  Studio
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return StudioImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  RustStreamSink<DownloadProgress> sse_decode_StreamSink_download_progress_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<TutorEvent> sse_decode_StreamSink_tutor_event_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  String sse_decode_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_list_prim_u_8_strict(deserializer);
+    return utf8.decoder.convert(inner);
+  }
+
+  @protected
+  AddedOp sse_decode_added_op(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_opId = sse_decode_String(deserializer);
+    var var_kind = sse_decode_op_kind(deserializer);
+    var var_lectureId = sse_decode_String(deserializer);
+    var var_estMin = sse_decode_f_64(deserializer);
+    var var_overflow = sse_decode_bool(deserializer);
+    var var_diagnostic = sse_decode_bool(deserializer);
+    return AddedOp(
+      opId: var_opId,
+      kind: var_kind,
+      lectureId: var_lectureId,
+      estMin: var_estMin,
+      overflow: var_overflow,
+      diagnostic: var_diagnostic,
+    );
+  }
+
+  @protected
+  AppSettings sse_decode_app_settings(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_theme = sse_decode_theme_choice(deserializer);
+    var var_readingSize = sse_decode_u_32(deserializer);
+    var var_tutorModel = sse_decode_String(deserializer);
+    var var_lastSeriesId = sse_decode_opt_String(deserializer);
+    return AppSettings(
+      theme: var_theme,
+      readingSize: var_readingSize,
+      tutorModel: var_tutorModel,
+      lastSeriesId: var_lastSeriesId,
+    );
+  }
+
+  @protected
+  AskRequest sse_decode_ask_request(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_requestId = sse_decode_String(deserializer);
+    var var_seriesId = sse_decode_String(deserializer);
+    var var_lectureId = sse_decode_String(deserializer);
+    var var_segmentId = sse_decode_opt_String(deserializer);
+    var var_mediaId = sse_decode_opt_String(deserializer);
+    var var_mediaTimeS = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_questionText = sse_decode_String(deserializer);
+    return AskRequest(
+      requestId: var_requestId,
+      seriesId: var_seriesId,
+      lectureId: var_lectureId,
+      segmentId: var_segmentId,
+      mediaId: var_mediaId,
+      mediaTimeS: var_mediaTimeS,
+      questionText: var_questionText,
+    );
+  }
+
+  @protected
+  AskResult sse_decode_ask_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_questionId = sse_decode_String(deserializer);
+    var var_classification = sse_decode_opt_box_autoadd_classification(
+      deserializer,
+    );
+    var var_lowConfidence = sse_decode_bool(deserializer);
+    var var_shortExplanationMd = sse_decode_opt_String(deserializer);
+    var var_added = sse_decode_list_added_op(deserializer);
+    var var_alreadyInPlace = sse_decode_bool(deserializer);
+    var var_stopId = sse_decode_opt_String(deserializer);
+    return AskResult(
+      questionId: var_questionId,
+      classification: var_classification,
+      lowConfidence: var_lowConfidence,
+      shortExplanationMd: var_shortExplanationMd,
+      added: var_added,
+      alreadyInPlace: var_alreadyInPlace,
+      stopId: var_stopId,
+    );
+  }
+
+  @protected
+  Availability sse_decode_availability(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return Availability.values[inner];
+  }
+
+  @protected
+  bool sse_decode_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint8() != 0;
+  }
+
+  @protected
+  AppSettings sse_decode_box_autoadd_app_settings(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_app_settings(deserializer));
+  }
+
+  @protected
+  AskRequest sse_decode_box_autoadd_ask_request(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_ask_request(deserializer));
+  }
+
+  @protected
+  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_bool(deserializer));
+  }
+
+  @protected
+  Classification sse_decode_box_autoadd_classification(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_classification(deserializer));
+  }
+
+  @protected
+  ClipView sse_decode_box_autoadd_clip_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_clip_view(deserializer));
+  }
+
+  @protected
+  ConceptRef sse_decode_box_autoadd_concept_ref(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_concept_ref(deserializer));
+  }
+
+  @protected
+  Confidence sse_decode_box_autoadd_confidence(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_confidence(deserializer));
+  }
+
+  @protected
+  CoreConfig sse_decode_box_autoadd_core_config(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_core_config(deserializer));
+  }
+
+  @protected
+  ExerciseView sse_decode_box_autoadd_exercise_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_exercise_view(deserializer));
+  }
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_f_64(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_i_32(deserializer));
+  }
+
+  @protected
+  MediaView sse_decode_box_autoadd_media_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_media_view(deserializer));
+  }
+
+  @protected
+  PredictionView sse_decode_box_autoadd_prediction_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_prediction_view(deserializer));
+  }
+
+  @protected
+  QuestionView sse_decode_box_autoadd_question_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_question_view(deserializer));
+  }
+
+  @protected
+  QuizVerdict sse_decode_box_autoadd_quiz_verdict(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_quiz_verdict(deserializer));
+  }
+
+  @protected
+  ResumePoint sse_decode_box_autoadd_resume_point(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_resume_point(deserializer));
+  }
+
+  @protected
+  ReviewStop sse_decode_box_autoadd_review_stop(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_review_stop(deserializer));
+  }
+
+  @protected
+  Severity sse_decode_box_autoadd_severity(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_severity(deserializer));
+  }
+
+  @protected
+  StepView sse_decode_box_autoadd_step_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_step_view(deserializer));
+  }
+
+  @protected
+  StopTarget sse_decode_box_autoadd_stop_target(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_stop_target(deserializer));
+  }
+
+  @protected
+  TutorOutcome sse_decode_box_autoadd_tutor_outcome(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_tutor_outcome(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
+  Chapter sse_decode_chapter(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_tS = sse_decode_f_64(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    return Chapter(tS: var_tS, title: var_title);
+  }
+
+  @protected
+  Classification sse_decode_classification(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_concept = sse_decode_concept_ref(deserializer);
+    var var_probe = sse_decode_probe(deserializer);
+    var var_relation = sse_decode_relation(deserializer);
+    var var_severity = sse_decode_severity(deserializer);
+    var var_depth = sse_decode_f_64(deserializer);
+    var var_probeWeight = sse_decode_f_64(deserializer);
+    var var_masteryBefore = sse_decode_f_64(deserializer);
+    var var_gapScore = sse_decode_f_64(deserializer);
+    var var_taughtIn = sse_decode_opt_String(deserializer);
+    return Classification(
+      concept: var_concept,
+      probe: var_probe,
+      relation: var_relation,
+      severity: var_severity,
+      depth: var_depth,
+      probeWeight: var_probeWeight,
+      masteryBefore: var_masteryBefore,
+      gapScore: var_gapScore,
+      taughtIn: var_taughtIn,
+    );
+  }
+
+  @protected
+  ClipView sse_decode_clip_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_url = sse_decode_String(deserializer);
+    var var_credit = sse_decode_String(deserializer);
+    var var_startS = sse_decode_f_64(deserializer);
+    var var_endS = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return ClipView(
+      url: var_url,
+      credit: var_credit,
+      startS: var_startS,
+      endS: var_endS,
+    );
+  }
+
+  @protected
+  ConceptDetail sse_decode_concept_detail(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_row = sse_decode_concept_row(deserializer);
+    var var_summaryMd = sse_decode_String(deserializer);
+    var var_prerequisites = sse_decode_list_concept_row(deserializer);
+    var var_dependents = sse_decode_list_concept_row(deserializer);
+    var var_resources = sse_decode_list_resource_view(deserializer);
+    var var_openGapId = sse_decode_opt_String(deserializer);
+    return ConceptDetail(
+      row: var_row,
+      summaryMd: var_summaryMd,
+      prerequisites: var_prerequisites,
+      dependents: var_dependents,
+      resources: var_resources,
+      openGapId: var_openGapId,
+    );
+  }
+
+  @protected
+  ConceptRef sse_decode_concept_ref(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_conceptId = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    return ConceptRef(conceptId: var_conceptId, title: var_title);
+  }
+
+  @protected
+  ConceptRow sse_decode_concept_row(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_conceptId = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_tier = sse_decode_u_32(deserializer);
+    var var_tierName = sse_decode_String(deserializer);
+    var var_status = sse_decode_concept_status(deserializer);
+    var var_openGapSeverity = sse_decode_opt_box_autoadd_severity(deserializer);
+    var var_evidenceCount = sse_decode_u_32(deserializer);
+    var var_taughtIn = sse_decode_opt_String(deserializer);
+    var var_keywords = sse_decode_list_String(deserializer);
+    return ConceptRow(
+      conceptId: var_conceptId,
+      title: var_title,
+      tier: var_tier,
+      tierName: var_tierName,
+      status: var_status,
+      openGapSeverity: var_openGapSeverity,
+      evidenceCount: var_evidenceCount,
+      taughtIn: var_taughtIn,
+      keywords: var_keywords,
+    );
+  }
+
+  @protected
+  ConceptStatus sse_decode_concept_status(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ConceptStatus.values[inner];
+  }
+
+  @protected
+  Confidence sse_decode_confidence(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return Confidence.values[inner];
+  }
+
+  @protected
+  CoreConfig sse_decode_core_config(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_dataDir = sse_decode_String(deserializer);
+    var var_catalogJson = sse_decode_String(deserializer);
+    var var_pinsJson = sse_decode_String(deserializer);
+    var var_rawBaseUrl = sse_decode_opt_String(deserializer);
+    return CoreConfig(
+      dataDir: var_dataDir,
+      catalogJson: var_catalogJson,
+      pinsJson: var_pinsJson,
+      rawBaseUrl: var_rawBaseUrl,
+    );
+  }
+
+  @protected
+  CourseOverview sse_decode_course_overview(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_seriesId = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_subtitle = sse_decode_String(deserializer);
+    var var_gitUrl = sse_decode_String(deserializer);
+    var var_commit = sse_decode_String(deserializer);
+    var var_lecturesCompleted = sse_decode_u_32(deserializer);
+    var var_lecturesTotal = sse_decode_u_32(deserializer);
+    var var_hoursDone = sse_decode_f_64(deserializer);
+    var var_coreHours = sse_decode_f_64(deserializer);
+    var var_resume = sse_decode_opt_box_autoadd_resume_point(deserializer);
+    var var_remedialPace = sse_decode_bool(deserializer);
+    var var_reviewBadge = sse_decode_u_32(deserializer);
+    var var_phases = sse_decode_list_phase_view(deserializer);
+    return CourseOverview(
+      seriesId: var_seriesId,
+      title: var_title,
+      subtitle: var_subtitle,
+      gitUrl: var_gitUrl,
+      commit: var_commit,
+      lecturesCompleted: var_lecturesCompleted,
+      lecturesTotal: var_lecturesTotal,
+      hoursDone: var_hoursDone,
+      coreHours: var_coreHours,
+      resume: var_resume,
+      remedialPace: var_remedialPace,
+      reviewBadge: var_reviewBadge,
+      phases: var_phases,
+    );
+  }
+
+  @protected
+  CourseStorage sse_decode_course_storage(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_seriesId = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_textBytes = sse_decode_u_64(deserializer);
+    var var_mediaBytesCached = sse_decode_u_64(deserializer);
+    var var_mediaBytesTotal = sse_decode_u_64(deserializer);
+    return CourseStorage(
+      seriesId: var_seriesId,
+      title: var_title,
+      textBytes: var_textBytes,
+      mediaBytesCached: var_mediaBytesCached,
+      mediaBytesTotal: var_mediaBytesTotal,
+    );
+  }
+
+  @protected
+  DownloadProgress sse_decode_download_progress(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_filesDone = sse_decode_u_32(deserializer);
+    var var_filesTotal = sse_decode_u_32(deserializer);
+    var var_bytesDone = sse_decode_u_64(deserializer);
+    var var_bytesTotal = sse_decode_u_64(deserializer);
+    var var_done = sse_decode_bool(deserializer);
+    return DownloadProgress(
+      filesDone: var_filesDone,
+      filesTotal: var_filesTotal,
+      bytesDone: var_bytesDone,
+      bytesTotal: var_bytesTotal,
+      done: var_done,
+    );
+  }
+
+  @protected
+  DueCard sse_decode_due_card(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_cardId = sse_decode_String(deserializer);
+    var var_quiz = sse_decode_quiz_view(deserializer);
+    return DueCard(cardId: var_cardId, quiz: var_quiz);
+  }
+
+  @protected
+  ErrorKind sse_decode_error_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ErrorKind.values[inner];
+  }
+
+  @protected
+  ExerciseStatus sse_decode_exercise_status(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ExerciseStatus.values[inner];
+  }
+
+  @protected
+  ExerciseView sse_decode_exercise_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_exerciseId = sse_decode_String(deserializer);
+    var var_difficulty = sse_decode_String(deserializer);
+    var var_estMin = sse_decode_f_64(deserializer);
+    var var_homeworkMin = sse_decode_f_64(deserializer);
+    var var_briefMd = sse_decode_String(deserializer);
+    var var_doneWhenMd = sse_decode_String(deserializer);
+    var var_hintsMd = sse_decode_opt_String(deserializer);
+    var var_functions = sse_decode_list_String(deserializer);
+    var var_starterFile = sse_decode_opt_String(deserializer);
+    var var_testFile = sse_decode_opt_String(deserializer);
+    var var_commandsPosix = sse_decode_list_String(deserializer);
+    var var_commandsPowershell = sse_decode_list_String(deserializer);
+    var var_status = sse_decode_exercise_status(deserializer);
+    return ExerciseView(
+      exerciseId: var_exerciseId,
+      difficulty: var_difficulty,
+      estMin: var_estMin,
+      homeworkMin: var_homeworkMin,
+      briefMd: var_briefMd,
+      doneWhenMd: var_doneWhenMd,
+      hintsMd: var_hintsMd,
+      functions: var_functions,
+      starterFile: var_starterFile,
+      testFile: var_testFile,
+      commandsPosix: var_commandsPosix,
+      commandsPowershell: var_commandsPowershell,
+      status: var_status,
+    );
+  }
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
+  }
+
+  @protected
+  GapOp sse_decode_gap_op(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_opId = sse_decode_String(deserializer);
+    var var_lectureId = sse_decode_String(deserializer);
+    var var_kind = sse_decode_op_kind(deserializer);
+    var var_status = sse_decode_op_status(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_estMin = sse_decode_f_64(deserializer);
+    return GapOp(
+      opId: var_opId,
+      lectureId: var_lectureId,
+      kind: var_kind,
+      status: var_status,
+      title: var_title,
+      estMin: var_estMin,
+    );
+  }
+
+  @protected
+  GapView sse_decode_gap_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_gapId = sse_decode_String(deserializer);
+    var var_classification = sse_decode_classification(deserializer);
+    var var_minutesLeft = sse_decode_f_64(deserializer);
+    var var_target = sse_decode_opt_box_autoadd_stop_target(deserializer);
+    var var_question = sse_decode_opt_box_autoadd_question_view(deserializer);
+    var var_ops = sse_decode_list_gap_op(deserializer);
+    var var_openedAt = sse_decode_String(deserializer);
+    var var_resolvedAt = sse_decode_opt_String(deserializer);
+    return GapView(
+      gapId: var_gapId,
+      classification: var_classification,
+      minutesLeft: var_minutesLeft,
+      target: var_target,
+      question: var_question,
+      ops: var_ops,
+      openedAt: var_openedAt,
+      resolvedAt: var_resolvedAt,
+    );
+  }
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  LectureDetail sse_decode_lecture_detail(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_row = sse_decode_lecture_row(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_summary = sse_decode_String(deserializer);
+    var var_objectives = sse_decode_list_objective(deserializer);
+    var var_buildsOnMath = sse_decode_opt_String(deserializer);
+    var var_buildsOnMentalModel = sse_decode_opt_String(deserializer);
+    var var_teaches = sse_decode_list_concept_ref(deserializer);
+    var var_resources = sse_decode_list_resource_view(deserializer);
+    var var_mediaBytes = sse_decode_u_64(deserializer);
+    var var_mediaBytesCached = sse_decode_u_64(deserializer);
+    var var_resumeSegmentId = sse_decode_opt_String(deserializer);
+    var var_resumeStepNumber = sse_decode_u_32(deserializer);
+    var var_questions = sse_decode_list_question_view(deserializer);
+    var var_notes = sse_decode_list_note_view(deserializer);
+    return LectureDetail(
+      row: var_row,
+      title: var_title,
+      summary: var_summary,
+      objectives: var_objectives,
+      buildsOnMath: var_buildsOnMath,
+      buildsOnMentalModel: var_buildsOnMentalModel,
+      teaches: var_teaches,
+      resources: var_resources,
+      mediaBytes: var_mediaBytes,
+      mediaBytesCached: var_mediaBytesCached,
+      resumeSegmentId: var_resumeSegmentId,
+      resumeStepNumber: var_resumeStepNumber,
+      questions: var_questions,
+      notes: var_notes,
+    );
+  }
+
+  @protected
+  LectureRow sse_decode_lecture_row(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_lectureId = sse_decode_String(deserializer);
+    var var_number = sse_decode_u_32(deserializer);
+    var var_shortTitle = sse_decode_String(deserializer);
+    var var_durationMin = sse_decode_f_64(deserializer);
+    var var_status = sse_decode_lecture_status(deserializer);
+    var var_addedMin = sse_decode_f_64(deserializer);
+    var var_mediaCached = sse_decode_bool(deserializer);
+    var var_spine = sse_decode_list_spine_step(deserializer);
+    return LectureRow(
+      lectureId: var_lectureId,
+      number: var_number,
+      shortTitle: var_shortTitle,
+      durationMin: var_durationMin,
+      status: var_status,
+      addedMin: var_addedMin,
+      mediaCached: var_mediaCached,
+      spine: var_spine,
+    );
+  }
+
+  @protected
+  LectureStatus sse_decode_lecture_status(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return LectureStatus.values[inner];
+  }
+
+  @protected
+  LectureView sse_decode_lecture_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_seriesId = sse_decode_String(deserializer);
+    var var_lectureId = sse_decode_String(deserializer);
+    var var_number = sse_decode_u_32(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_shortTitle = sse_decode_String(deserializer);
+    var var_durationMin = sse_decode_f_64(deserializer);
+    var var_status = sse_decode_lecture_status(deserializer);
+    var var_addedMin = sse_decode_f_64(deserializer);
+    var var_pendingReviewMin = sse_decode_f_64(deserializer);
+    var var_objectives = sse_decode_list_objective(deserializer);
+    var var_items = sse_decode_list_timeline_item(deserializer);
+    var var_resumeIndex = sse_decode_u_32(deserializer);
+    var var_nextLectureId = sse_decode_opt_String(deserializer);
+    return LectureView(
+      seriesId: var_seriesId,
+      lectureId: var_lectureId,
+      number: var_number,
+      title: var_title,
+      shortTitle: var_shortTitle,
+      durationMin: var_durationMin,
+      status: var_status,
+      addedMin: var_addedMin,
+      pendingReviewMin: var_pendingReviewMin,
+      objectives: var_objectives,
+      items: var_items,
+      resumeIndex: var_resumeIndex,
+      nextLectureId: var_nextLectureId,
+    );
+  }
+
+  @protected
+  LibraryCourse sse_decode_library_course(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_seriesId = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_subtitle = sse_decode_String(deserializer);
+    var var_excerpt = sse_decode_String(deserializer);
+    var var_level = sse_decode_String(deserializer);
+    var var_lectureCount = sse_decode_u_32(deserializer);
+    var var_estimatedHours = sse_decode_f_64(deserializer);
+    var var_highlights = sse_decode_list_String(deserializer);
+    var var_availability = sse_decode_availability(deserializer);
+    var var_lecturesCompleted = sse_decode_u_32(deserializer);
+    var var_updateAvailable = sse_decode_bool(deserializer);
+    return LibraryCourse(
+      seriesId: var_seriesId,
+      title: var_title,
+      subtitle: var_subtitle,
+      excerpt: var_excerpt,
+      level: var_level,
+      lectureCount: var_lectureCount,
+      estimatedHours: var_estimatedHours,
+      highlights: var_highlights,
+      availability: var_availability,
+      lecturesCompleted: var_lecturesCompleted,
+      updateAvailable: var_updateAvailable,
+    );
+  }
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<AddedOp> sse_decode_list_added_op(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <AddedOp>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_added_op(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<Chapter> sse_decode_list_chapter(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <Chapter>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_chapter(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ConceptRef> sse_decode_list_concept_ref(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ConceptRef>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_concept_ref(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ConceptRow> sse_decode_list_concept_row(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ConceptRow>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_concept_row(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<CourseStorage> sse_decode_list_course_storage(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <CourseStorage>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_course_storage(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DueCard> sse_decode_list_due_card(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DueCard>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_due_card(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<GapOp> sse_decode_list_gap_op(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <GapOp>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_gap_op(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<GapView> sse_decode_list_gap_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <GapView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_gap_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<LectureRow> sse_decode_list_lecture_row(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <LectureRow>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_lecture_row(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<LibraryCourse> sse_decode_list_library_course(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <LibraryCourse>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_library_course(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<NoteView> sse_decode_list_note_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <NoteView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_note_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<Objective> sse_decode_list_objective(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <Objective>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_objective(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<OpView> sse_decode_list_op_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <OpView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_op_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<PhaseView> sse_decode_list_phase_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PhaseView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_phase_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<QuestionView> sse_decode_list_question_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <QuestionView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_question_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<QuizView> sse_decode_list_quiz_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <QuizView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_quiz_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ResourceView> sse_decode_list_resource_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ResourceView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_resource_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SpineStep> sse_decode_list_spine_step(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SpineStep>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_spine_step(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TimelineItem> sse_decode_list_timeline_item(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TimelineItem>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_timeline_item(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<UpcomingDue> sse_decode_list_upcoming_due(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <UpcomingDue>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_upcoming_due(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  MediaView sse_decode_media_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_mediaId = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_alt = sse_decode_String(deserializer);
+    var var_transcriptMd = sse_decode_opt_String(deserializer);
+    var var_durationS = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_chapters = sse_decode_list_chapter(deserializer);
+    var var_bytes = sse_decode_u_64(deserializer);
+    var var_localPath = sse_decode_opt_String(deserializer);
+    var var_clip = sse_decode_opt_box_autoadd_clip_view(deserializer);
+    return MediaView(
+      mediaId: var_mediaId,
+      title: var_title,
+      alt: var_alt,
+      transcriptMd: var_transcriptMd,
+      durationS: var_durationS,
+      chapters: var_chapters,
+      bytes: var_bytes,
+      localPath: var_localPath,
+      clip: var_clip,
+    );
+  }
+
+  @protected
+  NoteView sse_decode_note_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_noteId = sse_decode_String(deserializer);
+    var var_lectureId = sse_decode_opt_String(deserializer);
+    var var_segmentId = sse_decode_opt_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_bodyMd = sse_decode_String(deserializer);
+    var var_updatedAt = sse_decode_String(deserializer);
+    return NoteView(
+      noteId: var_noteId,
+      lectureId: var_lectureId,
+      segmentId: var_segmentId,
+      title: var_title,
+      bodyMd: var_bodyMd,
+      updatedAt: var_updatedAt,
+    );
+  }
+
+  @protected
+  Objective sse_decode_objective(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_objectiveId = sse_decode_String(deserializer);
+    var var_text = sse_decode_String(deserializer);
+    return Objective(objectiveId: var_objectiveId, text: var_text);
+  }
+
+  @protected
+  OpKind sse_decode_op_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return OpKind.values[inner];
+  }
+
+  @protected
+  OpStatus sse_decode_op_status(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return OpStatus.values[inner];
+  }
+
+  @protected
+  OpView sse_decode_op_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_opId = sse_decode_String(deserializer);
+    var var_kind = sse_decode_op_kind(deserializer);
+    var var_status = sse_decode_op_status(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_bodyMd = sse_decode_String(deserializer);
+    var var_estMin = sse_decode_f_64(deserializer);
+    var var_concept = sse_decode_opt_box_autoadd_concept_ref(deserializer);
+    var var_resources = sse_decode_list_resource_view(deserializer);
+    var var_quizzes = sse_decode_list_quiz_view(deserializer);
+    var var_minCorrect = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_gatePassed = sse_decode_opt_box_autoadd_bool(deserializer);
+    var var_diagnostic = sse_decode_bool(deserializer);
+    var var_gapId = sse_decode_opt_String(deserializer);
+    var var_questionText = sse_decode_opt_String(deserializer);
+    var var_questionLectureId = sse_decode_opt_String(deserializer);
+    var var_taughtIn = sse_decode_opt_String(deserializer);
+    return OpView(
+      opId: var_opId,
+      kind: var_kind,
+      status: var_status,
+      title: var_title,
+      bodyMd: var_bodyMd,
+      estMin: var_estMin,
+      concept: var_concept,
+      resources: var_resources,
+      quizzes: var_quizzes,
+      minCorrect: var_minCorrect,
+      gatePassed: var_gatePassed,
+      diagnostic: var_diagnostic,
+      gapId: var_gapId,
+      questionText: var_questionText,
+      questionLectureId: var_questionLectureId,
+      taughtIn: var_taughtIn,
+    );
+  }
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_bool(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Classification? sse_decode_opt_box_autoadd_classification(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_classification(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  ClipView? sse_decode_opt_box_autoadd_clip_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_clip_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  ConceptRef? sse_decode_opt_box_autoadd_concept_ref(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_concept_ref(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Confidence? sse_decode_opt_box_autoadd_confidence(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_confidence(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  ExerciseView? sse_decode_opt_box_autoadd_exercise_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_exercise_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_f_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_i_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  MediaView? sse_decode_opt_box_autoadd_media_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_media_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PredictionView? sse_decode_opt_box_autoadd_prediction_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_prediction_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  QuestionView? sse_decode_opt_box_autoadd_question_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_question_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  QuizVerdict? sse_decode_opt_box_autoadd_quiz_verdict(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_quiz_verdict(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  ResumePoint? sse_decode_opt_box_autoadd_resume_point(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_resume_point(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Severity? sse_decode_opt_box_autoadd_severity(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_severity(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  StopTarget? sse_decode_opt_box_autoadd_stop_target(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_stop_target(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PhaseView sse_decode_phase_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_phaseId = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_summary = sse_decode_String(deserializer);
+    var var_lectures = sse_decode_list_lecture_row(deserializer);
+    return PhaseView(
+      phaseId: var_phaseId,
+      title: var_title,
+      summary: var_summary,
+      lectures: var_lectures,
+    );
+  }
+
+  @protected
+  PredictionStatus sse_decode_prediction_status(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return PredictionStatus.values[inner];
+  }
+
+  @protected
+  PredictionView sse_decode_prediction_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_promptMd = sse_decode_String(deserializer);
+    var var_hintMd = sse_decode_opt_String(deserializer);
+    var var_status = sse_decode_prediction_status(deserializer);
+    var var_text = sse_decode_opt_String(deserializer);
+    var var_confidence = sse_decode_opt_box_autoadd_confidence(deserializer);
+    var var_keyIdeaMd = sse_decode_opt_String(deserializer);
+    return PredictionView(
+      promptMd: var_promptMd,
+      hintMd: var_hintMd,
+      status: var_status,
+      text: var_text,
+      confidence: var_confidence,
+      keyIdeaMd: var_keyIdeaMd,
+    );
+  }
+
+  @protected
+  Probe sse_decode_probe(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return Probe.values[inner];
+  }
+
+  @protected
+  QuestionView sse_decode_question_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_questionId = sse_decode_String(deserializer);
+    var var_askedAt = sse_decode_String(deserializer);
+    var var_lectureId = sse_decode_String(deserializer);
+    var var_segmentId = sse_decode_opt_String(deserializer);
+    var var_stepNumber = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_questionText = sse_decode_String(deserializer);
+    var var_classification = sse_decode_opt_box_autoadd_classification(
+      deserializer,
+    );
+    var var_answerMd = sse_decode_opt_String(deserializer);
+    return QuestionView(
+      questionId: var_questionId,
+      askedAt: var_askedAt,
+      lectureId: var_lectureId,
+      segmentId: var_segmentId,
+      stepNumber: var_stepNumber,
+      questionText: var_questionText,
+      classification: var_classification,
+      answerMd: var_answerMd,
+    );
+  }
+
+  @protected
+  QuizResult sse_decode_quiz_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_verdict = sse_decode_quiz_verdict(deserializer);
+    var var_closedGaps = sse_decode_list_String(deserializer);
+    var var_openedGaps = sse_decode_list_String(deserializer);
+    var var_nextDueAt = sse_decode_opt_String(deserializer);
+    var var_concept = sse_decode_opt_box_autoadd_concept_ref(deserializer);
+    return QuizResult(
+      verdict: var_verdict,
+      closedGaps: var_closedGaps,
+      openedGaps: var_openedGaps,
+      nextDueAt: var_nextDueAt,
+      concept: var_concept,
+    );
+  }
+
+  @protected
+  QuizVerdict sse_decode_quiz_verdict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_correct = sse_decode_bool(deserializer);
+    var var_answerIndex = sse_decode_u_32(deserializer);
+    var var_correctIndex = sse_decode_u_32(deserializer);
+    var var_explanation = sse_decode_String(deserializer);
+    var var_highConfidenceMiss = sse_decode_bool(deserializer);
+    return QuizVerdict(
+      correct: var_correct,
+      answerIndex: var_answerIndex,
+      correctIndex: var_correctIndex,
+      explanation: var_explanation,
+      highConfidenceMiss: var_highConfidenceMiss,
+    );
+  }
+
+  @protected
+  QuizView sse_decode_quiz_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_quizId = sse_decode_String(deserializer);
+    var var_opId = sse_decode_opt_String(deserializer);
+    var var_prompt = sse_decode_String(deserializer);
+    var var_choices = sse_decode_list_String(deserializer);
+    var var_attempts = sse_decode_u_32(deserializer);
+    var var_last = sse_decode_opt_box_autoadd_quiz_verdict(deserializer);
+    return QuizView(
+      quizId: var_quizId,
+      opId: var_opId,
+      prompt: var_prompt,
+      choices: var_choices,
+      attempts: var_attempts,
+      last: var_last,
+    );
+  }
+
+  @protected
+  Relation sse_decode_relation(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return Relation.values[inner];
+  }
+
+  @protected
+  ResourceView sse_decode_resource_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_title = sse_decode_String(deserializer);
+    var var_kind = sse_decode_String(deserializer);
+    var var_authors = sse_decode_opt_String(deserializer);
+    var var_year = sse_decode_opt_box_autoadd_i_32(deserializer);
+    var var_url = sse_decode_opt_String(deserializer);
+    return ResourceView(
+      title: var_title,
+      kind: var_kind,
+      authors: var_authors,
+      year: var_year,
+      url: var_url,
+    );
+  }
+
+  @protected
+  ResumePoint sse_decode_resume_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_lectureId = sse_decode_String(deserializer);
+    var var_lectureShortTitle = sse_decode_String(deserializer);
+    var var_segmentId = sse_decode_opt_String(deserializer);
+    var var_stepNumber = sse_decode_u_32(deserializer);
+    var var_stepCount = sse_decode_u_32(deserializer);
+    var var_minutesLeft = sse_decode_f_64(deserializer);
+    var var_started = sse_decode_bool(deserializer);
+    return ResumePoint(
+      lectureId: var_lectureId,
+      lectureShortTitle: var_lectureShortTitle,
+      segmentId: var_segmentId,
+      stepNumber: var_stepNumber,
+      stepCount: var_stepCount,
+      minutesLeft: var_minutesLeft,
+      started: var_started,
+    );
+  }
+
+  @protected
+  ReviewOverview sse_decode_review_overview(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_suggested = sse_decode_list_gap_view(deserializer);
+    var var_dueCount = sse_decode_u_32(deserializer);
+    var var_cardCount = sse_decode_u_32(deserializer);
+    var var_upcoming = sse_decode_list_upcoming_due(deserializer);
+    var var_closed = sse_decode_list_gap_view(deserializer);
+    return ReviewOverview(
+      suggested: var_suggested,
+      dueCount: var_dueCount,
+      cardCount: var_cardCount,
+      upcoming: var_upcoming,
+      closed: var_closed,
+    );
+  }
+
+  @protected
+  ReviewStop sse_decode_review_stop(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_stopId = sse_decode_String(deserializer);
+    var var_place = sse_decode_stop_place(deserializer);
+    var var_afterStepNumber = sse_decode_u_32(deserializer);
+    var var_estMin = sse_decode_f_64(deserializer);
+    var var_complete = sse_decode_bool(deserializer);
+    var var_items = sse_decode_list_op_view(deserializer);
+    return ReviewStop(
+      stopId: var_stopId,
+      place: var_place,
+      afterStepNumber: var_afterStepNumber,
+      estMin: var_estMin,
+      complete: var_complete,
+      items: var_items,
+    );
+  }
+
+  @protected
+  Severity sse_decode_severity(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return Severity.values[inner];
+  }
+
+  @protected
+  SpineStep sse_decode_spine_step(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_segmentId = sse_decode_String(deserializer);
+    var var_kind = sse_decode_step_kind(deserializer);
+    var var_durationMin = sse_decode_f_64(deserializer);
+    var var_done = sse_decode_bool(deserializer);
+    return SpineStep(
+      segmentId: var_segmentId,
+      kind: var_kind,
+      durationMin: var_durationMin,
+      done: var_done,
+    );
+  }
+
+  @protected
+  StepKind sse_decode_step_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return StepKind.values[inner];
+  }
+
+  @protected
+  StepView sse_decode_step_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_segmentId = sse_decode_String(deserializer);
+    var var_number = sse_decode_u_32(deserializer);
+    var var_kind = sse_decode_step_kind(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_startMin = sse_decode_f_64(deserializer);
+    var var_durationMin = sse_decode_f_64(deserializer);
+    var var_objectiveId = sse_decode_opt_String(deserializer);
+    var var_done = sse_decode_bool(deserializer);
+    var var_bodyMd = sse_decode_String(deserializer);
+    var var_attribution = sse_decode_opt_String(deserializer);
+    var var_paperSection = sse_decode_opt_String(deserializer);
+    var var_sources = sse_decode_list_resource_view(deserializer);
+    var var_media = sse_decode_opt_box_autoadd_media_view(deserializer);
+    var var_prediction = sse_decode_opt_box_autoadd_prediction_view(
+      deserializer,
+    );
+    var var_quizzes = sse_decode_list_quiz_view(deserializer);
+    var var_exercise = sse_decode_opt_box_autoadd_exercise_view(deserializer);
+    var var_concepts = sse_decode_list_concept_ref(deserializer);
+    var var_noteCount = sse_decode_u_32(deserializer);
+    return StepView(
+      segmentId: var_segmentId,
+      number: var_number,
+      kind: var_kind,
+      title: var_title,
+      startMin: var_startMin,
+      durationMin: var_durationMin,
+      objectiveId: var_objectiveId,
+      done: var_done,
+      bodyMd: var_bodyMd,
+      attribution: var_attribution,
+      paperSection: var_paperSection,
+      sources: var_sources,
+      media: var_media,
+      prediction: var_prediction,
+      quizzes: var_quizzes,
+      exercise: var_exercise,
+      concepts: var_concepts,
+      noteCount: var_noteCount,
+    );
+  }
+
+  @protected
+  StopPlace sse_decode_stop_place(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return StopPlace.values[inner];
+  }
+
+  @protected
+  StopTarget sse_decode_stop_target(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_lectureId = sse_decode_String(deserializer);
+    var var_stopId = sse_decode_String(deserializer);
+    var var_afterStepNumber = sse_decode_u_32(deserializer);
+    return StopTarget(
+      lectureId: var_lectureId,
+      stopId: var_stopId,
+      afterStepNumber: var_afterStepNumber,
+    );
+  }
+
+  @protected
+  StudioError sse_decode_studio_error(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_error_kind(deserializer);
+    var var_message = sse_decode_String(deserializer);
+    return StudioError(kind: var_kind, message: var_message);
+  }
+
+  @protected
+  ThemeChoice sse_decode_theme_choice(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ThemeChoice.values[inner];
+  }
+
+  @protected
+  TimelineItem sse_decode_timeline_item(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_box_autoadd_step_view(deserializer);
+        return TimelineItem_Step(var_field0);
+      case 1:
+        var var_field0 = sse_decode_box_autoadd_review_stop(deserializer);
+        return TimelineItem_Stop(var_field0);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  TutorEvent sse_decode_tutor_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_String(deserializer);
+        return TutorEvent_Text(var_field0);
+      case 1:
+        var var_field0 = sse_decode_box_autoadd_tutor_outcome(deserializer);
+        return TutorEvent_Done(var_field0);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  TutorOutcome sse_decode_tutor_outcome(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_added = sse_decode_list_added_op(deserializer);
+        return TutorOutcome_PlanUpdated(added: var_added);
+      case 1:
+        return TutorOutcome_SuggestionWithdrawn();
+      case 2:
+        return TutorOutcome_NoChange();
+      case 3:
+        return TutorOutcome_ReplyUnusable();
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint32();
+  }
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getBigUint64();
+  }
+
+  @protected
+  int sse_decode_u_8(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint8();
+  }
+
+  @protected
+  void sse_decode_unit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+  }
+
+  @protected
+  UpcomingDue sse_decode_upcoming_due(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_dueAt = sse_decode_String(deserializer);
+    var var_count = sse_decode_u_32(deserializer);
+    return UpcomingDue(dueAt: var_dueAt, count: var_count);
+  }
+
+  @protected
+  BigInt sse_decode_usize(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getBigUint64();
+  }
+
+  @protected
+  void sse_encode_AnyhowException(
+    AnyhowException self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.message, serializer);
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+    Studio self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as StudioImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+    Studio self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as StudioImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+    Studio self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as StudioImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_download_progress_Sse(
+    RustStreamSink<DownloadProgress> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_download_progress,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_tutor_event_Sse(
+    RustStreamSink<TutorEvent> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_tutor_event,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_String(String self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
+  }
+
+  @protected
+  void sse_encode_added_op(AddedOp self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.opId, serializer);
+    sse_encode_op_kind(self.kind, serializer);
+    sse_encode_String(self.lectureId, serializer);
+    sse_encode_f_64(self.estMin, serializer);
+    sse_encode_bool(self.overflow, serializer);
+    sse_encode_bool(self.diagnostic, serializer);
+  }
+
+  @protected
+  void sse_encode_app_settings(AppSettings self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_theme_choice(self.theme, serializer);
+    sse_encode_u_32(self.readingSize, serializer);
+    sse_encode_String(self.tutorModel, serializer);
+    sse_encode_opt_String(self.lastSeriesId, serializer);
+  }
+
+  @protected
+  void sse_encode_ask_request(AskRequest self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.requestId, serializer);
+    sse_encode_String(self.seriesId, serializer);
+    sse_encode_String(self.lectureId, serializer);
+    sse_encode_opt_String(self.segmentId, serializer);
+    sse_encode_opt_String(self.mediaId, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.mediaTimeS, serializer);
+    sse_encode_String(self.questionText, serializer);
+  }
+
+  @protected
+  void sse_encode_ask_result(AskResult self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.questionId, serializer);
+    sse_encode_opt_box_autoadd_classification(self.classification, serializer);
+    sse_encode_bool(self.lowConfidence, serializer);
+    sse_encode_opt_String(self.shortExplanationMd, serializer);
+    sse_encode_list_added_op(self.added, serializer);
+    sse_encode_bool(self.alreadyInPlace, serializer);
+    sse_encode_opt_String(self.stopId, serializer);
+  }
+
+  @protected
+  void sse_encode_availability(Availability self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint8(self ? 1 : 0);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_app_settings(
+    AppSettings self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_app_settings(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_ask_request(
+    AskRequest self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_ask_request(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_classification(
+    Classification self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_classification(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_clip_view(
+    ClipView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_clip_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_concept_ref(
+    ConceptRef self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_concept_ref(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_confidence(
+    Confidence self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_confidence(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_core_config(
+    CoreConfig self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_core_config(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_exercise_view(
+    ExerciseView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_exercise_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_media_view(
+    MediaView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_media_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_prediction_view(
+    PredictionView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_prediction_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_question_view(
+    QuestionView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_question_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_quiz_verdict(
+    QuizVerdict self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_quiz_verdict(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_resume_point(
+    ResumePoint self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_resume_point(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_review_stop(
+    ReviewStop self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_review_stop(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_severity(
+    Severity self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_severity(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_step_view(
+    StepView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_step_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_stop_target(
+    StopTarget self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_stop_target(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_tutor_outcome(
+    TutorOutcome self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_tutor_outcome(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_chapter(Chapter self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.tS, serializer);
+    sse_encode_String(self.title, serializer);
+  }
+
+  @protected
+  void sse_encode_classification(
+    Classification self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_concept_ref(self.concept, serializer);
+    sse_encode_probe(self.probe, serializer);
+    sse_encode_relation(self.relation, serializer);
+    sse_encode_severity(self.severity, serializer);
+    sse_encode_f_64(self.depth, serializer);
+    sse_encode_f_64(self.probeWeight, serializer);
+    sse_encode_f_64(self.masteryBefore, serializer);
+    sse_encode_f_64(self.gapScore, serializer);
+    sse_encode_opt_String(self.taughtIn, serializer);
+  }
+
+  @protected
+  void sse_encode_clip_view(ClipView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.url, serializer);
+    sse_encode_String(self.credit, serializer);
+    sse_encode_f_64(self.startS, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.endS, serializer);
+  }
+
+  @protected
+  void sse_encode_concept_detail(ConceptDetail self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_concept_row(self.row, serializer);
+    sse_encode_String(self.summaryMd, serializer);
+    sse_encode_list_concept_row(self.prerequisites, serializer);
+    sse_encode_list_concept_row(self.dependents, serializer);
+    sse_encode_list_resource_view(self.resources, serializer);
+    sse_encode_opt_String(self.openGapId, serializer);
+  }
+
+  @protected
+  void sse_encode_concept_ref(ConceptRef self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.conceptId, serializer);
+    sse_encode_String(self.title, serializer);
+  }
+
+  @protected
+  void sse_encode_concept_row(ConceptRow self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.conceptId, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_u_32(self.tier, serializer);
+    sse_encode_String(self.tierName, serializer);
+    sse_encode_concept_status(self.status, serializer);
+    sse_encode_opt_box_autoadd_severity(self.openGapSeverity, serializer);
+    sse_encode_u_32(self.evidenceCount, serializer);
+    sse_encode_opt_String(self.taughtIn, serializer);
+    sse_encode_list_String(self.keywords, serializer);
+  }
+
+  @protected
+  void sse_encode_concept_status(ConceptStatus self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_confidence(Confidence self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_core_config(CoreConfig self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.dataDir, serializer);
+    sse_encode_String(self.catalogJson, serializer);
+    sse_encode_String(self.pinsJson, serializer);
+    sse_encode_opt_String(self.rawBaseUrl, serializer);
+  }
+
+  @protected
+  void sse_encode_course_overview(
+    CourseOverview self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.seriesId, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.subtitle, serializer);
+    sse_encode_String(self.gitUrl, serializer);
+    sse_encode_String(self.commit, serializer);
+    sse_encode_u_32(self.lecturesCompleted, serializer);
+    sse_encode_u_32(self.lecturesTotal, serializer);
+    sse_encode_f_64(self.hoursDone, serializer);
+    sse_encode_f_64(self.coreHours, serializer);
+    sse_encode_opt_box_autoadd_resume_point(self.resume, serializer);
+    sse_encode_bool(self.remedialPace, serializer);
+    sse_encode_u_32(self.reviewBadge, serializer);
+    sse_encode_list_phase_view(self.phases, serializer);
+  }
+
+  @protected
+  void sse_encode_course_storage(CourseStorage self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.seriesId, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_u_64(self.textBytes, serializer);
+    sse_encode_u_64(self.mediaBytesCached, serializer);
+    sse_encode_u_64(self.mediaBytesTotal, serializer);
+  }
+
+  @protected
+  void sse_encode_download_progress(
+    DownloadProgress self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.filesDone, serializer);
+    sse_encode_u_32(self.filesTotal, serializer);
+    sse_encode_u_64(self.bytesDone, serializer);
+    sse_encode_u_64(self.bytesTotal, serializer);
+    sse_encode_bool(self.done, serializer);
+  }
+
+  @protected
+  void sse_encode_due_card(DueCard self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.cardId, serializer);
+    sse_encode_quiz_view(self.quiz, serializer);
+  }
+
+  @protected
+  void sse_encode_error_kind(ErrorKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_exercise_status(
+    ExerciseStatus self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_exercise_view(ExerciseView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.exerciseId, serializer);
+    sse_encode_String(self.difficulty, serializer);
+    sse_encode_f_64(self.estMin, serializer);
+    sse_encode_f_64(self.homeworkMin, serializer);
+    sse_encode_String(self.briefMd, serializer);
+    sse_encode_String(self.doneWhenMd, serializer);
+    sse_encode_opt_String(self.hintsMd, serializer);
+    sse_encode_list_String(self.functions, serializer);
+    sse_encode_opt_String(self.starterFile, serializer);
+    sse_encode_opt_String(self.testFile, serializer);
+    sse_encode_list_String(self.commandsPosix, serializer);
+    sse_encode_list_String(self.commandsPowershell, serializer);
+    sse_encode_exercise_status(self.status, serializer);
+  }
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
+  }
+
+  @protected
+  void sse_encode_gap_op(GapOp self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.opId, serializer);
+    sse_encode_String(self.lectureId, serializer);
+    sse_encode_op_kind(self.kind, serializer);
+    sse_encode_op_status(self.status, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_f_64(self.estMin, serializer);
+  }
+
+  @protected
+  void sse_encode_gap_view(GapView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.gapId, serializer);
+    sse_encode_classification(self.classification, serializer);
+    sse_encode_f_64(self.minutesLeft, serializer);
+    sse_encode_opt_box_autoadd_stop_target(self.target, serializer);
+    sse_encode_opt_box_autoadd_question_view(self.question, serializer);
+    sse_encode_list_gap_op(self.ops, serializer);
+    sse_encode_String(self.openedAt, serializer);
+    sse_encode_opt_String(self.resolvedAt, serializer);
+  }
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_lecture_detail(LectureDetail self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_lecture_row(self.row, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.summary, serializer);
+    sse_encode_list_objective(self.objectives, serializer);
+    sse_encode_opt_String(self.buildsOnMath, serializer);
+    sse_encode_opt_String(self.buildsOnMentalModel, serializer);
+    sse_encode_list_concept_ref(self.teaches, serializer);
+    sse_encode_list_resource_view(self.resources, serializer);
+    sse_encode_u_64(self.mediaBytes, serializer);
+    sse_encode_u_64(self.mediaBytesCached, serializer);
+    sse_encode_opt_String(self.resumeSegmentId, serializer);
+    sse_encode_u_32(self.resumeStepNumber, serializer);
+    sse_encode_list_question_view(self.questions, serializer);
+    sse_encode_list_note_view(self.notes, serializer);
+  }
+
+  @protected
+  void sse_encode_lecture_row(LectureRow self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.lectureId, serializer);
+    sse_encode_u_32(self.number, serializer);
+    sse_encode_String(self.shortTitle, serializer);
+    sse_encode_f_64(self.durationMin, serializer);
+    sse_encode_lecture_status(self.status, serializer);
+    sse_encode_f_64(self.addedMin, serializer);
+    sse_encode_bool(self.mediaCached, serializer);
+    sse_encode_list_spine_step(self.spine, serializer);
+  }
+
+  @protected
+  void sse_encode_lecture_status(LectureStatus self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_lecture_view(LectureView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.seriesId, serializer);
+    sse_encode_String(self.lectureId, serializer);
+    sse_encode_u_32(self.number, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.shortTitle, serializer);
+    sse_encode_f_64(self.durationMin, serializer);
+    sse_encode_lecture_status(self.status, serializer);
+    sse_encode_f_64(self.addedMin, serializer);
+    sse_encode_f_64(self.pendingReviewMin, serializer);
+    sse_encode_list_objective(self.objectives, serializer);
+    sse_encode_list_timeline_item(self.items, serializer);
+    sse_encode_u_32(self.resumeIndex, serializer);
+    sse_encode_opt_String(self.nextLectureId, serializer);
+  }
+
+  @protected
+  void sse_encode_library_course(LibraryCourse self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.seriesId, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.subtitle, serializer);
+    sse_encode_String(self.excerpt, serializer);
+    sse_encode_String(self.level, serializer);
+    sse_encode_u_32(self.lectureCount, serializer);
+    sse_encode_f_64(self.estimatedHours, serializer);
+    sse_encode_list_String(self.highlights, serializer);
+    sse_encode_availability(self.availability, serializer);
+    sse_encode_u_32(self.lecturesCompleted, serializer);
+    sse_encode_bool(self.updateAvailable, serializer);
+  }
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_added_op(List<AddedOp> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_added_op(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_chapter(List<Chapter> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_chapter(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_concept_ref(
+    List<ConceptRef> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_concept_ref(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_concept_row(
+    List<ConceptRow> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_concept_row(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_course_storage(
+    List<CourseStorage> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_course_storage(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_due_card(List<DueCard> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_due_card(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_gap_op(List<GapOp> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_gap_op(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_gap_view(List<GapView> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_gap_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_lecture_row(
+    List<LectureRow> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_lecture_row(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_library_course(
+    List<LibraryCourse> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_library_course(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_note_view(
+    List<NoteView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_note_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_objective(
+    List<Objective> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_objective(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_op_view(List<OpView> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_op_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_phase_view(
+    List<PhaseView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_phase_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_prim_u_8_strict(
+    Uint8List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_question_view(
+    List<QuestionView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_question_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_quiz_view(
+    List<QuizView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_quiz_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_resource_view(
+    List<ResourceView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_resource_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_spine_step(
+    List<SpineStep> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_spine_step(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_timeline_item(
+    List<TimelineItem> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_timeline_item(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_upcoming_due(
+    List<UpcomingDue> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_upcoming_due(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_media_view(MediaView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.mediaId, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.alt, serializer);
+    sse_encode_opt_String(self.transcriptMd, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.durationS, serializer);
+    sse_encode_list_chapter(self.chapters, serializer);
+    sse_encode_u_64(self.bytes, serializer);
+    sse_encode_opt_String(self.localPath, serializer);
+    sse_encode_opt_box_autoadd_clip_view(self.clip, serializer);
+  }
+
+  @protected
+  void sse_encode_note_view(NoteView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.noteId, serializer);
+    sse_encode_opt_String(self.lectureId, serializer);
+    sse_encode_opt_String(self.segmentId, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.bodyMd, serializer);
+    sse_encode_String(self.updatedAt, serializer);
+  }
+
+  @protected
+  void sse_encode_objective(Objective self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.objectiveId, serializer);
+    sse_encode_String(self.text, serializer);
+  }
+
+  @protected
+  void sse_encode_op_kind(OpKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_op_status(OpStatus self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_op_view(OpView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.opId, serializer);
+    sse_encode_op_kind(self.kind, serializer);
+    sse_encode_op_status(self.status, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.bodyMd, serializer);
+    sse_encode_f_64(self.estMin, serializer);
+    sse_encode_opt_box_autoadd_concept_ref(self.concept, serializer);
+    sse_encode_list_resource_view(self.resources, serializer);
+    sse_encode_list_quiz_view(self.quizzes, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.minCorrect, serializer);
+    sse_encode_opt_box_autoadd_bool(self.gatePassed, serializer);
+    sse_encode_bool(self.diagnostic, serializer);
+    sse_encode_opt_String(self.gapId, serializer);
+    sse_encode_opt_String(self.questionText, serializer);
+    sse_encode_opt_String(self.questionLectureId, serializer);
+    sse_encode_opt_String(self.taughtIn, serializer);
+  }
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_bool(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_classification(
+    Classification? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_classification(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_clip_view(
+    ClipView? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_clip_view(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_concept_ref(
+    ConceptRef? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_concept_ref(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_confidence(
+    Confidence? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_confidence(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_exercise_view(
+    ExerciseView? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_exercise_view(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_f_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_i_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_media_view(
+    MediaView? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_media_view(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_prediction_view(
+    PredictionView? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_prediction_view(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_question_view(
+    QuestionView? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_question_view(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_quiz_verdict(
+    QuizVerdict? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_quiz_verdict(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_resume_point(
+    ResumePoint? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_resume_point(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_severity(
+    Severity? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_severity(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_stop_target(
+    StopTarget? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_stop_target(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_phase_view(PhaseView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.phaseId, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.summary, serializer);
+    sse_encode_list_lecture_row(self.lectures, serializer);
+  }
+
+  @protected
+  void sse_encode_prediction_status(
+    PredictionStatus self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_prediction_view(
+    PredictionView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.promptMd, serializer);
+    sse_encode_opt_String(self.hintMd, serializer);
+    sse_encode_prediction_status(self.status, serializer);
+    sse_encode_opt_String(self.text, serializer);
+    sse_encode_opt_box_autoadd_confidence(self.confidence, serializer);
+    sse_encode_opt_String(self.keyIdeaMd, serializer);
+  }
+
+  @protected
+  void sse_encode_probe(Probe self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_question_view(QuestionView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.questionId, serializer);
+    sse_encode_String(self.askedAt, serializer);
+    sse_encode_String(self.lectureId, serializer);
+    sse_encode_opt_String(self.segmentId, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.stepNumber, serializer);
+    sse_encode_String(self.questionText, serializer);
+    sse_encode_opt_box_autoadd_classification(self.classification, serializer);
+    sse_encode_opt_String(self.answerMd, serializer);
+  }
+
+  @protected
+  void sse_encode_quiz_result(QuizResult self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_quiz_verdict(self.verdict, serializer);
+    sse_encode_list_String(self.closedGaps, serializer);
+    sse_encode_list_String(self.openedGaps, serializer);
+    sse_encode_opt_String(self.nextDueAt, serializer);
+    sse_encode_opt_box_autoadd_concept_ref(self.concept, serializer);
+  }
+
+  @protected
+  void sse_encode_quiz_verdict(QuizVerdict self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.correct, serializer);
+    sse_encode_u_32(self.answerIndex, serializer);
+    sse_encode_u_32(self.correctIndex, serializer);
+    sse_encode_String(self.explanation, serializer);
+    sse_encode_bool(self.highConfidenceMiss, serializer);
+  }
+
+  @protected
+  void sse_encode_quiz_view(QuizView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.quizId, serializer);
+    sse_encode_opt_String(self.opId, serializer);
+    sse_encode_String(self.prompt, serializer);
+    sse_encode_list_String(self.choices, serializer);
+    sse_encode_u_32(self.attempts, serializer);
+    sse_encode_opt_box_autoadd_quiz_verdict(self.last, serializer);
+  }
+
+  @protected
+  void sse_encode_relation(Relation self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_resource_view(ResourceView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.kind, serializer);
+    sse_encode_opt_String(self.authors, serializer);
+    sse_encode_opt_box_autoadd_i_32(self.year, serializer);
+    sse_encode_opt_String(self.url, serializer);
+  }
+
+  @protected
+  void sse_encode_resume_point(ResumePoint self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.lectureId, serializer);
+    sse_encode_String(self.lectureShortTitle, serializer);
+    sse_encode_opt_String(self.segmentId, serializer);
+    sse_encode_u_32(self.stepNumber, serializer);
+    sse_encode_u_32(self.stepCount, serializer);
+    sse_encode_f_64(self.minutesLeft, serializer);
+    sse_encode_bool(self.started, serializer);
+  }
+
+  @protected
+  void sse_encode_review_overview(
+    ReviewOverview self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_gap_view(self.suggested, serializer);
+    sse_encode_u_32(self.dueCount, serializer);
+    sse_encode_u_32(self.cardCount, serializer);
+    sse_encode_list_upcoming_due(self.upcoming, serializer);
+    sse_encode_list_gap_view(self.closed, serializer);
+  }
+
+  @protected
+  void sse_encode_review_stop(ReviewStop self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.stopId, serializer);
+    sse_encode_stop_place(self.place, serializer);
+    sse_encode_u_32(self.afterStepNumber, serializer);
+    sse_encode_f_64(self.estMin, serializer);
+    sse_encode_bool(self.complete, serializer);
+    sse_encode_list_op_view(self.items, serializer);
+  }
+
+  @protected
+  void sse_encode_severity(Severity self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_spine_step(SpineStep self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.segmentId, serializer);
+    sse_encode_step_kind(self.kind, serializer);
+    sse_encode_f_64(self.durationMin, serializer);
+    sse_encode_bool(self.done, serializer);
+  }
+
+  @protected
+  void sse_encode_step_kind(StepKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_step_view(StepView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.segmentId, serializer);
+    sse_encode_u_32(self.number, serializer);
+    sse_encode_step_kind(self.kind, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_f_64(self.startMin, serializer);
+    sse_encode_f_64(self.durationMin, serializer);
+    sse_encode_opt_String(self.objectiveId, serializer);
+    sse_encode_bool(self.done, serializer);
+    sse_encode_String(self.bodyMd, serializer);
+    sse_encode_opt_String(self.attribution, serializer);
+    sse_encode_opt_String(self.paperSection, serializer);
+    sse_encode_list_resource_view(self.sources, serializer);
+    sse_encode_opt_box_autoadd_media_view(self.media, serializer);
+    sse_encode_opt_box_autoadd_prediction_view(self.prediction, serializer);
+    sse_encode_list_quiz_view(self.quizzes, serializer);
+    sse_encode_opt_box_autoadd_exercise_view(self.exercise, serializer);
+    sse_encode_list_concept_ref(self.concepts, serializer);
+    sse_encode_u_32(self.noteCount, serializer);
+  }
+
+  @protected
+  void sse_encode_stop_place(StopPlace self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_stop_target(StopTarget self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.lectureId, serializer);
+    sse_encode_String(self.stopId, serializer);
+    sse_encode_u_32(self.afterStepNumber, serializer);
+  }
+
+  @protected
+  void sse_encode_studio_error(StudioError self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_error_kind(self.kind, serializer);
+    sse_encode_String(self.message, serializer);
+  }
+
+  @protected
+  void sse_encode_theme_choice(ThemeChoice self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_timeline_item(TimelineItem self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case TimelineItem_Step(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_step_view(field0, serializer);
+      case TimelineItem_Stop(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_review_stop(field0, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_tutor_event(TutorEvent self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case TutorEvent_Text(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_String(field0, serializer);
+      case TutorEvent_Done(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_tutor_outcome(field0, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_tutor_outcome(TutorOutcome self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case TutorOutcome_PlanUpdated(added: final added):
+        sse_encode_i_32(0, serializer);
+        sse_encode_list_added_op(added, serializer);
+      case TutorOutcome_SuggestionWithdrawn():
+        sse_encode_i_32(1, serializer);
+      case TutorOutcome_NoChange():
+        sse_encode_i_32(2, serializer);
+      case TutorOutcome_ReplyUnusable():
+        sse_encode_i_32(3, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint32(self);
+  }
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putBigUint64(self);
+  }
+
+  @protected
+  void sse_encode_u_8(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint8(self);
+  }
+
+  @protected
+  void sse_encode_unit(void self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+  }
+
+  @protected
+  void sse_encode_upcoming_due(UpcomingDue self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.dueAt, serializer);
+    sse_encode_u_32(self.count, serializer);
+  }
+
+  @protected
+  void sse_encode_usize(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putBigUint64(self);
+  }
+}
+
+@sealed
+class StudioImpl extends RustOpaque implements Studio {
+  // Not to be used by end users
+  StudioImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  StudioImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_Studio,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_Studio,
+    rustArcDecrementStrongCountPtr:
+        RustLib.instance.api.rust_arc_decrement_strong_count_StudioPtr,
+  );
+
+  Future<QuizResult> answerDueCard({
+    required String seriesId,
+    required String cardId,
+    required int answerIndex,
+    Confidence? confidence,
+  }) => RustLib.instance.api.crateApiStudioStudioAnswerDueCard(
+    that: this,
+    seriesId: seriesId,
+    cardId: cardId,
+    answerIndex: answerIndex,
+    confidence: confidence,
+  );
+
+  Future<QuizResult> answerQuiz({
+    required String seriesId,
+    required String lectureId,
+    required String quizId,
+    String? opId,
+    required int answerIndex,
+    Confidence? confidence,
+    String? reasoning,
+  }) => RustLib.instance.api.crateApiStudioStudioAnswerQuiz(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+    quizId: quizId,
+    opId: opId,
+    answerIndex: answerIndex,
+    confidence: confidence,
+    reasoning: reasoning,
+  );
+
+  /// Classifies the question on this device and schedules any review it calls for.
+  Future<AskResult> ask({required AskRequest request}) => RustLib.instance.api
+      .crateApiStudioStudioAsk(that: this, request: request);
+
+  /// Sends a saved question to Claude. The local plan stands whatever happens here.
+  Stream<TutorEvent> askTutor({
+    required String seriesId,
+    required String questionId,
+    required String apiKey,
+  }) => RustLib.instance.api.crateApiStudioStudioAskTutor(
+    that: this,
+    seriesId: seriesId,
+    questionId: questionId,
+    apiKey: apiKey,
+  );
+
+  /// Stops every running download of the course; each ends with `Cancelled`.
+  Future<void> cancelDownloads({required String seriesId}) => RustLib
+      .instance
+      .api
+      .crateApiStudioStudioCancelDownloads(that: this, seriesId: seriesId);
+
+  /// Re-runs a question's classification with the concept the learner picked.
+  Future<AskResult> chooseConcept({
+    required String seriesId,
+    required String questionId,
+    required String conceptId,
+  }) => RustLib.instance.api.crateApiStudioStudioChooseConcept(
+    that: this,
+    seriesId: seriesId,
+    questionId: questionId,
+    conceptId: conceptId,
+  );
+
+  /// Marks a bridge, warm-up, stretch card, annotation or resource as read.
+  Future<void> completeOp({
+    required String seriesId,
+    required String lectureId,
+    required String opId,
+  }) => RustLib.instance.api.crateApiStudioStudioCompleteOp(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+    opId: opId,
+  );
+
+  Future<ConceptDetail> conceptDetail({
+    required String seriesId,
+    required String conceptId,
+  }) => RustLib.instance.api.crateApiStudioStudioConceptDetail(
+    that: this,
+    seriesId: seriesId,
+    conceptId: conceptId,
+  );
+
+  Future<List<ConceptRow>> concepts({required String seriesId}) => RustLib
+      .instance
+      .api
+      .crateApiStudioStudioConcepts(that: this, seriesId: seriesId);
+
+  Future<CourseOverview> courseOverview({required String seriesId}) => RustLib
+      .instance
+      .api
+      .crateApiStudioStudioCourseOverview(that: this, seriesId: seriesId);
+
+  Future<void> deleteNote({required String seriesId, required String noteId}) =>
+      RustLib.instance.api.crateApiStudioStudioDeleteNote(
+        that: this,
+        seriesId: seriesId,
+        noteId: noteId,
+      );
+
+  /// Dismisses the gap and every active op it owns.
+  Future<void> dismissGap({required String seriesId, required String gapId}) =>
+      RustLib.instance.api.crateApiStudioStudioDismissGap(
+        that: this,
+        seriesId: seriesId,
+        gapId: gapId,
+      );
+
+  Future<void> dismissOps({
+    required String seriesId,
+    required String lectureId,
+    required List<String> opIds,
+  }) => RustLib.instance.api.crateApiStudioStudioDismissOps(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+    opIds: opIds,
+  );
+
+  /// Downloads one lecture's media, or the whole course's when `lecture_id` is `None`.
+  /// Files already cached and verified are skipped.
+  Stream<DownloadProgress> downloadMedia({
+    required String seriesId,
+    String? lectureId,
+  }) => RustLib.instance.api.crateApiStudioStudioDownloadMedia(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+  );
+
+  /// Downloads a single media file for the step on screen.
+  Stream<DownloadProgress> downloadStepMedia({
+    required String seriesId,
+    required String lectureId,
+    required String mediaId,
+  }) => RustLib.instance.api.crateApiStudioStudioDownloadStepMedia(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+    mediaId: mediaId,
+  );
+
+  Future<List<DueCard>> dueCards({required String seriesId}) => RustLib
+      .instance
+      .api
+      .crateApiStudioStudioDueCards(that: this, seriesId: seriesId);
+
+  /// Writes a zip of the learner's data to `path`. Works on corrupt data too.
+  Future<void> exportData({required String path}) => RustLib.instance.api
+      .crateApiStudioStudioExportData(that: this, path: path);
+
+  /// Replaces the learner's data with a zip made by `export_data`; the old tree is kept aside.
+  Future<void> importData({required String path}) => RustLib.instance.api
+      .crateApiStudioStudioImportData(that: this, path: path);
+
+  /// Downloads the course text at its pinned commit. Nothing is visible until it is complete.
+  Stream<DownloadProgress> installCourse({required String seriesId}) => RustLib
+      .instance
+      .api
+      .crateApiStudioStudioInstallCourse(that: this, seriesId: seriesId);
+
+  Future<LectureDetail> lectureDetail({
+    required String seriesId,
+    required String lectureId,
+  }) => RustLib.instance.api.crateApiStudioStudioLectureDetail(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+  );
+
+  Future<LectureView> lectureView({
+    required String seriesId,
+    required String lectureId,
+  }) => RustLib.instance.api.crateApiStudioStudioLectureView(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+  );
+
+  Future<List<LibraryCourse>> library_() =>
+      RustLib.instance.api.crateApiStudioStudioLibrary(that: this);
+
+  Future<List<NoteView>> notes({
+    required String seriesId,
+    required String lectureId,
+  }) => RustLib.instance.api.crateApiStudioStudioNotes(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+  );
+
+  /// Deletes the course's content and media. Learner data stays.
+  Future<void> removeCourse({required String seriesId}) => RustLib.instance.api
+      .crateApiStudioStudioRemoveCourse(that: this, seriesId: seriesId);
+
+  Future<void> removeMedia({required String seriesId}) => RustLib.instance.api
+      .crateApiStudioStudioRemoveMedia(that: this, seriesId: seriesId);
+
+  Future<void> resetProgress({required String seriesId}) => RustLib.instance.api
+      .crateApiStudioStudioResetProgress(that: this, seriesId: seriesId);
+
+  /// Commits a prediction, or skips the gate when `text` is `None`.
+  Future<PredictionView> resolvePrediction({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? text,
+    Confidence? confidence,
+  }) => RustLib.instance.api.crateApiStudioStudioResolvePrediction(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+    segmentId: segmentId,
+    text: text,
+    confidence: confidence,
+  );
+
+  Future<void> restoreOp({
+    required String seriesId,
+    required String lectureId,
+    required String opId,
+  }) => RustLib.instance.api.crateApiStudioStudioRestoreOp(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+    opId: opId,
+  );
+
+  Future<ReviewOverview> reviewOverview({required String seriesId}) => RustLib
+      .instance
+      .api
+      .crateApiStudioStudioReviewOverview(that: this, seriesId: seriesId);
+
+  /// Creates a note, or updates it when `note_id` is set.
+  Future<NoteView> saveNote({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? noteId,
+    required String title,
+    required String bodyMd,
+  }) => RustLib.instance.api.crateApiStudioStudioSaveNote(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+    segmentId: segmentId,
+    noteId: noteId,
+    title: title,
+    bodyMd: bodyMd,
+  );
+
+  Future<void> saveSettings({required AppSettings settings}) => RustLib
+      .instance
+      .api
+      .crateApiStudioStudioSaveSettings(that: this, settings: settings);
+
+  Future<double> scrollOffset({
+    required String seriesId,
+    required String itemId,
+  }) => RustLib.instance.api.crateApiStudioStudioScrollOffset(
+    that: this,
+    seriesId: seriesId,
+    itemId: itemId,
+  );
+
+  Future<void> setExerciseStatus({
+    required String seriesId,
+    required String lectureId,
+    required String exerciseId,
+    required ExerciseStatus status,
+  }) => RustLib.instance.api.crateApiStudioStudioSetExerciseStatus(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+    exerciseId: exerciseId,
+    status: status,
+  );
+
+  /// Saves where the learner is. Opening a lecture's first step starts the lecture.
+  Future<void> setPosition({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? mediaId,
+    double? mediaTimeS,
+  }) => RustLib.instance.api.crateApiStudioStudioSetPosition(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+    segmentId: segmentId,
+    mediaId: mediaId,
+    mediaTimeS: mediaTimeS,
+  );
+
+  /// `item_id` is a segment id or `<lecture_id>/<stop_id>`.
+  Future<void> setScrollOffset({
+    required String seriesId,
+    required String itemId,
+    required double offset,
+  }) => RustLib.instance.api.crateApiStudioStudioSetScrollOffset(
+    that: this,
+    seriesId: seriesId,
+    itemId: itemId,
+    offset: offset,
+  );
+
+  Future<void> setStepDone({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    required bool done,
+  }) => RustLib.instance.api.crateApiStudioStudioSetStepDone(
+    that: this,
+    seriesId: seriesId,
+    lectureId: lectureId,
+    segmentId: segmentId,
+    done: done,
+  );
+
+  Future<AppSettings> settings() =>
+      RustLib.instance.api.crateApiStudioStudioSettings(that: this);
+
+  /// Recovery from `CorruptState`: moves the unreadable tree aside.
+  Future<void> startFresh() =>
+      RustLib.instance.api.crateApiStudioStudioStartFresh(that: this);
+
+  Future<List<CourseStorage>> storage() =>
+      RustLib.instance.api.crateApiStudioStudioStorage(that: this);
+
+  /// Checks a Claude API key with one minimal request.
+  Future<void> testTutorKey({required String apiKey}) => RustLib.instance.api
+      .crateApiStudioStudioTestTutorKey(that: this, apiKey: apiKey);
+}

@@ -1,0 +1,1168 @@
+//! The Rust side of the app without Flutter: installs courses, loads learner data and runs
+//! every mutation as one durable transaction. Read models are in `views`.
+
+use std::collections::{BTreeSet, HashMap};
+use std::fs;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde_json::{json, Value};
+
+use crate::api::types::*;
+use crate::course::{self, Course, Lecture};
+use crate::download::{self, MediaFile, Pin};
+use crate::engine;
+use crate::error::{corrupt, err, invalid, io, Result};
+use crate::fsrs;
+use crate::net::Http;
+use crate::notes;
+use crate::reducer::{self, Answer, AnswerOutcome, Draft, OpAction};
+use crate::storage::{atomic_write, read_object, sweep_temps, Faults, Layout, SeriesData};
+use crate::util::{
+    at, entries, is_uuid, list, num, obj, pretty, s, set, sha, string, strs, uuid_v4,
+};
+
+const DEFAULT_RAW: &str = "https://raw.githubusercontent.com";
+const DEFAULT_MODEL: &str = "claude-opus-5-6";
+const MAX_QUESTION_CHARS: usize = 4000;
+const MAX_REASONING_CHARS: usize = 600;
+
+pub type Clock = Box<dyn Fn() -> i64 + Send + Sync>;
+pub type IdSource = Box<dyn Fn() -> String + Send + Sync>;
+
+#[derive(Debug)]
+pub struct Installed {
+    pub course: Course,
+    pub pin: Pin,
+    pub dir: PathBuf,
+}
+
+#[derive(Default)]
+struct Inner {
+    courses: HashMap<String, Arc<Installed>>,
+    data: HashMap<String, SeriesData>,
+}
+
+#[derive(Default)]
+struct Downloads {
+    /// Bumped to cancel every running download of a series.
+    generation: HashMap<String, Arc<AtomicU64>>,
+    installing: BTreeSet<String>,
+}
+
+pub struct Core {
+    pub(crate) layout: Layout,
+    pub(crate) catalog: Vec<Value>,
+    pins: Value,
+    base_url: String,
+    http: Http,
+    pub faults: Faults,
+    clock: Clock,
+    ids: IdSource,
+    inner: Mutex<Inner>,
+    downloads: Mutex<Downloads>,
+}
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn system_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
+
+fn check_series(series: &str) -> Result<()> {
+    if course::is_series_id(series) {
+        Ok(())
+    } else {
+        Err(invalid("invalid series id"))
+    }
+}
+
+pub(crate) fn lecture_of<'a>(course: &'a Course, lecture: &str) -> Result<&'a Lecture> {
+    if course.index_of(lecture).is_none() {
+        return Err(err(ErrorKind::NotFound, "unknown lecture"));
+    }
+    course
+        .lecture(lecture)
+        .ok_or_else(|| err(ErrorKind::Integrity, "this lecture cannot be read"))
+}
+
+fn segment_of<'a>(lecture: &'a Lecture, segment: &str) -> Result<&'a course::Segment> {
+    lecture
+        .segment(segment)
+        .ok_or_else(|| err(ErrorKind::NotFound, "unknown step"))
+}
+
+pub fn confidence_name(c: Confidence) -> &'static str {
+    match c {
+        Confidence::Low => "low",
+        Confidence::Medium => "medium",
+        Confidence::High => "high",
+    }
+}
+
+fn clean_question(raw: &str) -> Result<String> {
+    let text: String = raw
+        .chars()
+        .map(|c| match c {
+            '\u{0}'..='\u{8}' | '\u{b}' | '\u{c}' | '\u{e}'..='\u{1f}' | '\u{7f}' => ' ',
+            c => c,
+        })
+        .collect();
+    let text = text.trim();
+    let length = text.encode_utf16().count();
+    if length == 0 || length > MAX_QUESTION_CHARS {
+        return Err(invalid("a question is 1 to 4000 characters"));
+    }
+    Ok(text.to_string())
+}
+
+fn clean_text(raw: Option<&str>) -> Result<Option<String>> {
+    let Some(text) = raw.map(str::trim).filter(|t| !t.is_empty()) else {
+        return Ok(None);
+    };
+    let control = text
+        .chars()
+        .any(|c| c.is_control() && !matches!(c, '\t' | '\n' | '\r'));
+    if control || text.encode_utf16().count() > MAX_REASONING_CHARS {
+        return Err(invalid("at most 600 characters of plain text"));
+    }
+    Ok(Some(text.to_string()))
+}
+
+impl Core {
+    pub fn open(config: CoreConfig) -> Result<Core> {
+        Core::with(config, Box::new(system_ms), Box::new(uuid_v4))
+    }
+
+    /// `open` with the time and attempt ids supplied by the caller.
+    pub fn with(config: CoreConfig, clock: Clock, ids: IdSource) -> Result<Core> {
+        let catalog: Value = serde_json::from_str(&config.catalog_json)
+            .map_err(|_| invalid("catalog is not JSON"))?;
+        let pins: Value =
+            serde_json::from_str(&config.pins_json).map_err(|_| invalid("pins are not JSON"))?;
+        let base_url = config
+            .raw_base_url
+            .filter(|u| !u.is_empty())
+            .unwrap_or_else(|| DEFAULT_RAW.to_string());
+        let layout = Layout {
+            root: PathBuf::from(&config.data_dir),
+        };
+        fs::create_dir_all(layout.local()).map_err(io)?;
+        let core = Core {
+            catalog: list(&catalog, "courses").to_vec(),
+            pins,
+            http: Http::new(&base_url),
+            base_url,
+            faults: Faults::default(),
+            clock,
+            ids,
+            inner: Mutex::default(),
+            downloads: Mutex::default(),
+            layout,
+        };
+        core.sweep();
+        Ok(core)
+    }
+
+    /// Removes what interrupted writes, installs and imports left behind.
+    fn sweep(&self) {
+        sweep_temps(&self.layout.repo());
+        sweep_temps(&self.layout.local());
+        let courses = self.layout.root.join("courses");
+        for series in fs::read_dir(courses).into_iter().flatten().flatten() {
+            for entry in fs::read_dir(series.path()).into_iter().flatten().flatten() {
+                if entry.file_name().to_string_lossy().starts_with(".staging-") {
+                    let _ = fs::remove_dir_all(entry.path());
+                }
+            }
+        }
+        let import = self.layout.root.join(".import");
+        // An import that stopped between moving the old tree and publishing the new one.
+        if !self.layout.repo().exists() && import.join("complete").is_file() {
+            let _ = fs::rename(import.join("learner_repo"), self.layout.repo());
+        }
+        let _ = fs::remove_dir_all(import);
+        // A commit interrupted before this launch is finished now; a damaged record is
+        // reported by the series' own calls.
+        let pending: Vec<String> = fs::read_dir(self.layout.local())
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| {
+                let name = e.file_name().into_string().ok()?;
+                let series = name.strip_prefix("txn.")?.strip_suffix(".json")?;
+                course::is_series_id(series).then(|| series.to_string())
+            })
+            .collect();
+        for series in pending {
+            let _ = crate::storage::recover(&self.layout, &series, &self.faults);
+        }
+    }
+
+    pub(crate) fn now_ms(&self) -> i64 {
+        (self.clock)()
+    }
+
+    // ------------------------------------------------------------ installed courses
+
+    fn install_record(&self, series: &str) -> PathBuf {
+        self.layout
+            .local()
+            .join("installs")
+            .join(format!("{series}.json"))
+    }
+
+    fn course_root(&self, series: &str) -> PathBuf {
+        self.layout.root.join("courses").join(series)
+    }
+
+    pub(crate) fn media_root(&self, series: &str) -> PathBuf {
+        self.layout.root.join("media").join(series)
+    }
+
+    pub(crate) fn media_dir(&self, series: &str, installed: &Installed) -> PathBuf {
+        self.media_root(series).join(&installed.pin.commit)
+    }
+
+    pub(crate) fn pinned(&self, series: &str) -> Option<Pin> {
+        let pin = &self.pins[series];
+        Pin::parse(s(pin, "git_url")?, s(pin, "commit")?).ok()
+    }
+
+    pub(crate) fn installed_pin(&self, series: &str) -> Option<Pin> {
+        if !course::is_series_id(series) {
+            return None;
+        }
+        let record = read_object(&self.install_record(series)).ok()??;
+        let pin = Pin::parse(s(&record, "git_url")?, s(&record, "commit")?).ok()?;
+        self.course_root(series)
+            .join(&pin.commit)
+            .join("course.json")
+            .is_file()
+            .then_some(pin)
+    }
+
+    pub(crate) fn installed(&self, series: &str) -> Result<Arc<Installed>> {
+        check_series(series)?;
+        if let Some(hit) = lock(&self.inner).courses.get(series) {
+            return Ok(hit.clone());
+        }
+        let pin = self
+            .installed_pin(series)
+            .ok_or_else(|| err(ErrorKind::NotFound, "course is not installed"))?;
+        let dir = self.course_root(series).join(&pin.commit);
+        let course = Course::load(&|p| download::read_dir_file(&dir, p), false)?;
+        let installed = Arc::new(Installed { course, pin, dir });
+        lock(&self.inner)
+            .courses
+            .insert(series.to_string(), installed.clone());
+        Ok(installed)
+    }
+
+    // ------------------------------------------------------------ learner data
+
+    /// Loads and, after a course update, rebases a series' data. Call with the lock held.
+    fn load<'a>(
+        &self,
+        inner: &'a mut Inner,
+        series: &str,
+        course: &Course,
+    ) -> Result<&'a mut SeriesData> {
+        if !inner.data.contains_key(series) {
+            let mut data = SeriesData::load(&self.layout, series, &self.faults)?;
+            let now = crate::util::iso(self.now_ms());
+            let existed = data.state.is_some();
+            let mut state = data
+                .state
+                .take()
+                .unwrap_or_else(|| reducer::new_state(&now, course));
+            reducer::normalize_state(&mut state, course, &now)?;
+            let mut rebased = std::collections::BTreeMap::new();
+            for (lecture, overlay) in &mut data.overlays {
+                if reducer::rebase_overlay(course, overlay) {
+                    rebased.insert(lecture.clone(), overlay.clone());
+                }
+            }
+            if existed && !rebased.is_empty() {
+                let version = state["version"].as_u64().unwrap_or(0);
+                set(&mut state, "version", version + 1);
+                set(&mut state, "updated_at", now);
+                data.commit(
+                    &self.layout,
+                    series,
+                    state,
+                    rebased,
+                    Vec::new(),
+                    &self.faults,
+                )?;
+            } else {
+                data.state = Some(state);
+            }
+            inner.data.insert(series.to_string(), data);
+        }
+        inner
+            .data
+            .get_mut(series)
+            .ok_or_else(|| corrupt("learner data is not loaded"))
+    }
+
+    /// The state and overlays as last committed.
+    pub(crate) fn snapshot(&self, series: &str, installed: &Installed) -> Result<SeriesData> {
+        let mut inner = lock(&self.inner);
+        Ok(self.load(&mut inner, series, &installed.course)?.clone())
+    }
+
+    /// Runs one mutation and persists it before returning. Nothing is written when the
+    /// closure fails or changes nothing.
+    fn transact<T>(
+        &self,
+        series: &str,
+        installed: &Installed,
+        change: impl FnOnce(&mut Draft) -> Result<T>,
+    ) -> Result<T> {
+        let mut inner = lock(&self.inner);
+        // Expiry is its own transaction, so it stands even when the change fails.
+        self.run(&mut inner, series, installed, |draft| {
+            draft.expire_questions();
+            Ok(())
+        })?;
+        self.run(&mut inner, series, installed, change)
+    }
+
+    fn run<T>(
+        &self,
+        inner: &mut Inner,
+        series: &str,
+        installed: &Installed,
+        change: impl FnOnce(&mut Draft) -> Result<T>,
+    ) -> Result<T> {
+        let data = self.load(inner, series, &installed.course)?;
+        let state = data.state.clone().ok_or_else(|| corrupt("no state"))?;
+        let version = state["version"].as_u64().unwrap_or(0);
+        let mut draft = Draft::new(
+            &installed.course,
+            state,
+            data.overlays.clone(),
+            self.now_ms(),
+        );
+        let out = change(&mut draft)?;
+        if draft.dirty {
+            let (state, overlays, events) = draft.finish(version);
+            if let Err(e) = data.commit(&self.layout, series, state, overlays, events, &self.faults)
+            {
+                // Disk and memory may now differ; the next call recovers from disk.
+                inner.data.remove(series);
+                return Err(e);
+            }
+        }
+        Ok(out)
+    }
+
+    fn forget(&self, series: &str) {
+        let mut inner = lock(&self.inner);
+        inner.courses.remove(series);
+        inner.data.remove(series);
+    }
+
+    // ------------------------------------------------------------ install and media
+
+    fn cancel_flag(&self, series: &str) -> (Arc<AtomicU64>, u64) {
+        let flag = lock(&self.downloads)
+            .generation
+            .entry(series.to_string())
+            .or_default()
+            .clone();
+        let generation = flag.load(Ordering::SeqCst);
+        (flag, generation)
+    }
+
+    pub fn cancel_downloads(&self, series: &str) {
+        if let Some(flag) = lock(&self.downloads).generation.get(series) {
+            flag.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    /// Installs or updates to the pinned commit.
+    pub fn install_course(
+        &self,
+        series: &str,
+        progress: &mut dyn FnMut(DownloadProgress),
+    ) -> Result<()> {
+        check_series(series)?;
+        let pin = self
+            .pinned(series)
+            .ok_or_else(|| err(ErrorKind::NotFound, "this course is not available yet"))?;
+        if !lock(&self.downloads).installing.insert(series.to_string()) {
+            return Err(invalid("this course is already downloading"));
+        }
+        let result = self.install_pinned(series, &pin, progress);
+        lock(&self.downloads).installing.remove(series);
+        result
+    }
+
+    fn install_pinned(
+        &self,
+        series: &str,
+        pin: &Pin,
+        progress: &mut dyn FnMut(DownloadProgress),
+    ) -> Result<()> {
+        if self
+            .installed_pin(series)
+            .is_some_and(|p| p.commit == pin.commit)
+        {
+            progress(DownloadProgress {
+                files_done: 0,
+                files_total: 0,
+                bytes_done: 0,
+                bytes_total: 0,
+                done: true,
+            });
+            return Ok(());
+        }
+        let (flag, generation) = self.cancel_flag(series);
+        let cancelled = || flag.load(Ordering::SeqCst) != generation;
+        let root = self.course_root(series);
+        let staging = root.join(format!(".staging-{}", pin.commit));
+        let target = root.join(&pin.commit);
+        let _ = fs::remove_dir_all(&staging);
+        fs::create_dir_all(&staging).map_err(io)?;
+        let mut last = None;
+        let result = download::fetch_course(
+            &self.http,
+            &self.base_url,
+            pin,
+            &staging,
+            &cancelled,
+            &mut |p| progress(p),
+        )
+        .and_then(|done| {
+            last = Some(done);
+            let _ = fs::remove_dir_all(&target);
+            fs::rename(&staging, &target).map_err(io)?;
+            let record = json!({ "git_url": pin.git_url, "commit": pin.commit });
+            atomic_write(&self.install_record(series), &pretty(&record), &self.faults).map_err(io)
+        });
+        if result.is_err() {
+            let _ = fs::remove_dir_all(&staging);
+            return result;
+        }
+        self.forget(series);
+        for old in [root, self.media_root(series)] {
+            for entry in fs::read_dir(old).into_iter().flatten().flatten() {
+                if entry.file_name().to_string_lossy() != pin.commit.as_str() {
+                    let _ = fs::remove_dir_all(entry.path());
+                }
+            }
+        }
+        if let Some(done) = last {
+            progress(done);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn media_files(lectures: &[&Lecture]) -> Vec<MediaFile> {
+        let mut seen = BTreeSet::new();
+        lectures
+            .iter()
+            .flat_map(|l| &l.media)
+            .filter_map(|m| {
+                let file = m.file.clone()?;
+                seen.insert(file.clone()).then_some(MediaFile {
+                    file,
+                    bytes: m.bytes,
+                })
+            })
+            .collect()
+    }
+
+    fn fetch_files(
+        &self,
+        series: &str,
+        installed: &Installed,
+        files: &[MediaFile],
+        progress: &mut dyn FnMut(DownloadProgress),
+    ) -> Result<()> {
+        let (flag, generation) = self.cancel_flag(series);
+        download::fetch_media(
+            &self.http,
+            &self.base_url,
+            &installed.pin,
+            &self.media_dir(series, installed),
+            files,
+            &|| flag.load(Ordering::SeqCst) != generation,
+            progress,
+        )
+    }
+
+    pub fn download_media(
+        &self,
+        series: &str,
+        lecture: Option<&str>,
+        progress: &mut dyn FnMut(DownloadProgress),
+    ) -> Result<()> {
+        let installed = self.installed(series)?;
+        let lectures: Vec<&Lecture> = match lecture {
+            Some(id) => vec![lecture_of(&installed.course, id)?],
+            None => installed.course.lectures().collect(),
+        };
+        let files = Self::media_files(&lectures);
+        self.fetch_files(series, &installed, &files, progress)
+    }
+
+    pub fn download_step_media(
+        &self,
+        series: &str,
+        lecture: &str,
+        media_id: &str,
+        progress: &mut dyn FnMut(DownloadProgress),
+    ) -> Result<()> {
+        let installed = self.installed(series)?;
+        let media = lecture_of(&installed.course, lecture)?
+            .media(media_id)
+            .ok_or_else(|| err(ErrorKind::NotFound, "unknown media"))?;
+        let file = media
+            .file
+            .clone()
+            .ok_or_else(|| invalid("this media has no file"))?;
+        let files = [MediaFile {
+            file,
+            bytes: media.bytes,
+        }];
+        self.fetch_files(series, &installed, &files, progress)
+    }
+
+    pub fn remove_media(&self, series: &str) -> Result<()> {
+        check_series(series)?;
+        self.cancel_downloads(series);
+        remove_dir(self.media_root(series))
+    }
+
+    pub fn remove_course(&self, series: &str) -> Result<()> {
+        check_series(series)?;
+        self.cancel_downloads(series);
+        match fs::remove_file(self.install_record(series)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(io(e)),
+            _ => {}
+        }
+        self.forget(series);
+        remove_dir(self.course_root(series))?;
+        remove_dir(self.media_root(series))
+    }
+
+    // ------------------------------------------------------------ progress
+
+    pub fn set_position(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        segment_id: &str,
+        media_id: Option<&str>,
+        media_time_s: Option<f64>,
+    ) -> Result<()> {
+        let installed = self.installed(series)?;
+        let lecture = lecture_of(&installed.course, lecture_id)?;
+        segment_of(lecture, segment_id)?;
+        if media_id.is_some_and(|m| lecture.media(m).is_none()) {
+            return Err(err(ErrorKind::NotFound, "unknown media"));
+        }
+        if media_time_s.is_some_and(|t| !(0.0..=86400.0).contains(&t)) {
+            return Err(invalid("invalid media time"));
+        }
+        let current = json!({
+            "lecture_id": lecture_id, "segment_id": segment_id,
+            "media_id": media_id, "media_time_s": media_time_s.map(num),
+        });
+        self.transact(series, &installed, |draft| {
+            let visited = strs(
+                reducer::progress(&draft.state, lecture_id),
+                "segments_visited",
+            );
+            if draft.state["current"] == current && visited.iter().any(|v| v == segment_id) {
+                return Ok(());
+            }
+            let now = draft.now().to_string();
+            let done = reducer::segments_done(&draft.state, lecture_id);
+            set(&mut draft.state, "current", current.clone());
+            let progress = reducer::progress_of(&mut draft.state, lecture_id);
+            if s(progress, "status") == Some("not_started") {
+                set(progress, "status", "in_progress");
+            }
+            let seen: Vec<&String> = lecture
+                .segments
+                .iter()
+                .map(|s| &s.segment_id)
+                .filter(|id| {
+                    id.as_str() == segment_id || visited.contains(id) || done.contains(*id)
+                })
+                .collect();
+            set(progress, "segments_visited", json!(seen));
+            if progress["first_visited_at"].is_null() {
+                set(progress, "first_visited_at", now.clone());
+            }
+            set(progress, "last_visited_at", now);
+            draft.touch();
+            Ok(())
+        })
+    }
+
+    pub fn set_step_done(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        segment_id: &str,
+        done: bool,
+    ) -> Result<()> {
+        let installed = self.installed(series)?;
+        let lecture = lecture_of(&installed.course, lecture_id)?;
+        segment_of(lecture, segment_id)?;
+        self.transact(series, &installed, |draft| {
+            draft.set_done(lecture, segment_id, done);
+            Ok(())
+        })
+    }
+
+    pub fn set_exercise_status(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        exercise_id: &str,
+        status: ExerciseStatus,
+    ) -> Result<()> {
+        let installed = self.installed(series)?;
+        let lecture = lecture_of(&installed.course, lecture_id)?;
+        if !lecture
+            .exercises
+            .iter()
+            .any(|e| e.exercise_id == exercise_id)
+        {
+            return Err(err(ErrorKind::NotFound, "unknown exercise"));
+        }
+        let name = match status {
+            ExerciseStatus::NotStarted => "not_started",
+            ExerciseStatus::InProgress => "in_progress",
+            ExerciseStatus::SelfReportedDone => "self_reported_done",
+            ExerciseStatus::TestsPassed => return Err(invalid("the app cannot observe test runs")),
+        };
+        self.transact(series, &installed, |draft| {
+            let current = reducer::progress(&draft.state, lecture_id)["exercises"][exercise_id]
+                ["status"]
+                .as_str()
+                .unwrap_or("not_started")
+                .to_string();
+            if current != name {
+                draft.set_exercise(lecture_id, exercise_id, name);
+                draft.touch();
+            }
+            Ok(())
+        })
+    }
+
+    // ------------------------------------------------------------ predictions, ui, settings
+
+    fn local_file(&self, name: &str) -> Result<Value> {
+        Ok(read_object(&self.layout.local().join(name))?.unwrap_or_else(|| json!({})))
+    }
+
+    fn write_local(&self, name: &str, value: &Value) -> Result<()> {
+        atomic_write(
+            &self.layout.local().join(name),
+            &pretty(value),
+            &self.faults,
+        )
+        .map_err(io)
+    }
+
+    pub(crate) fn predictions(&self) -> Value {
+        // A damaged file only means the gates are asked again.
+        self.local_file("predictions.json")
+            .unwrap_or_else(|_| json!({}))
+    }
+
+    pub fn resolve_prediction(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        segment_id: &str,
+        text: Option<&str>,
+        confidence: Option<Confidence>,
+    ) -> Result<PredictionView> {
+        let installed = self.installed(series)?;
+        let lecture = lecture_of(&installed.course, lecture_id)?;
+        let prediction = segment_of(lecture, segment_id)?
+            .prediction
+            .as_ref()
+            .ok_or_else(|| invalid("this step has no prediction"))?;
+        let text = match text {
+            Some(t) => {
+                Some(clean_text(Some(t))?.ok_or_else(|| invalid("write a prediction or skip"))?)
+            }
+            None => None,
+        };
+        let key = format!("{series}:{lecture_id}:{segment_id}");
+        let _guard = lock(&self.inner);
+        let mut all = self.predictions();
+        if all.get(&key).is_none() {
+            let entry = match text {
+                Some(text) => json!({
+                    "status": "committed", "text": text,
+                    "confidence": confidence.map(confidence_name),
+                    "at": crate::util::iso(self.now_ms()),
+                }),
+                None => json!({ "status": "skipped", "at": crate::util::iso(self.now_ms()) }),
+            };
+            set(&mut all, &key, entry);
+            self.write_local("predictions.json", &all)?;
+        }
+        Ok(crate::views::prediction_view(prediction, all.get(&key)))
+    }
+
+    pub fn scroll_offset(&self, series: &str, item_id: &str) -> f64 {
+        self.local_file("ui_state.json")
+            .ok()
+            .and_then(|v| v["scroll"][series][item_id].as_f64())
+            .unwrap_or(0.0)
+    }
+
+    pub fn set_scroll_offset(&self, series: &str, item_id: &str, offset: f64) -> Result<()> {
+        check_series(series)?;
+        if item_id.len() > 200 || !offset.is_finite() || offset < 0.0 {
+            return Err(invalid("invalid scroll position"));
+        }
+        let _guard = lock(&self.inner);
+        let mut ui = self
+            .local_file("ui_state.json")
+            .unwrap_or_else(|_| json!({}));
+        set(at(at(&mut ui, "scroll"), series), item_id, num(offset));
+        self.write_local("ui_state.json", &ui)
+    }
+
+    pub fn settings(&self) -> AppSettings {
+        let v = self
+            .local_file("settings.json")
+            .unwrap_or_else(|_| json!({}));
+        AppSettings {
+            theme: match s(&v, "theme") {
+                Some("light") => ThemeChoice::Light,
+                Some("dark") => ThemeChoice::Dark,
+                _ => ThemeChoice::System,
+            },
+            reading_size: v["reading_size"].as_u64().map_or(2, |n| n.min(4) as u32),
+            tutor_model: s(&v, "tutor_model")
+                .filter(|m| !m.is_empty())
+                .unwrap_or(DEFAULT_MODEL)
+                .to_string(),
+            last_series_id: s(&v, "last_series_id").map(str::to_string),
+        }
+    }
+
+    pub fn save_settings(&self, settings: &AppSettings) -> Result<()> {
+        let _guard = lock(&self.inner);
+        let mut v = self
+            .local_file("settings.json")
+            .unwrap_or_else(|_| json!({}));
+        let theme = match settings.theme {
+            ThemeChoice::System => "system",
+            ThemeChoice::Light => "light",
+            ThemeChoice::Dark => "dark",
+        };
+        set(&mut v, "theme", theme);
+        set(&mut v, "reading_size", settings.reading_size.min(4));
+        set(&mut v, "tutor_model", settings.tutor_model.trim());
+        set(&mut v, "last_series_id", settings.last_series_id.clone());
+        self.write_local("settings.json", &v)
+    }
+
+    // ------------------------------------------------------------ answering
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn answer_quiz(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        quiz_id: &str,
+        op_id: Option<&str>,
+        answer_index: u32,
+        confidence: Option<Confidence>,
+        reasoning: Option<&str>,
+    ) -> Result<QuizResult> {
+        let installed = self.installed(series)?;
+        lecture_of(&installed.course, lecture_id)?;
+        let reasoning = clean_text(reasoning)?;
+        let attempt = (self.ids)();
+        let outcome = self.transact(series, &installed, |draft| {
+            draft.answer(&Answer {
+                lecture_id,
+                quiz_id,
+                op_id,
+                attempt_id: &attempt,
+                answer_index,
+                confidence: confidence.map(confidence_name),
+                reasoning: reasoning.as_deref(),
+            })
+        })?;
+        Ok(quiz_result(&installed.course, outcome))
+    }
+
+    pub fn answer_due_card(
+        &self,
+        series: &str,
+        card_id: &str,
+        answer_index: u32,
+        confidence: Option<Confidence>,
+    ) -> Result<QuizResult> {
+        let installed = self.installed(series)?;
+        let attempt = (self.ids)();
+        let outcome = self.transact(series, &installed, |draft| {
+            let card = draft.state["fsrs_cards"][card_id].clone();
+            let quiz_id = s(&card, "quiz_id")
+                .ok_or_else(|| err(ErrorKind::NotFound, "unknown card"))?
+                .to_string();
+            let lecture = crate::views::card_lecture(draft.course, &card)
+                .ok_or_else(|| err(ErrorKind::NotFound, "unknown card"))?;
+            draft.answer(&Answer {
+                lecture_id: &lecture,
+                quiz_id: &quiz_id,
+                op_id: None,
+                attempt_id: &attempt,
+                answer_index,
+                confidence: confidence.map(confidence_name),
+                reasoning: None,
+            })
+        })?;
+        Ok(quiz_result(&installed.course, outcome))
+    }
+
+    // ------------------------------------------------------------ asking
+
+    pub fn ask(&self, request: &AskRequest) -> Result<AskResult> {
+        let series = request.series_id.as_str();
+        let installed = self.installed(series)?;
+        let course = &installed.course;
+        let lecture_id = request.lecture_id.as_str();
+        let lecture = lecture_of(course, lecture_id)?;
+        if !is_uuid(&request.request_id) {
+            return Err(invalid("invalid request id"));
+        }
+        let key = request.request_id.to_ascii_lowercase();
+        let text = clean_question(&request.question_text)?;
+        let mut pin = json!({ "segment_id": null });
+        if let Some(id) = &request.segment_id {
+            segment_of(lecture, id)?;
+            set(&mut pin, "segment_id", id.clone());
+        }
+        if let Some(id) = &request.media_id {
+            if lecture.media(id).is_none() {
+                return Err(err(ErrorKind::NotFound, "unknown media"));
+            }
+            set(&mut pin, "media_id", id.clone());
+        }
+        if let Some(t) = request.media_time_s {
+            if !(0.0..=86400.0).contains(&t) {
+                return Err(invalid("invalid media time"));
+            }
+            set(
+                &mut pin,
+                "media_time_s",
+                num((t * 10.0 + 0.5).floor() / 10.0),
+            );
+            set(&mut pin, "time_kind", "playhead");
+        }
+        let hash = sha(&json!([lecture_id, text, pin]).to_string(), 16);
+
+        let question_id = self.transact(series, &installed, |draft| {
+            let retired = &draft.state["request_tombstones"][&key];
+            if retired.is_object() {
+                return Err(invalid(if s(retired, "request_hash") == Some(&hash) {
+                    "this request has expired"
+                } else {
+                    "request id was used for another question"
+                }));
+            }
+            if let Some(prior) = s(&draft.state["requests"], &key) {
+                let q = &draft.state["questions"][prior];
+                if s(q, "request_hash") != Some(&hash) {
+                    return Err(invalid("request id was used for another question"));
+                }
+                if s(q, "status") == Some("expired") {
+                    return Err(invalid("this request has expired"));
+                }
+                return Ok(prior.to_string());
+            }
+            let id = format!(
+                "Q-{}-{}",
+                crate::util::time36(draft.now_ms),
+                sha(&format!("{series}|{key}"), 8)
+            );
+            let segment = request
+                .segment_id
+                .as_deref()
+                .and_then(|id| lecture.segment(id));
+            let objective = segment
+                .and_then(|s| s.objective_ids.first())
+                .or_else(|| lecture.objectives.first().map(|o| &o.0))
+                .and_then(|id| lecture.objectives.iter().find(|o| &o.0 == id))
+                .map(|(id, text)| json!({ "objective_id": id, "text": text }));
+            let context = json!({
+                "lecture_id": lecture_id, "segment_id": pin["segment_id"],
+                "media_id": pin["media_id"], "media_time_s": pin["media_time_s"],
+            });
+            let question = json!({
+                "question_id": id, "kind": "question", "series_id": series,
+                "request_id": key, "request_hash": hash, "lecture_id": lecture_id,
+                "context": context, "pin": pin, "question_text": text, "agent": "",
+                "objective": objective, "asked_at": draft.now(), "status": "pending_tutor",
+                "local": null, "tutor": null, "evidence": null, "gap_id": null, "op_refs": [],
+                "proposal_sig": null, "proposal_errors": null,
+            });
+            let analysis = engine::analyze(
+                draft.course,
+                lecture_id,
+                request.segment_id.as_deref(),
+                &text,
+                &|c| reducer::evidence_mastery(&draft.state, c),
+            );
+            draft.ask(question, &analysis);
+            Ok(id)
+        })?;
+        self.ask_result(series, &installed, &question_id)
+    }
+
+    pub fn choose_concept(
+        &self,
+        series: &str,
+        question_id: &str,
+        concept_id: &str,
+    ) -> Result<AskResult> {
+        let installed = self.installed(series)?;
+        if !installed.course.graph.has(concept_id) {
+            return Err(err(ErrorKind::NotFound, "unknown concept"));
+        }
+        self.transact(series, &installed, |draft| {
+            let q = &draft.state["questions"][question_id];
+            if s(q, "kind") != Some("question") {
+                return Err(err(ErrorKind::NotFound, "unknown question"));
+            }
+            let lecture = string(q, "lecture_id");
+            lecture_of(draft.course, &lecture)?;
+            let chosen = s(&q["local"]["record"], "concept_id") == Some(concept_id)
+                && q["local"]["clear"] == json!(true);
+            if !chosen {
+                draft.choose_concept(question_id, concept_id);
+                draft.touch();
+            }
+            Ok(())
+        })?;
+        self.ask_result(series, &installed, question_id)
+    }
+
+    // ------------------------------------------------------------ overlays
+
+    fn op_actions(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        op_ids: &[String],
+        action: OpAction,
+    ) -> Result<()> {
+        let installed = self.installed(series)?;
+        lecture_of(&installed.course, lecture_id)?;
+        self.transact(series, &installed, |draft| {
+            for op_id in op_ids {
+                let status = draft
+                    .find_op(lecture_id, op_id)
+                    .map(|op| string(op, "status"));
+                // Dismissing a whole stop skips what is already finished.
+                if action == OpAction::Dismiss && status.as_deref() == Some("completed") {
+                    continue;
+                }
+                draft.op_action(lecture_id, op_id, action)?;
+            }
+            Ok(())
+        })
+    }
+
+    pub fn complete_op(&self, series: &str, lecture: &str, op_id: &str) -> Result<()> {
+        self.op_actions(series, lecture, &[op_id.to_string()], OpAction::Complete)
+    }
+
+    pub fn dismiss_ops(&self, series: &str, lecture: &str, op_ids: &[String]) -> Result<()> {
+        self.op_actions(series, lecture, op_ids, OpAction::Dismiss)
+    }
+
+    pub fn restore_op(&self, series: &str, lecture: &str, op_id: &str) -> Result<()> {
+        self.op_actions(series, lecture, &[op_id.to_string()], OpAction::Restore)
+    }
+
+    pub fn dismiss_gap(&self, series: &str, gap_id: &str) -> Result<()> {
+        let installed = self.installed(series)?;
+        self.transact(series, &installed, |draft| draft.dismiss_gap(gap_id))
+    }
+
+    // ------------------------------------------------------------ notes
+
+    pub fn save_note(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        segment_id: &str,
+        note_id: Option<&str>,
+        title: &str,
+        body_md: &str,
+    ) -> Result<NoteView> {
+        let installed = self.installed(series)?;
+        segment_of(lecture_of(&installed.course, lecture_id)?, segment_id)?;
+        if note_id.is_some_and(|id| !notes::is_note_id(id)) {
+            return Err(invalid("invalid note id"));
+        }
+        let _guard = lock(&self.inner);
+        notes::save(
+            &self.layout.notes_file(series),
+            &notes::NoteInput {
+                series_id: series,
+                lecture_id,
+                segment_id,
+                note_id,
+                title,
+                body_md,
+            },
+            self.now_ms(),
+            &self.faults,
+        )
+    }
+
+    pub(crate) fn raw_notes(&self, series: &str) -> Result<Vec<Value>> {
+        check_series(series)?;
+        let _guard = lock(&self.inner);
+        notes::read(&self.layout.notes_file(series))
+    }
+
+    pub fn notes(&self, series: &str, lecture: &str) -> Result<Vec<NoteView>> {
+        Ok(notes::for_lecture(&self.raw_notes(series)?, lecture))
+    }
+
+    pub fn delete_note(&self, series: &str, note_id: &str) -> Result<()> {
+        check_series(series)?;
+        let _guard = lock(&self.inner);
+        notes::delete(&self.layout.notes_file(series), note_id, &self.faults)
+    }
+
+    // ------------------------------------------------------------ data
+
+    pub fn export_data(&self, path: &str) -> Result<()> {
+        let _guard = lock(&self.inner);
+        crate::archive::export(&self.layout.root, std::path::Path::new(path))
+    }
+
+    /// Moves `learner_repo` aside under `label`, along with unfinished transactions, which
+    /// belong to the tree being replaced.
+    fn set_aside(&self, label: &str) -> Result<()> {
+        let stamp = crate::util::base36(self.now_ms().max(0) as u64);
+        let mut aside = self
+            .layout
+            .root
+            .join(format!("learner_repo.{label}-{stamp}"));
+        let mut n = 1;
+        while aside.exists() {
+            aside = self
+                .layout
+                .root
+                .join(format!("learner_repo.{label}-{stamp}-{n}"));
+            n += 1;
+        }
+        let repo = self.layout.repo();
+        if repo.exists() {
+            fs::rename(&repo, &aside).map_err(io)?;
+        }
+        for entry in fs::read_dir(self.layout.local())
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with("txn.") {
+                fs::create_dir_all(&aside).map_err(io)?;
+                fs::rename(entry.path(), aside.join(name)).map_err(io)?;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn import_data(&self, path: &str) -> Result<()> {
+        let mut inner = lock(&self.inner);
+        let staging = self.layout.root.join(".import");
+        let _ = fs::remove_dir_all(&staging);
+        let result = crate::archive::extract(std::path::Path::new(path), &staging).and_then(|()| {
+            fs::write(staging.join("complete"), b"").map_err(io)?;
+            self.set_aside("replaced")?;
+            fs::rename(staging.join("learner_repo"), self.layout.repo()).map_err(io)
+        });
+        let _ = fs::remove_dir_all(&staging);
+        inner.data.clear();
+        result
+    }
+
+    pub fn start_fresh(&self) -> Result<()> {
+        let mut inner = lock(&self.inner);
+        inner.data.clear();
+        self.set_aside("corrupt")
+    }
+
+    /// Removes a series' progress and overlays. Notes stay.
+    pub fn reset_progress(&self, series: &str) -> Result<()> {
+        check_series(series)?;
+        let mut inner = lock(&self.inner);
+        inner.data.remove(series);
+        match fs::remove_file(self.layout.txn_file(series)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(io(e)),
+            _ => {}
+        }
+        remove_dir(self.layout.state_dir(series))?;
+        remove_dir(self.layout.overlays_dir(series))?;
+        let prefix = format!("{series}:");
+        let mut predictions = self.predictions();
+        obj(&mut predictions).retain(|k, _| !k.starts_with(&prefix));
+        self.write_local("predictions.json", &predictions)?;
+        let mut ui = self
+            .local_file("ui_state.json")
+            .unwrap_or_else(|_| json!({}));
+        obj(at(&mut ui, "scroll")).shift_remove(series);
+        self.write_local("ui_state.json", &ui)
+    }
+
+    /// Cards due now that still have a question.
+    pub(crate) fn due<'a>(&self, state: &'a Value) -> Vec<&'a Value> {
+        fsrs::due_cards(entries(state, "fsrs_cards").map(|(_, c)| c), self.now_ms())
+    }
+}
+
+fn remove_dir(path: PathBuf) -> Result<()> {
+    match fs::remove_dir_all(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(io(e)),
+        _ => Ok(()),
+    }
+}
+
+fn quiz_result(course: &Course, outcome: AnswerOutcome) -> QuizResult {
+    QuizResult {
+        concept: outcome
+            .concept_ids
+            .first()
+            .and_then(|id| crate::views::concept_ref(course, id)),
+        verdict: QuizVerdict {
+            correct: outcome.correct,
+            answer_index: outcome.answer_index,
+            correct_index: outcome.correct_index,
+            explanation: outcome.explanation,
+            high_confidence_miss: outcome.high_confidence_miss,
+        },
+        closed_gaps: outcome.closed_gaps,
+        opened_gaps: outcome.opened_gaps,
+        next_due_at: outcome.next_due_at,
+    }
+}

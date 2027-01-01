@@ -9,6 +9,20 @@ crate-type = ["cdylib", "staticlib", "lib"]
 
 [dependencies]
 flutter_rust_bridge = "=2.13.0"
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl", "perf"] }
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+sha2 = "0.10"
+# ring rather than aws-lc, which needs a C toolchain per target.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+getrandom = "0.3"
+
+[dev-dependencies]
+zip = { version = "2", default-features = false, features = ["deflate"] }
+jsonschema = { version = "0.33", default-features = false }
+tempfile = "3"
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

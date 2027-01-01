@@ -1,0 +1,201 @@
+/// The markdown-lite of R5.1. Anything else stays literal text.
+sealed class MdBlock {
+  const MdBlock();
+}
+
+class MdParagraph extends MdBlock {
+  const MdParagraph(this.text);
+  final String text;
+}
+
+class MdHeading extends MdBlock {
+  const MdHeading(this.level, this.text);
+  final int level;
+  final String text;
+}
+
+class MdCode extends MdBlock {
+  const MdCode(this.language, this.code);
+  final String language;
+  final String code;
+}
+
+class MdList extends MdBlock {
+  const MdList(this.items, {required this.ordered, this.start = 1});
+  final List<String> items;
+  final bool ordered;
+  final int start;
+}
+
+class MdTable extends MdBlock {
+  const MdTable(this.header, this.rows);
+  final List<String> header;
+  final List<List<String>> rows;
+}
+
+final _fence = RegExp(r'^\s*```(\w*)\s*$');
+final _heading = RegExp(r'^(#{1,4})\s+(.*)$');
+final _bullet = RegExp(r'^\s*-\s+(.*)$');
+final _number = RegExp(r'^\s*(\d+)\.\s+(.*)$');
+final _separator = RegExp(r'^\s*\|?[\s:|-]*-[\s:|-]*\|?\s*$');
+
+bool _isTableRow(String line) => line.trimLeft().startsWith('|');
+
+List<String> _cells(String line) {
+  var s = line.trim();
+  if (s.startsWith('|')) s = s.substring(1);
+  if (s.endsWith('|') && !s.endsWith(r'\|')) s = s.substring(0, s.length - 1);
+  final cells = <String>[];
+  final buffer = StringBuffer();
+  var inCode = false;
+  for (var i = 0; i < s.length; i++) {
+    final ch = s[i];
+    if (ch == '`') inCode = !inCode;
+    if (ch == r'\' && i + 1 < s.length && s[i + 1] == '|') {
+      buffer.write('|');
+      i++;
+    } else if (ch == '|' && !inCode) {
+      cells.add(buffer.toString().trim());
+      buffer.clear();
+    } else {
+      buffer.write(ch);
+    }
+  }
+  cells.add(buffer.toString().trim());
+  return cells;
+}
+
+List<MdBlock> parseMarkdown(String source) {
+  final lines = source.replaceAll('\r\n', '\n').split('\n');
+  final blocks = <MdBlock>[];
+  final paragraph = <String>[];
+  void flush() {
+    if (paragraph.isNotEmpty) blocks.add(MdParagraph(paragraph.join('\n')));
+    paragraph.clear();
+  }
+
+  var i = 0;
+  while (i < lines.length) {
+    final line = lines[i];
+    final fence = _fence.firstMatch(line);
+    if (fence != null) {
+      flush();
+      final code = <String>[];
+      i++;
+      while (i < lines.length && lines[i].trim() != '```') {
+        code.add(lines[i++]);
+      }
+      i++;
+      blocks.add(MdCode(fence.group(1)!, code.join('\n')));
+      continue;
+    }
+    final heading = _heading.firstMatch(line);
+    if (heading != null) {
+      flush();
+      blocks.add(MdHeading(heading.group(1)!.length, heading.group(2)!));
+      i++;
+      continue;
+    }
+    if (_isTableRow(line) &&
+        i + 1 < lines.length &&
+        _separator.hasMatch(lines[i + 1])) {
+      flush();
+      final header = _cells(line);
+      i += 2;
+      final rows = <List<String>>[];
+      while (i < lines.length && _isTableRow(lines[i])) {
+        final cells = _cells(lines[i++]);
+        rows.add([
+          for (var c = 0; c < header.length; c++)
+            c < cells.length ? cells[c] : '',
+        ]);
+      }
+      blocks.add(MdTable(header, rows));
+      continue;
+    }
+    final bullet = _bullet.firstMatch(line);
+    final number = _number.firstMatch(line);
+    if (bullet != null || number != null) {
+      flush();
+      final ordered = number != null;
+      final pattern = ordered ? _number : _bullet;
+      final items = <String>[];
+      while (i < lines.length) {
+        final match = pattern.firstMatch(lines[i]);
+        if (match != null) {
+          items.add(match.group(ordered ? 2 : 1)!);
+        } else if (lines[i].startsWith('  ') && lines[i].trim().isNotEmpty) {
+          items.last = '${items.last}\n${lines[i].trim()}';
+        } else if (lines[i].trim().isEmpty &&
+            i + 1 < lines.length &&
+            pattern.hasMatch(lines[i + 1])) {
+          // A blank line between items keeps one list.
+        } else {
+          break;
+        }
+        i++;
+      }
+      blocks.add(
+        MdList(
+          items,
+          ordered: ordered,
+          start: ordered ? int.parse(number.group(1)!) : 1,
+        ),
+      );
+      continue;
+    }
+    if (line.trim().isEmpty) {
+      flush();
+    } else {
+      paragraph.add(line.trimRight());
+    }
+    i++;
+  }
+  flush();
+  return blocks;
+}
+
+class MdSpan {
+  const MdSpan(
+    this.text, {
+    this.bold = false,
+    this.italic = false,
+    this.code = false,
+  });
+  final String text;
+  final bool bold;
+  final bool italic;
+  final bool code;
+}
+
+final _inline = RegExp(
+  r'`([^`]+)`'
+  r'|\*\*(?=\S)((?:`[^`]*`|[^`])+?)(?<=\S)\*\*'
+  r'|(?<![\w*])\*(?=[^\s*])((?:`[^`]*`|[^`*])+?)(?<=[^\s*])\*(?![\w*])',
+);
+
+List<MdSpan> parseInline(
+  String text, {
+  bool bold = false,
+  bool italic = false,
+}) {
+  final spans = <MdSpan>[];
+  var last = 0;
+  void plain(String s) {
+    if (s.isNotEmpty) spans.add(MdSpan(s, bold: bold, italic: italic));
+  }
+
+  for (final m in _inline.allMatches(text)) {
+    plain(text.substring(last, m.start));
+    if (m.group(1) != null) {
+      spans.add(MdSpan(m.group(1)!, bold: bold, italic: italic, code: true));
+    } else if (m.group(2) != null) {
+      spans.addAll(parseInline(m.group(2)!, bold: true, italic: italic));
+    } else {
+      spans.addAll(parseInline(m.group(3)!, bold: bold, italic: true));
+    }
+    last = m.end;
+  }
+  plain(text.substring(last));
+  return spans;
+}

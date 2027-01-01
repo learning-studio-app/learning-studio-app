@@ -1,0 +1,258 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../src/rust/api/types.dart';
+import '../study/study_controller.dart';
+import '../widgets/controls.dart';
+import 'app_controller.dart';
+import 'context.dart';
+
+const _shortcuts = [
+  ('→ or N, ← or P', 'Next and previous step'),
+  ('O', 'Outline'),
+  ('/', 'Ask about this'),
+  ('F', 'Focus'),
+  ('Space or K', 'Play or pause an animation'),
+  ('J, L', 'Back and forward 5 s'),
+  ('1–4 or A–D', 'Select a choice'),
+  ('Enter', 'Check'),
+  ('T', 'Try again'),
+  ('Ctrl/⌘ + Enter', 'Send, commit or save'),
+  ('Esc', 'Close'),
+  ('Ctrl/⌘ + 1, 2, 3', 'Course, Review, Concepts'),
+  ('Ctrl/⌘ + R', 'Resume lecture'),
+  ('Ctrl/⌘ + F', 'Search concepts'),
+  ('Ctrl/⌘ + ,', 'Settings'),
+  ('Ctrl/⌘ + / − 0', 'Reading size'),
+  ('?', 'This list'),
+];
+
+void showShortcuts(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (context) => Dialog(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 440),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(24),
+        children: [
+          Text('Keyboard shortcuts', style: context.text.heading),
+          const SizedBox(height: 16),
+          for (final (keys, action) in _shortcuts)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 140,
+                    child: Text(keys, style: context.text.meta),
+                  ),
+                  Expanded(child: Text(action, style: context.text.label)),
+                ],
+              ),
+            ),
+          AppButton(
+            'Close',
+            autofocus: true,
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+
+/// The shortcuts of UX §11. Returns true when the key was used.
+bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
+  if (event is! KeyDownEvent || !app.ready) return false;
+  final key = event.logicalKey;
+  final keyboard = HardwareKeyboard.instance;
+  final command = keyboard.isControlPressed || keyboard.isMetaPressed;
+  final focused = FocusManager.instance.primaryFocus;
+  final editing =
+      focused?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
+  final study = app.route.screen == Screen.study ? app.study : null;
+
+  if (key == LogicalKeyboardKey.escape) {
+    if (editing) focused!.unfocus();
+    if (study != null) {
+      if (study.askOpen) {
+        study.closeAsk();
+      } else if (study.noteOpen) {
+        study.closeNote();
+      } else if (study.outlineSheet) {
+        study
+          ..outlineSheet = false
+          ..notify();
+      } else if (study.focus) {
+        study
+          ..focus = false
+          ..notify();
+      } else {
+        return false;
+      }
+      return true;
+    }
+    if (app.canBack) {
+      app.back();
+      return true;
+    }
+    return false;
+  }
+
+  if (command) {
+    final size = app.settings.readingSize;
+    switch (key) {
+      case LogicalKeyboardKey.digit1:
+        app.go(Screen.course);
+      case LogicalKeyboardKey.digit2:
+        app.go(Screen.review);
+      case LogicalKeyboardKey.digit3:
+        app.go(Screen.concepts);
+      case LogicalKeyboardKey.keyR:
+        app.resume();
+      case LogicalKeyboardKey.keyF:
+        if (app.destination != Screen.concepts) return false;
+        app.conceptSearch?.requestFocus();
+      case LogicalKeyboardKey.comma:
+        app.push(Screen.settings);
+      case LogicalKeyboardKey.equal || LogicalKeyboardKey.add:
+        app.saveSettings(readingSize: (size + 1).clamp(0, 4));
+      case LogicalKeyboardKey.minus:
+        app.saveSettings(readingSize: (size - 1).clamp(0, 4));
+      case LogicalKeyboardKey.digit0:
+        app.saveSettings(readingSize: 2);
+      case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter:
+        if (study == null) return false;
+        if (study.askOpen) {
+          study.send();
+        } else if (study.item case TimelineItem_Step(:final field0)
+            when field0.prediction?.status == PredictionStatus.open) {
+          study.resolveGate(field0, skip: false);
+        } else {
+          return false;
+        }
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  if (editing) return false;
+  if (event.character == '?') {
+    showShortcuts(context);
+    return true;
+  }
+  if (study == null) return false;
+  // Arrows move a focused slider.
+  if (focused?.context?.findAncestorWidgetOfExactType<Slider>() != null &&
+      (key == LogicalKeyboardKey.arrowLeft ||
+          key == LogicalKeyboardKey.arrowRight)) {
+    return false;
+  }
+  // Space and Enter belong to a focused control.
+  final onControl =
+      focused?.context?.findAncestorWidgetOfExactType<Tappable>() != null;
+  return _studyKey(context, study, key, onControl);
+}
+
+bool _studyKey(
+  BuildContext context,
+  StudyController study,
+  LogicalKeyboardKey key,
+  bool onControl,
+) {
+  switch (key) {
+    case LogicalKeyboardKey.arrowRight || LogicalKeyboardKey.keyN:
+      study.next();
+    case LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.keyP:
+      study.previous();
+    case LogicalKeyboardKey.keyO:
+      if (context.layout.expanded) {
+        study.outlinePane = !study.outlinePane;
+      } else {
+        study.outlineSheet = !study.outlineSheet;
+      }
+      study.notify();
+    case LogicalKeyboardKey.slash:
+      study.openAsk();
+    case LogicalKeyboardKey.keyF:
+      if (!context.layout.expanded) return false;
+      study
+        ..focus = !study.focus
+        ..notify();
+    default:
+      return _mediaKey(study, key, onControl) ||
+          _quizKey(study, key, onControl);
+  }
+  return true;
+}
+
+bool _mediaKey(StudyController study, LogicalKeyboardKey key, bool onControl) {
+  if (study.item is! TimelineItem_Step) return false;
+  final player = study.playerFor(study.anchorStep);
+  if (player == null ||
+      study.anchorStep.prediction?.status == PredictionStatus.open) {
+    return false;
+  }
+  switch (key) {
+    case LogicalKeyboardKey.space when !onControl:
+    case LogicalKeyboardKey.keyK:
+      player.playing ? player.pause() : player.play();
+    case LogicalKeyboardKey.keyJ:
+      player.seek(player.position - const Duration(seconds: 5));
+    case LogicalKeyboardKey.keyL:
+      player.seek(player.position + const Duration(seconds: 5));
+    default:
+      return false;
+  }
+  return true;
+}
+
+bool _quizKey(StudyController study, LogicalKeyboardKey key, bool onControl) {
+  final quizzes = switch (study.item) {
+    TimelineItem_Step(:final field0) => field0.quizzes,
+    TimelineItem_Stop(:final field0) => [
+      for (final op in field0.items) ...op.quizzes,
+    ],
+  };
+  final open = [
+    for (final q in quizzes)
+      if (study.quizState(q).verdictFor(q) == null) q,
+  ];
+  if (key == LogicalKeyboardKey.keyT) {
+    final wrong = [
+      for (final q in quizzes)
+        if (study.quizState(q).verdictFor(q)?.correct == false) q,
+    ];
+    if (wrong.isEmpty) return false;
+    study.retry(wrong.first);
+    return true;
+  }
+  if (open.isEmpty) return false;
+  final quiz = open.first;
+  final state = study.quizState(quiz);
+  if (key == LogicalKeyboardKey.enter) {
+    if (onControl || state.selected == null) return false;
+    study.check(quiz);
+    return true;
+  }
+  const digits = [
+    LogicalKeyboardKey.digit1,
+    LogicalKeyboardKey.digit2,
+    LogicalKeyboardKey.digit3,
+    LogicalKeyboardKey.digit4,
+  ];
+  const letters = [
+    LogicalKeyboardKey.keyA,
+    LogicalKeyboardKey.keyB,
+    LogicalKeyboardKey.keyC,
+    LogicalKeyboardKey.keyD,
+  ];
+  var choice = digits.indexOf(key);
+  if (choice < 0) choice = letters.indexOf(key);
+  if (choice < 0 || choice >= quiz.choices.length) return false;
+  state.selected = choice;
+  study.notify();
+  return true;
+}

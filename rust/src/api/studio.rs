@@ -4,6 +4,7 @@
 //! and are on disk when the call returns; the shell re-reads the views it shows afterwards.
 
 use super::types::*;
+use crate::app::Core;
 use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
 
@@ -15,24 +16,33 @@ pub fn init_app() {
 type Result<T> = std::result::Result<T, StudioError>;
 
 #[frb(opaque)]
-pub struct Studio {}
+pub struct Studio {
+    core: Core,
+}
 
-#[allow(unused_variables)]
 impl Studio {
     /// Opens the data directory, finishing or rolling back any interrupted write. A learner
     /// file that cannot be read does not fail here: `CorruptState` comes from the course calls.
     pub fn open(config: CoreConfig) -> Result<Studio> {
-        todo!()
+        Ok(Studio {
+            core: Core::open(config)?,
+        })
     }
 
     // ------------------------------------------------------------ library
 
     pub fn library(&self) -> Result<Vec<LibraryCourse>> {
-        todo!()
+        self.core.library()
     }
     /// Downloads the course text at its pinned commit. Nothing is visible until it is complete.
-    pub fn install_course(&self, series_id: String, sink: StreamSink<DownloadProgress>) -> Result<()> {
-        todo!()
+    pub fn install_course(
+        &self,
+        series_id: String,
+        sink: StreamSink<DownloadProgress>,
+    ) -> Result<()> {
+        self.core.install_course(&series_id, &mut |p| {
+            let _ = sink.add(p);
+        })
     }
     /// Downloads one lecture's media, or the whole course's when `lecture_id` is `None`.
     /// Files already cached and verified are skipped.
@@ -42,7 +52,10 @@ impl Studio {
         lecture_id: Option<String>,
         sink: StreamSink<DownloadProgress>,
     ) -> Result<()> {
-        todo!()
+        self.core
+            .download_media(&series_id, lecture_id.as_deref(), &mut |p| {
+                let _ = sink.add(p);
+            })
     }
     /// Downloads a single media file for the step on screen.
     pub fn download_step_media(
@@ -52,33 +65,36 @@ impl Studio {
         media_id: String,
         sink: StreamSink<DownloadProgress>,
     ) -> Result<()> {
-        todo!()
+        self.core
+            .download_step_media(&series_id, &lecture_id, &media_id, &mut |p| {
+                let _ = sink.add(p);
+            })
     }
     /// Stops every running download of the course; each ends with `Cancelled`.
     pub fn cancel_downloads(&self, series_id: String) {
-        todo!()
+        self.core.cancel_downloads(&series_id)
     }
     pub fn remove_media(&self, series_id: String) -> Result<()> {
-        todo!()
+        self.core.remove_media(&series_id)
     }
     /// Deletes the course's content and media. Learner data stays.
     pub fn remove_course(&self, series_id: String) -> Result<()> {
-        todo!()
+        self.core.remove_course(&series_id)
     }
     pub fn storage(&self) -> Result<Vec<CourseStorage>> {
-        todo!()
+        self.core.storage()
     }
 
     // ------------------------------------------------------------ course and lecture
 
     pub fn course_overview(&self, series_id: String) -> Result<CourseOverview> {
-        todo!()
+        self.core.course_overview(&series_id)
     }
     pub fn lecture_detail(&self, series_id: String, lecture_id: String) -> Result<LectureDetail> {
-        todo!()
+        self.core.lecture_detail(&series_id, &lecture_id)
     }
     pub fn lecture_view(&self, series_id: String, lecture_id: String) -> Result<LectureView> {
-        todo!()
+        self.core.lecture_view(&series_id, &lecture_id)
     }
     /// Saves where the learner is. Opening a lecture's first step starts the lecture.
     pub fn set_position(
@@ -89,14 +105,20 @@ impl Studio {
         media_id: Option<String>,
         media_time_s: Option<f64>,
     ) -> Result<()> {
-        todo!()
+        self.core.set_position(
+            &series_id,
+            &lecture_id,
+            &segment_id,
+            media_id.as_deref(),
+            media_time_s,
+        )
     }
     pub fn scroll_offset(&self, series_id: String, item_id: String) -> f64 {
-        todo!()
+        self.core.scroll_offset(&series_id, &item_id)
     }
     /// `item_id` is a segment id or `<lecture_id>/<stop_id>`.
     pub fn set_scroll_offset(&self, series_id: String, item_id: String, offset: f64) -> Result<()> {
-        todo!()
+        self.core.set_scroll_offset(&series_id, &item_id, offset)
     }
     pub fn set_step_done(
         &self,
@@ -105,7 +127,8 @@ impl Studio {
         segment_id: String,
         done: bool,
     ) -> Result<()> {
-        todo!()
+        self.core
+            .set_step_done(&series_id, &lecture_id, &segment_id, done)
     }
     /// Commits a prediction, or skips the gate when `text` is `None`.
     pub fn resolve_prediction(
@@ -116,8 +139,15 @@ impl Studio {
         text: Option<String>,
         confidence: Option<Confidence>,
     ) -> Result<PredictionView> {
-        todo!()
+        self.core.resolve_prediction(
+            &series_id,
+            &lecture_id,
+            &segment_id,
+            text.as_deref(),
+            confidence,
+        )
     }
+    #[allow(clippy::too_many_arguments)]
     pub fn answer_quiz(
         &self,
         series_id: String,
@@ -128,7 +158,15 @@ impl Studio {
         confidence: Option<Confidence>,
         reasoning: Option<String>,
     ) -> Result<QuizResult> {
-        todo!()
+        self.core.answer_quiz(
+            &series_id,
+            &lecture_id,
+            &quiz_id,
+            op_id.as_deref(),
+            answer_index,
+            confidence,
+            reasoning.as_deref(),
+        )
     }
     pub fn set_exercise_status(
         &self,
@@ -137,14 +175,15 @@ impl Studio {
         exercise_id: String,
         status: ExerciseStatus,
     ) -> Result<()> {
-        todo!()
+        self.core
+            .set_exercise_status(&series_id, &lecture_id, &exercise_id, status)
     }
 
     // ------------------------------------------------------------ asking and overlays
 
     /// Classifies the question on this device and schedules any review it calls for.
     pub fn ask(&self, request: AskRequest) -> Result<AskResult> {
-        todo!()
+        self.core.ask(&request)
     }
     /// Re-runs a question's classification with the concept the learner picked.
     pub fn choose_concept(
@@ -153,30 +192,36 @@ impl Studio {
         question_id: String,
         concept_id: String,
     ) -> Result<AskResult> {
-        todo!()
+        self.core
+            .choose_concept(&series_id, &question_id, &concept_id)
     }
     /// Marks a bridge, warm-up, stretch card, annotation or resource as read.
     pub fn complete_op(&self, series_id: String, lecture_id: String, op_id: String) -> Result<()> {
-        todo!()
+        self.core.complete_op(&series_id, &lecture_id, &op_id)
     }
-    pub fn dismiss_ops(&self, series_id: String, lecture_id: String, op_ids: Vec<String>) -> Result<()> {
-        todo!()
+    pub fn dismiss_ops(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        op_ids: Vec<String>,
+    ) -> Result<()> {
+        self.core.dismiss_ops(&series_id, &lecture_id, &op_ids)
     }
     pub fn restore_op(&self, series_id: String, lecture_id: String, op_id: String) -> Result<()> {
-        todo!()
+        self.core.restore_op(&series_id, &lecture_id, &op_id)
     }
 
     // ------------------------------------------------------------ review
 
     pub fn review_overview(&self, series_id: String) -> Result<ReviewOverview> {
-        todo!()
+        self.core.review_overview(&series_id)
     }
     /// Dismisses the gap and every active op it owns.
     pub fn dismiss_gap(&self, series_id: String, gap_id: String) -> Result<()> {
-        todo!()
+        self.core.dismiss_gap(&series_id, &gap_id)
     }
     pub fn due_cards(&self, series_id: String) -> Result<Vec<DueCard>> {
-        todo!()
+        self.core.due_cards(&series_id)
     }
     pub fn answer_due_card(
         &self,
@@ -185,16 +230,17 @@ impl Studio {
         answer_index: u32,
         confidence: Option<Confidence>,
     ) -> Result<QuizResult> {
-        todo!()
+        self.core
+            .answer_due_card(&series_id, &card_id, answer_index, confidence)
     }
 
     // ------------------------------------------------------------ concepts
 
     pub fn concepts(&self, series_id: String) -> Result<Vec<ConceptRow>> {
-        todo!()
+        self.core.concepts(&series_id)
     }
     pub fn concept_detail(&self, series_id: String, concept_id: String) -> Result<ConceptDetail> {
-        todo!()
+        self.core.concept_detail(&series_id, &concept_id)
     }
 
     // ------------------------------------------------------------ notes
@@ -209,46 +255,55 @@ impl Studio {
         title: String,
         body_md: String,
     ) -> Result<NoteView> {
-        todo!()
+        self.core.save_note(
+            &series_id,
+            &lecture_id,
+            &segment_id,
+            note_id.as_deref(),
+            &title,
+            &body_md,
+        )
     }
     pub fn notes(&self, series_id: String, lecture_id: String) -> Result<Vec<NoteView>> {
-        todo!()
+        self.core.notes(&series_id, &lecture_id)
     }
     pub fn delete_note(&self, series_id: String, note_id: String) -> Result<()> {
-        todo!()
+        self.core.delete_note(&series_id, &note_id)
     }
 
     // ------------------------------------------------------------ settings and data
 
     pub fn settings(&self) -> AppSettings {
-        todo!()
+        self.core.settings()
     }
     pub fn save_settings(&self, settings: AppSettings) -> Result<()> {
-        todo!()
+        self.core.save_settings(&settings)
     }
     /// Writes a zip of the learner's data to `path`. Works on corrupt data too.
     pub fn export_data(&self, path: String) -> Result<()> {
-        todo!()
+        self.core.export_data(&path)
     }
     /// Replaces the learner's data with a zip made by `export_data`; the old tree is kept aside.
     pub fn import_data(&self, path: String) -> Result<()> {
-        todo!()
+        self.core.import_data(&path)
     }
     pub fn reset_progress(&self, series_id: String) -> Result<()> {
-        todo!()
+        self.core.reset_progress(&series_id)
     }
     /// Recovery from `CorruptState`: moves the unreadable tree aside.
     pub fn start_fresh(&self) -> Result<()> {
-        todo!()
+        self.core.start_fresh()
     }
 
     // ------------------------------------------------------------ tutor
 
     /// Checks a Claude API key with one minimal request.
+    #[allow(unused_variables)]
     pub fn test_tutor_key(&self, api_key: String) -> Result<()> {
-        todo!()
+        Err(tutor_unavailable())
     }
     /// Sends a saved question to Claude. The local plan stands whatever happens here.
+    #[allow(unused_variables)]
     pub fn ask_tutor(
         &self,
         series_id: String,
@@ -256,6 +311,13 @@ impl Studio {
         api_key: String,
         sink: StreamSink<TutorEvent>,
     ) -> Result<()> {
-        todo!()
+        Err(tutor_unavailable())
+    }
+}
+
+fn tutor_unavailable() -> StudioError {
+    StudioError {
+        kind: ErrorKind::Invalid,
+        message: "the tutor is not available yet".to_string(),
     }
 }

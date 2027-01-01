@@ -1,0 +1,308 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app/context.dart';
+import '../src/rust/api/types.dart';
+import '../theme/theme.dart';
+import '../widgets/controls.dart';
+import '../widgets/markdown/inline.dart';
+import '../widgets/markdown/markdown_view.dart';
+import 'study_controller.dart';
+
+const _letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+class ConfidencePicker extends StatelessWidget {
+  const ConfidencePicker({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final Confidence? value;
+  final ValueChanged<Confidence>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 12,
+    runSpacing: 4,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text('How sure are you?', style: context.text.label),
+      Segmented<Confidence>(
+        options: const {
+          Confidence.low: 'Low',
+          Confidence.medium: 'Medium',
+          Confidence.high: 'High',
+        },
+        value: value,
+        onChanged: onChanged,
+      ),
+    ],
+  );
+}
+
+/// The state one question component needs from its host.
+class QuizQuestion extends StatelessWidget {
+  const QuizQuestion({
+    super.key,
+    required this.study,
+    required this.quiz,
+    required this.number,
+    required this.total,
+  });
+
+  final StudyController study;
+  final QuizView quiz;
+  final int number;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = study.quizState(quiz);
+    return QuizCard(
+      quiz: quiz,
+      state: state,
+      heading: 'Check $number of $total',
+      changed: study.notify,
+      onCheck: () => study.check(quiz),
+      onRetry: () => study.retry(quiz),
+      onAskReasoning: () {
+        final choice = state.selected ?? 0;
+        study.openAsk(
+          'I was sure the answer to "${quiz.prompt}" was '
+                  '"${quiz.choices[choice]}". ${state.reasoning}'
+              .trim(),
+        );
+      },
+    );
+  }
+}
+
+class QuizCard extends StatelessWidget {
+  const QuizCard({
+    super.key,
+    required this.quiz,
+    required this.state,
+    required this.heading,
+    required this.changed,
+    required this.onCheck,
+    this.onRetry,
+    this.onAskReasoning,
+    this.confidenceNeeded = false,
+  });
+
+  final QuizView quiz;
+  final QuizState state;
+  final String? heading;
+  final VoidCallback changed;
+  final VoidCallback onCheck;
+  final VoidCallback? onRetry;
+  final VoidCallback? onAskReasoning;
+  final bool confidenceNeeded;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final verdict = state.verdictFor(quiz);
+    final locked = verdict != null;
+    final selected = verdict?.answerIndex ?? state.selected;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (heading != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(heading!, style: context.text.small),
+          ),
+        MarkdownView(quiz.prompt),
+        const SizedBox(height: 12),
+        for (var i = 0; i < quiz.choices.length; i++)
+          _choice(context, i, selected, verdict),
+        if (!locked) ...[
+          const SizedBox(height: 12),
+          ConfidencePicker(
+            value: state.confidence,
+            onChanged: (v) {
+              state.confidence = v;
+              changed();
+            },
+          ),
+          Disclosure(
+            title: 'Explain your thinking (optional)',
+            open: state.explain,
+            onToggle: () {
+              state.explain = !state.explain;
+              changed();
+            },
+            child: _Reasoning(state: state),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(
+              'Check',
+              kind: selected == null ? ButtonKind.outlined : ButtonKind.filled,
+              onPressed: selected == null || state.busy ? null : onCheck,
+            ),
+          ),
+        ] else ...[
+          const SizedBox(height: 12),
+          Semantics(
+            liveRegion: true,
+            label: verdict.correct
+                ? 'Correct.'
+                : 'Not quite. The correct answer is '
+                      '${_letters[verdict.correctIndex]}.',
+            child: const SizedBox(height: 1, width: 1),
+          ),
+          if (!verdict.correct && verdict.highConfidenceMiss) ...[
+            OwnBlock(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'You were sure of this one. That is worth a closer look.',
+                    style: context.text.label,
+                  ),
+                  if (onAskReasoning != null)
+                    AppButton(
+                      'Ask about my reasoning',
+                      onPressed: onAskReasoning,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          Text('Why', style: context.text.small),
+          const SizedBox(height: 4),
+          MarkdownView(verdict.explanation, style: context.text.bodySmall),
+          if (!verdict.correct && onRetry != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: AppButton('Try again', onPressed: onRetry),
+            ),
+        ],
+        Container(height: 0, color: c.rule),
+      ],
+    );
+  }
+
+  Widget _choice(
+    BuildContext context,
+    int i,
+    int? selected,
+    QuizVerdict? verdict,
+  ) {
+    final c = context.colors;
+    final chosen = selected == i;
+    String? tag;
+    var color = chosen ? c.accent : c.rule;
+    var width = chosen ? 2.0 : 1.0;
+    if (verdict != null) {
+      if (chosen) {
+        tag = verdict.correct ? '✓ Correct' : '✕ Not quite';
+        color = verdict.correct ? c.success : c.sevSevere;
+      } else if (!verdict.correct && i == verdict.correctIndex) {
+        tag = '✓ Correct answer';
+        color = c.success;
+        width = 2;
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Tappable(
+        onTap: verdict != null
+            ? null
+            : () {
+                state.selected = i;
+                changed();
+              },
+        checked: chosen,
+        inGroup: true,
+        minHeight: 56,
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            border: Border.all(color: color, width: width),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                chosen
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                size: 20,
+                color: chosen ? c.accent : c.ruleStrong,
+              ),
+              const SizedBox(width: 8),
+              Text(_letters[i], style: context.text.meta),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      inlineSpan(
+                        context,
+                        quiz.choices[i],
+                        context.text.bodySmall,
+                      ),
+                    ),
+                    if (tag != null)
+                      Text(
+                        tag,
+                        style: weighted(
+                          context.text.label,
+                          FontWeight.w700,
+                        ).copyWith(color: color),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Reasoning extends StatefulWidget {
+  const _Reasoning({required this.state});
+  final QuizState state;
+
+  @override
+  State<_Reasoning> createState() => _ReasoningState();
+}
+
+class _ReasoningState extends State<_Reasoning> {
+  late final _text = TextEditingController(text: widget.state.reasoning);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: _text,
+    minLines: 3,
+    maxLines: 6,
+    maxLength: 600,
+    style: context.text.bodySmall,
+    decoration: const InputDecoration(hintText: 'Your reasoning'),
+    buildCounter:
+        (context, {required currentLength, required isFocused, maxLength}) =>
+            currentLength >= 500
+            ? Text('$currentLength / $maxLength', style: context.text.small)
+            : null,
+    onChanged: (v) {
+      widget.state.reasoning = v;
+      setState(() {});
+    },
+  );
+}

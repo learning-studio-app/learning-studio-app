@@ -1,0 +1,1194 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:learning_studio/src/rust/api/studio.dart';
+import 'package:learning_studio/src/rust/api/types.dart';
+
+const seriesId = 'llm-research-engineer-2027';
+const _courseDir = '/home/claude/course-llm-research-engineer';
+final _now = DateTime.utc(2027, 1, 12, 9);
+
+Map<String, dynamic> _json(String name) =>
+    jsonDecode(File('test/fixtures/$name').readAsStringSync())
+        as Map<String, dynamic>;
+
+List<T> _list<T>(Object? v) => (v as List? ?? const []).cast<T>();
+double _d(Object? v) => (v as num? ?? 0).toDouble();
+
+class FakeOp {
+  FakeOp(
+    this.opId,
+    this.kind,
+    this.lecture,
+    this.after, {
+    required this.title,
+    this.body = '',
+    this.est = 1,
+    this.conceptId,
+    this.quizzes = const [],
+    this.gapId,
+    this.question,
+    this.taughtIn,
+  });
+  final String opId;
+  final OpKind kind;
+  final String lecture;
+
+  /// Segment id, or null for the lecture start.
+  final String? after;
+  final String title;
+  final String body;
+  final double est;
+  final String? conceptId;
+  final List<String> quizzes;
+  final String? gapId;
+  final String? question;
+  final String? taughtIn;
+  OpStatus status = OpStatus.active;
+}
+
+class FakeGap {
+  FakeGap(this.id, this.classification, this.question);
+  final String id;
+  final Classification classification;
+  final QuestionView? question;
+  String? resolvedAt;
+  bool dismissed = false;
+}
+
+/// A [Studio] over the real course JSON with switchable states.
+class FakeStudio implements Studio {
+  FakeStudio({this.installed = true}) {
+    for (final c in _list<Map<String, dynamic>>(_graph['concepts'])) {
+      _concepts[c['concept_id'] as String] = c;
+    }
+    for (final q in _list<Map<String, dynamic>>(_l01['quizzes'])) {
+      _quizzes[q['quiz_id'] as String] = q;
+    }
+    for (final c in _concepts.values) {
+      for (final q in _list<Map<String, dynamic>>(
+        c['remedial_pop_questions'],
+      )) {
+        _quizzes[q['quiz_id'] as String] = q;
+      }
+    }
+  }
+
+  final Map<String, dynamic> _course = _json('course.json');
+  final Map<String, dynamic> _l01 = _json('L01.json');
+  final Map<String, dynamic> _graph = _json('concept_graph.json');
+  final Map<String, dynamic> _index = _json('lecture_index.json');
+  final Map<String, Map<String, dynamic>> _concepts = {};
+  final Map<String, Map<String, dynamic>> _quizzes = {};
+
+  // Switchable states.
+  bool installed;
+  bool offline = false;
+  bool corrupt = false;
+
+  /// Downloads emit one progress event and wait for [cancelDownloads].
+  bool holdDownloads = false;
+  ErrorKind? installFails;
+  bool failOpenLecture = false;
+  bool emptyReview = false;
+  List<String> dueQuizIds = [];
+  final Set<String> mediaCached = {};
+  final Set<String> done = {};
+  final Set<String> completedLectures = {};
+  final Map<String, (PredictionStatus, String?, Confidence?)> gates = {};
+  final Map<String, QuizVerdict> verdicts = {};
+  final Map<String, int> attempts = {};
+  final Map<String, ExerciseStatus> exercises = {};
+  final Map<String, double> scrolls = {};
+  final List<FakeOp> ops = [];
+  final List<FakeGap> gaps = [];
+  final List<QuestionView> questions = [];
+  final List<NoteView> noteList = [];
+  final Map<String, ConceptStatus> statuses = {};
+  final List<String> calls = [];
+  String? position;
+  AppSettings appSettings = const AppSettings(
+    theme: ThemeChoice.system,
+    readingSize: 2,
+    tutorModel: 'claude-opus-5-6',
+  );
+  final _held = <StreamController<DownloadProgress>>[];
+  ErrorKind? tutorFails;
+
+  List<Map<String, dynamic>> get segments => _list(_l01['segments']);
+
+  void _check() {
+    if (corrupt) {
+      throw const StudioError(kind: ErrorKind.corruptState, message: 'corrupt');
+    }
+  }
+
+  @override
+  void dispose() {}
+
+  @override
+  bool get isDisposed => false;
+
+  // ------------------------------------------------------------ library
+
+  @override
+  Future<List<LibraryCourse>> library_() async {
+    final catalog =
+        jsonDecode(File('assets/catalog.json').readAsStringSync()) as Map;
+    return [
+      for (final c in _list<Map<String, dynamic>>(catalog['courses']))
+        LibraryCourse(
+          seriesId: c['series_id'] as String,
+          title: c['title'] as String,
+          subtitle: c['subtitle'] as String? ?? '',
+          excerpt: c['excerpt'] as String? ?? '',
+          level: c['level'] as String? ?? '',
+          lectureCount: (c['lecture_count'] as num? ?? 0).toInt(),
+          estimatedHours: _d(c['estimated_hours']),
+          highlights: _list<String>(c['highlights']),
+          availability: c['series_id'] == seriesId && installed
+              ? Availability.installed
+              : c['status'] == 'available'
+              ? Availability.available
+              : Availability.inDevelopment,
+          lecturesCompleted: completedLectures.length,
+          updateAvailable: false,
+        ),
+    ];
+  }
+
+  Stream<DownloadProgress> _download(
+    int files,
+    int bytes,
+    void Function() finish, {
+    ErrorKind? fail,
+  }) {
+    DownloadProgress at(int n, bool end) => DownloadProgress(
+      filesDone: n,
+      filesTotal: files,
+      bytesDone: BigInt.from(bytes * n ~/ files),
+      bytesTotal: BigInt.from(bytes),
+      done: end,
+    );
+    final controller = StreamController<DownloadProgress>();
+    final error = fail ?? (offline ? ErrorKind.offline : null);
+    controller.onListen = () {
+      if (error != null) {
+        controller
+          ..addError(StudioError(kind: error, message: error.name))
+          ..close();
+      } else if (holdDownloads) {
+        controller.add(at(files ~/ 2, false));
+        _held.add(controller);
+      } else {
+        finish();
+        controller
+          ..add(at(files, true))
+          ..close();
+      }
+    };
+    return controller.stream;
+  }
+
+  @override
+  Stream<DownloadProgress> installCourse({required String seriesId}) =>
+      _download(27, 2400000, () => installed = true, fail: installFails);
+
+  List<Map<String, dynamic>> get _media => _list(_l01['media']);
+
+  @override
+  Stream<DownloadProgress> downloadMedia({
+    required String seriesId,
+    String? lectureId,
+  }) => _download(5, 7400000, () {
+    mediaCached.addAll(_media.map((m) => m['media_id'] as String));
+  });
+
+  @override
+  Stream<DownloadProgress> downloadStepMedia({
+    required String seriesId,
+    required String lectureId,
+    required String mediaId,
+  }) {
+    calls.add('downloadStepMedia $mediaId');
+    return _download(1, 843505, () => mediaCached.add(mediaId));
+  }
+
+  @override
+  Future<void> cancelDownloads({required String seriesId}) async {
+    for (final c in _held) {
+      c.addError(
+        const StudioError(kind: ErrorKind.cancelled, message: 'cancelled'),
+      );
+      unawaited(c.close());
+    }
+    _held.clear();
+  }
+
+  @override
+  Future<void> removeMedia({required String seriesId}) async =>
+      mediaCached.clear();
+
+  @override
+  Future<void> removeCourse({required String seriesId}) async {
+    installed = false;
+    mediaCached.clear();
+  }
+
+  @override
+  Future<List<CourseStorage>> storage() async => [
+    if (installed)
+      CourseStorage(
+        seriesId: seriesId,
+        title: _course['title'] as String,
+        textBytes: BigInt.from(2400000),
+        mediaBytesCached: BigInt.from(mediaCached.isEmpty ? 0 : 7400000),
+        mediaBytesTotal: BigInt.from(51000000),
+      ),
+  ];
+
+  // ------------------------------------------------------------ course
+
+  List<SpineStep> _spine(String id) {
+    if (id == 'L01') {
+      return [
+        for (final s in segments)
+          SpineStep(
+            segmentId: s['segment_id'] as String,
+            kind: _kind(s['kind'] as String),
+            durationMin: _d(s['duration_min']),
+            done:
+                completedLectures.contains(id) ||
+                done.contains(s['segment_id']),
+          ),
+      ];
+    }
+    final steps = _list<List<dynamic>>((_index[id] as Map)['steps']);
+    return [
+      for (var i = 0; i < steps.length; i++)
+        SpineStep(
+          segmentId: '$id.S${'${i + 1}'.padLeft(2, '0')}',
+          kind: _kind(steps[i][0] as String),
+          durationMin: _d(steps[i][1]),
+          done: completedLectures.contains(id),
+        ),
+    ];
+  }
+
+  StepKind _kind(String k) =>
+      k == 'break' ? StepKind.break_ : StepKind.values.byName(k);
+
+  LectureStatus _status(String id) {
+    if (completedLectures.contains(id)) return LectureStatus.completed;
+    if (id == 'L01' && (done.isNotEmpty || position != null)) {
+      return LectureStatus.inProgress;
+    }
+    return LectureStatus.notStarted;
+  }
+
+  double _added(String id) => ops
+      .where(
+        (o) =>
+            o.lecture == id &&
+            (o.status == OpStatus.active || o.status == OpStatus.completed),
+      )
+      .fold(0.0, (a, o) => a + o.est);
+
+  LectureRow _row(String id) {
+    final entry = _index[id] as Map;
+    return LectureRow(
+      lectureId: id,
+      number: int.parse(id.substring(1)),
+      shortTitle: entry['short_title'] as String,
+      durationMin: _d(entry['duration_min']),
+      status: _status(id),
+      addedMin: _added(id),
+      mediaCached: id == 'L01' && mediaCached.length >= 4,
+      spine: _spine(id),
+    );
+  }
+
+  ResumePoint _resume() {
+    final id = [
+      'L01',
+      'L02',
+      'L03',
+    ].firstWhere((l) => !completedLectures.contains(l), orElse: () => 'L04');
+    final spine = _spine(id);
+    var at = position != null && position!.startsWith(id)
+        ? spine.indexWhere((s) => s.segmentId == position)
+        : spine.indexWhere((s) => !s.done);
+    if (at < 0) at = 0;
+    return ResumePoint(
+      lectureId: id,
+      lectureShortTitle: (_index[id] as Map)['short_title'] as String,
+      segmentId: spine[at].segmentId,
+      stepNumber: at + 1,
+      stepCount: spine.length,
+      minutesLeft: spine.skip(at).fold(0.0, (a, s) => a + s.durationMin),
+      started: _status(id) != LectureStatus.notStarted,
+    );
+  }
+
+  @override
+  Future<CourseOverview> courseOverview({required String seriesId}) async {
+    _check();
+    return CourseOverview(
+      seriesId: seriesId,
+      title: _course['title'] as String,
+      subtitle: _course['subtitle'] as String,
+      gitUrl: 'https://github.com/learning-studio-app/course-llm-research-engineer.git',
+      commit: '2dc6a8d1b02239246aa709c15c527b8e0bf45f7b',
+      lecturesCompleted: completedLectures.length,
+      lecturesTotal: 24,
+      hoursDone: completedLectures.length * 2,
+      coreHours: 48,
+      resume: _resume(),
+      remedialPace: gaps.any(
+        (g) => !g.dismissed && g.classification.severity == Severity.severe,
+      ),
+      reviewBadge: dueQuizIds.length + gaps.where((g) => !g.dismissed).length,
+      phases: [
+        for (final p in _list<Map<String, dynamic>>(_course['phases']))
+          PhaseView(
+            phaseId: p['phase_id'] as String,
+            title: p['title'] as String,
+            summary: p['summary'] as String,
+            lectures: [
+              for (final id in _list<String>(p['lecture_ids'])) _row(id),
+            ],
+          ),
+      ],
+    );
+  }
+
+  List<ResourceView> _resources(Iterable<Map<String, dynamic>> list) => [
+    for (final r in list)
+      ResourceView(
+        title: r['title'] as String,
+        kind: r['kind'] as String? ?? 'doc',
+        authors: r['authors'] as String?,
+        year: r['year'] as int?,
+        url: r['url'] as String?,
+      ),
+  ];
+
+  ConceptRef _ref(String id) => ConceptRef(
+    conceptId: id,
+    title: _concepts[id]?['title'] as String? ?? id,
+  );
+
+  @override
+  Future<LectureDetail> lectureDetail({
+    required String seriesId,
+    required String lectureId,
+  }) async {
+    _check();
+    final resume = _resume();
+    final builds = _l01['builds_on'] as Map;
+    return LectureDetail(
+      row: _row(lectureId),
+      title: _l01['title'] as String,
+      summary: _l01['summary'] as String,
+      objectives: _objectives,
+      buildsOnMath: builds['math'] as String?,
+      buildsOnMentalModel: builds['mental_model'] as String?,
+      teaches: [for (final id in _list<String>(_l01['teaches'])) _ref(id)],
+      resources: _resources(_list<Map<String, dynamic>>(_l01['resources'])),
+      mediaBytes: BigInt.from(7400000),
+      mediaBytesCached: BigInt.from(mediaCached.length >= 4 ? 7400000 : 0),
+      resumeSegmentId: resume.segmentId,
+      resumeStepNumber: resume.stepNumber,
+      questions: questions.reversed.toList(),
+      notes: noteList,
+    );
+  }
+
+  List<Objective> get _objectives => [
+    for (final o in _list<Map<String, dynamic>>(_l01['objectives']))
+      Objective(
+        objectiveId: o['objective_id'] as String,
+        text: o['text'] as String,
+      ),
+  ];
+
+  // ------------------------------------------------------------ player
+
+  QuizView _quiz(String id, [String? opId]) {
+    final q = _quizzes[id]!;
+    return QuizView(
+      quizId: id,
+      opId: opId,
+      prompt: q['prompt'] as String,
+      choices: _list<String>(q['choices']),
+      attempts: attempts[id] ?? 0,
+      last: verdicts[id],
+    );
+  }
+
+  String? _mediaPath(Map<String, dynamic> m) {
+    final real = File('$_courseDir/media/${m['file']}');
+    return real.existsSync() ? real.path : 'test/fixtures/missing.png';
+  }
+
+  MediaView _mediaView(Map<String, dynamic> m, Map<String, dynamic> content) {
+    final id = m['media_id'] as String;
+    final youtube = m['kind'] == 'youtube';
+    return MediaView(
+      mediaId: id,
+      title: m['title'] as String? ?? '',
+      alt: m['alt'] as String? ?? '',
+      transcriptMd: m['transcript_md'] as String?,
+      durationS: m['duration_s'] == null ? null : _d(m['duration_s']),
+      chapters: [
+        for (final c in _list<Map<String, dynamic>>(m['chapters']))
+          Chapter(tS: _d(c['t_s']), title: c['title'] as String),
+      ],
+      bytes: BigInt.from((m['bytes'] as num? ?? 0).toInt()),
+      localPath: youtube || !mediaCached.contains(id) ? null : _mediaPath(m),
+      clip: youtube
+          ? ClipView(
+              url:
+                  'https://www.youtube.com/watch?v=${m['youtube_id']}'
+                  '&t=${_d(content['start_s']).round()}s',
+              credit: 'Percy Liang · Stanford Online',
+              startS: _d(content['start_s']),
+              endS: content['end_s'] == null ? null : _d(content['end_s']),
+            )
+          : null,
+    );
+  }
+
+  StepView _step(Map<String, dynamic> s, int number) {
+    final content = s['content'] as Map<String, dynamic>;
+    final id = s['segment_id'] as String;
+    final kind = _kind(s['kind'] as String);
+    final mediaId = content['media_id'] as String?;
+    final media = mediaId == null
+        ? null
+        : _media.firstWhere((m) => m['media_id'] == mediaId);
+    final prediction = s['prediction'] as Map<String, dynamic>?;
+    final gate = gates[id];
+    final exerciseId = content['exercise_id'] as String?;
+    final sources = _list<Map<String, dynamic>>(_l01['resources']).where(
+      (r) =>
+          r['resource_id'] == content['resource_id'] ||
+          _list<String>(content['resource_ids']).contains(r['resource_id']),
+    );
+    return StepView(
+      segmentId: id,
+      number: number,
+      kind: kind,
+      title: s['title'] as String,
+      startMin: _d(s['start_min']),
+      durationMin: _d(s['duration_min']),
+      objectiveId: _list<String>(s['objective_ids']).firstOrNull,
+      done: done.contains(id),
+      bodyMd:
+          (content['body_md'] ??
+                  content['notes_md'] ??
+                  content['excerpt_md'] ??
+                  '')
+              as String,
+      attribution: content['attribution'] as String?,
+      paperSection: content['section'] as String?,
+      sources: _resources(sources),
+      media: media == null ? null : _mediaView(media, content),
+      prediction: prediction == null
+          ? null
+          : PredictionView(
+              promptMd: prediction['prompt_md'] as String,
+              hintMd: prediction['hint_md'] as String?,
+              status: gate?.$1 ?? PredictionStatus.open,
+              text: gate?.$2,
+              confidence: gate?.$3,
+              keyIdeaMd: gate == null
+                  ? null
+                  : prediction['expected_key_idea_md'] as String,
+            ),
+      quizzes: [for (final q in _list<String>(content['quiz_ids'])) _quiz(q)],
+      exercise: exerciseId == null ? null : _exercise(exerciseId),
+      concepts: [for (final c in _list<String>(s['concept_ids'])) _ref(c)],
+      noteCount: noteList.where((n) => n.segmentId == id).length,
+    );
+  }
+
+  ExerciseView _exercise(String id) {
+    final e = _list<Map<String, dynamic>>(_l01['exercises'])
+        .firstWhere((e) => e['exercise_id'] == id);
+    const url =
+        'https://github.com/learning-studio-app/course-llm-research-engineer.git';
+    const repo = 'course-llm-research-engineer';
+    final command = e['test_command'] as String;
+    final cwd = e['test_command_cwd'] as String;
+    List<String> lines(String test) => [
+      'git clone $url',
+      'git -C $repo checkout 2dc6a8d1b02239246aa709c15c527b8e0bf45f7b',
+      'cd $repo/$cwd',
+      test,
+    ];
+    return ExerciseView(
+      exerciseId: id,
+      difficulty: e['difficulty'] as String,
+      estMin: _d(e['est_min']),
+      homeworkMin: _d(e['homework_min']),
+      briefMd: e['brief_md'] as String,
+      doneWhenMd: e['done_when_md'] as String,
+      hintsMd: e['hints_md'] as String?,
+      functions: _list<String>(e['functions']),
+      starterFile: e['starter_file'] as String?,
+      testFile: e['test_file'] as String?,
+      commandsPosix: lines(command),
+      commandsPowershell: lines(
+        command.replaceFirst('LAB_STARTER=1 ', r'$env:LAB_STARTER="1"; '),
+      ),
+      status: exercises[id] ?? ExerciseStatus.notStarted,
+    );
+  }
+
+  ReviewStop _stop(String lecture, String? after, List<FakeOp> list) {
+    final number = after == null ? 0 : int.parse(after.split('.S').last);
+    final live = list.where((o) => o.status != OpStatus.dismissed).toList();
+    return ReviewStop(
+      stopId: after == null ? 'start' : 'after:$after',
+      place: after == null ? StopPlace.start : StopPlace.afterStep,
+      afterStepNumber: number,
+      estMin: live.fold(0.0, (a, o) => a + o.est),
+      complete: live.every((o) => o.status == OpStatus.completed),
+      items: [
+        for (final o in live)
+          OpView(
+            opId: o.opId,
+            kind: o.kind,
+            status: o.status,
+            title: o.title,
+            bodyMd: o.body,
+            estMin: o.est,
+            concept: o.conceptId == null ? null : _ref(o.conceptId!),
+            resources: o.kind == OpKind.bridge
+                ? _resources(
+                    _list<Map<String, dynamic>>(
+                      _concepts[o.conceptId]?['remedial_resources'],
+                    ),
+                  )
+                : const [],
+            quizzes: [for (final q in o.quizzes) _quiz(q, o.opId)],
+            diagnostic: false,
+            gapId: o.gapId,
+            questionText: o.question,
+            questionLectureId: 'L01',
+            taughtIn: o.taughtIn,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<LectureView> lectureView({
+    required String seriesId,
+    required String lectureId,
+  }) async {
+    _check();
+    if (failOpenLecture || lectureId != 'L01') {
+      throw const StudioError(kind: ErrorKind.invalid, message: 'unreadable');
+    }
+    final mine = ops.where(
+      (o) => o.lecture == lectureId && o.status != OpStatus.dismissed,
+    );
+    final items = <TimelineItem>[];
+    final start = mine.where((o) => o.after == null).toList();
+    if (start.isNotEmpty) {
+      items.add(TimelineItem.stop(_stop(lectureId, null, start)));
+    }
+    for (var i = 0; i < segments.length; i++) {
+      final step = _step(segments[i], i + 1);
+      items.add(TimelineItem.step(step));
+      final after = mine.where((o) => o.after == step.segmentId).toList();
+      if (after.isNotEmpty) {
+        items.add(TimelineItem.stop(_stop(lectureId, step.segmentId, after)));
+      }
+    }
+    var resume = items.indexWhere(
+      (i) => i is TimelineItem_Step && i.field0.segmentId == position,
+    );
+    if (resume < 0) resume = 0;
+    return LectureView(
+      seriesId: seriesId,
+      lectureId: lectureId,
+      number: 1,
+      title: _l01['title'] as String,
+      shortTitle: _l01['short_title'] as String,
+      durationMin: 120,
+      status: _status(lectureId),
+      addedMin: _added(lectureId),
+      pendingReviewMin: ops
+          .where((o) => o.lecture == lectureId && o.status == OpStatus.active)
+          .fold(0.0, (a, o) => a + o.est),
+      objectives: _objectives,
+      items: items,
+      resumeIndex: resume,
+      nextLectureId: 'L02',
+    );
+  }
+
+  @override
+  Future<void> setPosition({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? mediaId,
+    double? mediaTimeS,
+  }) async => position = segmentId;
+
+  @override
+  Future<double> scrollOffset({
+    required String seriesId,
+    required String itemId,
+  }) async => scrolls[itemId] ?? 0;
+
+  @override
+  Future<void> setScrollOffset({
+    required String seriesId,
+    required String itemId,
+    required double offset,
+  }) async => scrolls[itemId] = offset;
+
+  @override
+  Future<void> setStepDone({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    required bool done,
+  }) async => done ? this.done.add(segmentId) : this.done.remove(segmentId);
+
+  @override
+  Future<PredictionView> resolvePrediction({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? text,
+    Confidence? confidence,
+  }) async {
+    gates[segmentId] = (
+      text == null ? PredictionStatus.skipped : PredictionStatus.committed,
+      text,
+      confidence,
+    );
+    final s = segments.firstWhere((s) => s['segment_id'] == segmentId);
+    return _step(s, 1).prediction!;
+  }
+
+  QuizResult _grade(String quizId, int answer, Confidence? confidence) {
+    final q = _quizzes[quizId]!;
+    final correct = answer == q['answer_index'];
+    attempts[quizId] = (attempts[quizId] ?? 0) + 1;
+    final verdict = QuizVerdict(
+      correct: correct,
+      answerIndex: answer,
+      correctIndex: q['answer_index'] as int,
+      explanation: q['explanation'] as String,
+      highConfidenceMiss: !correct && confidence == Confidence.high,
+    );
+    verdicts[quizId] = verdict;
+    for (final op in ops) {
+      if (op.quizzes.contains(quizId) &&
+          op.quizzes.every(verdicts.containsKey)) {
+        op.status = OpStatus.completed;
+      }
+    }
+    return QuizResult(
+      verdict: verdict,
+      closedGaps: const [],
+      openedGaps: const [],
+      nextDueAt: _now.add(const Duration(days: 4)).toIso8601String(),
+      concept: _ref(
+        _list<String>(q['concept_ids']).firstOrNull ?? 'math.jacobian',
+      ),
+    );
+  }
+
+  @override
+  Future<QuizResult> answerQuiz({
+    required String seriesId,
+    required String lectureId,
+    required String quizId,
+    String? opId,
+    required int answerIndex,
+    Confidence? confidence,
+    String? reasoning,
+  }) async => _grade(quizId, answerIndex, confidence);
+
+  @override
+  Future<void> setExerciseStatus({
+    required String seriesId,
+    required String lectureId,
+    required String exerciseId,
+    required ExerciseStatus status,
+  }) async => exercises[exerciseId] = status;
+
+  // ------------------------------------------------------------ ask
+
+  Classification _classify(
+    String concept,
+    Severity severity,
+    Relation relation, {
+    String? taughtIn,
+  }) => Classification(
+    concept: _ref(concept),
+    probe: Probe.definitional,
+    relation: relation,
+    severity: severity,
+    depth: 1,
+    probeWeight: 1,
+    masteryBefore: .3,
+    gapScore: .7,
+    taughtIn: taughtIn,
+  );
+
+  AddedOp _addedOp(FakeOp o) => AddedOp(
+    opId: o.opId,
+    kind: o.kind,
+    lectureId: o.lecture,
+    estMin: o.est,
+    overflow: false,
+    diagnostic: false,
+  );
+
+  final Map<String, AskResult> _asked = {};
+
+  @override
+  Future<AskResult> ask({required AskRequest request}) async {
+    final previous = _asked[request.requestId];
+    if (previous != null) return previous;
+    final text = request.questionText.toLowerCase();
+    final qid = 'Q-${questions.length + 1}';
+    Classification? c;
+    final added = <FakeOp>[];
+    var inPlace = false;
+    String? stop;
+    if (text.contains('jacobian')) {
+      c = _classify('math.jacobian', Severity.moderate, Relation.reviewed);
+      inPlace = gaps.any((g) => g.classification.concept == c!.concept);
+      if (!inPlace) {
+        final gap = 'G-${gaps.length + 1}';
+        final after = request.segmentId;
+        final title = c.concept.title;
+        FakeOp op(
+          String id,
+          OpKind kind,
+          String lecture,
+          String? at,
+          String name,
+          double est, {
+          String body = '',
+          List<String> quizzes = const [],
+        }) => FakeOp(
+          '$gap-$id',
+          kind,
+          lecture,
+          at,
+          title: name,
+          est: est,
+          body: body,
+          quizzes: quizzes,
+          conceptId: 'math.jacobian',
+          gapId: gap,
+          question: request.questionText,
+        );
+        final bridge =
+            _concepts['math.jacobian']!['remedial_bridge_summary'] as String;
+        added.addAll([
+          op(
+            'b',
+            OpKind.bridge,
+            'L01',
+            after,
+            'Bridge: $title',
+            4,
+            body: bridge,
+          ),
+          op(
+            'c1',
+            OpKind.check,
+            'L01',
+            after,
+            'Check',
+            1,
+            quizzes: ['math.jacobian.RQ1'],
+          ),
+          op(
+            'c2',
+            OpKind.check,
+            'L01',
+            after,
+            'Check',
+            1,
+            quizzes: ['math.jacobian.RQ2'],
+          ),
+          op('w', OpKind.warmup, 'L04', null, 'Warm-up: $title', 3),
+        ]);
+        ops.addAll(added);
+        gaps.add(
+          FakeGap(
+            gap,
+            c,
+            QuestionView(
+              questionId: qid,
+              askedAt: _now.toIso8601String(),
+              lectureId: request.lectureId,
+              segmentId: after,
+              stepNumber: after == null
+                  ? null
+                  : int.parse(after.split('.S').last),
+              questionText: request.questionText,
+              classification: c,
+            ),
+          ),
+        );
+        statuses['math.jacobian'] = ConceptStatus.gapOpen;
+        stop = 'after:$after';
+      }
+    } else if (text.contains('shard_map')) {
+      c = _classify(
+        'dist.gspmd_shard_map',
+        Severity.stretch,
+        Relation.future,
+        taughtIn: 'L14',
+      );
+      added.add(
+        FakeOp(
+          'S-1',
+          OpKind.stretch,
+          'L01',
+          request.segmentId,
+          title: 'Preview: shard_map',
+          est: 2,
+          body: 'Explicit per-device programs.',
+          taughtIn: 'L14',
+        ),
+      );
+      ops.addAll(added);
+    } else if (text.contains('vjp')) {
+      c = _classify(
+        'autodiff.vjp_reverse_mode',
+        Severity.onLevel,
+        Relation.taught,
+      );
+    }
+    questions.add(
+      QuestionView(
+        questionId: qid,
+        askedAt: _now.toIso8601String(),
+        lectureId: request.lectureId,
+        segmentId: request.segmentId,
+        stepNumber: request.segmentId == null
+            ? null
+            : int.parse(request.segmentId!.split('.S').last),
+        questionText: request.questionText,
+        classification: c,
+      ),
+    );
+    return _asked[request.requestId] = AskResult(
+      questionId: qid,
+      classification: c,
+      lowConfidence: false,
+      shortExplanationMd: c == null
+          ? null
+          : _concepts[c.concept.conceptId]?['remedial_bridge_summary']
+                as String?,
+      added: [for (final o in added) _addedOp(o)],
+      alreadyInPlace: inPlace,
+      stopId: stop,
+    );
+  }
+
+  @override
+  Future<AskResult> chooseConcept({
+    required String seriesId,
+    required String questionId,
+    required String conceptId,
+  }) async => AskResult(
+    questionId: questionId,
+    classification: _classify(conceptId, Severity.onLevel, Relation.assumed),
+    lowConfidence: false,
+    added: const [],
+    alreadyInPlace: false,
+  );
+
+  @override
+  Future<void> completeOp({
+    required String seriesId,
+    required String lectureId,
+    required String opId,
+  }) async => ops.firstWhere((o) => o.opId == opId).status = OpStatus.completed;
+
+  @override
+  Future<void> dismissOps({
+    required String seriesId,
+    required String lectureId,
+    required List<String> opIds,
+  }) async {
+    for (final o in ops) {
+      if (opIds.contains(o.opId)) o.status = OpStatus.dismissed;
+    }
+  }
+
+  @override
+  Future<void> restoreOp({
+    required String seriesId,
+    required String lectureId,
+    required String opId,
+  }) async => ops.firstWhere((o) => o.opId == opId).status = OpStatus.active;
+
+  // ------------------------------------------------------------ review
+
+  GapView _gapView(FakeGap g) {
+    final mine = ops.where((o) => o.gapId == g.id).toList();
+    final target = mine
+        .where((o) => o.status == OpStatus.active && o.lecture == 'L01')
+        .firstOrNull;
+    return GapView(
+      gapId: g.id,
+      classification: g.classification,
+      minutesLeft: mine
+          .where((o) => o.status == OpStatus.active)
+          .fold(0.0, (a, o) => a + o.est),
+      target: target?.after == null
+          ? null
+          : StopTarget(
+              lectureId: target!.lecture,
+              stopId: 'after:${target.after}',
+              afterStepNumber: int.parse(target.after!.split('.S').last),
+            ),
+      question: g.question,
+      ops: [
+        for (final o in mine)
+          GapOp(
+            opId: o.opId,
+            lectureId: o.lecture,
+            kind: o.kind,
+            status: o.status,
+            title: o.title,
+            estMin: o.est,
+          ),
+      ],
+      openedAt: _now.toIso8601String(),
+      resolvedAt: g.resolvedAt,
+    );
+  }
+
+  @override
+  Future<ReviewOverview> reviewOverview({required String seriesId}) async {
+    _check();
+    final answered = verdicts.length + dueQuizIds.length;
+    return ReviewOverview(
+      suggested: [
+        for (final g in gaps)
+          if (!g.dismissed && g.resolvedAt == null) _gapView(g),
+      ],
+      dueCount: dueQuizIds.length,
+      cardCount: emptyReview ? 0 : answered,
+      upcoming: emptyReview || answered == 0
+          ? const []
+          : [
+              UpcomingDue(
+                dueAt: DateTime.now()
+                    .add(const Duration(days: 1))
+                    .toIso8601String(),
+                count: 3,
+              ),
+            ],
+      closed: [
+        for (final g in gaps)
+          if (g.resolvedAt != null) _gapView(g),
+      ],
+    );
+  }
+
+  @override
+  Future<void> dismissGap({
+    required String seriesId,
+    required String gapId,
+  }) async {
+    gaps.firstWhere((g) => g.id == gapId).dismissed = true;
+    for (final o in ops) {
+      if (o.gapId == gapId) o.status = OpStatus.dismissed;
+    }
+  }
+
+  @override
+  Future<List<DueCard>> dueCards({required String seriesId}) async => [
+    for (final id in dueQuizIds)
+      DueCard(cardId: 'card:$id', quiz: _quiz(id).copyBlank()),
+  ];
+
+  @override
+  Future<QuizResult> answerDueCard({
+    required String seriesId,
+    required String cardId,
+    required int answerIndex,
+    Confidence? confidence,
+  }) async {
+    final id = cardId.substring(5);
+    dueQuizIds = [...dueQuizIds]..remove(id);
+    return _grade(id, answerIndex, confidence);
+  }
+
+  // ------------------------------------------------------------ concepts
+
+  ConceptRow _conceptRow(String id) {
+    final c = _concepts[id]!;
+    final tier = c['tier'] as int;
+    final gap = gaps
+        .where((g) => !g.dismissed && g.classification.concept.conceptId == id)
+        .firstOrNull;
+    final status = statuses[id] ?? ConceptStatus.unknown;
+    final lecture = _list<String>(_l01['teaches']).contains(id) ? 'L01' : null;
+    return ConceptRow(
+      conceptId: id,
+      title: c['title'] as String,
+      tier: tier,
+      tierName:
+          _list<Map<String, dynamic>>(_graph['tiers'])
+                  .firstWhere((t) => t['tier'] == tier)['name']
+              as String,
+      status: status,
+      openGapSeverity: gap?.classification.severity,
+      evidenceCount: status == ConceptStatus.unknown ? 0 : 3,
+      taughtIn: lecture,
+      keywords: _list<String>(c['keywords']),
+    );
+  }
+
+  @override
+  Future<List<ConceptRow>> concepts({required String seriesId}) async => [
+    for (var tier = 1; tier <= 5; tier++)
+      for (final c in _concepts.values)
+        if (c['tier'] == tier) _conceptRow(c['concept_id'] as String),
+  ];
+
+  @override
+  Future<ConceptDetail> conceptDetail({
+    required String seriesId,
+    required String conceptId,
+  }) async {
+    final c = _concepts[conceptId]!;
+    return ConceptDetail(
+      row: _conceptRow(conceptId),
+      summaryMd: c['remedial_bridge_summary'] as String? ?? '',
+      prerequisites: [
+        for (final id in _list<String>(c['prerequisites'])) _conceptRow(id),
+      ],
+      dependents: [
+        for (final other in _concepts.values)
+          if (_list<String>(other['prerequisites']).contains(conceptId))
+            _conceptRow(other['concept_id'] as String),
+      ],
+      resources: _resources(
+        _list<Map<String, dynamic>>(c['remedial_resources']),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ notes etc.
+
+  @override
+  Future<NoteView> saveNote({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    String? noteId,
+    required String title,
+    required String bodyMd,
+  }) async {
+    final note = NoteView(
+      noteId: noteId ?? 'N-${noteList.length + 1}',
+      lectureId: lectureId,
+      segmentId: segmentId,
+      title: title,
+      bodyMd: bodyMd,
+      updatedAt: _now.toIso8601String(),
+    );
+    noteList
+      ..removeWhere((n) => n.noteId == note.noteId)
+      ..add(note);
+    return note;
+  }
+
+  @override
+  Future<List<NoteView>> notes({
+    required String seriesId,
+    required String lectureId,
+  }) async => List.of(noteList);
+
+  @override
+  Future<void> deleteNote({
+    required String seriesId,
+    required String noteId,
+  }) async => noteList.removeWhere((n) => n.noteId == noteId);
+
+  @override
+  Future<AppSettings> settings() async => appSettings;
+
+  @override
+  Future<void> saveSettings({required AppSettings settings}) async =>
+      appSettings = settings;
+
+  @override
+  Future<void> exportData({required String path}) async =>
+      calls.add('export $path');
+
+  @override
+  Future<void> importData({required String path}) async {
+    calls.add('import $path');
+    corrupt = false;
+  }
+
+  @override
+  Future<void> resetProgress({required String seriesId}) async {
+    calls.add('reset');
+    done.clear();
+    gaps.clear();
+    ops.clear();
+    position = null;
+  }
+
+  @override
+  Future<void> startFresh() async {
+    calls.add('startFresh');
+    corrupt = false;
+  }
+
+  @override
+  Future<void> testTutorKey({required String apiKey}) async {
+    if (offline) {
+      throw const StudioError(kind: ErrorKind.offline, message: 'offline');
+    }
+    if (apiKey.contains('bad')) {
+      throw const StudioError(kind: ErrorKind.keyRejected, message: '401');
+    }
+  }
+
+  @override
+  Stream<TutorEvent> askTutor({
+    required String seriesId,
+    required String questionId,
+    required String apiKey,
+  }) async* {
+    final fail = tutorFails ?? (offline ? ErrorKind.offline : null);
+    if (fail != null) throw StudioError(kind: fail, message: fail.name);
+    yield const TutorEvent.text('The Jacobian holds one partial derivative ');
+    yield const TutorEvent.text('per output and input.');
+    yield const TutorEvent.done(TutorOutcome.noChange());
+  }
+}
+
+extension on QuizView {
+  QuizView copyBlank() => QuizView(
+    quizId: quizId,
+    prompt: prompt,
+    choices: choices,
+    attempts: attempts,
+  );
+}

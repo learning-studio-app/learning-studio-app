@@ -84,6 +84,33 @@ extension on Harness {
 }
 
 void main() {
+  testWidgets('the reply box keeps the keyboard after the first letter', (
+    tester,
+  ) async {
+    final (h, _) = await lesson(tester);
+    await h.openBox();
+    final box = find.byKey(replyFieldKey);
+    final editable = find.descendant(
+      of: box,
+      matching: find.byType(EditableText),
+    );
+    await tester.tap(box);
+    await h.settle();
+    final before = tester.state(editable);
+    // Through the keyboard connection, as a device types; enterText would
+    // open a new one.
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'W',
+        selection: TextSelection.collapsed(offset: 1),
+      ),
+    );
+    await h.settle();
+    expect(field(tester), 'W');
+    expect(tester.state(editable), same(before));
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+  });
+
   testWidgets('without speech there is no voice control', (tester) async {
     final h = await pumpApp(tester);
     await h.study(1);

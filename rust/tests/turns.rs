@@ -1380,3 +1380,96 @@ fn a_lesson_note_is_part_of_the_context_and_waits_for_consent_over_a_network() {
     core.set_teacher_sharing(true).unwrap();
     assert!(core.turn_text(&turn).unwrap().contains("LESSON-NOTE-MARK"));
 }
+
+// ----------------------------------------------- what the first real models got wrong
+
+#[test]
+fn no_turn_carries_the_words_of_an_unanswered_check() {
+    let (_env, core, model) = setup();
+    use_model(&core, &model, None);
+    let lecture = lecture_json();
+    for segment in lecture["segments"].as_array().unwrap() {
+        let page = segment["segment_id"].as_str().unwrap();
+        run(&core, &request(TurnKind::Reexplain, page));
+        let sent = model.sent();
+        for quiz in lecture["quizzes"].as_array().unwrap() {
+            assert!(!sent.contains(&head(&quiz["prompt"])), "{page}");
+        }
+        for choice in lecture["quizzes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|q| q["choices"].as_array().into_iter().flatten())
+            .filter(|c| c.as_str().is_some_and(|c| c.len() > 40))
+        {
+            assert!(!sent.contains(&head(choice)), "{page}: {choice}");
+        }
+    }
+    run(&core, &request(TurnKind::Reexplain, "L01.S05"));
+    let sent = model.sent();
+    assert!(sent.contains("This step has a check the learner has not answered"));
+    assert!(
+        sent.contains("L01.Q01 \u{2014} not answered yet; topic: "),
+        "{sent}"
+    );
+    assert!(!sent.contains("<open_check>"));
+}
+
+#[test]
+fn a_check_the_learner_asks_about_goes_without_its_key() {
+    let (_env, core, model) = setup();
+    go(&core, 5);
+    let lecture = lecture_json();
+    let quiz = &lecture["quizzes"][0];
+    let asked = ask(&core, 1, "L01", "L01.S05", "how do I start on this one?");
+    let mut turn = answer("L01.S05", &asked);
+    turn.quiz_id = Some("L01.Q01".into());
+    run(&core, &turn);
+    let sent = model.sent();
+    assert!(sent.contains("<open_check>\n") && sent.contains(&head(&quiz["prompt"])));
+    assert!(sent.contains("ask what they tried"));
+    assert!(!sent.contains(&head(&quiz["explanation"])) && !sent.contains("Correct:"));
+    let body = model.last();
+    let system = body["messages"][0]["content"].as_str().unwrap();
+    assert!(system.contains("ask no other question"));
+    assert!(system.contains("Never name a level, a state or a count"));
+}
+
+#[test]
+fn the_close_is_given_the_sure_wrong_answers_first_and_each_check_once() {
+    let (_env, core, model) = setup();
+    go(&core, 5);
+    let lecture = lecture_json();
+    let wrong = |n: usize| (lecture["quizzes"][n]["answer_index"].as_u64().unwrap() as u32 + 1) % 2;
+    for (n, id) in [(0, "L01.Q01"), (0, "L01.Q01"), (1, "L01.Q02")] {
+        core.answer_quiz(
+            SERIES,
+            "L01",
+            id,
+            None,
+            wrong(n),
+            Some(Confidence::High),
+            None,
+        )
+        .unwrap();
+    }
+    go(&core, 27);
+    run(&core, &request(TurnKind::LessonClose, "L01.S27"));
+    let sent = model.sent();
+    let record = sent.split("<record>\n").nth(1).expect("a record");
+    assert!(
+        record.starts_with("Speak of this first: answered wrong while sure on 2 checks, about "),
+        "{record}"
+    );
+}
+
+#[test]
+fn ids_in_a_reply_are_neither_streamed_nor_kept() {
+    let (_env, core, model) = setup();
+    go(&core, 9);
+    let asked = ask(&core, 1, "L01", "L01.S09", "why rows?");
+    model.says("Look at L01.S09 again (L01.Q03).");
+    let events = run(&core, &answer("L01.S09", &asked));
+    assert_eq!(streamed(&events), "Look at again.");
+    assert_eq!(done(&events)[0].text_md, "Look at again.");
+}

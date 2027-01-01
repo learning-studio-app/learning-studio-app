@@ -430,7 +430,17 @@ void main() {
         whySummary: '',
         why: [],
         blocks: [],
-        myNotes: [note],
+        myNotes: [
+          note,
+          NoteView(
+            noteId: 'N-8',
+            lectureId: 'L01',
+            title: '',
+            bodyMd: '\n## Rows first\nThen columns.',
+            updatedAt: '2026-11-20T10:00:00Z',
+            placeLost: false,
+          ),
+        ],
         highlights: [
           TopicHighlight(
             paperId: 'p1',
@@ -447,6 +457,8 @@ void main() {
       find.text('› Highlight in "Attention Is All You Need", p. 4'),
       findsOneWidget,
     );
+    // Without a title, a note goes by how its text begins.
+    expect(find.text('› Rows first · 20 Nov 2026'), findsOneWidget);
     await h.tap('› Lost one · 20 Nov 2026 · Place not found');
     expect(h.app.route.screen, Screen.lecture);
     await tester.ensureVisible(find.text('Place not found'));

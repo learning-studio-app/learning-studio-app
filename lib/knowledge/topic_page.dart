@@ -463,7 +463,7 @@ class _TopicViewState extends State<TopicView> {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
                 [
-                  '› ${note.title} · ${date(note.updatedAt)}',
+                  '› ${noteName(note)} · ${date(note.updatedAt)}',
                   if (note.placeLost) placeNotFound,
                 ].join(' · '),
                 style: text.label,

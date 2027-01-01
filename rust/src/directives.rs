@@ -56,6 +56,135 @@ pub fn parse_full(reply: &str) -> (String, Directives, Option<String>) {
     (shown, found, filter.block)
 }
 
+/// The words that join ids into one list.
+const JOINING: [&str; 3] = ["and", "or", "to"];
+
+/// A step or check id: `L01.S09`, `L01.Q01`. A lesson's, `L01`, is its name on screen and
+/// stays.
+fn id_at(text: &str) -> Option<usize> {
+    let b = text.as_bytes();
+    let digit = |i: usize| b.get(i).is_some_and(u8::is_ascii_digit);
+    if !(b.first() == Some(&b'L') && digit(1) && digit(2)) {
+        return None;
+    }
+    let part =
+        b.get(3) == Some(&b'.') && matches!(b.get(4), Some(b'S' | b'Q')) && digit(5) && digit(6);
+    if !part {
+        return None;
+    }
+    let end = 7;
+    // Not the start of a longer word or a file's name.
+    let after = text[end..].chars().next();
+    let next = text[end..].chars().nth(1);
+    let longer = after.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '/'))
+        || (after == Some('.') && next.is_some_and(char::is_alphanumeric));
+    (!longer).then_some(end)
+}
+
+/// Where the text stops being certain: before the run of ids, joining words and marks at
+/// its end, which more text could turn into something to remove.
+fn settled(text: &str) -> usize {
+    let mut end = text.len();
+    loop {
+        let head = text[..end].trim_end_matches(|c: char| !c.is_alphanumeric() && c != '\n');
+        let start = head
+            .rfind(|c: char| !(c.is_alphanumeric() || c == '.'))
+            .map_or(0, |i| {
+                i + head[i..].chars().next().map_or(1, char::len_utf8)
+            });
+        let word = &head[start..];
+        let id_like = word.starts_with('L')
+            && word[1..]
+                .chars()
+                .all(|c| c.is_ascii_digit() || matches!(c, '.' | 'S' | 'Q'));
+        if word.is_empty() || !(id_like || JOINING.iter().any(|j| j.starts_with(word))) {
+            return head.len();
+        }
+        end = start;
+    }
+}
+
+/// `text` without bare course ids (lists of them too, and brackets left empty), outside
+/// code.
+pub fn without_ids(text: &str) -> String {
+    let mut out = String::new();
+    let mut fenced: Option<char> = None;
+    for line in text.split_inclusive('\n') {
+        match (fence(line), fenced) {
+            (Some((mark, _, _)), None) => fenced = Some(mark),
+            (Some((mark, _, rest)), Some(open)) if mark == open && rest.is_empty() => fenced = None,
+            (_, None) => {
+                // Every other piece between backticks is code.
+                for (i, piece) in line.split('`').enumerate() {
+                    if i > 0 {
+                        out.push('`');
+                    }
+                    if i % 2 == 0 {
+                        scrub(piece, &mut out);
+                    } else {
+                        out.push_str(piece);
+                    }
+                }
+                continue;
+            }
+            _ => {}
+        }
+        out.push_str(line);
+    }
+    out
+}
+
+/// Appends `piece`, which is no code, to `out` without its ids.
+fn scrub(piece: &str, out: &mut String) {
+    let mut rest = piece;
+    loop {
+        let found = rest.char_indices().find_map(|(at, _)| {
+            let before = rest[..at]
+                .chars()
+                .next_back()
+                .or_else(|| out.chars().next_back());
+            let bare = !before.is_some_and(|c| c.is_alphanumeric() || "._-/".contains(c));
+            let len = bare.then(|| id_at(&rest[at..])).flatten()?;
+            Some((at, at + len))
+        });
+        let Some((from, mut to)) = found else {
+            out.push_str(rest);
+            return;
+        };
+        // The ids that follow as one list.
+        loop {
+            let tail = &rest[to..];
+            let mut next = tail.trim_start_matches([' ', ',', '/', '&', '-', '\u{2013}']);
+            if let Some(after) = JOINING.iter().find_map(|j| next.strip_prefix(j)) {
+                next = after.trim_start_matches(' ');
+            }
+            let skipped = tail.len() - next.len();
+            match id_at(next).filter(|_| skipped > 0) {
+                Some(len) => to += skipped + len,
+                None => break,
+            }
+        }
+        out.push_str(&rest[..from]);
+        rest = &rest[to..];
+        for (open, close) in [("**", "**"), ("(", ")"), ("[", "]")] {
+            if out.ends_with(open) && rest.starts_with(close) {
+                out.truncate(out.len() - open.len());
+                rest = &rest[close.len()..];
+            }
+        }
+        let line_start = out.is_empty() || out.ends_with('\n');
+        if line_start {
+            rest = rest.trim_start_matches([' ', ':', '\u{2014}']);
+        } else if rest
+            .chars()
+            .next()
+            .is_none_or(|c| c.is_whitespace() || ".,;:!?)".contains(c))
+        {
+            out.truncate(out.trim_end_matches(' ').len());
+        }
+    }
+}
+
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 enum Line {
     /// Not yet known what kind of line it is.
@@ -127,6 +256,10 @@ pub struct DisplayFilter {
     block: Option<String>,
     /// Directive lines with no visible text after them.
     asked: Vec<String>,
+    /// The visible text so far, ids and all, and how much of it has been handed on
+    /// without them.
+    seen: String,
+    handed: usize,
 }
 
 impl DisplayFilter {
@@ -166,7 +299,16 @@ impl DisplayFilter {
                 _ => self.plain(c, &mut out),
             }
         }
-        out
+        self.seen.push_str(&out);
+        // An end that may yet prove to be part of an id is held back.
+        let stable = without_ids(&self.seen[..settled(&self.seen)]);
+        self.hand_on(&stable)
+    }
+
+    fn hand_on(&mut self, text: &str) -> String {
+        let new = text.get(self.handed..).unwrap_or_default().to_string();
+        self.handed = self.handed.max(text.len());
+        new
     }
 
     /// Call once the reply has ended; `block` then holds the `a2ui` block, if there was one.
@@ -190,7 +332,12 @@ impl DisplayFilter {
         self.head.clear();
         self.code = None;
         self.any = false;
-        out
+        self.seen.push_str(&out);
+        let all = without_ids(&self.seen);
+        let rest = self.hand_on(all.trim_end());
+        self.seen.clear();
+        self.handed = 0;
+        rest
     }
 
     pub fn block(&self) -> Option<&str> {
@@ -292,5 +439,37 @@ impl DisplayFilter {
         out.push(c);
         self.any = true;
         self.asked.clear();
+    }
+}
+
+#[cfg(test)]
+mod id_tests {
+    use super::{parse, without_ids, DisplayFilter};
+
+    const SAID: &str = "You missed L01.Q01, L01.Q02 and L01.Q03 today.\n\
+        See step L01.S09 (L01.S05) for the shapes, as in L01.\n\
+        **L01.Q04** asks it. Keep `L01.Q01`, L01.py and the L2 norm.\n\
+        ```\nid = L01.S09\n```\nDone with L02.";
+
+    const SHOWN: &str = "You missed today.\n\
+        See step for the shapes, as in L01.\n\
+        asks it. Keep `L01.Q01`, L01.py and the L2 norm.\n\
+        ```\nid = L01.S09\n```\nDone with L02.";
+
+    #[test]
+    fn bare_ids_are_not_shown_however_the_reply_is_cut() {
+        assert_eq!(without_ids(SAID), SHOWN);
+        assert_eq!(parse(SAID).0, SHOWN);
+        for size in 1..12 {
+            let mut filter = DisplayFilter::default();
+            let mut shown = String::new();
+            let chars: Vec<char> = SAID.chars().collect();
+            for chunk in chars.chunks(size) {
+                shown.push_str(&filter.push(&chunk.iter().collect::<String>()));
+                assert!(SHOWN.starts_with(&shown), "{size}: {shown:?}");
+            }
+            shown.push_str(&filter.finish());
+            assert_eq!(shown, SHOWN, "{size}");
+        }
     }
 }

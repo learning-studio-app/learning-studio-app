@@ -13,6 +13,17 @@ import '../widgets/controls.dart';
 
 const placeNotFound = 'Place not found';
 
+/// What to call a note in a list: its title, else how its text begins.
+String noteName(NoteView note) {
+  if (note.title.isNotEmpty) return note.title;
+  final line = note.bodyMd
+      .split('\n')
+      .map((l) => l.replaceFirst(RegExp(r'^[#>*\-\s]+'), '').trim())
+      .firstWhere((l) => l.isNotEmpty, orElse: () => 'Note')
+      .characters;
+  return line.length > 60 ? '${line.take(60)}\u2026' : line.string;
+}
+
 /// A note's step, or the lesson's Notes when the step can't be found.
 void openNotePlace(AppController app, String lectureId, String? segmentId) {
   if (segmentId == null) {
@@ -46,7 +57,7 @@ class LostNoteActions extends StatelessWidget {
       ),
       AppButton(
         'Edit',
-        semanticLabel: 'Edit note ${note.title}',
+        semanticLabel: 'Edit note ${noteName(note)}',
         kind: ButtonKind.mark,
         onPressed: () => showDialog<void>(
           context: context,

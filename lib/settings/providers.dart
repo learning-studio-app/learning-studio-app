@@ -107,7 +107,8 @@ String? privacyLine(Studio studio, ProviderProfile p) {
 const whatIsSent =
     'Sent to the model: what you wrote; the text of the page you are on; once '
     'you have tried its checks, the teacher\'s notes and worked examples for '
-    'it; the lesson\'s concept names, with labels for how well you know them; '
+    'it; which of its checks you have not tried, by topic only; the lesson\'s '
+    'concept names, marking any with an open gap or in review; '
     'your open reviews, missed checks and last question in this lesson; what '
     'the on-device check found; this page\'s recent conversation; and, unless '
     'you have paused, what the app has worked out about this step\'s topics '
@@ -115,7 +116,9 @@ const whatIsSent =
     'Sent to a model on this device, and to a server only after you agree: the '
     'text of this lesson\'s topic pages, your About you page, and your notes '
     'on these topics.\n\n'
-    'Never sent: answer keys or explanations of checks you have not tried; the '
+    'Never sent: the wording, choices, answer keys or explanations of checks '
+    'you have not tried (if a question is about one you have open, its wording '
+    'and choices go, never its answer); the '
     'key idea of a prediction you have not committed; other notes and topic '
     'pages; other pages\' conversations; mastery scores; or anything that '
     'identifies you or this device.';

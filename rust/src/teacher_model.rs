@@ -32,6 +32,9 @@ const MAX_CHECKS: usize = 5;
 const HISTORY_MESSAGES: usize = 6;
 const HISTORY_CHARS: usize = 2_000;
 const MAX_REASONING_CHARS: usize = 600;
+/// Goes with the only unanswered check whose words are sent: the one asked about.
+const OPEN_CHECK: &str = "The learner has this check open and has not answered it. Don't solve \
+it or say which choice is right; ask what they tried.";
 /// Errors in a row before the teacher carries on from the course (R23.6).
 const FALL_BACK_AFTER: u32 = 3;
 /// How many early stops are remembered; a finished turn's late stop is one too.
@@ -77,7 +80,11 @@ and one {\"card\":\"Suggestions\",\"items\":[1 to 3 things the learner might say
 characters each]}
 
 Use only ids listed for this turn. Add a directive or a card only when it helps. Never \
-mention directives, cards or ids in your text.";
+mention directives, cards or ids in your text. When you attach a check, with @@check or a \
+Check card, ask no other question in that reply.
+
+Never name a level, a state or a count about the learner unless you are quoting a line the \
+app gave you, and never speak of a declared or shown level.";
 
 /// Model turns running now and the errors seen in a row.
 #[derive(Debug, Default)]
@@ -162,7 +169,8 @@ fn task(kind: TurnKind) -> &'static str {
         }
         TurnKind::LessonClose => {
             "Tie what this learner found hard in this lesson, from the recorded facts, to what \
-             comes next. At most 90 words. No directive lines."
+             comes next. If the record starts with answers given as sure that were wrong, speak \
+             of those first. At most 90 words. No directive lines."
         }
     }
 }
@@ -239,12 +247,8 @@ fn visible_text(view: &LectureData, page: &Page) -> String {
 
 fn status_word(status: ConceptStatus) -> &'static str {
     match status {
-        ConceptStatus::Unknown => "No observations yet",
-        ConceptStatus::Developing => "Developing",
-        ConceptStatus::Proficient => "Proficient",
-        ConceptStatus::Mastered => "Mastered",
-        ConceptStatus::GapOpen => "Open gap",
         ConceptStatus::Remediating => "In review",
+        _ => "Open gap",
     }
 }
 
@@ -465,6 +469,43 @@ impl Core {
         Ok(data("on_device_result", &lines.join("\n")))
     }
 
+    /// The checks of this lesson the learner was sure of and got wrong, each counted once.
+    fn sure_wrong_line(&self, series: &str, view: &LectureData) -> Option<String> {
+        let lecture = &view.lecture.lecture_id;
+        let journal = std::fs::read_to_string(self.layout.journal(series)).ok()?;
+        let mut checks: BTreeSet<String> = BTreeSet::new();
+        let mut topics: BTreeSet<String> = BTreeSet::new();
+        for e in journal
+            .lines()
+            .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+        {
+            let missed = s(&e, "lecture_id") == Some(lecture)
+                && s(&e, "confidence") == Some("high")
+                && e["correct"] == json!(false);
+            let Some(quiz) = s(&e, "quiz_id").filter(|_| missed) else {
+                continue;
+            };
+            checks.insert(quiz.to_string());
+            let concepts = strs(&e, "concept_ids");
+            topics.extend(
+                concepts
+                    .iter()
+                    .take(1)
+                    .map(|c| title(view.course, c).to_string()),
+            );
+        }
+        let answers = match checks.len() {
+            0 => return None,
+            1 => "1 check".to_string(),
+            n => format!("{n} checks"),
+        };
+        let topics: Vec<String> = topics.into_iter().collect();
+        Some(format!(
+            "Speak of this first: answered wrong while sure on {answers}, about {}.",
+            topics.join(" and ")
+        ))
+    }
+
     /// R23.3: everything one turn sends, and nothing else.
     fn context_pack(
         &self,
@@ -484,10 +525,9 @@ impl Core {
         let predicted = self.predictions()[&prediction_key].clone();
         // R7.1: until the learner commits or skips, the page is only its prompt.
         let gated = segment.prediction.is_some() && predicted.is_null();
+        let open = |id: &str| lecture.quiz(id).is_some() && int(&answered[id], "attempts") == 0;
         // Authored teacher notes may state the answers of the step's checks.
-        let unanswered = strs(&segment.content, "quiz_ids")
-            .iter()
-            .any(|id| lecture.quiz(id).is_some() && int(&answered[id], "attempts") == 0);
+        let unanswered = strs(&segment.content, "quiz_ids").iter().any(|id| open(id));
 
         let mut material = vec![
             format!("Course: {}", course.title),
@@ -539,7 +579,12 @@ impl Core {
             .map(|id| {
                 let row = concept_row(course, view.state, id);
                 let known = row.evidence_count > 0 || row.open_gap_severity.is_some();
-                let status = if known {
+                // Only what is still to be done; a level's name is not for the model to say.
+                let open = matches!(
+                    row.status,
+                    ConceptStatus::GapOpen | ConceptStatus::Remediating
+                );
+                let status = if known && open {
                     format!(" ({})", status_word(row.status))
                 } else {
                     String::new()
@@ -588,8 +633,27 @@ impl Core {
                     );
                 if offered {
                     checks.push(quiz.quiz_id.clone());
-                    listed.push(format!("{} \u{2014} {}", quiz.quiz_id, quiz.key.prompt));
+                    // The words of an unanswered check stay on the device: a model that has
+                    // them works the same example.
+                    listed.push(if open(&quiz.quiz_id) {
+                        let topics: Vec<&str> =
+                            quiz.concept_ids.iter().map(|c| title(course, c)).collect();
+                        let topics = topics.join(", ");
+                        format!(
+                            "{} \u{2014} not answered yet; topic: {topics}",
+                            quiz.quiz_id
+                        )
+                    } else {
+                        format!("{} \u{2014} {}", quiz.quiz_id, quiz.key.prompt)
+                    });
                 }
+            }
+            if unanswered {
+                material.push(
+                    "This step has a check the learner has not answered. Its words are not \
+                     given to you."
+                        .to_string(),
+                );
             }
             if !listed.is_empty() {
                 material.push(format!("Checks you may ask:\n{}", listed.join("\n")));
@@ -674,6 +738,12 @@ impl Core {
             TurnKind::LessonOpen | TurnKind::LessonClose => {
                 let mut lines = record_lines(&view);
                 if request.kind == TurnKind::LessonClose {
+                    // What the close is to speak of first.
+                    if let Some(line) = self.sure_wrong_line(series, &view) {
+                        lines.insert(0, line);
+                    }
+                }
+                if request.kind == TurnKind::LessonClose {
                     let facts = self.recap_facts(series, &lecture.lecture_id)?;
                     lines.extend(facts.sentences);
                     lines.extend(facts.handoff_md.map(|h| format!("Next time: {h}")));
@@ -683,6 +753,24 @@ impl Core {
                 }
                 parts.push(data("record", &lines.join("\n")));
             }
+        }
+        let asking = matches!(request.kind, TurnKind::Answer | TurnKind::Reexplain);
+        let about = request
+            .quiz_id
+            .as_deref()
+            .filter(|id| asking && open(id))
+            .and_then(|id| lecture.quiz(id));
+        if let Some(quiz) = about {
+            let choices: Vec<String> = quiz
+                .key
+                .choices
+                .iter()
+                .enumerate()
+                .map(|(i, c)| format!("{}. {c}", i + 1))
+                .collect();
+            let words = format!("{}\n{}", quiz.key.prompt, choices.join("\n"));
+            parts.push(data("open_check", &words));
+            parts.push(OPEN_CHECK.to_string());
         }
         // What the app knows of the learner, if they have not paused it (R30.14).
         let closing = request.kind == TurnKind::LessonClose;
@@ -980,7 +1068,13 @@ impl Core {
             .filter(|_| !stopped && !silent(request.kind))
             .map(|b| cards::check(&b, &offered))
             .unwrap_or_default();
-        let mut extra = std::mem::take(&mut checked.fallback);
+        let mut extra = directives::without_ids(&std::mem::take(&mut checked.fallback));
+        for card in &mut checked.cards {
+            without_ids_in(card);
+        }
+        for suggestion in &mut checked.suggestions {
+            *suggestion = directives::without_ids(suggestion);
+        }
         if !extra.is_empty() {
             if !shown.is_empty() {
                 extra.insert_str(0, "\n\n");
@@ -1288,6 +1382,23 @@ impl Core {
             out.output_tokens += m["usage"]["output_tokens"].as_u64().unwrap_or(0);
         }
         Ok(out)
+    }
+}
+
+/// The words a card shows, without course ids. Ids it points with and code stay.
+fn without_ids_in(value: &mut Value) {
+    match value {
+        Value::String(text) => *text = directives::without_ids(text),
+        Value::Array(all) => all.iter_mut().for_each(without_ids_in),
+        Value::Object(map) => {
+            let code = map.get("card").and_then(Value::as_str) == Some("Code");
+            for (key, child) in map {
+                if !key.ends_with("_id") && !(code && key == "text") && key != "card" {
+                    without_ids_in(child);
+                }
+            }
+        }
+        _ => {}
     }
 }
 

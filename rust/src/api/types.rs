@@ -251,6 +251,10 @@ pub struct StepView {
     pub exercise: Option<ExerciseView>,
     pub concepts: Vec<ConceptRef>,
     pub note_count: u32,
+    /// What the teacher says as the page opens (R22.1); `None` when no rule applies.
+    pub opening: Option<TeacherLine>,
+    /// Messages in this page's conversation.
+    pub reply_count: u32,
 }
 
 #[derive(Debug, Clone)]
@@ -305,6 +309,15 @@ pub struct PredictionView {
     pub confidence: Option<Confidence>,
     /// Withheld until the gate is committed or skipped.
     pub key_idea_md: Option<String>,
+    /// The learner's own comparison with the key idea. Never touches mastery.
+    pub self_rating: Option<SelfRating>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SelfRating {
+    HadIt,
+    Partly,
+    MissedIt,
 }
 
 /// A question without its answer key.
@@ -387,6 +400,8 @@ pub struct ReviewStop {
     pub est_min: f64,
     pub complete: bool,
     pub items: Vec<OpView>,
+    pub opening: Option<TeacherLine>,
+    pub reply_count: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -645,6 +660,13 @@ pub struct AppSettings {
     /// Index into the five reading sizes; 2 is the default.
     pub reading_size: u32,
     pub tutor_model: String,
+    pub pace: Pace,
+    /// Saved model providers, at most one per kind. Keys are never here.
+    pub providers: Vec<ProviderProfile>,
+    /// The provider the teacher uses; `None` teaches from the course only.
+    pub active_provider: Option<ProviderKind>,
+    /// Ask before more model replies than this in one lesson; `None` never asks.
+    pub reply_limit: Option<u32>,
     /// Course opened last, so a cold start returns to it.
     pub last_series_id: Option<String>,
 }
@@ -671,4 +693,224 @@ pub enum TutorOutcome {
     SuggestionWithdrawn,
     NoChange,
     ReplyUnusable,
+}
+
+// ---------------------------------------------------------------- the teacher
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pace {
+    WithTeacher,
+    OnMyOwn,
+}
+
+/// A scripted line, assembled from authored course text and engine state.
+#[derive(Debug, Clone)]
+pub struct TeacherLine {
+    pub text_md: String,
+    /// The line already contains the step's `body_md`, so the page must not repeat it.
+    pub includes_body: bool,
+}
+
+/// The screen the app opens on.
+#[derive(Debug, Clone)]
+pub struct TodayView {
+    pub series_id: String,
+    pub course_title: String,
+    pub stage: TodayStage,
+    /// Greeting sentences in order.
+    pub greeting: Vec<String>,
+    /// The lesson to start or continue; `None` when the course is complete.
+    pub lesson: Option<LectureRow>,
+    pub resume: Option<ResumePoint>,
+    pub due_count: u32,
+    pub due_min: f64,
+    /// The most severe open gap with something left to do.
+    pub top_gap: Option<GapView>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TodayStage {
+    FirstRun,
+    MidLesson,
+    BetweenLessons,
+    Complete,
+}
+
+/// What the lesson's records say, for the recap page.
+#[derive(Debug, Clone)]
+pub struct RecapFacts {
+    /// Ready-to-show sentences (UX 8.8).
+    pub sentences: Vec<String>,
+    pub handoff_md: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MessageRole {
+    Teacher,
+    Learner,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MessageSource {
+    Course,
+    OnDeviceCheck,
+    Model,
+    /// The learner's own words or choice.
+    Learner,
+}
+
+/// One message of a page's conversation.
+#[derive(Debug, Clone)]
+pub struct ThreadMessage {
+    pub msg_id: String,
+    pub at: String,
+    /// Segment id or stop id.
+    pub page_id: String,
+    pub role: MessageRole,
+    pub source: MessageSource,
+    pub text_md: String,
+    /// Set on on-device results, so a reopened conversation shows them in full.
+    pub ask_result: Option<AskResult>,
+    /// This result followed a model's suggestion: `true` when it changed the plan.
+    pub plan_updated: Option<bool>,
+    /// An authored check the model asked for, with its current state.
+    pub check: Option<QuizView>,
+    /// An authored step the model pointed to.
+    pub step_link: Option<StepLink>,
+    pub model: Option<ModelTag>,
+    pub stopped: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct StepLink {
+    pub segment_id: String,
+    pub number: u32,
+    pub title: String,
+}
+
+/// Who wrote a model reply, where it ran and what it used.
+#[derive(Debug, Clone)]
+pub struct ModelTag {
+    pub provider: ProviderKind,
+    pub model: String,
+    pub host: HostClass,
+    pub input_tokens: Option<u64>,
+    pub output_tokens: Option<u64>,
+    /// Only when the server itself reported a cost.
+    pub cost_usd: Option<f64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TurnKind {
+    /// Answers the learner's message. Call `ask` first and pass its `question_id`.
+    Answer,
+    PredictionFeedback,
+    ReasoningFollowup,
+    Reexplain,
+    LessonOpen,
+    LessonClose,
+}
+
+#[derive(Debug, Clone)]
+pub struct TurnRequest {
+    /// Chosen by the shell; `stop_turn` takes the same id.
+    pub turn_id: String,
+    pub series_id: String,
+    pub lecture_id: String,
+    pub page_id: String,
+    pub kind: TurnKind,
+    /// For `Answer`.
+    pub question_id: Option<String>,
+    /// For `ReasoningFollowup`.
+    pub quiz_id: Option<String>,
+    pub op_id: Option<String>,
+    pub reasoning: Option<String>,
+    /// The learner agreed to go past the lesson's reply limit.
+    pub past_limit: bool,
+}
+
+/// Events of one model turn: any number of `Text`, then exactly one of the others.
+#[derive(Debug, Clone)]
+pub enum TurnEvent {
+    /// Text to append. Directive lines are already removed.
+    Text(String),
+    /// Finished or stopped; `messages` are the stored messages to show in place of the stream.
+    Done {
+        messages: Vec<ThreadMessage>,
+    },
+    Failed(TurnFailure),
+    /// Nothing was sent: the lesson has used this many replies.
+    LimitReached {
+        replies: u32,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FailureKind {
+    Offline,
+    KeyRejected,
+    RateLimited,
+    Timeout,
+    Unreachable,
+    ModelNotFound,
+    /// The model declined to answer.
+    Refused,
+    Server,
+}
+
+#[derive(Debug, Clone)]
+pub struct TurnFailure {
+    pub kind: FailureKind,
+    pub status: Option<u16>,
+    /// `host:port`, for "Can't reach ...".
+    pub host: String,
+    /// Third error in a row: the teacher carries on from the course until asked to try again.
+    pub fell_back: bool,
+}
+
+// ---------------------------------------------------------------- model providers
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ProviderKind {
+    Claude,
+    OpenAi,
+    Gemini,
+    OpenRouter,
+    /// Any OpenAI-compatible server, such as Ollama or MLX.
+    Local,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HostClass {
+    ThisDevice,
+    YourNetwork,
+    Internet,
+}
+
+#[derive(Debug, Clone)]
+pub struct ProviderProfile {
+    pub kind: ProviderKind,
+    pub base_url: String,
+    pub model: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct ModelInfo {
+    pub id: String,
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ProviderTest {
+    /// `None` when the model answered.
+    pub failure: Option<TurnFailure>,
+    pub latency_ms: u32,
+    pub model: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct LessonUsage {
+    pub replies: u32,
+    pub input_tokens: u64,
+    pub output_tokens: u64,
 }

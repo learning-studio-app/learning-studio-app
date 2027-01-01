@@ -757,6 +757,10 @@ impl Core {
                 .filter(|m| !m.is_empty())
                 .unwrap_or(DEFAULT_MODEL)
                 .to_string(),
+            pace: Pace::WithTeacher,
+            providers: Vec::new(),
+            active_provider: None,
+            reply_limit: Some(40),
             last_series_id: s(&v, "last_series_id").map(str::to_string),
         }
     }

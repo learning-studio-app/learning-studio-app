@@ -9,6 +9,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'types.dart';
 
+// These functions are ignored because they are not marked as `pub`: `tutor_unavailable`
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>>
 abstract class Studio implements RustOpaqueInterface {
   Future<QuizResult> answerDueCard({
@@ -46,6 +48,11 @@ abstract class Studio implements RustOpaqueInterface {
     required String seriesId,
     required String questionId,
     required String conceptId,
+  });
+
+  Future<void> clearConversation({
+    required String seriesId,
+    required String lectureId,
   });
 
   /// Marks a bridge, warm-up, stretch card, annotation or resource as read.
@@ -94,6 +101,9 @@ abstract class Studio implements RustOpaqueInterface {
   /// Writes a zip of the learner's data to `path`. Works on corrupt data too.
   Future<void> exportData({required String path});
 
+  /// Where a server address points, or `Invalid` when R17.3 refuses it.
+  HostClass hostClass({required String baseUrl});
+
   /// Replaces the learner's data with a zip made by `export_data`; the old tree is kept aside.
   Future<void> importData({required String path});
 
@@ -110,7 +120,39 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
   });
 
+  Future<List<ThreadMessage>> lessonTranscript({
+    required String seriesId,
+    required String lectureId,
+  });
+
+  Future<LessonUsage> lessonUsage({
+    required String seriesId,
+    required String lectureId,
+  });
+
   Future<List<LibraryCourse>> library_();
+
+  Future<List<ModelInfo>> listModels({
+    required ProviderKind kind,
+    required String baseUrl,
+    String? apiKey,
+  });
+
+  /// Concepts "That lost me" offers on this step, shakiest first; at most four (R22.3).
+  Future<List<ConceptRow>> lostCandidates({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+  });
+
+  /// The learner said this concept is the shaky one. Records and plans like a question.
+  Future<AskResult> lostOn({
+    required String requestId,
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    required String conceptId,
+  });
 
   Future<List<NoteView>> notes({
     required String seriesId,
@@ -121,6 +163,18 @@ abstract class Studio implements RustOpaqueInterface {
   /// file that cannot be read does not fail here: `CorruptState` comes from the course calls.
   static Future<Studio> open({required CoreConfig config}) =>
       RustLib.instance.api.crateApiStudioStudioOpen(config: config);
+
+  Future<PredictionView> ratePrediction({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    required SelfRating rating,
+  });
+
+  Future<RecapFacts> recapFacts({
+    required String seriesId,
+    required String lectureId,
+  });
 
   /// Deletes the course's content and media. Learner data stays.
   Future<void> removeCourse({required String seriesId});
@@ -143,6 +197,9 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
     required String opId,
   });
+
+  /// Forgets earlier failures, after "Try the model again".
+  Future<void> retryModel();
 
   Future<ReviewOverview> reviewOverview({required String seriesId});
 
@@ -198,8 +255,30 @@ abstract class Studio implements RustOpaqueInterface {
   /// Recovery from `CorruptState`: moves the unreadable tree aside.
   Future<void> startFresh();
 
+  /// Ends a running turn, keeping the text so far. Unknown ids are ignored.
+  Future<void> stopTurn({required String turnId});
+
   Future<List<CourseStorage>> storage();
+
+  /// Runs one model turn with the active provider. Closes the stream after the final event;
+  /// failures arrive as `TurnEvent::Failed`, never as a stream error.
+  Stream<TurnEvent> teacherTurn({required TurnRequest request, String? apiKey});
+
+  Future<ProviderTest> testProvider({
+    required ProviderProfile profile,
+    String? apiKey,
+  });
 
   /// Checks a Claude API key with one minimal request.
   Future<void> testTutorKey({required String apiKey});
+
+  /// A page's conversation, oldest first. `ask`, `lost_on`, `choose_concept` and model turns
+  /// append to it themselves. `page_id` is a segment id or stop id.
+  Future<List<ThreadMessage>> thread({
+    required String seriesId,
+    required String lectureId,
+    required String pageId,
+  });
+
+  Future<TodayView> today({required String seriesId});
 }

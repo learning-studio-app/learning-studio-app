@@ -295,6 +295,108 @@ impl Studio {
         self.core.start_fresh()
     }
 
+    // ------------------------------------------------------------ the teacher
+
+    pub fn today(&self, series_id: String) -> Result<TodayView> {
+        todo!()
+    }
+    pub fn recap_facts(&self, series_id: String, lecture_id: String) -> Result<RecapFacts> {
+        todo!()
+    }
+    pub fn rate_prediction(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        segment_id: String,
+        rating: SelfRating,
+    ) -> Result<PredictionView> {
+        todo!()
+    }
+    /// Concepts "That lost me" offers on this step, shakiest first; at most four (R22.3).
+    pub fn lost_candidates(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        segment_id: String,
+    ) -> Result<Vec<ConceptRow>> {
+        todo!()
+    }
+    /// The learner said this concept is the shaky one. Records and plans like a question.
+    pub fn lost_on(
+        &self,
+        request_id: String,
+        series_id: String,
+        lecture_id: String,
+        segment_id: String,
+        concept_id: String,
+    ) -> Result<AskResult> {
+        todo!()
+    }
+    /// A page's conversation, oldest first. `ask`, `lost_on`, `choose_concept` and model turns
+    /// append to it themselves. `page_id` is a segment id or stop id.
+    pub fn thread(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        page_id: String,
+    ) -> Result<Vec<ThreadMessage>> {
+        todo!()
+    }
+    pub fn lesson_transcript(
+        &self,
+        series_id: String,
+        lecture_id: String,
+    ) -> Result<Vec<ThreadMessage>> {
+        todo!()
+    }
+    pub fn clear_conversation(&self, series_id: String, lecture_id: String) -> Result<()> {
+        todo!()
+    }
+
+    // ------------------------------------------------------------ model providers
+
+    /// Where a server address points, or `Invalid` when R17.3 refuses it.
+    #[frb(sync)]
+    pub fn host_class(&self, base_url: String) -> Result<HostClass> {
+        todo!()
+    }
+    pub fn list_models(
+        &self,
+        kind: ProviderKind,
+        base_url: String,
+        api_key: Option<String>,
+    ) -> Result<Vec<ModelInfo>> {
+        todo!()
+    }
+    pub fn test_provider(
+        &self,
+        profile: ProviderProfile,
+        api_key: Option<String>,
+    ) -> Result<ProviderTest> {
+        todo!()
+    }
+    /// Runs one model turn with the active provider. Closes the stream after the final event;
+    /// failures arrive as `TurnEvent::Failed`, never as a stream error.
+    pub fn teacher_turn(
+        &self,
+        request: TurnRequest,
+        api_key: Option<String>,
+        sink: StreamSink<TurnEvent>,
+    ) -> Result<()> {
+        todo!()
+    }
+    /// Ends a running turn, keeping the text so far. Unknown ids are ignored.
+    pub fn stop_turn(&self, turn_id: String) {
+        todo!()
+    }
+    /// Forgets earlier failures, after "Try the model again".
+    pub fn retry_model(&self) {
+        todo!()
+    }
+    pub fn lesson_usage(&self, series_id: String, lecture_id: String) -> Result<LessonUsage> {
+        todo!()
+    }
+
     // ------------------------------------------------------------ tutor
 
     /// Checks a Claude API key with one minimal request.

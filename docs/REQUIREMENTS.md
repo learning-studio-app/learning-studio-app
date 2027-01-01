@@ -1,25 +1,34 @@
-# Learning Studio app: v1 requirements
+# Learning Studio app: requirements
 
-Status: accepted for v1. Companion: [UX_SPEC.md](UX_SPEC.md).
-Sources read: `learning-studio/docs/specs/01–04`, `plugin/sidecars/learning_studio/lib/*.mjs`, `public/app.js`, `course-llm-research-engineer` (course.json, concept_graph.json, L01–L24, schemas, examples), `catalog/catalog.json`.
+Companion: [UX_SPEC.md](UX_SPEC.md) (how it looks and reads), [PLAN.md](PLAN.md) (what is built and what is next).
 
-Terms. **Core** = the Rust crate. **Shell** = the Flutter app. **Plugin** = the existing Learning Studio sidecar. **Step** = one lecture segment. **Review stop** = overlay items inserted between steps. Size classes (window width, logical px): **compact** < 600, **medium** 600–1023, **expanded** ≥ 1024.
+Terms. **Core** = the Rust crate. **Shell** = the Flutter app. **Plugin** = the existing Learning Studio sidecar. **Lesson** = one lecture, taken with the teacher. **Step** = one lecture segment; a **page** is a step or a review stop. **Teacher** = the voice that leads a lesson: scripted from the course, or a language model when one is active. **Engine** = the deterministic gap engine, mastery and scheduling code. Size classes (window width, logical px): **compact** < 600, **medium** 600–1023, **expanded** ≥ 1024.
 
-Priority. **P0** = v1 does not ship without it. **P1** = in v1 scope, built after every P0 passes; first to cut. Nothing else is in v1.
+Priority. **P0** = in this release. **P1** = built last, first to cut. "Later" = not in this release.
 
 ---
 
-## 1. Who it is for
+## 1. The product
 
-An engineer or researcher working through *LLM Research Engineer 2027* (24 lectures × 120 min, JAX labs) alone, over weeks. They read on whatever device is at hand: lectures and labs at a laptop, reading, quizzes and reviews on an iPad or phone, often offline (train, plane). They have no tutor agent and may have no API key. They are comfortable with code and maths and impatient with chrome.
+A teacher that takes one learner through an authored course. Opening the app, the teacher says where you are and what is waiting. In a lesson the teacher leads: it introduces each piece of the authored material, asks you to predict before it shows you, checks you, listens when you are lost, adapts the plan, and recaps. You answer the teacher to move on.
+
+Three things are fixed:
+
+1. **The course is the ground truth.** Readings, figures, animations, checks and labs are shown as authored. The teacher presents them; it does not rewrite them.
+2. **The engine is the authority.** Mastery, gaps, reviews, minutes and schedules come only from the deterministic engine (§5). A model can word things and point at a concept; it cannot set state.
+3. **The teacher is honest about what it is.** With no model it speaks from the course and says so, and never pretends to have understood free text. With a model, every reply names the model and where it runs.
+
+For an engineer or researcher working through *LLM Research Engineer 2027* (24 lessons × 120 min, JAX labs) alone, over weeks, on a laptop, iPad and phone, often offline, with or without a model of their own.
 
 ## 2. Core journeys
 
-**J1. Start a course and study a lecture (any device).** Install → pick the course from the library → text downloads in seconds → open L01 → move step by step through reading, animation, diagram, paper, quiz, exercise, break, recap → leave at any point → reopen on the same step and scroll position.
+**J1. Be met, and be led.** Open the app → the teacher: "You stopped at step 9 of 27 in L01. 3 questions are due and your Jacobian review is open." → Continue → each page opens with the teacher's line, then the material; on animation and figure steps the teacher first asks for a prediction → the learner answers checks, replies **Continue** → leaves at any point → is met at the same place.
 
-**J2. Hit something they do not know.** On any step, *Ask about this* → type "what is a Jacobian?" → within 200 ms, offline, the app names the concept, shows its authored short explanation, and says what it added: a 4-minute bridge and two checks here, a warm-up at the start of L04. They do the bridge, answer the checks, the gap closes. With an API key, a tutor answer streams in afterwards and may refine the plan.
+**J2. Be lost, and be helped, with no model.** On a reading, reply **That lost me** → the teacher offers the ideas this step leans on → pick "Jacobian matrix" → on the device, in under 200 ms: the authored short explanation, a 4-minute bridge and two checks added here, a warm-up at the start of L04. Or type a question: the teacher reports which course concept it matched, or says plainly that it cannot read free text without a model.
 
-**J3. Come back and keep it.** Open the app days later → *Review* shows what is due (spaced repetition) and which reviews are still open → ten minutes of un-cued questions on a phone → mastery and due dates update → *Continue L02* is one tap away.
+**J3. Come back and keep it.** Days later, Today says what is due → ten minutes of un-cued questions → mastery and due dates update → Continue.
+
+**J4. Bring a model.** Settings → Teacher model → choose Claude, OpenAI, Gemini, OpenRouter or a local server (Ollama, MLX) → Load models → Test → Use. From then on the learner's own words get real replies: feedback on a prediction, an answer to a question grounded in the step, a different explanation, a follow-up on faulty reasoning. Each reply shows model and tokens. Offline or failing, the scripted teacher carries on.
 
 ---
 
@@ -30,15 +39,15 @@ An engineer or researcher working through *LLM Research Engineer 2027* (24 lectu
 | 1 | Single-cursor lecture player, 9 step kinds | **Keep (P0)** | The product. |
 | 2 | Outline grouped by objective, step completion, resume | **Keep (P0)** | Needed to navigate 22–27 steps. |
 | 3 | Manim MP4 and diagram PNG playback, chapters, transcript, zoom | **Keep (P0)** | Authored media is the course's signature; files are small (51 MB total). |
-| 4 | YouTube clip steps, inline embed | **Keep, reduced (P0)**; inline embed later | v1 opens the clip externally at `start_s`. Inline needs a webview per platform (none on Linux). See D4. |
+| 4 | YouTube clip steps, inline embed | **Keep, reduced (P0)**; inline embed later | v1 opens the clip externally at `start_s`. Inline needs a webview per platform (none on Linux). |
 | 5 | Quizzes: MCQ, server grading, `show_when` visibility, explanation | **Keep (P0)** | Only mastery evidence source besides questions. |
 | 6 | Confidence pills and think-out-loud text on answers | **Keep (P0)** | Changes mastery and FSRS rating; cheap. |
-| 7 | Prediction-before-explanation gates (64 authored) | **Keep (P0)** | Authored pedagogy; pure UI. |
-| 8 | Exercises: task, hints, self-report, copyable test command | **Keep (P0)** | Decision 5. Command only in expanded class. |
-| 9 | Ask about this: frozen pin, local Stage 1 gap engine | **Keep (P0)** | Works offline with no key. |
+| 7 | Prediction-before-explanation gates (64 authored) | **Keep (P0)** | The teacher's main question form; authored. |
+| 8 | Exercises: task, hints, self-report, copyable test command | **Keep (P0)** | The app never runs code. Command only in expanded class. |
+| 9 | Ask about this: frozen pin, local Stage 1 gap engine | **Keep, reframed** | Now a reply to the teacher; same pin, same engine, still offline. |
 | 10 | Per-lecture overlays, +30 min cap, dismiss/restore/complete, rebase | **Keep (P0)** | Output of the gap engine. |
 | 11 | Ops: bridge card, pop question, warm-up review, prereq gate, stretch card, frontier diagnostics | **Keep (P0)** | All produced by local `planOps`. |
-| 12 | Ops: `annotate_segment`, `insert_resource`, `suggest_skip` | **Keep (P1)** | Only a tutor proposal creates them; ship with R17. |
+| 12 | Ops: `annotate_segment`, `insert_resource`, `suggest_skip` | Later | Only a Stage 2 proposal creates them (row 24). |
 | 13 | Mastery EMA, concept status, pace mode, gap resolve/reopen | **Keep (P0)** | Core state. |
 | 14 | FSRS v5 review deck, un-cued | **Keep (P0)** | Journey J3; pure maths. |
 | 15 | Gaps list: Start / Later / Not needed, "Why suggested?" | **Keep (P0)** | Review-first screen. |
@@ -47,21 +56,21 @@ An engineer or researcher working through *LLM Research Engineer 2027* (24 lectu
 | 18 | Concept map, direct-neighbour view, list, search, inspector | **Keep (P0)** | Shows where a gap sits. |
 | 19 | Concept map, full 71-node graph | Later | Layout work; neighbours plus list cover navigation. |
 | 20 | Course catalog, resume-first | **Keep (P0)** | Entry point. Bundled snapshot; refresh is P1. |
-| 21 | Course mount by git submodule, Update course | Replaced | Decision 2: HTTPS download at a pinned commit. Update is P1. |
-| 22 | Study notes (human, anchored) | **Keep, reduced (P1)** | Plain notes per step, plugin file shape. No tags, pins, filters. |
+| 21 | Course mount by git submodule, Update course | Replaced | HTTPS download of files at a pinned commit. Update: later. |
+| 22 | Study notes (human, anchored) | **Keep, reduced** | Plain notes per step, plugin file shape. No tags, pins, filters. |
 | 23 | Notes: LLM-directed, Send to Agent, export Markdown | Later | Needs a host agent. |
-| 24 | Two-stage tutor via host agent and inbox files | Replaced (P1) | Decision 4: direct Claude API call, same proposal shape and Stage 2 rules. |
+| 24 | Two-stage tutor via host agent and inbox files | Replaced | In-app teacher over a provider layer (R17, R23). The model may only point at a concept; the engine classifies and plans. Full proposal shape and Stage 2 reconciliation: later. |
 | 25 | Manual JSON proposal import | Drop | Debug tool for the inbox protocol. |
-| 26 | Supplemental lessons (`insert_lesson`, `SUP-*`) | Later | Tutor-authored lessons need review UX and 12-lesson lifecycle. Proposals containing it are accepted with that op skipped. |
+| 26 | Supplemental lessons (`insert_lesson`, `SUP-*`) | Later | Model-written lessons need review UX and a 12-lesson lifecycle. |
 | 27 | Cited propositions, proposition mastery, broken premises | Later | Read-only display adds little without the Paper Reader; state fields preserved untouched. |
 | 28 | Paper Reader (PDF, probes, code) | Later | Separate product surface. Paper steps link to the source. |
 | 29 | Upfront diagnostic probe | Later | Valuable, but 500 lines of session logic; v1 learns from asks and quizzes. |
 | 30 | Audit log table (10 columns) | Drop | "Why suggested?" per gap carries the same facts in words. |
-| 31 | Study Companion view | Drop | Existed to sit beside a host chat. |
+| 31 | Study Companion view | Drop | The teacher is in the lesson itself. |
 | 32 | Focus modes (Stage / Notes), pane resizers | Reduced (P0) | One Focus toggle in expanded (hides rail and outline). |
 | 33 | All lecture materials drawer | Reduced (P0) | Lecture detail lists resources. |
 | 34 | Course authoring, Evolve, Build Swarm, Drafts and Contributions | Drop | Authoring stays in the plugin. |
-| 35 | Prompt persona overrides | Drop | No host agents. |
+| 35 | Prompt persona overrides | Later | One fixed teacher voice first. |
 | 36 | Agents and Swarm settings | Drop | Same. |
 | 37 | Git learner repo, auto-commit, push/pull | Later | v1 writes the same files in the same tree and offers Export. |
 | 38 | MCP server, protocol markers | Drop | Not applicable. |
@@ -70,7 +79,21 @@ An engineer or researcher working through *LLM Research Engineer 2027* (24 lectu
 
 ---
 
-## 4. Conformance: what must match the plugin exactly
+## 4. What the teacher may and may not do
+
+| | Scripted teacher | Model teacher |
+|---|---|---|
+| Speaks when | On every page (opening line, closing prompt), on Today, at recap | In reply to the learner's own words or an explicit tap, and once at each end of a lesson (R23.1) |
+| Speaks from | Authored fields and engine state | The context pack (R23.3) |
+| Free text from the learner | Keyword-matched by the engine; reported as a match or as not readable | Read and answered |
+| Can change the plan | Through the engine (R9, R22.3) | Only by pointing at a concept the engine then classifies (R23.5) |
+| Can grade | Authored checks only, by the core | Never; may ask an authored check, graded by the core |
+| Can show | Any authored step | A link to an authored step; an authored check |
+| Cannot | Claim understanding; invent content | Set mastery, severity, minutes or schedule; reveal unanswered answers; speak unprompted |
+
+---
+
+## 5. Conformance: what must match the plugin exactly
 
 The core is a port. These are bit-for-bit; each has a fixture-driven `cargo test`.
 
@@ -91,30 +114,30 @@ The fixture file is read from the course checkout at test time, not copied by ha
 
 **C7. Timeline composition.** `composeTimeline`, `overlayMinutes`, overflow at `overlay_cap_min`, `rebaseOverlay` as in spec 02 §4. Test: `examples/overlays/L01.overlay.example.json` composed over L01 places the bridge and two checks after `L01.S09`.
 
-**C8. File shapes.** Every file the core writes validates against the course's `schemas/`: `learner_state.schema.json`, `overlay.schema.json`, `gap_journal_event.schema.json`; tutor proposals against `proposal.schema.json`. Tested with a JSON Schema validator in `cargo test`.
+**C8. File shapes.** Every file the core writes validates against the course's `schemas/`: `learner_state.schema.json`, `overlay.schema.json`, `gap_journal_event.schema.json`. Tested with a JSON Schema validator in `cargo test`.
 
 **C9. Quiz visibility.** `show_when` evaluated as `studio.mjs #showWhen` (`always`, `if_any`, `if_all`; conditions `gap_open`, `mastery_below` (needs evidence), `missed`, `correct`).
 
-Not bit-for-bit: UI copy, layout, storage transaction mechanics, network code, anything under "later".
+Not bit-for-bit: UI copy, layout, storage transaction mechanics, network code, the teacher, anything under "later". Nothing a model returns can change a number in C1–C9: models only choose among actions the core then computes (R23.5).
 
 ---
 
-## 5. v1 requirements
+## 6. Requirements
 
-Verification baseline for every requirement: `cargo test` in the core, `flutter test` (widget tests at 360×780, 820×1180, 1440×900), and a Linux desktop build that runs J1–J3 against the real course content. iOS, Android, macOS and Windows must compile from the same code; no platform-specific feature is in v1.
+Verification baseline: `cargo test` in the core; `flutter test` (widget tests at 360×780, 820×1180, 1440×900); a desktop build that runs J1–J4 against the real course; iPhone and iPad simulator runs of J1–J3. No feature is platform-specific except R8.2's command form and R17.8's network permissions. Build status of each requirement is tracked in PLAN.md.
 
 ### R1. Library and install (P0)
-The app ships `assets/catalog.json` (a copy of `catalog/catalog.json`) and a pin per installable course: `series_id → { git_url, commit }` (see D2).
+The app ships `assets/catalog.json` (a copy of `catalog/catalog.json`) and a pin per installable course: `series_id → { git_url, commit }` in `assets/course_pins.json` (a `commit` field in the catalog entry, when present, wins).
 - R1.1 With no course installed the app opens on Library. Entries with `status: "available"` and a pin show **Get course**; others show **In development** and cannot be installed.
 - R1.2 **Get course** downloads text content only (R2) and shows progress as files completed of total. On success the course opens on its Course screen.
 - R1.3 Failure states, each with **Try again**: no connection; host unreachable or HTTP ≥ 500; HTTP 404 (pin wrong); integrity failure. A failed install leaves no partial course visible.
 - R1.4 Installed courses list first with progress (`done lectures / total`) and **Continue**.
 - R1.5 **Remove course** deletes its content and cached media after confirmation and keeps learner data. Reinstalling restores progress.
-- R1.6 (P1) **Check for updates** fetches `catalog.json` from the catalog repository's default branch over HTTPS; a changed pin shows **Update course**, which installs the new commit beside the old, switches atomically, then runs R10.6.
+- R1.6 (later) **Check for updates** fetches `catalog.json` from the catalog repository's default branch over HTTPS; a changed pin shows **Update course**, which installs the new commit beside the old, switches atomically, then runs R10.6.
 *Accept:* widget test for each state; core integration test installs from a local HTTP fixture server; killing the process mid-install and restarting shows the course as not installed.
 
 ### R2. Course download and loading (P0)
-- R2.1 Source: the files at the pinned commit of the public repository. Text set = `course.json`, then every path in `course.json.files` that is a file (`concept_graph`, `source_catalog`, each `lectures.*`). Fetched from `https://raw.githubusercontent.com/<owner>/<repo>/<commit>/<path>` (see D1 for the archive alternative). `labs/`, `nanolm/`, `schemas/`, `examples/`, `media/` are not part of the text set.
+- R2.1 Source: the files at the pinned commit of the public repository. Text set = `course.json`, then every path in `course.json.files` that is a file (`concept_graph`, `source_catalog`, each `lectures.*`). Fetched from `https://raw.githubusercontent.com/<owner>/<repo>/<commit>/<path>`. `labs/`, `nanolm/`, `schemas/`, `examples/`, `media/` are not part of the text set.
 - R2.2 Stored under `<app-data>/courses/<series_id>/<commit>/…`; a `manifest.json` records path, byte size and SHA-256 of each file; install completes by an atomic rename of the directory.
 - R2.3 Loader ports `curriculum_loader.mjs`: unknown or self-loop edges are dropped, not fatal; `ancestors` is cycle-safe; `lectureClosure` = transitive prerequisites of `teaches ∪ previews ∪ reviews ∪ assumes`; keyword index built from `keywords` (length ≥ 2).
 - R2.4 A course whose `course.json` has `schema_version ≠ 1`, or a lecture that fails to parse, fails install with "This course needs a newer version of the app." One bad lecture at load time (after install) disables that lecture only.
@@ -133,16 +156,17 @@ The app ships `assets/catalog.json` (a copy of `catalog/catalog.json`) and a pin
 - R3.8 Video (YouTube) step: shows title, authors/channel and the window `start_s–end_s` from the step, `notes_md`, and **Open on YouTube**, which opens `https://www.youtube.com/watch?v=<youtube_id>&t=<start_s>s` in the system handler. The app loads nothing from YouTube itself.
 *Accept:* core test with fixture server covers cache hit, size mismatch, cancel, resume; widget tests for the four media states (not downloaded/online, downloading, ready, offline).
 
-### R4. Lecture player (P0)
-- R4.1 One cursor: exactly one step (or review stop) is shown. Changing step stops any playing media before the new step renders.
+### R4. Lesson flow (P0)
+- R4.1 One cursor: exactly one page (a step or a review stop) is shown. Changing page stops any playing media before the new page renders.
 - R4.2 Order = `composeTimeline(base, overlay)`. Base step numbering (`Step k of N`) counts base steps only; review stops never change `N` or planned minutes.
-- R4.3 **Next** / **Previous** move along the timeline. **Outline** lists every base step grouped as in UX §5.3 with kind, planned minutes, done mark, and review stops at their anchors; selecting an entry jumps to it.
-- R4.4 Done rules. Pressing Next marks the current step done when its kind is `reading`, `diagram`, `manim`, `video`, `paper`, `break` or `recap` and any prediction gate on it is committed or skipped. A `quiz` step is done when every visible question has an attempt. An `exercise` step is done only by **Mark done**. Jumping via the outline never marks anything done. Done can be undone from the outline entry's menu (**Mark not done**).
+- R4.3 The learner moves on by answering the teacher: **Continue** (or the variant in R22.2), and **Previous**. **Outline** lists every base step grouped as in UX §5.3 with kind, planned minutes, done mark, and review stops at their anchors; selecting an entry jumps to it.
+- R4.4 Done rules. Continue marks the current step done when its kind is `reading`, `diagram`, `manim`, `video`, `paper`, `break` or `recap` and any prediction on it is committed or skipped. A `quiz` step is done when every visible question has an attempt. An `exercise` step is done only by **Mark done**. Jumping via the outline never marks anything done. Done can be undone from the outline entry's menu.
 - R4.5 Lecture `status`: `not_started` → `in_progress` on first step view → `completed` when every base step is done.
-- R4.6 Position persists: `learner_state.current` (`lecture_id`, `segment_id`, `media_id`, `media_time_s`) is written on every step change and when the app is backgrounded; scroll offset per step is kept in `local/ui_state.json`. Cold start restores lecture, step and scroll.
-- R4.7 Opening a lecture is all-or-nothing: on a load error the previous screen stays and a message names the lecture.
-- R4.8 Recap step's primary action is **Finish lecture**; it returns to the Course screen with the next lecture highlighted.
-*Accept:* widget test walks all 27 steps of L01 at each size class with no overflow errors; cursor and done set survive an app restart (core test on persisted state).
+- R4.6 Position persists: `learner_state.current` is written on every page change and when the app is backgrounded; scroll offset per page is kept in `local/ui_state.json`. Cold start restores lesson, page and scroll.
+- R4.7 Opening a lesson is all-or-nothing: on a load error the previous screen stays and a message names the lesson.
+- R4.8 The recap step's move-on action is **Finish lesson**; it returns to Today.
+- R4.9 Pace. **With the teacher** (default): every page carries the teacher's opening line (R22.1) and the reply dock (UX §5.4). **On my own**: no teacher lines and no closing prompts; the dock is `Previous · Ask · Next`; predictions, checks, review stops and asking still work. Switchable from the lesson menu and Settings at any time, per device, without losing position.
+*Accept:* widget test walks all 27 pages of L01 at each size class in both paces with no overflow errors; cursor and done set survive a restart.
 
 ### R5. Step content rendering (P0)
 - R5.1 Markdown-lite renderer for all `*_md` and `body_md` fields supports exactly what the course uses: paragraphs, `**bold**`, `*italic*`, `` `inline code` ``, fenced code blocks with a language tag (`python`, `text`), `-` bullet lists, `1.` numbered lists, `#`–`####` headings, pipe tables with a header row, hard line breaks. Anything else renders as literal text. No HTML, no LaTeX, no images, no link syntax.
@@ -156,17 +180,17 @@ The app ships `assets/catalog.json` (a copy of `catalog/catalog.json`) and a pin
 - R6.1 A question is shown when `show_when` passes (C9). Hidden questions do not block step completion.
 - R6.2 Answering: select one choice, optionally confidence `low | medium | high`, optionally reasoning (≤ 600 chars), **Check**. The core grades (`answer_index`), returns correct/incorrect, the correct choice and `explanation`. The shell never holds the answer key before grading.
 - R6.3 Retry is allowed after an incorrect answer. Evidence: first correct answer counts target 1.0; each incorrect answer while unsolved counts target 0.0; answers after solved change nothing (spec 02 §2.7 table).
-- R6.4 Incorrect with `high` confidence shows the misconception callout with **Ask about my reasoning** (opens Ask prefilled, R9).
+- R6.4 Incorrect with `high` confidence shows the misconception callout with the closing line in UX §5.7; with a model, **Tell me your reasoning** (R23.2c).
 - R6.5 Each counted answer updates mastery for every `concept_ids` entry, gap resolution, and the FSRS card (`fsrsCardId`, rating from `ratingFromOutcome`), and appends `quiz_answered` (and `gap_resolved` if any) to the journal.
 - R6.6 Pop questions, warm-ups and gate checks use the same component and rules; their results are scoped to the op's `generation`.
-*Accept:* core tests for the evidence table; widget test: answer wrong/high → callout; answer right → explanation, choices locked, Next enabled.
+*Accept:* core tests for the evidence table; widget test: answer wrong/high → callout; answer right → explanation, choices locked, Continue offered.
 
-### R7. Prediction gates (P0)
-- R7.1 On a step with `prediction`, media, `notes_md`/`excerpt_md`/`body_md` and `expected_key_idea_md` are not rendered (not merely hidden from view; absent from the widget and semantics trees) until the learner commits or skips.
-- R7.2 Gate shows `prompt_md`, a text field (≤ 600 chars), optional confidence, **Show hint** (reveals `hint_md`), **Commit and reveal** (enabled with ≥ 1 non-space character), **Skip and show**.
-- R7.3 After commit: the learner's text and `expected_key_idea_md` are shown together, then the step content. **Ask about my prediction** opens Ask prefilled with `My prediction: <text>`.
-- R7.4 Gate state (`committed` with text and confidence, or `skipped`) persists in `local/predictions.json` keyed `series_id:lecture_id:segment_id`; revisiting shows the revealed state. Predictions never change mastery.
-*Accept:* widget test asserts the key idea string is not findable before commit and is after; state survives restart.
+### R7. Predictions (P0)
+- R7.1 On a step with `prediction`, the teacher's opening line is the authored `prompt_md`, asked as a question. Media, `notes_md`/`excerpt_md`/`body_md` and `expected_key_idea_md` are not rendered (absent from the widget and semantics trees, and absent from any model context, R23.3) until the learner commits or skips.
+- R7.2 The learner answers in a text field (≤ 600 chars), optional confidence, **Show hint** (`hint_md`), **Commit and reveal** (enabled with ≥ 1 non-space character), **Just show me** (skip).
+- R7.3 After commit: the learner's text and `expected_key_idea_md` are shown together under "Here is the key idea. Compare it with yours.", with a self-rating `Had it | Partly | Missed it` (optional, one tap, changeable). With a model, feedback follows per R23.2(b). Then the step content.
+- R7.4 State (`committed` with text, confidence, self-rating; or `skipped`) persists in `local/predictions.json` keyed `series_id:lecture_id:segment_id`; revisiting shows the revealed state. Neither the prediction, the self-rating nor model feedback changes mastery.
+*Accept:* widget test asserts the key idea string is not findable before commit and is after; state survives restart; the model request captured in a mock contains neither key idea nor body before commit.
 
 ### R8. Exercises (P0)
 - R8.1 All classes show title, difficulty, `est_min` / `homework_min`, `brief_md`, `done_when_md`, function names, hints behind **Show hints**, and status control `Not started | In progress | Done (self-reported)` mapped to `not_started | in_progress | self_reported_done`. The app never writes `tests_passed` and never shows a Run control.
@@ -175,18 +199,21 @@ The app ships `assets/catalog.json` (a copy of `catalog/catalog.json`) and a pin
 - R8.4 Status changes append `exercise_updated` to the journal; self-report is not mastery evidence.
 *Accept:* widget tests for both presentations; PowerShell transform unit-tested on all 96 `test_command` values.
 
-### R9. Ask about this (P0)
-- R9.1 Available on every step and review stop. Opening freezes a pin `{series_id, lecture_id, segment_id, media_id, media_time_s, time_kind}` (`media_time_s` rounded to 0.1 s with `time_kind: "playhead"` when a manim player has a position; otherwise both omitted) and pauses media. The pin label is human-readable (`S09 · From the Jacobian to JVP…`).
-- R9.2 Question text 1–4000 chars after stripping control characters. Submit is idempotent per `request_id` (UUID v4 made when the composer opens).
-- R9.3 On submit the core runs `analyzeQuestion` (probe, concepts, classify, `planOps`), persists the question, gap record, ops and mastery change in one transaction, and returns a result within 200 ms on a mid-range phone, with no network.
+### R9. Asking and replying (P0)
+Every free-text message the learner sends in a lesson is pinned and checked on the device first, whatever happens next.
+- R9.1 The reply field is on every page. Sending freezes a pin `{series_id, lecture_id, segment_id, media_id, media_time_s, time_kind}` (`media_time_s` rounded to 0.1 s with `time_kind: "playhead"` when a manim player has a position; otherwise both omitted) and pauses media.
+- R9.2 Text 1–4000 chars after stripping control characters. Submit is idempotent per `request_id` (UUID v4 made when the field gains its first character).
+- R9.3 The core runs `analyzeQuestion` (probe, concepts, classify, `planOps`), persists the question, gap record, ops and mastery change in one transaction, and returns within 200 ms with no network.
 - R9.4 Local injection only when `primary.confidence ≥ local_confidence_min (0.7)`; otherwise the question is saved with no ops.
-- R9.5 The result always contains: detected concept title (or none), relation and severity in words (UX §6.3), the concept's `remedial_bridge_summary` as **Short explanation** when a concept was detected, and the list of what was added, with lecture and minutes, or the reason nothing was (on level, cap reached → overflow, below confidence, no concept).
-- R9.6 (P1) **Not the right idea?** lets the learner pick another concept from the step's concepts or search; the core retracts the first observation and re-runs classification with the chosen concept, using Stage 2 replace-and-replay rules.
-- R9.7 Questions are listed per lecture under **Your questions** in lecture detail, newest first, with their outcome.
-*Accept:* C1; core test for idempotency (same `request_id` twice → one question, one set of ops); end-to-end widget test of J2 on `L01.S09` produces a bridge (4 min), RQ1, RQ2 after S09 and a warm-up at the start of L04, `added_min = 6`.
+- R9.5 The on-device result always contains: detected concept title (or none), relation and severity in words (UX §6.3), the concept's `remedial_bridge_summary` as **Short explanation** when a concept was detected, and what was added, with lesson and minutes, or the reason nothing was.
+- R9.6 **Choose a concept** lets the learner (or the model, R23.5) replace the detected concept; the core retracts the first observation and re-runs classification with the chosen concept, using replace-and-replay.
+- R9.7 `lost_on(concept)` (R22.3) is recorded as a question with text `What is <concept title>?`, `origin: "lost_me"`, probe `definitional`, and goes through the same classify and plan path.
+- R9.8 Questions are listed per lesson under **Your questions** in lesson detail, newest first, with their outcome.
+*Accept:* C1; idempotency test; end-to-end widget test on `L01.S09` with "what is a Jacobian?" produces a bridge (4 min), RQ1, RQ2 after S09 and a warm-up at the start of L04, `added_min = 6`.
 
 ### R10. Overlays and review stops (P0)
-- R10.1 Ops at the same anchor form one review stop, shown in `seq` order. Types rendered: `insert_bridge_card`, `insert_pop_question`, `add_warmup_review`, `add_prereq_gate`, `insert_stretch_card`; with R17 also `annotate_segment`, `insert_resource`, `suggest_skip`.
+A review stop is a lesson page like any other: the teacher opens it with why it is there (R22.1).
+- R10.1 Ops at the same anchor form one review stop, shown in `seq` order. Types rendered: `insert_bridge_card`, `insert_pop_question`, `add_warmup_review`, `add_prereq_gate`, `insert_stretch_card`.
 - R10.2 Every stop states why it exists (originating question, concept, severity in words) and its minutes.
 - R10.3 Learner actions: **Done** on bridge, stretch, warm-up intro (→ `completed`, `evidence: self_report`); questions complete only by answering; **Not needed** → `dismissed` with `dismissed_reason: "learner"` (final: never revived automatically); **Restore** from the gap's detail, refused with a message when it would exceed the cap.
 - R10.4 Cap: `added_min` over `active + completed` ops ≤ `overlay_cap_min` (30). Ops beyond it are stored `overflow` and listed under the gap as "Not scheduled: this lecture already has 30 extra minutes."
@@ -198,7 +225,7 @@ The app ships `assets/catalog.json` (a copy of `catalog/catalog.json`) and a pin
 ### R11. Course screen (P0)
 - R11.1 Shows course title, overall progress (lectures completed, hours done of `core_hours`), one **Continue** action (lecture, step, minutes left), then the six phases with their lectures.
 - R11.2 Lecture row: number, `short_title`, planned minutes, progress (steps done / total), status, added review minutes if > 0, media offline state.
-- R11.3 Lecture detail: `title`, `summary`, objectives, "Builds on" (`builds_on`), concepts taught (link to R14), resources list, Your questions (R9.7), **Start / Continue / Review again**, **Download for offline** (R3.4).
+- R11.3 Lecture detail: `title`, `summary`, objectives, "Builds on" (`builds_on`), concepts taught (link to R14), resources list, Your questions (R9.8), conversation transcript (R24.3), **Start / Continue / Review again**, **Download for offline** (R3.4).
 *Accept:* widget tests at three size classes; progress numbers match core state after a scripted session.
 
 ### R12. Review (P0)
@@ -226,38 +253,50 @@ The app ships `assets/catalog.json` (a copy of `catalog/catalog.json`) and a pin
 *Accept:* C8; crash-injection test at each write boundary leaves a state that loads and validates; round-trip test on a plugin-written state keeps unknown keys byte-equal after a mutation.
 
 ### R15. Settings and data (P0)
-- R15.1 Appearance: theme `System | Light | Dark`; reading size 5 steps (UX §9.1); both apply immediately and persist.
+- R15.1 Appearance: theme `System | Light | Dark`; reading size 5 steps (UX §9.1); pace `With the teacher | On my own` (R4.9). All apply immediately and persist.
 - R15.2 Storage: per-course text size, media cached/total, Download all, Remove media, Remove course.
 - R15.3 Data: **Export my data** writes a `.zip` of `learner_repo/` via the platform save/share dialog; **Import data** restores such a zip after confirmation (replaces current, old tree kept as in R14.4); **Reset progress** per course (typed confirmation: the course title).
 - R15.4 About: version, course commits, licences (fonts, packages), privacy statement (UX §8.7 copy).
 *Accept:* export → reset → import restores an identical `learner_state.json`.
 
-### R16. Notes (P1)
+### R16. Notes (P0)
 - R16.1 On any step: **Add note** (title optional ≤ 200, body ≤ 24,000 chars, plain markdown-lite), anchored `{kind: "segment", lecture_id, segment_id}`; edit and delete.
 - R16.2 A step with notes shows a count; lecture detail lists that lecture's notes; records use the plugin's note shape (`note_id` matching `^N-[0-9a-z]{6,12}-[0-9a-f]{8}$`, `author: "human"`, `scope = series_id`), one JSON object per line, rewrite-on-change with the same atomic write.
 *Accept:* file validates against the plugin's note validator rules (ported as a unit test); note survives restart.
 
-### R17. AI tutor (P1)
-- R17.1 Off until a key is saved. Settings → AI tutor: paste key, **Test key** (one minimal API call), model choice, **Remove key**. The key lives only in the OS secure store (Keychain, Keystore, Credential Manager, libsecret), is passed to the core per call, and is never written to files, logs, exports or crash reports.
-- R17.2 When enabled, after the local result (R9.5) the core calls the Claude Messages API with: the question, frozen pin, the step's title and `tutor_context` (≤ 900 chars), objective, lecture tier, candidate and lecture concepts (≤ 60), local analysis, next lectures with anchor rules. Not sent: notes, reasoning text from other answers, other questions, mastery history beyond the candidate concepts, identifiers of the device or learner.
-- R17.3 Response = streamed answer text (markdown-lite, Unicode maths, no LaTeX) plus one structured proposal (tool call whose input schema is `proposal.schema.json`).
-- R17.4 The proposal passes `validateProposal` (strict key allowlists; unknown key rejects the whole proposal; ids, tiers, mastery, severity, status never accepted from the model) and Stage 2 reconciliation (spec 02 §3.3–3.4: re-score from `mastery_before`, downgrades, slot identity, upsert over local ops, `dismissed_reason: "learner"` final). `insert_lesson`, `detected_propositions`, `proposed_propositions` are recorded in `tutor.skipped` with reason `unsupported_in_app_v1` and otherwise ignored.
-- R17.5 Outcome shown on the question: **Plan updated** / **Suggestion withdrawn** / **Reviewed, no change** / **Tutor reply could not be used** (invalid proposal; the answer text is still shown; local plan stands).
-- R17.6 Failures never lose the question or the local plan: offline → "Tutor unavailable offline. Your question is saved."; 401 → "Key rejected"; 429/5xx → **Try again**. No automatic resend.
-- R17.7 The answer text is stored with the question (`answer_md`, device-local in `local/answers/<question_id>.md`), shown in Your questions.
-*Accept:* core tests with a mocked HTTP server for each outcome; the plugin's proposal-validation test cases (`test/`) that apply to the v1 op set, ported; key absent from every file under `<app-data>` after a session (grep test).
+### R17. Model providers (P0)
+The teacher can use one language model at a time. None is required.
+- R17.1 Provider kinds and defaults:
+
+| Kind | Wire format | Default base URL | Key | Model list |
+|---|---|---|---|---|
+| `anthropic` (Claude) | Anthropic Messages, SSE | `https://api.anthropic.com` | required | `GET /v1/models` |
+| `openai` | OpenAI Chat Completions, SSE | `https://api.openai.com/v1` | required | `GET {base}/models` |
+| `gemini` | OpenAI Chat Completions (Google's compatible endpoint) | `https://generativelanguage.googleapis.com/v1beta/openai` | required | `GET {base}/models` |
+| `openrouter` | OpenAI Chat Completions | `https://openrouter.ai/api/v1` | required | `GET {base}/models` |
+| `local` (OpenAI-compatible server) | OpenAI Chat Completions | preset **Ollama** `http://localhost:11434/v1`, preset **MLX** `http://localhost:8080/v1`, or typed | optional | `GET {base}/models` |
+
+  Two wire adapters serve all five kinds. Implementers confirm endpoints and headers against each provider's current documentation before coding.
+- R17.2 A provider profile = `{kind, base_url, model, label}` in `local/settings.json`; its key is stored only in the OS secure store under `teacher.<kind>`, passed to the core per call, and never written to files, logs, exports or crash reports. Profiles for several kinds can be saved; exactly one or none is **active**.
+- R17.3 Base URL rules: `https` required unless the host is loopback, a private IPv4 range (10/8, 172.16/12, 192.168/16, 169.254/16), or ends in `.local`; those may use `http`. Credentials in the URL are rejected. The app classifies the host as **this device** (loopback), **your network** (private or `.local`), or **internet**, and uses that in privacy copy (UX §8.7).
+- R17.4 **Load models** fetches the list from the server and fills a searchable picker; if the list call fails the model id can be typed. Claude preselects `claude-opus-5-6` when listed; other kinds preselect nothing.
+- R17.5 **Test** sends one request (`max_tokens` 1,024, prompt "Reply with the single word: ok"; any well-formed 200 response passes, whatever its text) and reports one of: works (with latency in ms and the model id the server echoed); key rejected (401/403); model not found (404); unreachable (connect error or timeout, names host and port); server error (5xx); rate-limited (429). A profile can be activated only after a passing test.
+- R17.6 Streaming: text deltas are forwarded as they arrive. Timeouts: connect 10 s; first token 60 s (120 s for `local`); idle 30 s. **Stop** cancels the request; the partial text is kept and marked stopped. No automatic retry.
+- R17.7 Usage: input and output token counts are read from the response when present (`usage`; for OpenAI-style streams request `stream_options.include_usage`), else recorded as unknown. A cost in currency is shown only if the response itself carries one.
+- R17.8 Mobile reaching a desktop server: iOS declares local-network usage and allows cleartext to local addresses; Android allows cleartext only to the hosts in R17.3. The setup screen says how to make the server listen on the network (UX §7.5).
+*Accept:* core tests against a mock server for both wire formats: streaming, stop, each Test outcome, URL rule table, usage present/absent; a grep test finds no key under `<app-data>` after a session; manual check with a real Ollama on the Mac from the desktop build and from the iPhone simulator.
 
 ### R18. Offline and network (P0)
-- R18.1 The app makes network requests only to: `raw.githubusercontent.com` (or the archive host under D1), the catalog URL (R1.6), and `api.anthropic.com` (R17, only with a key). External links leave the app.
-- R18.2 Connectivity is detected by request outcome, not a reachability probe. Offline is shown only where it matters (uncached media, install, tutor), never as a global banner.
+- R18.1 The app makes network requests only to: `raw.githubusercontent.com` (course files), and the one base URL of the active teacher model (R17), only after the learner has saved and enabled it. External links leave the app.
+- R18.2 Connectivity is detected by request outcome, not a reachability probe. Offline is shown only where it matters (uncached media, install, model replies), never as a global banner.
 - R18.3 No telemetry, analytics, crash upload, account or sign-in.
-*Accept:* integration test with all outbound connections refused: J1 (text), J2, J3 pass on an installed course.
+*Accept:* integration test with all outbound connections refused: J1–J3 pass on an installed course with the scripted teacher.
 
 ### R19. Adaptive layout (P0)
-- R19.1 Layout class follows window width at every frame (resize, rotation, iPad split view, Stage Manager); switching class keeps the cursor, scroll position, composer draft, gate text, quiz selection and playing media.
+- R19.1 Layout class follows window width at every frame (resize, rotation, iPad split view, Stage Manager); switching class keeps the cursor, scroll position, reply draft, open conversation, gate text, quiz selection and playing media.
 - R19.2 No horizontal page scrolling at any width ≥ 320 px; only code blocks, tables and zoomed images pan horizontally.
 - R19.3 All features exist in all classes except R8.2 (expanded only) and keyboard shortcuts (hardware keyboard only).
-*Accept:* widget tests pump 320, 360, 599, 600, 820, 1023, 1024, 1440 px widths over Study, Course, Review, Concepts; resize mid-composer keeps the draft.
+*Accept:* widget tests pump 320, 360, 599, 600, 820, 1023, 1024, 1440 px widths over Today, Lesson, Course, Review, Concepts; resize with the conversation open keeps the draft and the thread.
 
 ### R20. Accessibility (P0)
 - R20.1 Text scaling to 200 % with no clipped or overlapping text and all actions reachable.
@@ -273,60 +312,115 @@ The app ships `assets/catalog.json` (a copy of `catalog/catalog.json`) and a pin
 - R21.2 Core calls never block the UI isolate; long operations report progress streams.
 *Accept:* core benchmarks in CI for load and `analyzeQuestion`; frame timing checked manually on one phone before release.
 
+### R22. The teacher, scripted (P0)
+Always available; the only teacher when no model is active, when offline, when a model call fails, and for every line not listed in R23. It speaks only from authored course fields and engine state, and never states or implies that it understood, graded or agreed with free text.
+- R22.1 **Opening line** per page, first matching rule for the base, with R22.1a–c prepended when they apply (at most 3 sentences in total; no line at all is allowed):
+  - a. Re-entry (first page shown after launch, or ≥ 30 min since the last activity in this lesson): names step and title and, when the journal has one, the last thing the learner did here (a check answered, a question asked, a prediction committed).
+  - b. A concept of this step has an `open` or `remediating` gap: names the concept and that its review is open.
+  - c. First step of an objective group (UX §5.3 grouping): that objective's text.
+  - `video`, `manim`, `diagram`: the step's `notes_md` verbatim (then not repeated under the media).
+  - `break`: `body_md` verbatim. `recap`: R22.6.
+  - `quiz`: count of visible checks. `exercise`: title and `est_min`. `paper`: resource title.
+  - `reading`: concepts this step is first to teach (`concept_ids ∩ lecture.teaches`, not in earlier steps; max 3 titles); else `concept_ids ∩ lecture.reviews` (max 2); else nothing.
+  - review stop: the originating question and concept.
+  - a step with an uncommitted prediction: the prediction prompt (R7.1) instead of all of the above.
+  Exact sentences: UX §8.8.
+- R22.2 **Closing prompt and quick replies**, by page state (exact copy UX §8.8). At most 3 quick replies; exactly one is the move-on action:
+
+| State | Move-on | Other replies |
+|---|---|---|
+| Prediction not yet committed | none (Commit is in the page) | Just show me |
+| Passive step, content shown | Continue | That lost me |
+| Quiz, some visible check unanswered | Skip checks | That lost me |
+| Quiz, all answered | Continue | – |
+| Exercise | Continue | – |
+| Next page is a review stop | Review · n min | Not now (moves past it) |
+| Review stop | Continue | Not needed |
+| Recap | Finish lesson | – |
+
+- R22.3 **That lost me.** The core returns up to 4 concepts the step leans on: direct prerequisites of the step's `concept_ids` plus those of `lecture.assumes ∪ lecture.reviews` that are ancestors of them; excluding `mastered`; ordered open gap first, then lowest mastery (no evidence = prior), then lower tier, then id. The teacher asks which one is shaky; choosing one calls `lost_on` (R9.7) and shows the on-device result; **None of these** focuses the reply field. With no candidates the teacher asks for the learner's own words.
+- R22.4 **Free text without a model.** The on-device result (R9.5) is presented as: matched → "I matched your question to **X**" + short explanation + what changed; not matched → a plain statement that free text cannot be read without a model, that no course concept was found in it, and that it is saved; with **Choose a concept** and **Set up a model**.
+- R22.5 **Checks.** Verdict lines stay with the question (R6). When an answer closes a gap the teacher says so once, in place.
+- R22.6 **Recap.** Before the authored recap the teacher states facts from this lesson's records: steps done of total, checks right on the first try of total, gaps opened and closed, reviews now scheduled and when the first is due. After it: `feeds_into.handoff_md` under "Next time".
+- R22.7 **Provenance.** Every teacher line carries its source, visible: `from the course` (R22), `on-device check` (R9.5), or the model's name (R23).
+*Accept:* core unit tests for each R22.1 rule over L01 (expected line source for all 27 steps is a fixture), R22.3 ordering, R22.6 numbers after a scripted session; widget test: with no model, sending "asdf qwer" yields the not-matched copy and no claim of understanding; all of J1–J3 pass with the network disabled.
+
+### R23. The teacher with a model (P0)
+- R23.1 **The model speaks only in reply to something the learner wrote or tapped for.** It is never called when a page opens, on Continue between pages, or in the background. Two moments of a lesson count as tapped for: starting or continuing the lesson from Today (turn f) and arriving at the recap (turn g).
+- R23.2 Turn kinds:
+
+| | Kind | Trigger | The model is asked to |
+|---|---|---|---|
+| a | `answer` | Any free-text reply or question (after R9.3 has run) | Answer from the step's material; correct the on-device concept if wrong. |
+| b | `prediction_feedback` | Prediction committed | Compare the prediction with the key idea: what was right, what was missing, in ≤ 90 words. No score. |
+| c | `reasoning_followup` | Wrong answer with reasoning text, or the learner taps **Tell me your reasoning** after a wrong high-confidence answer and writes it | Locate the step in the reasoning that fails, using the authored explanation. |
+| d | `reexplain` | **Explain it differently** (offered after That lost me and after any model answer) | Re-explain the step's core idea another way: example first, ≤ 150 words. |
+| f | `lesson_open` | Start or Continue on Today, at most once per lesson per day | In ≤ 70 words, greet the learner back into this lesson: what it is for, and the one thing from their record here (open gap, missed check, last question) to keep in mind. Streams under the scripted line. |
+| g | `lesson_close` | Arriving at the recap, once | In ≤ 90 words, tie what this learner found hard in this lesson, from its recorded facts, to what comes next. Streams under the scripted facts. |
+| e | `say_back` (P1) | **Say it back**: the learner explains the step in their own words | Say what is right and what is missing against the step's material; may ask one check. |
+
+- R23.3 **Context pack** (all turns; built by the core, nothing else is sent): teacher rules (fixed system text); course title, lesson title, step k of N, step title and kind; the step's authored text already visible to the learner (`body_md` / `excerpt_md` / `notes_md` / transcript / `alt` / exercise brief), capped at 6,000 chars; `tutor_context` (≤ 900 chars); the objective text; matching `tutor_guidance.contrasts` for this step (≤ 3); for (a) the on-device result; for (b) prompt, prediction, confidence, key idea; for (c) the question, choices, chosen and correct choice, explanation, reasoning; candidate concepts as `id — title` (step, lesson, and their ancestors; ≤ 60) with status word for those with evidence; offered checks as `id — prompt` (this lesson's authored quizzes on the step's concepts, unsolved, ≤ 5) without choices' correctness; offered steps `id — title` (this lesson); the last 6 messages of this step's thread (≤ 2,000 chars).
+  Never sent: answer keys or explanations of unanswered checks; the key idea or content of an uncommitted prediction; notes; other lessons' conversations; mastery numbers; identifiers of learner or device.
+- R23.4 **Output** = streamed text (markdown-lite, Unicode maths, no LaTeX; length is set in the prompt, and `max_tokens` is 4,000 because models that reason first spend it on reasoning too) optionally ending in directive lines, one per line, at most one of each:
+  `@@concept <concept_id>` · `@@check <quiz_id>` · `@@step <segment_id>`
+  The same protocol is used for every provider; native tool calling is not used. Lines beginning `@@` are never displayed.
+- R23.5 **The core decides what a directive does.** Ids not in the offered lists are dropped silently. `@@concept`: if it differs from the on-device primary concept, apply R9.6 with it and show the new on-device result under the reply ("Plan updated" / "No change"). `@@check`: present that authored question in the conversation; it is graded by the core and recorded exactly as if answered on its step (R6.3, R6.5). `@@step`: show a link to that step. No directive can set mastery, severity, minutes, ids or status.
+- R23.6 **Degradation.** Missing, malformed or unknown directives → the text is shown and the on-device result stands. Empty text, LaTeX-only or over-length output is shown as is. Three consecutive calls with an error → the teacher says the model is not responding and continues scripted until the learner taps **Try the model again**. A weak model therefore costs quality of wording only, never correctness of state.
+- R23.7 **Learner control.** **Stop** while streaming (R17.6). Any new message interrupts nothing; it queues until the current reply ends or is stopped. Disagreeing is just another `answer` turn with the thread as context; a graded check stays graded and the teacher says the answer key is the course's. **Just show me** and **On my own** (R4.9) remove the teacher's questions without penalty.
+- R23.8 **Cost.** Each model reply shows its model, token counts (or "tokens unknown") and, for a `this device` host, "on this device". The lesson menu shows replies and tokens used in this lesson. After 40 model replies in one lesson the teacher asks before making more ("Keep using the model in this lesson?"); the number is a setting (10–200, or off). Input is bounded by R23.3, output by R23.4.
+- R23.9 **Failures** never lose the learner's message or the on-device result: offline, key rejected, rate-limited, timeout each produce one line naming the cause and **Try again**; the scripted teacher carries on.
+*Accept:* core tests with a mock provider: context pack snapshot per turn kind (asserting the never-sent items are absent), directive parsing table (valid, unknown id, malformed, mid-text `@@`, none), `@@concept` changes the plan only through R9.6, `@@check` records evidence once, three-error fallback, reply limit; widget tests for stop, queue, failure lines; manual run of J4 on one cloud provider and one local model.
+
+### R24. Conversation record (P0)
+- R24.1 Every teacher line that is not purely derived on render (model replies, on-device results, lost-me choices) and every learner message is appended to `learner_repo/conversations/<series_id>/<lecture_id>.jsonl`: `{schema_version: 1, msg_id, ts, segment_id | op_stop, role: "teacher" | "learner", source: "course" | "engine" | "model", kind, text_md, question_id?, directives?, provider_kind?, model?, usage?, stopped?}`. Scripted opening and closing lines are regenerated, not stored.
+- R24.2 A page shows its own thread (messages with its `segment_id`), oldest first, in the conversation drawer; the page shows a count when the thread is not empty.
+- R24.3 **Lesson transcript** (lesson detail): the whole file grouped by step, read-only, with **Clear this lesson's conversation** (confirmation; does not touch questions, gaps or progress).
+- R24.4 Conversations are learner data: included in export/import (R15.3), removed by Reset progress, never sent anywhere except as the last 6 messages of the current step in R23.3.
+*Accept:* file round-trips through export/import; clearing leaves `learner_state.json` byte-equal; thread survives restart.
+
+### R25. Today (P0)
+- R25.1 Opening the app with a course installed shows Today: a teacher greeting computed by the core from state, with no model call: where the learner stopped (lesson, step, title), what is waiting (due cards with minutes, open reviews with minutes), how much of the current lesson remains, pace note when `pace.mode = remedial`.
+- R25.2 Up to 3 replies, the first filled: **Continue L<nn>** (or **Start L01**, or **Start L<next>** after a finished lesson); **Review first · n min** when cards are due; **Do the <concept> review · n min** for the most severe open gap.
+- R25.3 Shows which teacher is active (from the course only / model name and where it runs) with a link to its setup.
+- R25.4 States: first run (course introduction from `course.json` counts and first lesson), mid-lesson, between lessons, course complete.
+*Accept:* core test of the greeting facts for the four states; widget tests at three size classes.
+
+### R26. Seams for a future backend (P0, no UI)
+Named interfaces in the core, each with exactly one implementation today, so a backend can replace them without touching the engine or the shell:
+- `CatalogSource` (today: bundled file + pins) lists courses and resolves a course to a content source.
+- `ContentSource` (today: commit-addressed HTTPS files) fetches course text and media.
+- `Identity` (today: anonymous, `learner_id: "local"`) yields a profile id; all learner paths hang off one profile root passed in `CoreConfig`.
+- `ProgressSink` (today: no-op) is offered each committed journal event after the local write, by `seq`; nothing is offered without a stored consent flag, which no UI sets yet.
+- `Entitlements` (today: allow all) is consulted before listing and before installing a course.
+*Accept:* the five traits exist with their single implementations and a unit test substituting a fake for each; no module outside the implementations names a host or URL.
+
 ---
 
-## 6. Form-factor differences
+## 7. Form-factor differences
 
 | Area | Compact (< 600) | Medium (600–1023) | Expanded (≥ 1024) |
 |---|---|---|---|
-| Primary navigation | Bottom bar, 3 destinations | Rail, icons | Rail, icons + labels |
-| Lecture outline | Bottom sheet | Side sheet over content | Persistent left pane (collapsible) |
-| Ask | Non-modal bottom sheet | Right side sheet | Docked right panel, content reflows |
+| Primary navigation | Bottom bar: Today, Course, Review, Concepts | Rail, icons | Rail, icons + labels |
+| Lesson outline | Bottom sheet | Side sheet over content | Persistent left pane (collapsible) |
+| Conversation | Drawer rising from the reply dock, full width | Same, column width | Same, column width; the page stays visible around it |
 | Review stop, notes, why-suggested | Inline in the column | Inline | Margin column beside the text |
 | Code, tables | Horizontal pan + full-screen viewer | Fit when possible | Fit when possible |
-| Exercises | Read, plan, self-report | Same as compact | Adds commands and paths (R8.2) |
-| Concepts | List → detail page with vertical diagram | List + detail two-pane | List + detail two-pane |
+| Labs | Teacher briefs; read, plan, self-report | Same as compact | Adds commands and paths (R8.2) |
+| Concepts | List → detail page with vertical diagram | List + detail | List + detail with horizontal diagram |
+| Local model | A server on another machine (`your network`) | Same | Usually `this device` |
 | Keyboard shortcuts | If a keyboard is attached | Same | Yes, shown in tooltips |
-| Media | Full-bleed width | Column width | Up to 960 px wide |
-| Pointer hover states, right-click copy | No | If a pointer is present | Yes |
 
-Device type is never checked; only window size, input modality (touch/pointer/keyboard) and, for R8.2's PowerShell form, the operating system.
+Device type is never checked; only window size, input modality, and the operating system where R8.2 and R17.8 require it.
 
 ---
 
-## 7. Non-goals for v1
+## 8. Not in this release
 
 - Running, testing or grading code. No terminal, no sandbox, no `tests_passed`.
-- Accounts, cloud sync, multi-device merge, git operations on learner data.
-- Course authoring, editing, evolving or contributing; editing base lectures in any way.
-- A chat interface. The tutor answers one pinned question; there is no thread, history view beyond Your questions, or follow-up.
-- Tutor-written supplemental lessons; propositions UI; Paper Reader; diagnostic probe; full concept graph; inline YouTube; activity statistics, streaks, badges or any gamification.
-- Notifications and reminders.
-- More than English UI; right-to-left layout.
-- Web build as a supported target.
-- Catalog management beyond the bundled list and its refresh; arbitrary "add course by URL".
-
----
-
-## 8. Build order
-
-1. **M1 Core.** Loader (R2), gap engine and policy (C1–C4), FSRS (C5), ids (C6), timeline (C7), storage (R14), schemas (C8). Exit: all conformance tests green.
-2. **M2 Study.** Install (R1), media (R3), player and rendering (R4–R8), adaptive layout (R19). Exit: J1 on Linux at three widths.
-3. **M3 Adapt.** Ask (R9), overlays (R10), Review (R12), Course (R11), Concepts (R13), Settings (R15), offline (R18), accessibility and performance (R20, R21). Exit: J2, J3; P0 complete.
-4. **M4 P1.** Notes (R16), tutor (R17), updates (R1.6), concept override (R9.6).
-
----
-
-## 9. Decisions
-
-All seven recommendations below were accepted. Navigation is three destinations plus the resume control (UX §3). The app's licence is GPL-3.0; code ported from the plugin is Apache-2.0, which allows that.
-
-| # | Question | Recommendation |
-|---|---|---|
-| D1 | Decision 2 says "archive". The repository archive is about 55 MB because it contains all media (51 MB) and labs; "media on demand" then has no meaning and a phone's first run costs 55 MB. | Fetch the 27 text files individually at the pinned commit (2.4 MB) and media per file, as R2/R3 specify. Same trust model (HTTPS, commit-addressed). If the archive is preferred: one streamed `codeload.github.com/<owner>/<repo>/tar.gz/<commit>` request, extract text and media, skip `labs/`, `nanolm/`; R3.2–R3.5 reduce to "already offline". |
-| D2 | `catalog.json` has no commit field, so there is nothing to pin to. | Add optional `commit` (40-hex) per course to the catalog schema. Until merged, the app carries `assets/course_pins.json`; current pin for the flagship course: `2dc6a8d1b02239246aa709c15c527b8e0bf45f7b`. |
-| D3 | Tutor default model. | Default `claude-opus-5-6`; offer `claude-sonnet-5-6` and `claude-haiku-5-5` in Settings with a one-line cost note. The learner pays, so the choice is theirs. |
-| D4 | YouTube clips (77 steps): external open vs inline embed. | External in v1 (works on all six platforms, no third-party requests from the app). Inline embed later on platforms with a webview. |
-| D5 | Is the AI tutor P1 (as written) or P0? | P1. The Stage 2 reducer is the largest port (the plugin's `inbox_reducer.mjs` is 2,600 lines); v1 is coherent without it and decision 4 requires the app to be fully useful without a key. |
-| D6 | R4.4 marks passive steps done on Next; the plugin uses an explicit completion control. | Keep R4.4. On a phone an extra tap per step across 27 steps is the wrong cost; undo exists. |
-| D7 | R9.5 shows the concept's authored `remedial_bridge_summary` as an immediate "Short explanation" even when no gap is opened. The plugin shows it only inside bridge cards. | Keep. It is the only answer a learner without a key ever gets, it is authored content, and it does not touch mastery or overlays. |
+- A general chatbot. The teacher talks about the page in front of the learner, inside a lesson; there is no free-standing chat, no cross-lesson thread, no web search, no file upload.
+- The model opening pages, narrating, or generating lessons, checks, figures or plans. Model-written supplemental lessons; the full proposal shape and Stage 2 reconciliation; native tool calling; several models at once; voice.
+- Accounts, login, sync, recommendations, enterprise course management (R26 names the seams only).
+- Course authoring or editing of any kind.
+- Propositions UI, Paper Reader, diagnostic probe, full concept graph, inline YouTube, activity statistics, streaks, notifications.
+- Prompt editing by the learner; teacher personas.
+- Languages other than English; right-to-left layout; web as a supported target.

@@ -81,6 +81,7 @@ pub fn prediction_view(p: &Prediction, record: Option<&Value>) -> PredictionView
             .key_idea_md
             .clone()
             .filter(|_| status != PredictionStatus::Open),
+        self_rating: None,
     }
 }
 
@@ -490,6 +491,8 @@ impl<'a> LectureData<'a> {
             complete: items.iter().all(|i| i.status == OpStatus::Completed),
             stop_id: stop,
             items,
+            opening: None,
+            reply_count: 0,
         }))
     }
 }
@@ -902,6 +905,8 @@ impl Core {
                 .filter_map(|id| concept_ref(view.course, id))
                 .collect(),
             note_count: 0,
+            opening: None,
+            reply_count: 0,
         }
     }
 

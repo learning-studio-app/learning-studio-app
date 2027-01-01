@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -56,6 +56,16 @@ class AppSettings {
   /// Index into the five reading sizes; 2 is the default.
   final int readingSize;
   final String tutorModel;
+  final Pace pace;
+
+  /// Saved model providers, at most one per kind. Keys are never here.
+  final List<ProviderProfile> providers;
+
+  /// The provider the teacher uses; `None` teaches from the course only.
+  final ProviderKind? activeProvider;
+
+  /// Ask before more model replies than this in one lesson; `None` never asks.
+  final int? replyLimit;
 
   /// Course opened last, so a cold start returns to it.
   final String? lastSeriesId;
@@ -64,6 +74,10 @@ class AppSettings {
     required this.theme,
     required this.readingSize,
     required this.tutorModel,
+    required this.pace,
+    required this.providers,
+    this.activeProvider,
+    this.replyLimit,
     this.lastSeriesId,
   });
 
@@ -72,6 +86,10 @@ class AppSettings {
       theme.hashCode ^
       readingSize.hashCode ^
       tutorModel.hashCode ^
+      pace.hashCode ^
+      providers.hashCode ^
+      activeProvider.hashCode ^
+      replyLimit.hashCode ^
       lastSeriesId.hashCode;
 
   @override
@@ -82,6 +100,10 @@ class AppSettings {
           theme == other.theme &&
           readingSize == other.readingSize &&
           tutorModel == other.tutorModel &&
+          pace == other.pace &&
+          providers == other.providers &&
+          activeProvider == other.activeProvider &&
+          replyLimit == other.replyLimit &&
           lastSeriesId == other.lastSeriesId;
 }
 
@@ -697,6 +719,19 @@ class ExerciseView {
           status == other.status;
 }
 
+enum FailureKind {
+  offline,
+  keyRejected,
+  rateLimited,
+  timeout,
+  unreachable,
+  modelNotFound,
+
+  /// The model declined to answer.
+  refused,
+  server,
+}
+
 class GapOp {
   final String opId;
   final String lectureId;
@@ -786,6 +821,8 @@ class GapView {
           openedAt == other.openedAt &&
           resolvedAt == other.resolvedAt;
 }
+
+enum HostClass { thisDevice, yourNetwork, internet }
 
 class LectureDetail {
   final LectureRow row;
@@ -988,6 +1025,31 @@ class LectureView {
           nextLectureId == other.nextLectureId;
 }
 
+class LessonUsage {
+  final int replies;
+  final BigInt inputTokens;
+  final BigInt outputTokens;
+
+  const LessonUsage({
+    required this.replies,
+    required this.inputTokens,
+    required this.outputTokens,
+  });
+
+  @override
+  int get hashCode =>
+      replies.hashCode ^ inputTokens.hashCode ^ outputTokens.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LessonUsage &&
+          runtimeType == other.runtimeType &&
+          replies == other.replies &&
+          inputTokens == other.inputTokens &&
+          outputTokens == other.outputTokens;
+}
+
 class LibraryCourse {
   final String seriesId;
   final String title;
@@ -1100,6 +1162,77 @@ class MediaView {
           bytes == other.bytes &&
           localPath == other.localPath &&
           clip == other.clip;
+}
+
+enum MessageRole { teacher, learner }
+
+enum MessageSource {
+  course,
+  onDeviceCheck,
+  model,
+
+  /// The learner's own words or choice.
+  learner,
+}
+
+class ModelInfo {
+  final String id;
+  final String? name;
+
+  const ModelInfo({required this.id, this.name});
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ModelInfo &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name;
+}
+
+/// Who wrote a model reply, where it ran and what it used.
+class ModelTag {
+  final ProviderKind provider;
+  final String model;
+  final HostClass host;
+  final BigInt? inputTokens;
+  final BigInt? outputTokens;
+
+  /// Only when the server itself reported a cost.
+  final double? costUsd;
+
+  const ModelTag({
+    required this.provider,
+    required this.model,
+    required this.host,
+    this.inputTokens,
+    this.outputTokens,
+    this.costUsd,
+  });
+
+  @override
+  int get hashCode =>
+      provider.hashCode ^
+      model.hashCode ^
+      host.hashCode ^
+      inputTokens.hashCode ^
+      outputTokens.hashCode ^
+      costUsd.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ModelTag &&
+          runtimeType == other.runtimeType &&
+          provider == other.provider &&
+          model == other.model &&
+          host == other.host &&
+          inputTokens == other.inputTokens &&
+          outputTokens == other.outputTokens &&
+          costUsd == other.costUsd;
 }
 
 class NoteView {
@@ -1259,6 +1392,8 @@ class OpView {
           taughtIn == other.taughtIn;
 }
 
+enum Pace { withTeacher, onMyOwn }
+
 class PhaseView {
   final String phaseId;
   final String title;
@@ -1299,6 +1434,9 @@ class PredictionView {
   /// Withheld until the gate is committed or skipped.
   final String? keyIdeaMd;
 
+  /// The learner's own comparison with the key idea. Never touches mastery.
+  final SelfRating? selfRating;
+
   const PredictionView({
     required this.promptMd,
     this.hintMd,
@@ -1306,6 +1444,7 @@ class PredictionView {
     this.text,
     this.confidence,
     this.keyIdeaMd,
+    this.selfRating,
   });
 
   @override
@@ -1315,7 +1454,8 @@ class PredictionView {
       status.hashCode ^
       text.hashCode ^
       confidence.hashCode ^
-      keyIdeaMd.hashCode;
+      keyIdeaMd.hashCode ^
+      selfRating.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1327,10 +1467,70 @@ class PredictionView {
           status == other.status &&
           text == other.text &&
           confidence == other.confidence &&
-          keyIdeaMd == other.keyIdeaMd;
+          keyIdeaMd == other.keyIdeaMd &&
+          selfRating == other.selfRating;
 }
 
 enum Probe { definitional, procedural, conceptual, analytical }
+
+enum ProviderKind {
+  claude,
+  openAi,
+  gemini,
+  openRouter,
+
+  /// Any OpenAI-compatible server, such as Ollama or MLX.
+  local,
+}
+
+class ProviderProfile {
+  final ProviderKind kind;
+  final String baseUrl;
+  final String model;
+
+  const ProviderProfile({
+    required this.kind,
+    required this.baseUrl,
+    required this.model,
+  });
+
+  @override
+  int get hashCode => kind.hashCode ^ baseUrl.hashCode ^ model.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProviderProfile &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          baseUrl == other.baseUrl &&
+          model == other.model;
+}
+
+class ProviderTest {
+  /// `None` when the model answered.
+  final TurnFailure? failure;
+  final int latencyMs;
+  final String model;
+
+  const ProviderTest({
+    this.failure,
+    required this.latencyMs,
+    required this.model,
+  });
+
+  @override
+  int get hashCode => failure.hashCode ^ latencyMs.hashCode ^ model.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProviderTest &&
+          runtimeType == other.runtimeType &&
+          failure == other.failure &&
+          latencyMs == other.latencyMs &&
+          model == other.model;
+}
 
 class QuestionView {
   final String questionId;
@@ -1499,6 +1699,26 @@ class QuizView {
           last == other.last;
 }
 
+/// What the lesson's records say, for the recap page.
+class RecapFacts {
+  /// Ready-to-show sentences (UX 8.8).
+  final List<String> sentences;
+  final String? handoffMd;
+
+  const RecapFacts({required this.sentences, this.handoffMd});
+
+  @override
+  int get hashCode => sentences.hashCode ^ handoffMd.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecapFacts &&
+          runtimeType == other.runtimeType &&
+          sentences == other.sentences &&
+          handoffMd == other.handoffMd;
+}
+
 enum Relation { taught, reviewed, assumed, ancestor, future, unrelated }
 
 class ResourceView {
@@ -1631,6 +1851,8 @@ class ReviewStop {
   final double estMin;
   final bool complete;
   final List<OpView> items;
+  final TeacherLine? opening;
+  final int replyCount;
 
   const ReviewStop({
     required this.stopId,
@@ -1639,6 +1861,8 @@ class ReviewStop {
     required this.estMin,
     required this.complete,
     required this.items,
+    this.opening,
+    required this.replyCount,
   });
 
   @override
@@ -1648,7 +1872,9 @@ class ReviewStop {
       afterStepNumber.hashCode ^
       estMin.hashCode ^
       complete.hashCode ^
-      items.hashCode;
+      items.hashCode ^
+      opening.hashCode ^
+      replyCount.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1660,8 +1886,12 @@ class ReviewStop {
           afterStepNumber == other.afterStepNumber &&
           estMin == other.estMin &&
           complete == other.complete &&
-          items == other.items;
+          items == other.items &&
+          opening == other.opening &&
+          replyCount == other.replyCount;
 }
+
+enum SelfRating { hadIt, partly, missedIt }
 
 enum Severity { tangent, stretch, onLevel, minor, moderate, severe }
 
@@ -1706,6 +1936,30 @@ enum StepKind {
   recap,
 }
 
+class StepLink {
+  final String segmentId;
+  final int number;
+  final String title;
+
+  const StepLink({
+    required this.segmentId,
+    required this.number,
+    required this.title,
+  });
+
+  @override
+  int get hashCode => segmentId.hashCode ^ number.hashCode ^ title.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StepLink &&
+          runtimeType == other.runtimeType &&
+          segmentId == other.segmentId &&
+          number == other.number &&
+          title == other.title;
+}
+
 class StepView {
   final String segmentId;
 
@@ -1732,6 +1986,12 @@ class StepView {
   final List<ConceptRef> concepts;
   final int noteCount;
 
+  /// What the teacher says as the page opens (R22.1); `None` when no rule applies.
+  final TeacherLine? opening;
+
+  /// Messages in this page's conversation.
+  final int replyCount;
+
   const StepView({
     required this.segmentId,
     required this.number,
@@ -1751,6 +2011,8 @@ class StepView {
     this.exercise,
     required this.concepts,
     required this.noteCount,
+    this.opening,
+    required this.replyCount,
   });
 
   @override
@@ -1772,7 +2034,9 @@ class StepView {
       quizzes.hashCode ^
       exercise.hashCode ^
       concepts.hashCode ^
-      noteCount.hashCode;
+      noteCount.hashCode ^
+      opening.hashCode ^
+      replyCount.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1796,7 +2060,9 @@ class StepView {
           quizzes == other.quizzes &&
           exercise == other.exercise &&
           concepts == other.concepts &&
-          noteCount == other.noteCount;
+          noteCount == other.noteCount &&
+          opening == other.opening &&
+          replyCount == other.replyCount;
 }
 
 enum StopPlace { start, afterStep, end }
@@ -1846,7 +2112,102 @@ class StudioError implements FrbException {
           message == other.message;
 }
 
+/// A scripted line, assembled from authored course text and engine state.
+class TeacherLine {
+  final String textMd;
+
+  /// The line already contains the step's `body_md`, so the page must not repeat it.
+  final bool includesBody;
+
+  const TeacherLine({required this.textMd, required this.includesBody});
+
+  @override
+  int get hashCode => textMd.hashCode ^ includesBody.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TeacherLine &&
+          runtimeType == other.runtimeType &&
+          textMd == other.textMd &&
+          includesBody == other.includesBody;
+}
+
 enum ThemeChoice { system, light, dark }
+
+/// One message of a page's conversation.
+class ThreadMessage {
+  final String msgId;
+  final String at;
+
+  /// Segment id or stop id.
+  final String pageId;
+  final MessageRole role;
+  final MessageSource source;
+  final String textMd;
+
+  /// Set on on-device results, so a reopened conversation shows them in full.
+  final AskResult? askResult;
+
+  /// This result followed a model's suggestion: `true` when it changed the plan.
+  final bool? planUpdated;
+
+  /// An authored check the model asked for, with its current state.
+  final QuizView? check;
+
+  /// An authored step the model pointed to.
+  final StepLink? stepLink;
+  final ModelTag? model;
+  final bool stopped;
+
+  const ThreadMessage({
+    required this.msgId,
+    required this.at,
+    required this.pageId,
+    required this.role,
+    required this.source,
+    required this.textMd,
+    this.askResult,
+    this.planUpdated,
+    this.check,
+    this.stepLink,
+    this.model,
+    required this.stopped,
+  });
+
+  @override
+  int get hashCode =>
+      msgId.hashCode ^
+      at.hashCode ^
+      pageId.hashCode ^
+      role.hashCode ^
+      source.hashCode ^
+      textMd.hashCode ^
+      askResult.hashCode ^
+      planUpdated.hashCode ^
+      check.hashCode ^
+      stepLink.hashCode ^
+      model.hashCode ^
+      stopped.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ThreadMessage &&
+          runtimeType == other.runtimeType &&
+          msgId == other.msgId &&
+          at == other.at &&
+          pageId == other.pageId &&
+          role == other.role &&
+          source == other.source &&
+          textMd == other.textMd &&
+          askResult == other.askResult &&
+          planUpdated == other.planUpdated &&
+          check == other.check &&
+          stepLink == other.stepLink &&
+          model == other.model &&
+          stopped == other.stopped;
+}
 
 @freezed
 sealed class TimelineItem with _$TimelineItem {
@@ -1854,6 +2215,187 @@ sealed class TimelineItem with _$TimelineItem {
 
   const factory TimelineItem.step(StepView field0) = TimelineItem_Step;
   const factory TimelineItem.stop(ReviewStop field0) = TimelineItem_Stop;
+}
+
+enum TodayStage { firstRun, midLesson, betweenLessons, complete }
+
+/// The screen the app opens on.
+class TodayView {
+  final String seriesId;
+  final String courseTitle;
+  final TodayStage stage;
+
+  /// Greeting sentences in order.
+  final List<String> greeting;
+
+  /// The lesson to start or continue; `None` when the course is complete.
+  final LectureRow? lesson;
+  final ResumePoint? resume;
+  final int dueCount;
+  final double dueMin;
+
+  /// The most severe open gap with something left to do.
+  final GapView? topGap;
+
+  const TodayView({
+    required this.seriesId,
+    required this.courseTitle,
+    required this.stage,
+    required this.greeting,
+    this.lesson,
+    this.resume,
+    required this.dueCount,
+    required this.dueMin,
+    this.topGap,
+  });
+
+  @override
+  int get hashCode =>
+      seriesId.hashCode ^
+      courseTitle.hashCode ^
+      stage.hashCode ^
+      greeting.hashCode ^
+      lesson.hashCode ^
+      resume.hashCode ^
+      dueCount.hashCode ^
+      dueMin.hashCode ^
+      topGap.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TodayView &&
+          runtimeType == other.runtimeType &&
+          seriesId == other.seriesId &&
+          courseTitle == other.courseTitle &&
+          stage == other.stage &&
+          greeting == other.greeting &&
+          lesson == other.lesson &&
+          resume == other.resume &&
+          dueCount == other.dueCount &&
+          dueMin == other.dueMin &&
+          topGap == other.topGap;
+}
+
+@freezed
+sealed class TurnEvent with _$TurnEvent {
+  const TurnEvent._();
+
+  /// Text to append. Directive lines are already removed.
+  const factory TurnEvent.text(String field0) = TurnEvent_Text;
+
+  /// Finished or stopped; `messages` are the stored messages to show in place of the stream.
+  const factory TurnEvent.done({required List<ThreadMessage> messages}) =
+      TurnEvent_Done;
+  const factory TurnEvent.failed(TurnFailure field0) = TurnEvent_Failed;
+
+  /// Nothing was sent: the lesson has used this many replies.
+  const factory TurnEvent.limitReached({required int replies}) =
+      TurnEvent_LimitReached;
+}
+
+class TurnFailure {
+  final FailureKind kind;
+  final int? status;
+
+  /// `host:port`, for "Can't reach ...".
+  final String host;
+
+  /// Third error in a row: the teacher carries on from the course until asked to try again.
+  final bool fellBack;
+
+  const TurnFailure({
+    required this.kind,
+    this.status,
+    required this.host,
+    required this.fellBack,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^ status.hashCode ^ host.hashCode ^ fellBack.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TurnFailure &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          status == other.status &&
+          host == other.host &&
+          fellBack == other.fellBack;
+}
+
+enum TurnKind {
+  /// Answers the learner's message. Call `ask` first and pass its `question_id`.
+  answer,
+  predictionFeedback,
+  reasoningFollowup,
+  reexplain,
+  lessonOpen,
+  lessonClose,
+}
+
+class TurnRequest {
+  /// Chosen by the shell; `stop_turn` takes the same id.
+  final String turnId;
+  final String seriesId;
+  final String lectureId;
+  final String pageId;
+  final TurnKind kind;
+
+  /// For `Answer`.
+  final String? questionId;
+
+  /// For `ReasoningFollowup`.
+  final String? quizId;
+  final String? opId;
+  final String? reasoning;
+
+  /// The learner agreed to go past the lesson's reply limit.
+  final bool pastLimit;
+
+  const TurnRequest({
+    required this.turnId,
+    required this.seriesId,
+    required this.lectureId,
+    required this.pageId,
+    required this.kind,
+    this.questionId,
+    this.quizId,
+    this.opId,
+    this.reasoning,
+    required this.pastLimit,
+  });
+
+  @override
+  int get hashCode =>
+      turnId.hashCode ^
+      seriesId.hashCode ^
+      lectureId.hashCode ^
+      pageId.hashCode ^
+      kind.hashCode ^
+      questionId.hashCode ^
+      quizId.hashCode ^
+      opId.hashCode ^
+      reasoning.hashCode ^
+      pastLimit.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TurnRequest &&
+          runtimeType == other.runtimeType &&
+          turnId == other.turnId &&
+          seriesId == other.seriesId &&
+          lectureId == other.lectureId &&
+          pageId == other.pageId &&
+          kind == other.kind &&
+          questionId == other.questionId &&
+          quizId == other.quizId &&
+          opId == other.opId &&
+          reasoning == other.reasoning &&
+          pastLimit == other.pastLimit;
 }
 
 @freezed

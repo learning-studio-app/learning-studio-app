@@ -314,6 +314,456 @@ as ReviewStop,
 }
 
 /// @nodoc
+mixin _$TurnEvent {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TurnEvent);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'TurnEvent()';
+}
+
+
+}
+
+/// @nodoc
+class $TurnEventCopyWith<$Res>  {
+$TurnEventCopyWith(TurnEvent _, $Res Function(TurnEvent) __);
+}
+
+
+/// Adds pattern-matching-related methods to [TurnEvent].
+extension TurnEventPatterns on TurnEvent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( TurnEvent_Text value)?  text,TResult Function( TurnEvent_Done value)?  done,TResult Function( TurnEvent_Failed value)?  failed,TResult Function( TurnEvent_LimitReached value)?  limitReached,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case TurnEvent_Text() when text != null:
+return text(_that);case TurnEvent_Done() when done != null:
+return done(_that);case TurnEvent_Failed() when failed != null:
+return failed(_that);case TurnEvent_LimitReached() when limitReached != null:
+return limitReached(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( TurnEvent_Text value)  text,required TResult Function( TurnEvent_Done value)  done,required TResult Function( TurnEvent_Failed value)  failed,required TResult Function( TurnEvent_LimitReached value)  limitReached,}){
+final _that = this;
+switch (_that) {
+case TurnEvent_Text():
+return text(_that);case TurnEvent_Done():
+return done(_that);case TurnEvent_Failed():
+return failed(_that);case TurnEvent_LimitReached():
+return limitReached(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( TurnEvent_Text value)?  text,TResult? Function( TurnEvent_Done value)?  done,TResult? Function( TurnEvent_Failed value)?  failed,TResult? Function( TurnEvent_LimitReached value)?  limitReached,}){
+final _that = this;
+switch (_that) {
+case TurnEvent_Text() when text != null:
+return text(_that);case TurnEvent_Done() when done != null:
+return done(_that);case TurnEvent_Failed() when failed != null:
+return failed(_that);case TurnEvent_LimitReached() when limitReached != null:
+return limitReached(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String field0)?  text,TResult Function( List<ThreadMessage> messages)?  done,TResult Function( TurnFailure field0)?  failed,TResult Function( int replies)?  limitReached,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case TurnEvent_Text() when text != null:
+return text(_that.field0);case TurnEvent_Done() when done != null:
+return done(_that.messages);case TurnEvent_Failed() when failed != null:
+return failed(_that.field0);case TurnEvent_LimitReached() when limitReached != null:
+return limitReached(_that.replies);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String field0)  text,required TResult Function( List<ThreadMessage> messages)  done,required TResult Function( TurnFailure field0)  failed,required TResult Function( int replies)  limitReached,}) {final _that = this;
+switch (_that) {
+case TurnEvent_Text():
+return text(_that.field0);case TurnEvent_Done():
+return done(_that.messages);case TurnEvent_Failed():
+return failed(_that.field0);case TurnEvent_LimitReached():
+return limitReached(_that.replies);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String field0)?  text,TResult? Function( List<ThreadMessage> messages)?  done,TResult? Function( TurnFailure field0)?  failed,TResult? Function( int replies)?  limitReached,}) {final _that = this;
+switch (_that) {
+case TurnEvent_Text() when text != null:
+return text(_that.field0);case TurnEvent_Done() when done != null:
+return done(_that.messages);case TurnEvent_Failed() when failed != null:
+return failed(_that.field0);case TurnEvent_LimitReached() when limitReached != null:
+return limitReached(_that.replies);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class TurnEvent_Text extends TurnEvent {
+  const TurnEvent_Text(this.field0): super._();
+  
+
+ final  String field0;
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TurnEvent_TextCopyWith<TurnEvent_Text> get copyWith => _$TurnEvent_TextCopyWithImpl<TurnEvent_Text>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TurnEvent_Text&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
+
+@override
+String toString() {
+    return 'TurnEvent.text(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TurnEvent_TextCopyWith<$Res> implements $TurnEventCopyWith<$Res> {
+  factory $TurnEvent_TextCopyWith(TurnEvent_Text value, $Res Function(TurnEvent_Text) _then) = _$TurnEvent_TextCopyWithImpl;
+@useResult
+$Res call({
+ String field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$TurnEvent_TextCopyWithImpl<$Res>
+    implements $TurnEvent_TextCopyWith<$Res> {
+  _$TurnEvent_TextCopyWithImpl(this._self, this._then);
+
+  final TurnEvent_Text _self;
+  final $Res Function(TurnEvent_Text) _then;
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = null,}) {
+  return _then(TurnEvent_Text(
+null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class TurnEvent_Done extends TurnEvent {
+  const TurnEvent_Done({required  List<ThreadMessage> messages}): _messages = messages,super._();
+  
+
+ final  List<ThreadMessage> _messages;
+ List<ThreadMessage> get messages {
+  if (_messages is EqualUnmodifiableListView) return _messages;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_messages);
+}
+
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TurnEvent_DoneCopyWith<TurnEvent_Done> get copyWith => _$TurnEvent_DoneCopyWithImpl<TurnEvent_Done>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TurnEvent_Done&&const DeepCollectionEquality().equals(other.messages, _messages));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_messages));
+}
+
+@override
+String toString() {
+    return 'TurnEvent.done(messages: $messages)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TurnEvent_DoneCopyWith<$Res> implements $TurnEventCopyWith<$Res> {
+  factory $TurnEvent_DoneCopyWith(TurnEvent_Done value, $Res Function(TurnEvent_Done) _then) = _$TurnEvent_DoneCopyWithImpl;
+@useResult
+$Res call({
+ List<ThreadMessage> messages
+});
+
+
+
+
+}
+/// @nodoc
+class _$TurnEvent_DoneCopyWithImpl<$Res>
+    implements $TurnEvent_DoneCopyWith<$Res> {
+  _$TurnEvent_DoneCopyWithImpl(this._self, this._then);
+
+  final TurnEvent_Done _self;
+  final $Res Function(TurnEvent_Done) _then;
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? messages = null,}) {
+  return _then(TurnEvent_Done(
+messages: null == messages ? _self._messages : messages // ignore: cast_nullable_to_non_nullable
+as List<ThreadMessage>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class TurnEvent_Failed extends TurnEvent {
+  const TurnEvent_Failed(this.field0): super._();
+  
+
+ final  TurnFailure field0;
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TurnEvent_FailedCopyWith<TurnEvent_Failed> get copyWith => _$TurnEvent_FailedCopyWithImpl<TurnEvent_Failed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TurnEvent_Failed&&(identical(other.field0, field0) || other.field0 == field0));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
+
+@override
+String toString() {
+    return 'TurnEvent.failed(field0: $field0)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TurnEvent_FailedCopyWith<$Res> implements $TurnEventCopyWith<$Res> {
+  factory $TurnEvent_FailedCopyWith(TurnEvent_Failed value, $Res Function(TurnEvent_Failed) _then) = _$TurnEvent_FailedCopyWithImpl;
+@useResult
+$Res call({
+ TurnFailure field0
+});
+
+
+
+
+}
+/// @nodoc
+class _$TurnEvent_FailedCopyWithImpl<$Res>
+    implements $TurnEvent_FailedCopyWith<$Res> {
+  _$TurnEvent_FailedCopyWithImpl(this._self, this._then);
+
+  final TurnEvent_Failed _self;
+  final $Res Function(TurnEvent_Failed) _then;
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? field0 = null,}) {
+  return _then(TurnEvent_Failed(
+null == field0 ? _self.field0 : field0 // ignore: cast_nullable_to_non_nullable
+as TurnFailure,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class TurnEvent_LimitReached extends TurnEvent {
+  const TurnEvent_LimitReached({required this.replies}): super._();
+  
+
+ final  int replies;
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TurnEvent_LimitReachedCopyWith<TurnEvent_LimitReached> get copyWith => _$TurnEvent_LimitReachedCopyWithImpl<TurnEvent_LimitReached>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TurnEvent_LimitReached&&(identical(other.replies, replies) || other.replies == replies));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,replies);
+}
+
+@override
+String toString() {
+    return 'TurnEvent.limitReached(replies: $replies)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TurnEvent_LimitReachedCopyWith<$Res> implements $TurnEventCopyWith<$Res> {
+  factory $TurnEvent_LimitReachedCopyWith(TurnEvent_LimitReached value, $Res Function(TurnEvent_LimitReached) _then) = _$TurnEvent_LimitReachedCopyWithImpl;
+@useResult
+$Res call({
+ int replies
+});
+
+
+
+
+}
+/// @nodoc
+class _$TurnEvent_LimitReachedCopyWithImpl<$Res>
+    implements $TurnEvent_LimitReachedCopyWith<$Res> {
+  _$TurnEvent_LimitReachedCopyWithImpl(this._self, this._then);
+
+  final TurnEvent_LimitReached _self;
+  final $Res Function(TurnEvent_LimitReached) _then;
+
+/// Create a copy of TurnEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? replies = null,}) {
+  return _then(TurnEvent_LimitReached(
+replies: null == replies ? _self.replies : replies // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$TutorEvent {
 
  Object get field0;

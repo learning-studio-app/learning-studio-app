@@ -112,6 +112,9 @@ class FakeStudio implements Studio {
     theme: ThemeChoice.system,
     readingSize: 2,
     tutorModel: 'claude-opus-5-6',
+    pace: Pace.withTeacher,
+    providers: [],
+    replyLimit: 40,
   );
   final _held = <StreamController<DownloadProgress>>[];
   ErrorKind? tutorFails;
@@ -126,6 +129,11 @@ class FakeStudio implements Studio {
 
   @override
   void dispose() {}
+
+  // Increment 2 contract members that the fake does not model yet.
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
 
   @override
   bool get isDisposed => false;
@@ -477,6 +485,7 @@ class FakeStudio implements Studio {
           _list<String>(content['resource_ids']).contains(r['resource_id']),
     );
     return StepView(
+      replyCount: 0,
       segmentId: id,
       number: number,
       kind: kind,
@@ -551,6 +560,7 @@ class FakeStudio implements Studio {
     final number = after == null ? 0 : int.parse(after.split('.S').last);
     final live = list.where((o) => o.status != OpStatus.dismissed).toList();
     return ReviewStop(
+      replyCount: 0,
       stopId: after == null ? 'start' : 'after:$after',
       place: after == null ? StopPlace.start : StopPlace.afterStep,
       afterStepNumber: number,

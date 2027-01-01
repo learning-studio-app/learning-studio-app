@@ -1,0 +1,127 @@
+# Learning Studio app: delivery plan
+
+What is built, and the increments that take it to the product in [REQUIREMENTS.md](REQUIREMENTS.md) and [UX_SPEC.md](UX_SPEC.md). Each increment ends in an app that can be shipped as it stands. Roles: product owner specifies and signs off; team lead assigns and reviews; up to four developers; QA agents run the scripts below on the built app.
+
+## 1. Where we are (increment 1, done)
+
+Core (Rust): course install and loading (R1–R3), gap engine, mastery, FSRS, ids, timeline, overlays (C1–C9, R10), storage and export (R14, R15.3), notes (R16), ask and choose-concept (R9.3–R9.6), review and concepts views (R11–R13). Shell (Flutter): Library, Course, lesson detail, the step player with spine, outline, gates, quizzes, exercises, media, review stops, the ask panel, Review, Concepts, Settings; three size classes; light and dark; screenshot harness (`tool/`, `build/shots/`).
+
+Not built: everything about the teacher (R4.9, R7.3 self-rating, R9.7, R17, R22–R26), Today, the dock and conversation drawer. The `ask_tutor` / `test_tutor_key` stubs and the Claude-only key field in Settings are to be removed in increment 3.
+
+## 2. Rules for every increment
+
+- **Contract first.** The developer owning the core publishes `rust/src/api/types.rs` additions and stubbed `studio.rs` functions, regenerates the bridge, and commits that within the first 15 minutes; shell developers build against it with the existing fake (`test/fake`).
+- **Definition of done.** `cargo test` and `flutter test` green, including every conformance test; `flutter analyze` clean; the increment's acceptance list passes on the Linux or macOS desktop build at 360×780, 820×1180 and 1440×900 in light and dark; screenshots regenerated and published; product-owner sign-off recorded in the PR.
+- **QA.** One QA agent per increment runs the script on the built app (not the tests), files findings as a numbered list with screenshot and steps, severity `blocks sign-off | fix in next increment | note`. Blocking findings are fixed and re-run before sign-off.
+- **Nothing regresses the authority rules.** Any change touching `engine.rs`, `reducer.rs`, `fsrs.rs`, `policy.rs` needs the conformance suite quoted in the PR.
+- **Copy is exact.** Strings come from UX §8; a test asserts the scripted lines for L01.
+
+## 3. Increment 2: the scripted teacher
+
+The app becomes teacher-led with no model anywhere. Ships as: a complete offline product.
+
+**Scope.** R25 Today · R22 scripted teacher (all of it) · R4.9 pace · R7 predictions as the teacher's question with self-rating · R9.1–R9.2, R9.7 reply field and `lost_on` · R24.1–R24.2 conversation record and per-page thread · UX §3 (four destinations, no resume bar), §5.1, §5.4, §5.5, §5.8, §5.10, §6.1–§6.4, §7.0, §8.8. In parallel, not yet reachable from the UI: the provider layer R17.1, R17.3, R17.5–R17.7 in the core with mock-server tests.
+
+**Who does what.**
+| Dev | Work | Touches |
+|---|---|---|
+| A (core) | `teacher.rs`: opening line rules, dock state, lost-me candidates, `lost_on`, recap facts, Today facts; `conversations.rs`; API types `TeacherLine`, `DockState`, `QuickReply`, `ThreadMessage`, `TodayView`; L01 fixture of expected line sources | `rust/src/teacher.rs`, `conversations.rs`, `app.rs`, `views.rs`, `api/*`, `rust/tests/teacher.rs` |
+| B (core) | `providers/`: `ChatProvider` trait, Anthropic and OpenAI-compatible adapters, URL rules and host class, list models, test, streaming, stop, usage; mock server in `rust/tests/common` | `rust/src/providers/*`, `net.rs`, `rust/tests/providers.rs` |
+| C (shell) | `TeacherLine` in `StepView`; `ReplyDock`; `ConversationDrawer` and `ThreadView` from the ask container and panel; `LostMePicker`; prediction rework; pace toggle | `lib/study/*`, `lib/ask/*` → `lib/lesson/*`, `lib/widgets/*` |
+| D (shell) | `TodayPage`; shell navigation; recap facts; remove `ResumeBar`; rename Study → Lesson in UI strings; fakes, widget tests, screenshot list | `lib/app/shell.dart`, `lib/today/*`, `test/*`, `tool/*` |
+
+**Acceptance (QA script, network disabled).**
+1. Fresh install with the course present: app opens on Today with the first-run greeting and **Start L01**.
+2. Start L01: every page of L01 shows the opening line required by the fixture (spot-check S01 no line, S02 "Next goal: …" then its `notes_md`, S03 `notes_md`, S04 "New here: …" with three concept titles, S08 the prediction prompt, S12 the break text, S23 "This revisits …"); no page shows `notes_md` twice.
+3. S08: material and key idea are absent before commit; **Just show me** reveals; on a second run Commit shows both texts, the self-rating works and survives restart.
+4. S09: dock prompt appears at the end of the page; **That lost me** lists prerequisite concepts with marks; choosing "Jacobian matrix" shows the on-device result and adds a 6-minute review after S09; the move-on reply now reads "Review · 6 min".
+5. S09: typing "what is a Jacobian?" shows the matched result; typing "asdf qwer" shows the cannot-read-free-text line with **Choose a concept** and **Set up a model**; nowhere does the teacher claim to have understood.
+6. The page's thread is in the drawer, reopens from the meta line, survives restart, and is not visible on the next page.
+7. Quit mid-lesson and reopen: Today names the step, what is due and open; **Continue** lands on the same page and scroll offset with a re-entry line.
+8. Recap shows the lesson facts with correct numbers and the hand-off under "Next time"; **Finish lesson** returns to Today with the between-lessons greeting.
+9. Pace → On my own: no teacher lines, `Previous · Ask · Next`; position kept; switching back restores them.
+10. No overflow at 320, 360, 599, 600, 820, 1023, 1024, 1440; the dock never covers the last line of a page; 200 % text at 360 has all replies reachable.
+11. Conformance and all earlier tests green; provider-layer tests green.
+
+**Screenshots to publish:** today (first run, mid-lesson), reading with teacher line and dock, prediction before and after, lost-me, on-device result matched and not matched, recap; phone, tablet, laptop; light and dark.
+
+## 4. Increment 3: bring a model
+
+The learner can connect Claude, OpenAI, Gemini, OpenRouter or a local server, and typed questions get real answers. Ships as: increment 2 plus an optional model for questions.
+
+**Scope.** R17 complete (setup UI, secure storage per kind, Load models, Test, activation, R17.8 platform network settings) · R23.1, R23.2(a), R23.3–R23.9 for the `answer` turn with `@@concept` only · UX §6.5, §7.5, §8.6, §8.7 · Today shows the active teacher · removal of the old tutor stubs and Claude-only settings.
+
+**Who does what.**
+| Dev | Work | Touches |
+|---|---|---|
+| A (core) | Context pack builder with caps and never-send rules; directive parser and display filter; `answer` turn pipeline (on-device first, then model, then R23.5); reply limit; three-error fallback; usage into the conversation record | `rust/src/teacher_model.rs`, `teacher.rs`, `conversations.rs`, `api/*` |
+| B (core + platforms) | Provider profiles in settings; `list_models`, `test_provider`, `activate`; iOS `Info.plist` local-network and local cleartext entries, Android network security config; `tool/mock_provider` (a small local server speaking both wire formats with scripted replies, including bad directives, slow first token, 401, 429) | `rust/src/providers/*`, `app.rs`, `ios/`, `android/`, `tool/mock_provider/*` |
+| C (shell) | `ProviderSetup` page per UX §7.5; secure storage keys `teacher.<kind>`; privacy lines; reply-limit setting | `lib/settings/*`, `lib/app/services.dart` |
+| D (shell) | Streaming teacher turn in `ThreadView`, Stop, queued message, usage footer, failure lines, "Plan updated" result, Today teacher line; widget tests with a fake stream | `lib/lesson/*`, `lib/today/*`, `test/*` |
+
+**Acceptance (QA script).**
+1. With no model: Settings shows "From the course only" selected and its privacy line; increment 2 script steps 4–5 still pass.
+2. Local preset Ollama against `tool/mock_provider` on `localhost`: host class reads `this device`; Load models fills the picker; Test reports "Works" with latency; **Use this model** activates; Today and the reply tag name the model and "on this device".
+3. Each Test outcome is reproduced with the mock: key rejected, model not found, unreachable (server stopped), server error, rate-limited; activation stays disabled after a failed test.
+4. Address rules: `http://example.com/v1` is refused with the https message; `http://192.168.1.20:11434/v1` reads `your network`; `https://host.example/v1` reads `internet` with its privacy line.
+5. S09, "what is a Jacobian?": the on-device result appears at once; the model's answer streams beneath it with the model's name and a token footer; **Stop** mid-stream keeps the partial text marked stopped.
+6. Mock reply ending `@@concept math.partial_derivatives`: the directive line is never visible; a "Plan updated" result follows and the review plan reflects the engine's classification of that concept. Mock replies with an unknown id, a malformed line, and no directive: text shown, plan unchanged.
+7. A captured request (mock log) contains the page text and candidate ids, and contains no answer key of an unanswered check, no key idea of an uncommitted prediction, no note text.
+8. Server stopped mid-lesson: one failure line with **Try again**; after three, the fall-back line; scripted teacher keeps working; **Try the model again** recovers when the server is back.
+9. Each of Claude, OpenAI, Gemini, OpenRouter forms saves a key (only last 4 shown), and passes Test against the mock addressed through Advanced → Address. No key string exists in any file under app data (grep).
+10. If a real Ollama or MLX server is running on the Mac: steps 2 and 5 repeated against it with a small model, noting quality; a reply without directives must leave state correct.
+
+**Screenshots:** provider setup (each kind, test passed and failed), streaming answer, stopped answer, plan updated, failure line, Today with a model.
+
+## 5. Increment 4: the teacher listens
+
+The model responds at the three moments where a learner's own words matter most. Ships as: the full teacher.
+
+**Scope.** R23.2(b) prediction feedback · (c) reasoning follow-up · (d) explain it differently · (f) lesson opening and (g) lesson close, which fail silently to the scripted line · `@@check` inline checks and `@@step` links (R23.5) · R24.3 lesson transcript and clear · lesson usage in the lesson menu · P1, only if the rest is signed off: (e) say it back.
+
+**Who does what.** A: turn kinds b–d in the pipeline and their context packs; offered-checks list; `@@check` evidence path reusing `answer_quiz`. B: mock provider scripts for each kind; transcript read API and clear; usage totals. C: feedback slot in the prediction block; **Tell me your reasoning** in the quiz callout; **Explain it differently** quick reply. D: `InlineCheck`, `StepLink`, `TranscriptPage`, lesson menu usage; tests and shots.
+
+**Acceptance (QA script, mock provider active).**
+1. S08: commit a prediction → model feedback streams under the comparison, ≤ 90 words in the mock script, no score; self-rating still the learner's; nothing about the prediction changes any mastery value (state diff).
+2. S05: answer Q01 wrong with High confidence and reasoning text → follow-up appears in the conversation without another tap; wrong with High and no reasoning → **Tell me your reasoning** opens the field first.
+3. S09: **That lost me** → **Explain it differently** yields a model turn; the picker remains usable afterwards.
+4. Mock reply with `@@check L01.Q03`: the authored question renders in the drawer, is graded, and the same result shows on its own step; evidence is recorded once (journal has one `quiz_answered`).
+5. Mock reply with `@@step L01.S07`: a link appears and jumps there.
+6. Lesson detail → Conversation lists the lesson's threads by step; **Clear** empties it and leaves `learner_state.json` byte-identical.
+7. Start L01 from Today and reach the recap: one model greeting and one model close, each under its scripted line; coming back the same day adds no second greeting; with the mock stopped only the scripted lines show.
+8. With the model off, every surface in 1–3 and 7 shows its scripted form and no dead buttons.
+
+**Screenshots:** prediction feedback, reasoning follow-up, inline check in the drawer, transcript.
+
+## 6. Increment 5: devices, seams, sign-off
+
+Nothing new for the learner; everything verified where it will be used. Ships as: the release.
+
+**Scope.** iPhone and iPad simulator runs (owner's Mac) of J1–J4 · iPad Split View and rotation per UX §12 · R20 accessibility pass at 200 % and with VoiceOver on the lesson, dock and drawer · phone or iPad to a model on the Mac by LAN address (R17.8) · R26 seams as traits with fakes · README with setup for each provider · final screenshot set.
+
+**Who does what.** A: R26 refactor (`CatalogSource`, `ContentSource`, `Identity`, `ProgressSink`, `Entitlements`; profile root in `CoreConfig`) with tests. B: iOS and Android builds, simulator scripts, LAN check using the Mac's network address rather than `localhost`. C and D: fixes from QA; accessibility fixes; README and shots.
+
+**Acceptance.**
+1. iPhone simulator (compact) and iPad simulator (medium portrait, expanded landscape): increment 2 script steps 1–9 pass; keyboard never covers the dock field; drawer detents work by drag and by buttons.
+2. iPad Split View at 1/3, 1/2, 2/3 while a conversation is open and an animation is playing: class changes live, draft, thread and playback kept.
+3. Simulator → model server on the Mac via the Mac's LAN address: host class `your network`, local-network prompt appears once, Test works, a reply streams.
+4. VoiceOver reads a lesson page in the order of UX §10 and announces teacher turns with their source; every control has a label; semantics tests pass.
+5. 200 % text at 360 wide: Today, a reading page, a prediction, the drawer with a model reply, provider setup: nothing clipped, all actions reachable.
+6. R26: five traits, one implementation each, fake-substitution tests green; no host name outside the implementations (grep).
+7. Full regression: all tests, conformance quoted; export → reset → import restores state and conversations.
+
+**Screenshots:** the complete set from increments 2–4 retaken on iPhone and iPad simulators plus desktop.
+
+## 7. If time runs short, cut in this order
+
+1. Say it back (R23.2e). 2. `@@step` links. 3. Lesson usage totals in the menu. 4. Lesson transcript page (keep the file). 5. Reasoning follow-up. 6. R26 refactor beyond the profile root and `ProgressSink`. Never cut: the scripted teacher's honesty rule, the never-send list, the conformance suite, the provider Test flow.
+
+## 8. Risks
+
+| Risk | Handling |
+|---|---|
+| Provider endpoints differ from R17.1 (notably Gemini's compatible endpoint and each provider's model-list shape) | Dev B checks current provider documentation before coding; the adapter tolerates a failed list call (type the model id). |
+| No cloud keys available overnight | Cloud kinds are verified against the mock through a custom address; real-key verification is listed for the owner in the morning. |
+| Small local models ignore the directive format | By design they then only supply wording (R23.6); QA step 10 of increment 3 records what was observed. |
+| Dock and keyboard on iOS | Verified in increment 2 on the simulator as a smoke test, not left to increment 5. |
+| Reworking the ask panel into the drawer destabilises the lesson page | Dev C keeps the existing result widgets unchanged and moves them; existing ask tests are ported, not rewritten. |

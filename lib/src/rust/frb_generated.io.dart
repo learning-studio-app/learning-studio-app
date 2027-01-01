@@ -53,6 +53,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<TurnEvent> dco_decode_StreamSink_turn_event_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<TutorEvent> dco_decode_StreamSink_tutor_event_Sse(dynamic raw);
 
   @protected
@@ -83,6 +86,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AskRequest dco_decode_box_autoadd_ask_request(dynamic raw);
 
   @protected
+  AskResult dco_decode_box_autoadd_ask_result(dynamic raw);
+
+  @protected
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
@@ -107,13 +113,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
+  GapView dco_decode_box_autoadd_gap_view(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_i_32(dynamic raw);
+
+  @protected
+  LectureRow dco_decode_box_autoadd_lecture_row(dynamic raw);
 
   @protected
   MediaView dco_decode_box_autoadd_media_view(dynamic raw);
 
   @protected
+  ModelTag dco_decode_box_autoadd_model_tag(dynamic raw);
+
+  @protected
   PredictionView dco_decode_box_autoadd_prediction_view(dynamic raw);
+
+  @protected
+  ProviderKind dco_decode_box_autoadd_provider_kind(dynamic raw);
+
+  @protected
+  ProviderProfile dco_decode_box_autoadd_provider_profile(dynamic raw);
 
   @protected
   QuestionView dco_decode_box_autoadd_question_view(dynamic raw);
@@ -122,13 +143,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   QuizVerdict dco_decode_box_autoadd_quiz_verdict(dynamic raw);
 
   @protected
+  QuizView dco_decode_box_autoadd_quiz_view(dynamic raw);
+
+  @protected
   ResumePoint dco_decode_box_autoadd_resume_point(dynamic raw);
 
   @protected
   ReviewStop dco_decode_box_autoadd_review_stop(dynamic raw);
 
   @protected
+  SelfRating dco_decode_box_autoadd_self_rating(dynamic raw);
+
+  @protected
   Severity dco_decode_box_autoadd_severity(dynamic raw);
+
+  @protected
+  StepLink dco_decode_box_autoadd_step_link(dynamic raw);
 
   @protected
   StepView dco_decode_box_autoadd_step_view(dynamic raw);
@@ -137,10 +167,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StopTarget dco_decode_box_autoadd_stop_target(dynamic raw);
 
   @protected
+  TeacherLine dco_decode_box_autoadd_teacher_line(dynamic raw);
+
+  @protected
+  TurnFailure dco_decode_box_autoadd_turn_failure(dynamic raw);
+
+  @protected
+  TurnRequest dco_decode_box_autoadd_turn_request(dynamic raw);
+
+  @protected
   TutorOutcome dco_decode_box_autoadd_tutor_outcome(dynamic raw);
 
   @protected
+  int dco_decode_box_autoadd_u_16(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
   Chapter dco_decode_chapter(dynamic raw);
@@ -194,10 +239,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  FailureKind dco_decode_failure_kind(dynamic raw);
+
+  @protected
   GapOp dco_decode_gap_op(dynamic raw);
 
   @protected
   GapView dco_decode_gap_view(dynamic raw);
+
+  @protected
+  HostClass dco_decode_host_class(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -213,6 +264,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LectureView dco_decode_lecture_view(dynamic raw);
+
+  @protected
+  LessonUsage dco_decode_lesson_usage(dynamic raw);
 
   @protected
   LibraryCourse dco_decode_library_course(dynamic raw);
@@ -251,6 +305,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<LibraryCourse> dco_decode_list_library_course(dynamic raw);
 
   @protected
+  List<ModelInfo> dco_decode_list_model_info(dynamic raw);
+
+  @protected
   List<NoteView> dco_decode_list_note_view(dynamic raw);
 
   @protected
@@ -266,6 +323,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<ProviderProfile> dco_decode_list_provider_profile(dynamic raw);
+
+  @protected
   List<QuestionView> dco_decode_list_question_view(dynamic raw);
 
   @protected
@@ -278,6 +338,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SpineStep> dco_decode_list_spine_step(dynamic raw);
 
   @protected
+  List<ThreadMessage> dco_decode_list_thread_message(dynamic raw);
+
+  @protected
   List<TimelineItem> dco_decode_list_timeline_item(dynamic raw);
 
   @protected
@@ -285,6 +348,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MediaView dco_decode_media_view(dynamic raw);
+
+  @protected
+  MessageRole dco_decode_message_role(dynamic raw);
+
+  @protected
+  MessageSource dco_decode_message_source(dynamic raw);
+
+  @protected
+  ModelInfo dco_decode_model_info(dynamic raw);
+
+  @protected
+  ModelTag dco_decode_model_tag(dynamic raw);
 
   @protected
   NoteView dco_decode_note_view(dynamic raw);
@@ -303,6 +378,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  AskResult? dco_decode_opt_box_autoadd_ask_result(dynamic raw);
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
@@ -326,13 +404,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
 
   @protected
+  GapView? dco_decode_opt_box_autoadd_gap_view(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
+
+  @protected
+  LectureRow? dco_decode_opt_box_autoadd_lecture_row(dynamic raw);
 
   @protected
   MediaView? dco_decode_opt_box_autoadd_media_view(dynamic raw);
 
   @protected
+  ModelTag? dco_decode_opt_box_autoadd_model_tag(dynamic raw);
+
+  @protected
   PredictionView? dco_decode_opt_box_autoadd_prediction_view(dynamic raw);
+
+  @protected
+  ProviderKind? dco_decode_opt_box_autoadd_provider_kind(dynamic raw);
 
   @protected
   QuestionView? dco_decode_opt_box_autoadd_question_view(dynamic raw);
@@ -341,16 +431,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   QuizVerdict? dco_decode_opt_box_autoadd_quiz_verdict(dynamic raw);
 
   @protected
+  QuizView? dco_decode_opt_box_autoadd_quiz_view(dynamic raw);
+
+  @protected
   ResumePoint? dco_decode_opt_box_autoadd_resume_point(dynamic raw);
+
+  @protected
+  SelfRating? dco_decode_opt_box_autoadd_self_rating(dynamic raw);
 
   @protected
   Severity? dco_decode_opt_box_autoadd_severity(dynamic raw);
 
   @protected
+  StepLink? dco_decode_opt_box_autoadd_step_link(dynamic raw);
+
+  @protected
   StopTarget? dco_decode_opt_box_autoadd_stop_target(dynamic raw);
 
   @protected
+  TeacherLine? dco_decode_opt_box_autoadd_teacher_line(dynamic raw);
+
+  @protected
+  TurnFailure? dco_decode_opt_box_autoadd_turn_failure(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_16(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+
+  @protected
+  Pace dco_decode_pace(dynamic raw);
 
   @protected
   PhaseView dco_decode_phase_view(dynamic raw);
@@ -365,6 +479,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Probe dco_decode_probe(dynamic raw);
 
   @protected
+  ProviderKind dco_decode_provider_kind(dynamic raw);
+
+  @protected
+  ProviderProfile dco_decode_provider_profile(dynamic raw);
+
+  @protected
+  ProviderTest dco_decode_provider_test(dynamic raw);
+
+  @protected
   QuestionView dco_decode_question_view(dynamic raw);
 
   @protected
@@ -375,6 +498,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   QuizView dco_decode_quiz_view(dynamic raw);
+
+  @protected
+  RecapFacts dco_decode_recap_facts(dynamic raw);
 
   @protected
   Relation dco_decode_relation(dynamic raw);
@@ -392,6 +518,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReviewStop dco_decode_review_stop(dynamic raw);
 
   @protected
+  SelfRating dco_decode_self_rating(dynamic raw);
+
+  @protected
   Severity dco_decode_severity(dynamic raw);
 
   @protected
@@ -399,6 +528,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StepKind dco_decode_step_kind(dynamic raw);
+
+  @protected
+  StepLink dco_decode_step_link(dynamic raw);
 
   @protected
   StepView dco_decode_step_view(dynamic raw);
@@ -413,16 +545,43 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StudioError dco_decode_studio_error(dynamic raw);
 
   @protected
+  TeacherLine dco_decode_teacher_line(dynamic raw);
+
+  @protected
   ThemeChoice dco_decode_theme_choice(dynamic raw);
 
   @protected
+  ThreadMessage dco_decode_thread_message(dynamic raw);
+
+  @protected
   TimelineItem dco_decode_timeline_item(dynamic raw);
+
+  @protected
+  TodayStage dco_decode_today_stage(dynamic raw);
+
+  @protected
+  TodayView dco_decode_today_view(dynamic raw);
+
+  @protected
+  TurnEvent dco_decode_turn_event(dynamic raw);
+
+  @protected
+  TurnFailure dco_decode_turn_failure(dynamic raw);
+
+  @protected
+  TurnKind dco_decode_turn_kind(dynamic raw);
+
+  @protected
+  TurnRequest dco_decode_turn_request(dynamic raw);
 
   @protected
   TutorEvent dco_decode_tutor_event(dynamic raw);
 
   @protected
   TutorOutcome dco_decode_tutor_outcome(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -469,6 +628,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<TurnEvent> sse_decode_StreamSink_turn_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<TutorEvent> sse_decode_StreamSink_tutor_event_Sse(
     SseDeserializer deserializer,
   );
@@ -501,6 +665,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AskRequest sse_decode_box_autoadd_ask_request(SseDeserializer deserializer);
 
   @protected
+  AskResult sse_decode_box_autoadd_ask_result(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
@@ -529,13 +696,32 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
+  GapView sse_decode_box_autoadd_gap_view(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
+  LectureRow sse_decode_box_autoadd_lecture_row(SseDeserializer deserializer);
 
   @protected
   MediaView sse_decode_box_autoadd_media_view(SseDeserializer deserializer);
 
   @protected
+  ModelTag sse_decode_box_autoadd_model_tag(SseDeserializer deserializer);
+
+  @protected
   PredictionView sse_decode_box_autoadd_prediction_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ProviderKind sse_decode_box_autoadd_provider_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ProviderProfile sse_decode_box_autoadd_provider_profile(
     SseDeserializer deserializer,
   );
 
@@ -548,13 +734,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   QuizVerdict sse_decode_box_autoadd_quiz_verdict(SseDeserializer deserializer);
 
   @protected
+  QuizView sse_decode_box_autoadd_quiz_view(SseDeserializer deserializer);
+
+  @protected
   ResumePoint sse_decode_box_autoadd_resume_point(SseDeserializer deserializer);
 
   @protected
   ReviewStop sse_decode_box_autoadd_review_stop(SseDeserializer deserializer);
 
   @protected
+  SelfRating sse_decode_box_autoadd_self_rating(SseDeserializer deserializer);
+
+  @protected
   Severity sse_decode_box_autoadd_severity(SseDeserializer deserializer);
+
+  @protected
+  StepLink sse_decode_box_autoadd_step_link(SseDeserializer deserializer);
 
   @protected
   StepView sse_decode_box_autoadd_step_view(SseDeserializer deserializer);
@@ -563,12 +758,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StopTarget sse_decode_box_autoadd_stop_target(SseDeserializer deserializer);
 
   @protected
+  TeacherLine sse_decode_box_autoadd_teacher_line(SseDeserializer deserializer);
+
+  @protected
+  TurnFailure sse_decode_box_autoadd_turn_failure(SseDeserializer deserializer);
+
+  @protected
+  TurnRequest sse_decode_box_autoadd_turn_request(SseDeserializer deserializer);
+
+  @protected
   TutorOutcome sse_decode_box_autoadd_tutor_outcome(
     SseDeserializer deserializer,
   );
 
   @protected
+  int sse_decode_box_autoadd_u_16(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
   Chapter sse_decode_chapter(SseDeserializer deserializer);
@@ -622,10 +832,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  FailureKind sse_decode_failure_kind(SseDeserializer deserializer);
+
+  @protected
   GapOp sse_decode_gap_op(SseDeserializer deserializer);
 
   @protected
   GapView sse_decode_gap_view(SseDeserializer deserializer);
+
+  @protected
+  HostClass sse_decode_host_class(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -641,6 +857,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LectureView sse_decode_lecture_view(SseDeserializer deserializer);
+
+  @protected
+  LessonUsage sse_decode_lesson_usage(SseDeserializer deserializer);
 
   @protected
   LibraryCourse sse_decode_library_course(SseDeserializer deserializer);
@@ -683,6 +902,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ModelInfo> sse_decode_list_model_info(SseDeserializer deserializer);
+
+  @protected
   List<NoteView> sse_decode_list_note_view(SseDeserializer deserializer);
 
   @protected
@@ -696,6 +918,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<ProviderProfile> sse_decode_list_provider_profile(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<QuestionView> sse_decode_list_question_view(
@@ -714,6 +941,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SpineStep> sse_decode_list_spine_step(SseDeserializer deserializer);
 
   @protected
+  List<ThreadMessage> sse_decode_list_thread_message(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<TimelineItem> sse_decode_list_timeline_item(
     SseDeserializer deserializer,
   );
@@ -723,6 +955,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MediaView sse_decode_media_view(SseDeserializer deserializer);
+
+  @protected
+  MessageRole sse_decode_message_role(SseDeserializer deserializer);
+
+  @protected
+  MessageSource sse_decode_message_source(SseDeserializer deserializer);
+
+  @protected
+  ModelInfo sse_decode_model_info(SseDeserializer deserializer);
+
+  @protected
+  ModelTag sse_decode_model_tag(SseDeserializer deserializer);
 
   @protected
   NoteView sse_decode_note_view(SseDeserializer deserializer);
@@ -741,6 +985,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  AskResult? sse_decode_opt_box_autoadd_ask_result(
+    SseDeserializer deserializer,
+  );
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
@@ -772,7 +1021,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
+  GapView? sse_decode_opt_box_autoadd_gap_view(SseDeserializer deserializer);
+
+  @protected
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
+
+  @protected
+  LectureRow? sse_decode_opt_box_autoadd_lecture_row(
+    SseDeserializer deserializer,
+  );
 
   @protected
   MediaView? sse_decode_opt_box_autoadd_media_view(
@@ -780,7 +1037,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ModelTag? sse_decode_opt_box_autoadd_model_tag(SseDeserializer deserializer);
+
+  @protected
   PredictionView? sse_decode_opt_box_autoadd_prediction_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ProviderKind? sse_decode_opt_box_autoadd_provider_kind(
     SseDeserializer deserializer,
   );
 
@@ -795,7 +1060,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  QuizView? sse_decode_opt_box_autoadd_quiz_view(SseDeserializer deserializer);
+
+  @protected
   ResumePoint? sse_decode_opt_box_autoadd_resume_point(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SelfRating? sse_decode_opt_box_autoadd_self_rating(
     SseDeserializer deserializer,
   );
 
@@ -803,12 +1076,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Severity? sse_decode_opt_box_autoadd_severity(SseDeserializer deserializer);
 
   @protected
+  StepLink? sse_decode_opt_box_autoadd_step_link(SseDeserializer deserializer);
+
+  @protected
   StopTarget? sse_decode_opt_box_autoadd_stop_target(
     SseDeserializer deserializer,
   );
 
   @protected
+  TeacherLine? sse_decode_opt_box_autoadd_teacher_line(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TurnFailure? sse_decode_opt_box_autoadd_turn_failure(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_16(SseDeserializer deserializer);
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
+  Pace sse_decode_pace(SseDeserializer deserializer);
 
   @protected
   PhaseView sse_decode_phase_view(SseDeserializer deserializer);
@@ -823,6 +1118,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Probe sse_decode_probe(SseDeserializer deserializer);
 
   @protected
+  ProviderKind sse_decode_provider_kind(SseDeserializer deserializer);
+
+  @protected
+  ProviderProfile sse_decode_provider_profile(SseDeserializer deserializer);
+
+  @protected
+  ProviderTest sse_decode_provider_test(SseDeserializer deserializer);
+
+  @protected
   QuestionView sse_decode_question_view(SseDeserializer deserializer);
 
   @protected
@@ -833,6 +1137,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   QuizView sse_decode_quiz_view(SseDeserializer deserializer);
+
+  @protected
+  RecapFacts sse_decode_recap_facts(SseDeserializer deserializer);
 
   @protected
   Relation sse_decode_relation(SseDeserializer deserializer);
@@ -850,6 +1157,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReviewStop sse_decode_review_stop(SseDeserializer deserializer);
 
   @protected
+  SelfRating sse_decode_self_rating(SseDeserializer deserializer);
+
+  @protected
   Severity sse_decode_severity(SseDeserializer deserializer);
 
   @protected
@@ -857,6 +1167,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StepKind sse_decode_step_kind(SseDeserializer deserializer);
+
+  @protected
+  StepLink sse_decode_step_link(SseDeserializer deserializer);
 
   @protected
   StepView sse_decode_step_view(SseDeserializer deserializer);
@@ -871,16 +1184,43 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StudioError sse_decode_studio_error(SseDeserializer deserializer);
 
   @protected
+  TeacherLine sse_decode_teacher_line(SseDeserializer deserializer);
+
+  @protected
   ThemeChoice sse_decode_theme_choice(SseDeserializer deserializer);
 
   @protected
+  ThreadMessage sse_decode_thread_message(SseDeserializer deserializer);
+
+  @protected
   TimelineItem sse_decode_timeline_item(SseDeserializer deserializer);
+
+  @protected
+  TodayStage sse_decode_today_stage(SseDeserializer deserializer);
+
+  @protected
+  TodayView sse_decode_today_view(SseDeserializer deserializer);
+
+  @protected
+  TurnEvent sse_decode_turn_event(SseDeserializer deserializer);
+
+  @protected
+  TurnFailure sse_decode_turn_failure(SseDeserializer deserializer);
+
+  @protected
+  TurnKind sse_decode_turn_kind(SseDeserializer deserializer);
+
+  @protected
+  TurnRequest sse_decode_turn_request(SseDeserializer deserializer);
 
   @protected
   TutorEvent sse_decode_tutor_event(SseDeserializer deserializer);
 
   @protected
   TutorOutcome sse_decode_tutor_outcome(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -934,6 +1274,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_turn_event_Sse(
+    RustStreamSink<TurnEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_tutor_event_Sse(
     RustStreamSink<TutorEvent> self,
     SseSerializer serializer,
@@ -969,6 +1315,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_ask_request(
     AskRequest self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_ask_result(
+    AskResult self,
     SseSerializer serializer,
   );
 
@@ -1015,7 +1367,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_gap_view(GapView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_lecture_row(
+    LectureRow self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_media_view(
@@ -1024,8 +1385,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_model_tag(
+    ModelTag self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_prediction_view(
     PredictionView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_provider_kind(
+    ProviderKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_provider_profile(
+    ProviderProfile self,
     SseSerializer serializer,
   );
 
@@ -1042,6 +1421,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_quiz_view(
+    QuizView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_resume_point(
     ResumePoint self,
     SseSerializer serializer,
@@ -1054,7 +1439,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_self_rating(
+    SelfRating self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_severity(Severity self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_step_link(
+    StepLink self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_step_view(
@@ -1069,13 +1466,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_teacher_line(
+    TeacherLine self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_turn_failure(
+    TurnFailure self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_turn_request(
+    TurnRequest self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_tutor_outcome(
     TutorOutcome self,
     SseSerializer serializer,
   );
 
   @protected
+  void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_chapter(Chapter self, SseSerializer serializer);
@@ -1138,10 +1559,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_failure_kind(FailureKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_gap_op(GapOp self, SseSerializer serializer);
 
   @protected
   void sse_encode_gap_view(GapView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_host_class(HostClass self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -1157,6 +1584,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_lecture_view(LectureView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_lesson_usage(LessonUsage self, SseSerializer serializer);
 
   @protected
   void sse_encode_library_course(LibraryCourse self, SseSerializer serializer);
@@ -1210,6 +1640,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_model_info(
+    List<ModelInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_note_view(List<NoteView> self, SseSerializer serializer);
 
   @protected
@@ -1230,6 +1666,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_provider_profile(
+    List<ProviderProfile> self,
     SseSerializer serializer,
   );
 
@@ -1255,6 +1697,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_thread_message(
+    List<ThreadMessage> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_timeline_item(
     List<TimelineItem> self,
     SseSerializer serializer,
@@ -1268,6 +1716,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_media_view(MediaView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_message_role(MessageRole self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_message_source(MessageSource self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_model_info(ModelInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_model_tag(ModelTag self, SseSerializer serializer);
 
   @protected
   void sse_encode_note_view(NoteView self, SseSerializer serializer);
@@ -1286,6 +1746,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_ask_result(
+    AskResult? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
@@ -1324,7 +1790,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_gap_view(
+    GapView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_lecture_row(
+    LectureRow? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_media_view(
@@ -1333,8 +1811,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_model_tag(
+    ModelTag? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_prediction_view(
     PredictionView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_provider_kind(
+    ProviderKind? self,
     SseSerializer serializer,
   );
 
@@ -1351,8 +1841,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_quiz_view(
+    QuizView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_resume_point(
     ResumePoint? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_self_rating(
+    SelfRating? self,
     SseSerializer serializer,
   );
 
@@ -1363,13 +1865,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_step_link(
+    StepLink? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_stop_target(
     StopTarget? self,
     SseSerializer serializer,
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_teacher_line(
+    TeacherLine? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_turn_failure(
+    TurnFailure? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_16(int? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_pace(Pace self, SseSerializer serializer);
 
   @protected
   void sse_encode_phase_view(PhaseView self, SseSerializer serializer);
@@ -1390,6 +1919,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_probe(Probe self, SseSerializer serializer);
 
   @protected
+  void sse_encode_provider_kind(ProviderKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_provider_profile(
+    ProviderProfile self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_provider_test(ProviderTest self, SseSerializer serializer);
+
+  @protected
   void sse_encode_question_view(QuestionView self, SseSerializer serializer);
 
   @protected
@@ -1400,6 +1941,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_quiz_view(QuizView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_recap_facts(RecapFacts self, SseSerializer serializer);
 
   @protected
   void sse_encode_relation(Relation self, SseSerializer serializer);
@@ -1420,6 +1964,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_review_stop(ReviewStop self, SseSerializer serializer);
 
   @protected
+  void sse_encode_self_rating(SelfRating self, SseSerializer serializer);
+
+  @protected
   void sse_encode_severity(Severity self, SseSerializer serializer);
 
   @protected
@@ -1427,6 +1974,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_step_kind(StepKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_step_link(StepLink self, SseSerializer serializer);
 
   @protected
   void sse_encode_step_view(StepView self, SseSerializer serializer);
@@ -1441,16 +1991,43 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_studio_error(StudioError self, SseSerializer serializer);
 
   @protected
+  void sse_encode_teacher_line(TeacherLine self, SseSerializer serializer);
+
+  @protected
   void sse_encode_theme_choice(ThemeChoice self, SseSerializer serializer);
 
   @protected
+  void sse_encode_thread_message(ThreadMessage self, SseSerializer serializer);
+
+  @protected
   void sse_encode_timeline_item(TimelineItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_today_stage(TodayStage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_today_view(TodayView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_turn_event(TurnEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_turn_failure(TurnFailure self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_turn_kind(TurnKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_turn_request(TurnRequest self, SseSerializer serializer);
 
   @protected
   void sse_encode_tutor_event(TutorEvent self, SseSerializer serializer);
 
   @protected
   void sse_encode_tutor_outcome(TutorOutcome self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

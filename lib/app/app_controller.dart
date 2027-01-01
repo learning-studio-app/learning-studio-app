@@ -50,6 +50,9 @@ class AppController extends ChangeNotifier {
     theme: ThemeChoice.system,
     readingSize: 2,
     tutorModel: 'claude-opus-5-6',
+    pace: Pace.withTeacher,
+    providers: [],
+    replyLimit: 40,
   );
   List<LibraryCourse> library = const [];
   CourseOverview? overview;
@@ -168,12 +171,17 @@ class AppController extends ChangeNotifier {
     int? readingSize,
     String? tutorModel,
     String? lastSeriesId,
+    Pace? pace,
   }) async {
     settings = AppSettings(
       theme: theme ?? settings.theme,
       readingSize: readingSize ?? settings.readingSize,
       tutorModel: tutorModel ?? settings.tutorModel,
       lastSeriesId: lastSeriesId ?? settings.lastSeriesId,
+      pace: pace ?? settings.pace,
+      providers: settings.providers,
+      activeProvider: settings.activeProvider,
+      replyLimit: settings.replyLimit,
     );
     notifyListeners();
     try {

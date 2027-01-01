@@ -7,10 +7,10 @@ mod github;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, Instant};
+use std::sync::Arc;
 
 use common::{Env, SERIES};
-use github::{GitHub, REPOSITORY, TOKEN};
+use github::{wait_for, GitHub, Hold, REPOSITORY, TOKEN};
 use rust_lib_learning_studio::api::types::*;
 use rust_lib_learning_studio::app::Core;
 use serde_json::{json, Value};
@@ -630,24 +630,26 @@ fn a_sync_holds_nothing_up_and_keeps_what_is_written_meanwhile() {
     let (github, a, b) = pair();
     a.note("From the Mac.");
     a.in_step();
-    github.set(|s| s.slow = Duration::from_millis(1500));
+    let hold = Arc::new(Hold::default());
+    github.set(|s| s.hold = Some(hold.clone()));
     std::thread::scope(|scope| {
         let running = scope.spawn(|| b.sync());
-        std::thread::sleep(Duration::from_millis(700));
+        wait_for(|| hold.reached.load(Ordering::SeqCst));
         assert!(b.core.sync_status().unwrap().syncing);
         assert_eq!(
             b.core.sync_now(TOKEN).unwrap().outcome,
             SyncOutcome::AlreadyRunning
         );
-        let started = Instant::now();
         b.answer("L02", 0, 1);
         b.note("Written while it ran.");
-        assert!(started.elapsed() < Duration::from_millis(700));
+        // GitHub still hasn't answered, so neither waited for the sync.
+        assert!(!running.is_finished() && b.core.sync_status().unwrap().syncing);
+        hold.open.store(true, Ordering::SeqCst);
         let done = running.join().unwrap();
         assert_eq!(done.outcome, SyncOutcome::InStep, "{done:?}");
         assert!(!done.status.syncing);
     });
-    github.set(|s| s.slow = Duration::ZERO);
+    github.set(|s| s.hold = None);
     b.in_step();
     a.in_step();
     for device in [&a, &b] {

@@ -5,6 +5,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use base64::prelude::{Engine, BASE64_STANDARD};
@@ -20,8 +21,8 @@ pub struct Settings {
     /// The REST calls answer with this status instead.
     pub api_fails: Option<u16>,
     pub expired: bool,
-    /// How long the server takes to hand over the repository.
-    pub slow: std::time::Duration,
+    /// Holds the repository back while set.
+    pub hold: Option<Arc<Hold>>,
 }
 
 pub struct GitHub {
@@ -142,6 +143,24 @@ impl GitHub {
     }
 }
 
+/// Git requests wait here from when the first has `reached` it until it is `open`.
+#[derive(Debug, Default)]
+pub struct Hold {
+    pub reached: AtomicBool,
+    pub open: AtomicBool,
+}
+
+/// Waits for `done`, for a minute at most.
+pub fn wait_for(done: impl Fn() -> bool) {
+    for _ in 0..6000 {
+        if done() {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    panic!("waited too long");
+}
+
 fn reply(stream: &mut TcpStream, status: &str, extra: &str, body: &[u8]) {
     let head = format!(
         "HTTP/1.1 {status}\r\n{extra}Content-Length: {}\r\nConnection: close\r\n\r\n",
@@ -236,7 +255,10 @@ fn answer(mut stream: TcpStream, root: &Path, settings: &Settings, seen: &Mutex<
         return reply(&mut stream, "401 Unauthorized", ask, b"");
     }
     if path.ends_with("git-upload-pack") || path.ends_with("info/refs") {
-        std::thread::sleep(settings.slow);
+        if let Some(hold) = &settings.hold {
+            hold.reached.store(true, Ordering::SeqCst);
+            wait_for(|| hold.open.load(Ordering::SeqCst));
+        }
     }
     let mut backend = Command::new("git")
         .arg("http-backend")

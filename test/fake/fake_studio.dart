@@ -132,6 +132,199 @@ class FakeStudio implements Studio {
   @override
   void dispose() {}
 
+  /// Where the shell last said the learner is.
+  int? utcOffsetMinutes;
+
+  /// The steps whose hint was opened.
+  final hints = <String>[];
+
+  @override
+  void setUtcOffset({required int utcOffsetMinutes}) =>
+      this.utcOffsetMinutes = utcOffsetMinutes;
+
+  @override
+  Future<void> hintShown({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+  }) async => hints.add(segmentId);
+
+  // 9b and 9c: set the fields to what a test needs; calls are kept in
+  // [knowledgeCalls] as "name arguments".
+  final List<String> knowledgeCalls = [];
+  TodayKnowledge todayFacts = const TodayKnowledge(
+    refresherFilled: false,
+    waiting: 0,
+  );
+  LessonOpening opening = const LessonOpening(lines: []);
+  RefresherBacklog backlog = const RefresherBacklog(
+    waiting: [],
+    doneLately: [],
+  );
+  final Map<String, RefresherRun> refresherRuns = {};
+  BeliefLine? refresherClosing;
+  ConceptCheckResult checkResult = const ConceptCheckResult(
+    correct: true,
+    correctIndex: 0,
+    explanationMd: 'Because.',
+  );
+  final Map<String, StepPlan> stepPlans = {};
+  BeliefLine? certaintyCheck;
+  AnswerNote note = const AnswerNote(foldExplanation: false);
+  List<SubjectFluency> subjects = [];
+  BeliefLine? fluencyReply;
+  BeliefLine? helpNote;
+  BeliefLine? recapPlan;
+  bool suggestionsOn = true;
+
+  @override
+  Future<TodayKnowledge> todayKnowledge({required String seriesId}) async =>
+      todayFacts;
+
+  @override
+  Future<LessonOpening> lessonOpening({
+    required String seriesId,
+    required String lectureId,
+  }) async => opening;
+
+  @override
+  Future<RefresherBacklog> refresherBacklog({required String seriesId}) async =>
+      backlog;
+
+  @override
+  Future<RefresherRun> refresherRun({
+    required String seriesId,
+    required String refresherId,
+  }) async =>
+      refresherRuns[refresherId] ?? (throw StateError('no such refresher'));
+
+  @override
+  Future<BeliefLine?> finishRefresher({
+    required String seriesId,
+    required String refresherId,
+  }) async {
+    knowledgeCalls.add('finishRefresher $refresherId');
+    return refresherClosing;
+  }
+
+  @override
+  Future<void> respondRefresher({
+    required String seriesId,
+    required String refresherId,
+    String? lectureId,
+    required RefresherChoice choice,
+  }) async =>
+      knowledgeCalls.add('respondRefresher $refresherId ${choice.name}');
+
+  @override
+  Future<ConceptCheckResult> answerConceptCheck({
+    required ConceptCheckAnswer answer,
+  }) async {
+    knowledgeCalls.add(
+      'answerConceptCheck ${answer.quizId} ${answer.answerIndex}',
+    );
+    return checkResult;
+  }
+
+  @override
+  Future<StepPlan> stepPlan({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+  }) async => stepPlans[stepId] ?? const StepPlan(checkFirst: false);
+
+  @override
+  Future<BeliefLine?> beforeReveal({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+    required String quizId,
+    Confidence? confidence,
+  }) async => certaintyCheck;
+
+  @override
+  Future<AnswerNote> answerNote({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+    required String quizId,
+  }) async => note;
+
+  @override
+  Future<void> answerNudge({
+    required String seriesId,
+    String? lectureId,
+    required NudgeKind kind,
+    required NudgeReply reply,
+  }) async => knowledgeCalls.add('answerNudge ${kind.name} ${reply.name}');
+
+  @override
+  Future<List<SubjectFluency>> fluencySubjects({
+    required String seriesId,
+  }) async => subjects;
+
+  @override
+  Future<BeliefLine?> declareFluency({
+    required String seriesId,
+    required String areaId,
+    required FluencyLevel level,
+  }) async {
+    knowledgeCalls.add('declareFluency $areaId ${level.name}');
+    return fluencyReply;
+  }
+
+  @override
+  Future<void> skipFluency({
+    required String seriesId,
+    required String areaId,
+  }) async => knowledgeCalls.add('skipFluency $areaId');
+
+  @override
+  Future<void> answerMismatch({
+    required String seriesId,
+    required String areaId,
+    required MismatchReply reply,
+  }) async => knowledgeCalls.add('answerMismatch $areaId ${reply.name}');
+
+  @override
+  Future<BeliefLine?> lostMeNote({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+  }) async => helpNote;
+
+  @override
+  Future<BeliefLine?> recapNudge({
+    required String seriesId,
+    required String lectureId,
+  }) async => recapPlan;
+
+  @override
+  Future<void> planReturn({
+    required String seriesId,
+    required String lectureId,
+    required PlanWhen when,
+  }) async => knowledgeCalls.add('planReturn ${when.name}');
+
+  @override
+  Future<bool> suggestions() async => suggestionsOn;
+
+  @override
+  Future<void> setSuggestions({required bool enabled}) async =>
+      suggestionsOn = enabled;
+
+  /// What `whyThis` and `topicBeliefs` give.
+  List<TopicBelief> beliefs = [];
+
+  @override
+  Future<List<TopicBelief>> topicBeliefs() async => beliefs;
+
+  @override
+  Future<TopicBelief?> whyThis({
+    required String seriesId,
+    required String conceptId,
+  }) async => beliefs.where((b) => b.topicId == conceptId).firstOrNull;
+
   // Increment 2 contract members that the fake does not model yet.
   @override
   dynamic noSuchMethod(Invocation invocation) =>

@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -48,6 +48,28 @@ class AddedOp {
           estMin == other.estMin &&
           overflow == other.overflow &&
           diagnostic == other.diagnostic;
+}
+
+/// What to add to a course check's result.
+class AnswerNote {
+  /// S2, C2, C3, M1 or M2.
+  final BeliefLine? line;
+
+  /// Fold the step's explanation under **Show the explanation**.
+  final bool foldExplanation;
+
+  const AnswerNote({this.line, required this.foldExplanation});
+
+  @override
+  int get hashCode => line.hashCode ^ foldExplanation.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AnswerNote &&
+          runtimeType == other.runtimeType &&
+          line == other.line &&
+          foldExplanation == other.foldExplanation;
 }
 
 class AppSettings {
@@ -280,6 +302,81 @@ class AskResult {
 
 enum Availability { installed, available, inDevelopment }
 
+/// A teacher line shaped by a belief, already filled in.
+class BeliefLine {
+  final LineId id;
+  final String text;
+
+  /// For **Why this?** (`why_this`); `None` when the line is about no one topic.
+  final String? conceptId;
+
+  /// For F1–F3, C1–C3, M1 and M2.
+  final String? areaId;
+
+  const BeliefLine({
+    required this.id,
+    required this.text,
+    this.conceptId,
+    this.areaId,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ text.hashCode ^ conceptId.hashCode ^ areaId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BeliefLine &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          text == other.text &&
+          conceptId == other.conceptId &&
+          areaId == other.areaId;
+}
+
+class BeliefReason {
+  final String text;
+  final List<Evidence> evidence;
+
+  const BeliefReason({required this.text, required this.evidence});
+
+  @override
+  int get hashCode => text.hashCode ^ evidence.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BeliefReason &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          evidence == other.evidence;
+}
+
+class Bridge {
+  final String conceptId;
+  final String title;
+  final String bodyMd;
+
+  const Bridge({
+    required this.conceptId,
+    required this.title,
+    required this.bodyMd,
+  });
+
+  @override
+  int get hashCode => conceptId.hashCode ^ title.hashCode ^ bodyMd.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Bridge &&
+          runtimeType == other.runtimeType &&
+          conceptId == other.conceptId &&
+          title == other.title &&
+          bodyMd == other.bodyMd;
+}
+
 @freezed
 sealed class Card with _$Card {
   const Card._();
@@ -456,6 +553,100 @@ class ClipView {
           endS == other.endS;
 }
 
+class ConceptCheckAnswer {
+  final String seriesId;
+  final String? lectureId;
+  final String? stepId;
+
+  /// Set inside a refresher run.
+  final String? refresherId;
+  final String conceptId;
+  final String quizId;
+  final int answerIndex;
+  final Confidence? confidence;
+
+  const ConceptCheckAnswer({
+    required this.seriesId,
+    this.lectureId,
+    this.stepId,
+    this.refresherId,
+    required this.conceptId,
+    required this.quizId,
+    required this.answerIndex,
+    this.confidence,
+  });
+
+  @override
+  int get hashCode =>
+      seriesId.hashCode ^
+      lectureId.hashCode ^
+      stepId.hashCode ^
+      refresherId.hashCode ^
+      conceptId.hashCode ^
+      quizId.hashCode ^
+      answerIndex.hashCode ^
+      confidence.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConceptCheckAnswer &&
+          runtimeType == other.runtimeType &&
+          seriesId == other.seriesId &&
+          lectureId == other.lectureId &&
+          stepId == other.stepId &&
+          refresherId == other.refresherId &&
+          conceptId == other.conceptId &&
+          quizId == other.quizId &&
+          answerIndex == other.answerIndex &&
+          confidence == other.confidence;
+}
+
+class ConceptCheckResult {
+  final bool correct;
+  final int correctIndex;
+  final String explanationMd;
+
+  /// V1–V4, when this answer settles a returned topic.
+  final BeliefLine? line;
+
+  /// The short version to show before going on or trying again.
+  final String? bridgeMd;
+
+  /// The next try after the bridge.
+  final ConceptQuestion? next;
+
+  const ConceptCheckResult({
+    required this.correct,
+    required this.correctIndex,
+    required this.explanationMd,
+    this.line,
+    this.bridgeMd,
+    this.next,
+  });
+
+  @override
+  int get hashCode =>
+      correct.hashCode ^
+      correctIndex.hashCode ^
+      explanationMd.hashCode ^
+      line.hashCode ^
+      bridgeMd.hashCode ^
+      next.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConceptCheckResult &&
+          runtimeType == other.runtimeType &&
+          correct == other.correct &&
+          correctIndex == other.correctIndex &&
+          explanationMd == other.explanationMd &&
+          line == other.line &&
+          bridgeMd == other.bridgeMd &&
+          next == other.next;
+}
+
 class ConceptDetail {
   final ConceptRow row;
   final String summaryMd;
@@ -493,6 +684,38 @@ class ConceptDetail {
           dependents == other.dependents &&
           resources == other.resources &&
           openGapId == other.openGapId;
+}
+
+/// A multiple-choice check that is not one of the course's progress checks.
+class ConceptQuestion {
+  final String conceptId;
+  final String quizId;
+  final String promptMd;
+  final List<String> choices;
+
+  const ConceptQuestion({
+    required this.conceptId,
+    required this.quizId,
+    required this.promptMd,
+    required this.choices,
+  });
+
+  @override
+  int get hashCode =>
+      conceptId.hashCode ^
+      quizId.hashCode ^
+      promptMd.hashCode ^
+      choices.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConceptQuestion &&
+          runtimeType == other.runtimeType &&
+          conceptId == other.conceptId &&
+          quizId == other.quizId &&
+          promptMd == other.promptMd &&
+          choices == other.choices;
 }
 
 class ConceptRef {
@@ -802,6 +1025,82 @@ enum ErrorKind {
   io,
 }
 
+/// One thing that happened, behind a reason.
+class Evidence {
+  final String eventId;
+
+  /// UTC, ISO 8601.
+  final String at;
+  final EvidenceKind kind;
+
+  /// Empty when it was not in a course or lesson.
+  final String courseId;
+  final String lectureId;
+  final String lectureTitle;
+
+  /// The check's prompt, the question or prediction asked, the kind of help, the
+  /// exercise's status or the subject declared.
+  final String text;
+  final String? reasoning;
+
+  /// For an answer.
+  final bool? correct;
+  final Confidence? confidence;
+
+  const Evidence({
+    required this.eventId,
+    required this.at,
+    required this.kind,
+    required this.courseId,
+    required this.lectureId,
+    required this.lectureTitle,
+    required this.text,
+    this.reasoning,
+    this.correct,
+    this.confidence,
+  });
+
+  @override
+  int get hashCode =>
+      eventId.hashCode ^
+      at.hashCode ^
+      kind.hashCode ^
+      courseId.hashCode ^
+      lectureId.hashCode ^
+      lectureTitle.hashCode ^
+      text.hashCode ^
+      reasoning.hashCode ^
+      correct.hashCode ^
+      confidence.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Evidence &&
+          runtimeType == other.runtimeType &&
+          eventId == other.eventId &&
+          at == other.at &&
+          kind == other.kind &&
+          courseId == other.courseId &&
+          lectureId == other.lectureId &&
+          lectureTitle == other.lectureTitle &&
+          text == other.text &&
+          reasoning == other.reasoning &&
+          correct == other.correct &&
+          confidence == other.confidence;
+}
+
+enum EvidenceKind {
+  answer,
+  question,
+  prediction,
+  help,
+  exercise,
+  declared,
+  correction,
+  other,
+}
+
 enum ExerciseStatus {
   notStarted,
   inProgress,
@@ -892,6 +1191,9 @@ enum FailureKind {
   refused,
   server,
 }
+
+/// What the learner said, or has shown, about a subject.
+enum FluencyLevel { unsaid, new_, met, uses, teaches }
 
 class GapOp {
   final String opId;
@@ -1192,6 +1494,31 @@ class LectureView {
           nextLectureId == other.nextLectureId;
 }
 
+class LessonOpening {
+  /// At most two of O2, O1 and O3, in this order.
+  final List<BeliefLine> lines;
+
+  /// What O1 offers.
+  final RefresherCard? refresher;
+
+  /// F1, asked after the lines.
+  final BeliefLine? fluency;
+
+  const LessonOpening({required this.lines, this.refresher, this.fluency});
+
+  @override
+  int get hashCode => lines.hashCode ^ refresher.hashCode ^ fluency.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LessonOpening &&
+          runtimeType == other.runtimeType &&
+          lines == other.lines &&
+          refresher == other.refresher &&
+          fluency == other.fluency;
+}
+
 class LessonUsage {
   final int replies;
   final BigInt inputTokens;
@@ -1276,6 +1603,35 @@ class LibraryCourse {
           updateAvailable == other.updateAvailable;
 }
 
+/// A line of UX §8.9.
+enum LineId {
+  f1,
+  f2,
+  f3,
+  a1,
+  a2,
+  o1,
+  o2,
+  o3,
+  s1,
+  s2,
+  s3,
+  s4,
+  v1,
+  v2,
+  v3,
+  v4,
+  w1,
+  c1,
+  c2,
+  c3,
+  m1,
+  m2,
+  h1,
+  nPlan,
+  nOne,
+}
+
 class MediaView {
   final String mediaId;
   final String title;
@@ -1340,6 +1696,15 @@ enum MessageSource {
 
   /// The learner's own words or choice.
   learner,
+}
+
+enum MismatchReply {
+  keepWhatISaid,
+
+  /// Then ask again with the four choices and `declare_fluency`.
+  changeIt,
+  soundsRight,
+  keepExplaining,
 }
 
 class ModelInfo {
@@ -1440,6 +1805,19 @@ class NoteView {
           bodyMd == other.bodyMd &&
           updatedAt == other.updatedAt;
 }
+
+enum NudgeKind {
+  /// C1.
+  checkCertainty,
+
+  /// A filled refresher, or N-one.
+  default_,
+
+  /// N-plan.
+  plan,
+}
+
+enum NudgeReply { taken, declined, ignored }
 
 class Objective {
   final String objectiveId;
@@ -2069,6 +2447,8 @@ class PhaseView {
           lectures == other.lectures;
 }
 
+enum PlanWhen { tomorrow, inThreeDays, notSure }
+
 enum PredictionStatus { open, committed, skipped }
 
 class PredictionView {
@@ -2380,6 +2760,119 @@ class RecapFacts {
           leftOpen == other.leftOpen;
 }
 
+class RefresherBacklog {
+  /// The lecture under "Before `<Lxx>`".
+  final String? nextLectureId;
+
+  /// Waiting, in the order shown.
+  final List<RefresherCard> waiting;
+  final List<RefresherCard> doneLately;
+
+  const RefresherBacklog({
+    this.nextLectureId,
+    required this.waiting,
+    required this.doneLately,
+  });
+
+  @override
+  int get hashCode =>
+      nextLectureId.hashCode ^ waiting.hashCode ^ doneLately.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RefresherBacklog &&
+          runtimeType == other.runtimeType &&
+          nextLectureId == other.nextLectureId &&
+          waiting == other.waiting &&
+          doneLately == other.doneLately;
+}
+
+class RefresherCard {
+  /// Give it back to start, snooze or dismiss it.
+  final String refresherId;
+  final String topicId;
+  final String? conceptId;
+  final String title;
+  final int minutes;
+
+  /// The backlog row's sentence.
+  final String note;
+  final RefresherGroup group;
+
+  const RefresherCard({
+    required this.refresherId,
+    required this.topicId,
+    this.conceptId,
+    required this.title,
+    required this.minutes,
+    required this.note,
+    required this.group,
+  });
+
+  @override
+  int get hashCode =>
+      refresherId.hashCode ^
+      topicId.hashCode ^
+      conceptId.hashCode ^
+      title.hashCode ^
+      minutes.hashCode ^
+      note.hashCode ^
+      group.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RefresherCard &&
+          runtimeType == other.runtimeType &&
+          refresherId == other.refresherId &&
+          topicId == other.topicId &&
+          conceptId == other.conceptId &&
+          title == other.title &&
+          minutes == other.minutes &&
+          note == other.note &&
+          group == other.group;
+}
+
+enum RefresherChoice { later, dontSuggest }
+
+enum RefresherGroup { beforeNext, worthAnotherLook, notUsedLately }
+
+class RefresherRun {
+  final RefresherCard refresher;
+  final String bridgeMd;
+
+  /// One to three, in order.
+  final List<ConceptQuestion> checks;
+
+  /// For **Back to `<Lxx>`**.
+  final String? lectureId;
+
+  const RefresherRun({
+    required this.refresher,
+    required this.bridgeMd,
+    required this.checks,
+    this.lectureId,
+  });
+
+  @override
+  int get hashCode =>
+      refresher.hashCode ^
+      bridgeMd.hashCode ^
+      checks.hashCode ^
+      lectureId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RefresherRun &&
+          runtimeType == other.runtimeType &&
+          refresher == other.refresher &&
+          bridgeMd == other.bridgeMd &&
+          checks == other.checks &&
+          lectureId == other.lectureId;
+}
+
 enum Relation { taught, reviewed, assumed, ancestor, future, unrelated }
 
 class ResourceView {
@@ -2647,6 +3140,51 @@ class StepLink {
           title == other.title;
 }
 
+/// What a step does differently for this learner. Ask when the step opens.
+class StepPlan {
+  /// S1, S3, S4, W1, M1 or M2: the one line of the step's opening.
+  final BeliefLine? line;
+
+  /// S4's quick check, skippable.
+  final ConceptQuestion? returnCheck;
+
+  /// Offer **Try the check** before the explanation.
+  final bool checkFirst;
+
+  /// S3: **One more check** is filled, Continue is text.
+  final ConceptQuestion? oneMoreCheck;
+
+  /// "Before this:".
+  final Bridge? beforeThis;
+
+  const StepPlan({
+    this.line,
+    this.returnCheck,
+    required this.checkFirst,
+    this.oneMoreCheck,
+    this.beforeThis,
+  });
+
+  @override
+  int get hashCode =>
+      line.hashCode ^
+      returnCheck.hashCode ^
+      checkFirst.hashCode ^
+      oneMoreCheck.hashCode ^
+      beforeThis.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StepPlan &&
+          runtimeType == other.runtimeType &&
+          line == other.line &&
+          returnCheck == other.returnCheck &&
+          checkFirst == other.checkFirst &&
+          oneMoreCheck == other.oneMoreCheck &&
+          beforeThis == other.beforeThis;
+}
+
 class StepView {
   final String segmentId;
 
@@ -2805,6 +3343,32 @@ class StudioError implements FrbException {
           message == other.message;
 }
 
+class SubjectFluency {
+  final String areaId;
+  final String title;
+
+  /// `Unsaid` is **Not sure** or not asked.
+  final FluencyLevel declared;
+
+  const SubjectFluency({
+    required this.areaId,
+    required this.title,
+    required this.declared,
+  });
+
+  @override
+  int get hashCode => areaId.hashCode ^ title.hashCode ^ declared.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SubjectFluency &&
+          runtimeType == other.runtimeType &&
+          areaId == other.areaId &&
+          title == other.title &&
+          declared == other.declared;
+}
+
 /// A scripted line, assembled from authored course text and engine state.
 class TeacherLine {
   final String textMd;
@@ -2951,6 +3515,42 @@ sealed class TimelineItem with _$TimelineItem {
   const factory TimelineItem.stop(ReviewStop field0) = TimelineItem_Stop;
 }
 
+class TodayKnowledge {
+  /// A1, A2 or N-one.
+  final BeliefLine? line;
+  final RefresherCard? refresher;
+
+  /// The refresher is the filled button, and Continue is not.
+  final bool refresherFilled;
+
+  /// For "Refreshers · N".
+  final int waiting;
+
+  const TodayKnowledge({
+    this.line,
+    this.refresher,
+    required this.refresherFilled,
+    required this.waiting,
+  });
+
+  @override
+  int get hashCode =>
+      line.hashCode ^
+      refresher.hashCode ^
+      refresherFilled.hashCode ^
+      waiting.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TodayKnowledge &&
+          runtimeType == other.runtimeType &&
+          line == other.line &&
+          refresher == other.refresher &&
+          refresherFilled == other.refresherFilled &&
+          waiting == other.waiting;
+}
+
 enum TodayStage { firstRun, midLesson, betweenLessons, complete }
 
 /// The screen the app opens on.
@@ -3032,6 +3632,70 @@ class TodayView {
           reviewTitle == other.reviewTitle &&
           leftOpen == other.leftOpen;
 }
+
+/// What "Why this?" shows for a topic.
+class TopicBelief {
+  final String topicId;
+  final String name;
+  final String areaId;
+
+  /// From the course's `areas.json`, or the area id.
+  final String areaTitle;
+  final TopicStanding state;
+  final FluencyLevel declared;
+  final FluencyLevel shown;
+
+  /// The chance of remembering it today.
+  final double? recallNow;
+
+  /// When a refresher is likely to be needed, ISO 8601.
+  final String? expectedBy;
+  final List<BeliefReason> reasons;
+
+  const TopicBelief({
+    required this.topicId,
+    required this.name,
+    required this.areaId,
+    required this.areaTitle,
+    required this.state,
+    required this.declared,
+    required this.shown,
+    this.recallNow,
+    this.expectedBy,
+    required this.reasons,
+  });
+
+  @override
+  int get hashCode =>
+      topicId.hashCode ^
+      name.hashCode ^
+      areaId.hashCode ^
+      areaTitle.hashCode ^
+      state.hashCode ^
+      declared.hashCode ^
+      shown.hashCode ^
+      recallNow.hashCode ^
+      expectedBy.hashCode ^
+      reasons.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopicBelief &&
+          runtimeType == other.runtimeType &&
+          topicId == other.topicId &&
+          name == other.name &&
+          areaId == other.areaId &&
+          areaTitle == other.areaTitle &&
+          state == other.state &&
+          declared == other.declared &&
+          shown == other.shown &&
+          recallNow == other.recallNow &&
+          expectedBy == other.expectedBy &&
+          reasons == other.reasons;
+}
+
+enum TopicStanding { notSeen, developing, strong, shaky, fading }
 
 @freezed
 sealed class TurnEvent with _$TurnEvent {

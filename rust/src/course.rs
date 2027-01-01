@@ -815,6 +815,8 @@ pub fn text_files(course: &Value) -> Result<Vec<String>> {
         .unwrap_or("concept_graph.json")
         .to_string()];
     out.extend(s(files, "source_catalog").map(str::to_string));
+    // Optional subject titles (R30.1), listed like any other file of the course.
+    out.extend(s(files, "areas").map(str::to_string));
     if let Some(lectures) = files.get("lectures").and_then(Value::as_object) {
         out.extend(
             lectures

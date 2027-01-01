@@ -10,6 +10,7 @@ pub mod engine;
 pub mod error;
 mod frb_generated;
 pub mod fsrs;
+mod learner;
 pub mod net;
 pub mod notes;
 pub mod paper_source;

@@ -862,6 +862,16 @@ impl Core {
             msg_id,
         )?;
         let (messages, extra) = messages;
+        // Explaining again is help on the step's topics (R30.2).
+        if request.kind == TurnKind::Reexplain && !messages.is_empty() {
+            self.record_help(
+                series,
+                &request.lecture_id,
+                &request.page_id,
+                "another_way",
+                false,
+            );
+        }
         // Text of cards that could not be shown as cards, then the cards that can.
         if !extra.is_empty() {
             on(TurnEvent::Text(extra));

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -99,7 +101,12 @@ class ExercisePanel extends StatelessWidget {
               child: Disclosure(
                 title: 'Show hints',
                 open: study.open.contains(hintsKey),
-                onToggle: () => study.toggle(hintsKey),
+                onToggle: () {
+                  study.toggle(hintsKey);
+                  if (study.open.contains(hintsKey)) {
+                    unawaited(study.hintShown(step.segmentId));
+                  }
+                },
                 child: MarkdownView(e.hintsMd!, style: context.text.bodySmall),
               ),
             ),

@@ -1022,3 +1022,20 @@ fn a_replys_block_becomes_checked_cards_that_a_reopened_thread_keeps() {
     );
     assert_eq!(model.count(), asked);
 }
+
+/// R30.2: explaining a step again is help on it, and counts against "on your own".
+#[test]
+fn explaining_again_is_recorded_as_help() {
+    let (env, core, model) = setup();
+    use_model(&core, &model, None);
+    core.set_utc_offset(-300);
+    model.says("Another way in.");
+    run(&core, &request(TurnKind::Reexplain, "L01.S03"));
+    let month = env.path("learner_repo/knowledge/events/2027-01.jsonl");
+    let text = std::fs::read_to_string(month).unwrap();
+    let help: Value = serde_json::from_str(text.lines().last().unwrap()).unwrap();
+    assert_eq!(help["help"]["kind"], "another_way");
+    assert_eq!(help["context"]["stepId"], "L01.S03");
+    assert_eq!(help["utcOffsetMinutes"], -300);
+    assert!(!help["topicIds"].as_array().unwrap().is_empty());
+}

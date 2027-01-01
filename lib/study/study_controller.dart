@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/media_player.dart';
+import '../app/utc_offset.dart';
 import '../lesson/ask_text.dart';
 import '../lesson/dock_state.dart';
 import '../lesson/turns.dart';
@@ -265,6 +266,20 @@ class StudyController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  /// R30.2: an opened hint is help on the step. Nothing on screen waits for it.
+  Future<void> hintShown(String segmentId) async {
+    try {
+      tellUtcOffset(studio);
+      await studio.hintShown(
+        seriesId: seriesId,
+        lectureId: lectureId,
+        segmentId: segmentId,
+      );
+    } on StudioError {
+      // The hint is shown either way.
+    }
+  }
+
   void toggle(String key) {
     open.contains(key) ? open.remove(key) : open.add(key);
     notify();
@@ -463,6 +478,7 @@ class StudyController extends ChangeNotifier {
   /// A mutation followed by a re-read.
   Future<bool> act(Future<void> Function() action, [String? message]) async {
     try {
+      tellUtcOffset(studio);
       await action();
       await reload();
     } on StudioError catch (e) {

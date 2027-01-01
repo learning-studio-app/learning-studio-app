@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
@@ -100,7 +102,12 @@ class _PredictionGateState extends State<PredictionGate> {
                 Disclosure(
                   title: 'Show hint',
                   open: _draft.hint,
-                  onToggle: () => setState(() => _draft.hint = !_draft.hint),
+                  onToggle: () {
+                    setState(() => _draft.hint = !_draft.hint);
+                    if (_draft.hint) {
+                      unawaited(widget.study.hintShown(widget.step.segmentId));
+                    }
+                  },
                   child: MarkdownView(
                     prediction.hintMd!,
                     style: context.text.bodySmall,

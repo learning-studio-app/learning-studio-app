@@ -17,11 +17,39 @@ abstract class Studio implements RustOpaqueInterface {
     required PaperInput input,
   });
 
+  /// Answers a return check, one more check or a refresher's check. Course records don't change.
+  Future<ConceptCheckResult> answerConceptCheck({
+    required ConceptCheckAnswer answer,
+  });
+
   Future<QuizResult> answerDueCard({
     required String seriesId,
     required String cardId,
     required int answerIndex,
     Confidence? confidence,
+  });
+
+  /// The reply to M1 or M2.
+  Future<void> answerMismatch({
+    required String seriesId,
+    required String areaId,
+    required MismatchReply reply,
+  });
+
+  /// The line and fold after `answer_quiz` (U3, U7).
+  Future<AnswerNote> answerNote({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+    required String quizId,
+  });
+
+  /// What the learner did with a nudge.
+  Future<void> answerNudge({
+    required String seriesId,
+    String? lectureId,
+    required NudgeKind kind,
+    required NudgeReply reply,
   });
 
   Future<QuizResult> answerQuiz({
@@ -36,6 +64,15 @@ abstract class Studio implements RustOpaqueInterface {
 
   /// Classifies the question on this device and schedules any review it calls for.
   Future<AskResult> ask({required AskRequest request});
+
+  /// C1, before the result of a sure answer is shown (U6).
+  Future<BeliefLine?> beforeReveal({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+    required String quizId,
+    Confidence? confidence,
+  });
 
   /// Stops every running download of the course; each ends with `Cancelled`.
   Future<void> cancelDownloads({required String seriesId});
@@ -71,6 +108,13 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<CourseOverview> courseOverview({required String seriesId});
 
+  /// What the learner says about a subject. Returns F2 or F3; `None` for `Unsaid`.
+  Future<BeliefLine?> declareFluency({
+    required String seriesId,
+    required String areaId,
+    required FluencyLevel level,
+  });
+
   Future<void> deleteNote({required String seriesId, required String noteId});
 
   /// Deletes the paper's folder and its PDF.
@@ -104,6 +148,22 @@ abstract class Studio implements RustOpaqueInterface {
   /// Writes a zip of the learner's data to `path`. Works on corrupt data too.
   Future<void> exportData({required String path});
 
+  /// The closing line of a run (V1–V4 or W1), and marks it done.
+  Future<BeliefLine?> finishRefresher({
+    required String seriesId,
+    required String refresherId,
+  });
+
+  /// The subjects for the first-run sheet.
+  Future<List<SubjectFluency>> fluencySubjects({required String seriesId});
+
+  /// The learner opened a step's hint.
+  Future<void> hintShown({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+  });
+
   /// Where a server address points, or `Invalid` when R17.3 refuses it.
   HostClass hostClass({required String baseUrl});
 
@@ -119,6 +179,12 @@ abstract class Studio implements RustOpaqueInterface {
   });
 
   Future<LectureView> lectureView({
+    required String seriesId,
+    required String lectureId,
+  });
+
+  /// What the opening adds (U2), and F1 when due.
+  Future<LessonOpening> lessonOpening({
     required String seriesId,
     required String lectureId,
   });
@@ -166,6 +232,13 @@ abstract class Studio implements RustOpaqueInterface {
     String? pageId,
   });
 
+  /// H1, and the kind of help to list first (U8).
+  Future<BeliefLine?> lostMeNote({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+  });
+
   /// The learner said this concept is the shaky one. Records and plans like a question.
   Future<AskResult> lostOn({
     required String requestId,
@@ -204,6 +277,13 @@ abstract class Studio implements RustOpaqueInterface {
     required List<PageRect> rects,
   });
 
+  /// The answer to N-plan.
+  Future<void> planReturn({
+    required String seriesId,
+    required String lectureId,
+    required PlanWhen when,
+  });
+
   Future<PredictionView> ratePrediction({
     required String seriesId,
     required String lectureId,
@@ -214,6 +294,21 @@ abstract class Studio implements RustOpaqueInterface {
   Future<RecapFacts> recapFacts({
     required String seriesId,
     required String lectureId,
+  });
+
+  /// N-plan at the recap, when a nudge is allowed.
+  Future<BeliefLine?> recapNudge({
+    required String seriesId,
+    required String lectureId,
+  });
+
+  /// The waiting refreshers (UX §7.10.5).
+  Future<RefresherBacklog> refresherBacklog({required String seriesId});
+
+  /// Starts a refresher.
+  Future<RefresherRun> refresherRun({
+    required String seriesId,
+    required String refresherId,
   });
 
   /// Deletes the course's content and media. Learner data stays.
@@ -235,6 +330,14 @@ abstract class Studio implements RustOpaqueInterface {
     required String segmentId,
     String? text,
     Confidence? confidence,
+  });
+
+  /// **Later** or **Don't suggest this**. The lecture is the one it was offered in.
+  Future<void> respondRefresher({
+    required String seriesId,
+    required String refresherId,
+    String? lectureId,
+    required RefresherChoice choice,
   });
 
   Future<void> restoreOp({
@@ -314,16 +417,36 @@ abstract class Studio implements RustOpaqueInterface {
     required bool done,
   });
 
+  /// Turns all nudges on or off.
+  Future<void> setSuggestions({required bool enabled});
+
+  /// Where the learner is, in minutes ahead of UTC. Call after `open`, and before
+  /// anything that records what the learner did.
+  void setUtcOffset({required int utcOffsetMinutes});
+
   Future<AppSettings> settings();
+
+  /// **Skip** on F1, or Continue without answering: not asked again for the subject.
+  Future<void> skipFluency({required String seriesId, required String areaId});
 
   /// Recovery from `CorruptState`: moves the unreadable tree aside.
   Future<void> startFresh();
+
+  /// What the step does differently (U3–U5, U9).
+  Future<StepPlan> stepPlan({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+  });
 
   /// Ends a running turn, keeping the text so far. A stop that arrives before its turn has
   /// started is remembered: that turn ends with `Done` and no messages, and sends nothing.
   Future<void> stopTurn({required String turnId});
 
   Future<List<CourseStorage>> storage();
+
+  /// **Settings → Teacher → Suggestions**.
+  Future<bool> suggestions();
 
   /// Runs one model turn with the active provider. Closes the stream after the final event;
   /// model failures arrive as `TurnEvent::Failed`, never as a stream error. A request that
@@ -345,4 +468,16 @@ abstract class Studio implements RustOpaqueInterface {
   });
 
   Future<TodayView> today({required String seriesId});
+
+  /// Today's refresher and its line (U1).
+  Future<TodayKnowledge> todayKnowledge({required String seriesId});
+
+  /// What is believed about every topic with evidence, computed now.
+  Future<List<TopicBelief>> topicBeliefs();
+
+  /// "Why this?" for a course concept. `None` when it has no topic.
+  Future<TopicBelief?> whyThis({
+    required String seriesId,
+    required String conceptId,
+  });
 }

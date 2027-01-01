@@ -5,6 +5,7 @@
 
 use super::types::*;
 use crate::app::Core;
+use crate::error::invalid;
 use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
 use std::collections::BTreeMap;
@@ -263,6 +264,218 @@ impl Studio {
     }
 
     // ------------------------------------------------------------ notes
+
+    /// Where the learner is, in minutes ahead of UTC. Call after `open`, and before
+    /// anything that records what the learner did.
+    #[frb(sync)]
+    pub fn set_utc_offset(&self, utc_offset_minutes: i32) {
+        self.core.set_utc_offset(utc_offset_minutes);
+    }
+
+    /// The learner opened a step's hint.
+    pub fn hint_shown(&self, series_id: String, lecture_id: String, segment_id: String) {
+        self.core.hint_shown(&series_id, &lecture_id, &segment_id);
+    }
+
+    /// What is believed about every topic with evidence, computed now.
+    pub fn topic_beliefs(&self) -> Result<Vec<TopicBelief>> {
+        self.core.topic_beliefs()
+    }
+
+    /// "Why this?" for a course concept. `None` when it has no topic.
+    pub fn why_this(&self, series_id: String, concept_id: String) -> Result<Option<TopicBelief>> {
+        self.core.why_this(&series_id, &concept_id)
+    }
+
+    /// Today's refresher and its line (U1).
+    pub fn today_knowledge(&self, series_id: String) -> Result<TodayKnowledge> {
+        let _ = (series_id,);
+        Ok(TodayKnowledge {
+            line: None,
+            refresher: None,
+            refresher_filled: false,
+            waiting: 0,
+        })
+    }
+
+    /// What the opening adds (U2), and F1 when due.
+    pub fn lesson_opening(&self, series_id: String, lecture_id: String) -> Result<LessonOpening> {
+        let _ = (series_id, lecture_id);
+        Ok(LessonOpening {
+            lines: Vec::new(),
+            refresher: None,
+            fluency: None,
+        })
+    }
+
+    /// The waiting refreshers (UX §7.10.5).
+    pub fn refresher_backlog(&self, series_id: String) -> Result<RefresherBacklog> {
+        let _ = (series_id,);
+        Ok(RefresherBacklog {
+            next_lecture_id: None,
+            waiting: Vec::new(),
+            done_lately: Vec::new(),
+        })
+    }
+
+    /// Starts a refresher.
+    pub fn refresher_run(&self, series_id: String, refresher_id: String) -> Result<RefresherRun> {
+        let _ = (series_id, refresher_id);
+        Err(invalid("no such refresher"))
+    }
+
+    /// The closing line of a run (V1–V4 or W1), and marks it done.
+    pub fn finish_refresher(
+        &self,
+        series_id: String,
+        refresher_id: String,
+    ) -> Result<Option<BeliefLine>> {
+        let _ = (series_id, refresher_id);
+        Ok(None)
+    }
+
+    /// **Later** or **Don't suggest this**. The lecture is the one it was offered in.
+    pub fn respond_refresher(
+        &self,
+        series_id: String,
+        refresher_id: String,
+        lecture_id: Option<String>,
+        choice: RefresherChoice,
+    ) -> Result<()> {
+        let _ = (series_id, refresher_id, lecture_id, choice);
+        Ok(())
+    }
+
+    /// Answers a return check, one more check or a refresher's check. Course records don't change.
+    pub fn answer_concept_check(&self, answer: ConceptCheckAnswer) -> Result<ConceptCheckResult> {
+        let _ = (answer,);
+        Err(invalid("no such check"))
+    }
+
+    /// What the step does differently (U3–U5, U9).
+    pub fn step_plan(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        step_id: String,
+    ) -> Result<StepPlan> {
+        let _ = (series_id, lecture_id, step_id);
+        Ok(StepPlan {
+            line: None,
+            return_check: None,
+            check_first: false,
+            one_more_check: None,
+            before_this: None,
+        })
+    }
+
+    /// C1, before the result of a sure answer is shown (U6).
+    pub fn before_reveal(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        step_id: String,
+        quiz_id: String,
+        confidence: Option<Confidence>,
+    ) -> Result<Option<BeliefLine>> {
+        let _ = (series_id, lecture_id, step_id, quiz_id, confidence);
+        Ok(None)
+    }
+
+    /// The line and fold after `answer_quiz` (U3, U7).
+    pub fn answer_note(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        step_id: String,
+        quiz_id: String,
+    ) -> Result<AnswerNote> {
+        let _ = (series_id, lecture_id, step_id, quiz_id);
+        Ok(AnswerNote {
+            line: None,
+            fold_explanation: false,
+        })
+    }
+
+    /// What the learner did with a nudge.
+    pub fn answer_nudge(
+        &self,
+        series_id: String,
+        lecture_id: Option<String>,
+        kind: NudgeKind,
+        reply: NudgeReply,
+    ) -> Result<()> {
+        let _ = (series_id, lecture_id, kind, reply);
+        Ok(())
+    }
+
+    /// The subjects for the first-run sheet.
+    pub fn fluency_subjects(&self, series_id: String) -> Result<Vec<SubjectFluency>> {
+        let _ = (series_id,);
+        Ok(Vec::new())
+    }
+
+    /// What the learner says about a subject. Returns F2 or F3; `None` for `Unsaid`.
+    pub fn declare_fluency(
+        &self,
+        series_id: String,
+        area_id: String,
+        level: FluencyLevel,
+    ) -> Result<Option<BeliefLine>> {
+        let _ = (series_id, area_id, level);
+        Ok(None)
+    }
+
+    /// **Skip** on F1, or Continue without answering: not asked again for the subject.
+    pub fn skip_fluency(&self, series_id: String, area_id: String) -> Result<()> {
+        let _ = (series_id, area_id);
+        Ok(())
+    }
+
+    /// The reply to M1 or M2.
+    pub fn answer_mismatch(
+        &self,
+        series_id: String,
+        area_id: String,
+        reply: MismatchReply,
+    ) -> Result<()> {
+        let _ = (series_id, area_id, reply);
+        Ok(())
+    }
+
+    /// H1, and the kind of help to list first (U8).
+    pub fn lost_me_note(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        step_id: String,
+    ) -> Result<Option<BeliefLine>> {
+        let _ = (series_id, lecture_id, step_id);
+        Ok(None)
+    }
+
+    /// N-plan at the recap, when a nudge is allowed.
+    pub fn recap_nudge(&self, series_id: String, lecture_id: String) -> Result<Option<BeliefLine>> {
+        let _ = (series_id, lecture_id);
+        Ok(None)
+    }
+
+    /// The answer to N-plan.
+    pub fn plan_return(&self, series_id: String, lecture_id: String, when: PlanWhen) -> Result<()> {
+        let _ = (series_id, lecture_id, when);
+        Ok(())
+    }
+
+    /// **Settings → Teacher → Suggestions**.
+    pub fn suggestions(&self) -> Result<bool> {
+        Ok(true)
+    }
+
+    /// Turns all nudges on or off.
+    pub fn set_suggestions(&self, enabled: bool) -> Result<()> {
+        let _ = (enabled,);
+        Ok(())
+    }
 
     /// Creates a note, or updates it when `note_id` is set.
     pub fn save_note(

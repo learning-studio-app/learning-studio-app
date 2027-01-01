@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app/utc_offset.dart';
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../src/rust/api/types.dart';
@@ -79,6 +80,7 @@ class _SessionState extends State<_Session> {
     if (choice == null || state.busy) return;
     setState(() => state.busy = true);
     try {
+      tellUtcOffset(app.studio);
       final result = await app.studio.answerDueCard(
         seriesId: app.seriesId!,
         cardId: card.cardId,

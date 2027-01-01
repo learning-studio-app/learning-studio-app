@@ -1276,3 +1276,296 @@ pub struct LessonUsage {
     pub input_tokens: u64,
     pub output_tokens: u64,
 }
+
+// ---------------------------------------------------------------- what the learner knows
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TopicStanding {
+    NotSeen,
+    Developing,
+    Strong,
+    Shaky,
+    Fading,
+}
+
+/// What the learner said, or has shown, about a subject.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FluencyLevel {
+    Unsaid,
+    New,
+    Met,
+    Uses,
+    Teaches,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EvidenceKind {
+    Answer,
+    Question,
+    Prediction,
+    Help,
+    Exercise,
+    Declared,
+    Correction,
+    Other,
+}
+
+/// One thing that happened, behind a reason.
+#[derive(Debug, Clone)]
+pub struct Evidence {
+    pub event_id: String,
+    /// UTC, ISO 8601.
+    pub at: String,
+    pub kind: EvidenceKind,
+    /// Empty when it was not in a course or lesson.
+    pub course_id: String,
+    pub lecture_id: String,
+    pub lecture_title: String,
+    /// The check's prompt, the question or prediction asked, the kind of help, the
+    /// exercise's status or the subject declared.
+    pub text: String,
+    pub reasoning: Option<String>,
+    /// For an answer.
+    pub correct: Option<bool>,
+    pub confidence: Option<Confidence>,
+}
+
+#[derive(Debug, Clone)]
+pub struct BeliefReason {
+    pub text: String,
+    pub evidence: Vec<Evidence>,
+}
+
+/// What "Why this?" shows for a topic.
+#[derive(Debug, Clone)]
+pub struct TopicBelief {
+    pub topic_id: String,
+    pub name: String,
+    pub area_id: String,
+    /// From the course's `areas.json`, or the area id.
+    pub area_title: String,
+    pub state: TopicStanding,
+    pub declared: FluencyLevel,
+    pub shown: FluencyLevel,
+    /// The chance of remembering it today.
+    pub recall_now: Option<f64>,
+    /// When a refresher is likely to be needed, ISO 8601.
+    pub expected_by: Option<String>,
+    pub reasons: Vec<BeliefReason>,
+}
+
+// ---------------------------------------------------------------- 9b and 9c (R30)
+
+/// A line of UX §8.9.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LineId {
+    F1,
+    F2,
+    F3,
+    A1,
+    A2,
+    O1,
+    O2,
+    O3,
+    S1,
+    S2,
+    S3,
+    S4,
+    V1,
+    V2,
+    V3,
+    V4,
+    W1,
+    C1,
+    C2,
+    C3,
+    M1,
+    M2,
+    H1,
+    NPlan,
+    NOne,
+}
+
+/// A teacher line shaped by a belief, already filled in.
+#[derive(Debug, Clone)]
+pub struct BeliefLine {
+    pub id: LineId,
+    pub text: String,
+    /// For **Why this?** (`why_this`); `None` when the line is about no one topic.
+    pub concept_id: Option<String>,
+    /// For F1–F3, C1–C3, M1 and M2.
+    pub area_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefresherGroup {
+    BeforeNext,
+    WorthAnotherLook,
+    NotUsedLately,
+}
+
+#[derive(Debug, Clone)]
+pub struct RefresherCard {
+    /// Give it back to start, snooze or dismiss it.
+    pub refresher_id: String,
+    pub topic_id: String,
+    pub concept_id: Option<String>,
+    pub title: String,
+    pub minutes: u32,
+    /// The backlog row's sentence.
+    pub note: String,
+    pub group: RefresherGroup,
+}
+
+#[derive(Debug, Clone)]
+pub struct RefresherBacklog {
+    /// The lecture under "Before `<Lxx>`".
+    pub next_lecture_id: Option<String>,
+    /// Waiting, in the order shown.
+    pub waiting: Vec<RefresherCard>,
+    pub done_lately: Vec<RefresherCard>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TodayKnowledge {
+    /// A1, A2 or N-one.
+    pub line: Option<BeliefLine>,
+    pub refresher: Option<RefresherCard>,
+    /// The refresher is the filled button, and Continue is not.
+    pub refresher_filled: bool,
+    /// For "Refreshers · N".
+    pub waiting: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct LessonOpening {
+    /// At most two of O2, O1 and O3, in this order.
+    pub lines: Vec<BeliefLine>,
+    /// What O1 offers.
+    pub refresher: Option<RefresherCard>,
+    /// F1, asked after the lines.
+    pub fluency: Option<BeliefLine>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefresherChoice {
+    Later,
+    DontSuggest,
+}
+
+/// A multiple-choice check that is not one of the course's progress checks.
+#[derive(Debug, Clone)]
+pub struct ConceptQuestion {
+    pub concept_id: String,
+    pub quiz_id: String,
+    pub prompt_md: String,
+    pub choices: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct RefresherRun {
+    pub refresher: RefresherCard,
+    pub bridge_md: String,
+    /// One to three, in order.
+    pub checks: Vec<ConceptQuestion>,
+    /// For **Back to `<Lxx>`**.
+    pub lecture_id: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ConceptCheckAnswer {
+    pub series_id: String,
+    pub lecture_id: Option<String>,
+    pub step_id: Option<String>,
+    /// Set inside a refresher run.
+    pub refresher_id: Option<String>,
+    pub concept_id: String,
+    pub quiz_id: String,
+    pub answer_index: u32,
+    pub confidence: Option<Confidence>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ConceptCheckResult {
+    pub correct: bool,
+    pub correct_index: u32,
+    pub explanation_md: String,
+    /// V1–V4, when this answer settles a returned topic.
+    pub line: Option<BeliefLine>,
+    /// The short version to show before going on or trying again.
+    pub bridge_md: Option<String>,
+    /// The next try after the bridge.
+    pub next: Option<ConceptQuestion>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Bridge {
+    pub concept_id: String,
+    pub title: String,
+    pub body_md: String,
+}
+
+/// What a step does differently for this learner. Ask when the step opens.
+#[derive(Debug, Clone)]
+pub struct StepPlan {
+    /// S1, S3, S4, W1, M1 or M2: the one line of the step's opening.
+    pub line: Option<BeliefLine>,
+    /// S4's quick check, skippable.
+    pub return_check: Option<ConceptQuestion>,
+    /// Offer **Try the check** before the explanation.
+    pub check_first: bool,
+    /// S3: **One more check** is filled, Continue is text.
+    pub one_more_check: Option<ConceptQuestion>,
+    /// "Before this:".
+    pub before_this: Option<Bridge>,
+}
+
+/// What to add to a course check's result.
+#[derive(Debug, Clone)]
+pub struct AnswerNote {
+    /// S2, C2, C3, M1 or M2.
+    pub line: Option<BeliefLine>,
+    /// Fold the step's explanation under **Show the explanation**.
+    pub fold_explanation: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct SubjectFluency {
+    pub area_id: String,
+    pub title: String,
+    /// `Unsaid` is **Not sure** or not asked.
+    pub declared: FluencyLevel,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MismatchReply {
+    KeepWhatISaid,
+    /// Then ask again with the four choices and `declare_fluency`.
+    ChangeIt,
+    SoundsRight,
+    KeepExplaining,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NudgeKind {
+    /// C1.
+    CheckCertainty,
+    /// A filled refresher, or N-one.
+    Default,
+    /// N-plan.
+    Plan,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NudgeReply {
+    Taken,
+    Declined,
+    Ignored,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlanWhen {
+    Tomorrow,
+    InThreeDays,
+    NotSure,
+}

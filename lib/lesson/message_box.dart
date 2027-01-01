@@ -1,0 +1,262 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../app/context.dart';
+import '../study/study_controller.dart';
+import '../widgets/controls.dart';
+import '../widgets/format.dart';
+import '../widgets/teacher_line.dart';
+import 'voice_widgets.dart';
+
+const replyFieldKey = ValueKey('reply field');
+const messageBoxKey = ValueKey('message box');
+const replyHint = 'Ask or reply…';
+
+const _limit = 4000;
+
+/// The one place the learner writes, or talks (UX §6.2). The draft belongs to
+/// the lesson, not the widget.
+class MessageBox extends StatefulWidget {
+  const MessageBox({super.key, required this.study, this.maxLines = 6});
+
+  final StudyController study;
+  final int maxLines;
+
+  @override
+  State<MessageBox> createState() => _MessageBoxState();
+}
+
+class _MessageBoxState extends State<MessageBox> {
+  final _text = TextEditingController();
+
+  StudyController get study => widget.study;
+
+  @override
+  void initState() {
+    super.initState();
+    study.replyFocus.addListener(_focused);
+  }
+
+  void _focused() {
+    if (!mounted) return;
+    // R9.1: where the learner asks from is where the typing began.
+    if (study.replyFocus.hasFocus) study.pinReply();
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    study.replyFocus.removeListener(_focused);
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = study.askState;
+    if (_text.text != state.draft) {
+      _text.value = TextEditingValue(
+        text: state.draft,
+        selection: TextSelection.collapsed(offset: state.draft.length),
+      );
+    }
+    final c = context.colors;
+    final keys = context.layout.keys;
+    final canSend = state.draft.trim().isNotEmpty && !state.sending;
+    final speaking = study.turns.speaking;
+    final voice = study.app.services.speech.canSpeak;
+    final focused = study.replyFocus.hasFocus;
+    final style = voiceStyle(context);
+    final time = state.mediaTimeS;
+    return CallbackShortcuts(
+      bindings: {
+        if (keys) const SingleActivator(LogicalKeyboardKey.enter): study.send,
+        const SingleActivator(LogicalKeyboardKey.enter, control: true):
+            study.send,
+        const SingleActivator(LogicalKeyboardKey.enter, meta: true): study.send,
+      },
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        label: 'Reply',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: study.focusReply,
+          child: Container(
+            key: messageBoxKey,
+            constraints: const BoxConstraints(minHeight: 48),
+            // The focused border is wider; the words do not move for it.
+            padding: EdgeInsets.all(focused ? 0 : 1),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: focused ? c.accent : c.ruleStrong,
+                width: focused ? 2 : 1,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (voice)
+                  VoiceRow(study: study, wordsBelow: state.draft.isNotEmpty),
+                // Keyed: the rows above come and go.
+                Row(
+                  key: const ValueKey('box row'),
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // R9.1: where in the clip the question is from.
+                          if (time != null)
+                            Text(
+                              'About the clip · ${timecode(time)}',
+                              style: context.text.small,
+                            ),
+                          _Heard(
+                            study: study,
+                            show: voice && state.draft.isEmpty,
+                            style: style,
+                            builder: (heard) => TextField(
+                              key: replyFieldKey,
+                              controller: _text,
+                              focusNode: study.replyFocus,
+                              minLines: 1,
+                              maxLines: widget.maxLines,
+                              maxLength: _limit,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              smartDashesType: SmartDashesType.disabled,
+                              smartQuotesType: SmartQuotesType.disabled,
+                              textInputAction: TextInputAction.send,
+                              style: style,
+                              // A full target on its own, inside the
+                              // box's border.
+                              decoration: InputDecoration(
+                                isDense: true,
+                                filled: false,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 13,
+                                ),
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
+                                ),
+                                hintText: heard ? '' : replyHint,
+                                hintStyle: style.copyWith(color: c.ink3),
+                                hintMaxLines: 1,
+                                counterText: '',
+                              ),
+                              onEditingComplete: () {},
+                              onSubmitted: (_) => study.send(),
+                              onChanged: study.setDraft,
+                            ),
+                          ),
+                          if (state.draft.length >= 3800)
+                            Text(
+                              '${state.draft.length} of $_limit',
+                              textAlign: TextAlign.end,
+                              style: context.text.small,
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (voice) TalkButton(study: study),
+                    _Round(
+                      label: speaking ? 'Stop' : 'Send',
+                      icon: speaking
+                          ? Icons.stop_rounded
+                          : Icons.arrow_upward_rounded,
+                      onPressed: speaking
+                          ? study.turns.stop
+                          : canSend
+                          ? study.send
+                          : null,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The field, with what is being heard written in it while it is empty.
+class _Heard extends StatelessWidget {
+  const _Heard({
+    required this.study,
+    required this.show,
+    required this.style,
+    required this.builder,
+  });
+
+  final StudyController study;
+  final bool show;
+  final TextStyle style;
+  final Widget Function(bool heard) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!show) return builder(false);
+    return ListenableBuilder(
+      listenable: study.voice,
+      builder: (context, _) {
+        final words = heardWords(study.voice);
+        return Stack(
+          children: [
+            builder(words.isNotEmpty),
+            if (words.isNotEmpty)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: HeardWords(words, style: style),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Send and Stop: a filled 32 circle on a 48 target.
+class _Round extends StatelessWidget {
+  const _Round({required this.label, required this.icon, this.onPressed});
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tappable(
+      onTap: onPressed,
+      label: label,
+      tooltip: label,
+      radius: 24,
+      alignment: Alignment.center,
+      child: Opacity(
+        opacity: onPressed == null ? .4 : 1,
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(color: c.ink, shape: BoxShape.circle),
+          child: Icon(icon, size: 20, color: c.paper),
+        ),
+      ),
+    );
+  }
+}

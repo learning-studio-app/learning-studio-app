@@ -1,0 +1,1081 @@
+{
+  "schema_version": 1,
+  "course_id": "llm-research-engineer-2027-jax",
+  "version": "1.0.0",
+  "title": "LLM Research Engineer 2027",
+  "subtitle": "A JAX-first path from autodiff to frontier systems",
+  "description_md": "Twenty-four two-hour guided lectures in six phases (48 core hours, plus ~80 hours of realistic self-paced JAX lab and homework implementation). All 24 lectures ship bundled, runnable CPU-JAX labs with pytest suites in `labs/lecture_NN/`, anchored to the runnable `nanolm/` checkpoint package (real-text BPE → modern Transformer → multi-seed training → cached/uncached serving parity). Multi-accelerator GPU/TPU runs and full paper reproductions are clearly marked as optional follow-on capstone extensions. A prerequisite concept graph and a contrast-based gap engine adapt each lecture to the questions you ask.",
+  "language": "en",
+  "text_format": "markdown-lite with Unicode math; no LaTeX",
+  "total_lectures": 24,
+  "lecture_duration_min": 120,
+  "core_hours": 48,
+  "codebase": {
+    "name": "nanolm",
+    "description": "A pure-JAX codebase (`nanolm/`) paired with 24 lecture lab modules (`labs/lecture_01..24/`): real-text BPE tokenizer, modern Transformer (RMSNorm, RoPE, SwiGLU, GQA), jitted training loop with multi-seed held-out validation, cached decode parity, and serialize/restore checkpoint verification."
+  },
+  "tiers": [
+    {
+      "tier": 1,
+      "name": "Math foundations",
+      "description": "Linear algebra, multivariable calculus, probability, information theory, floating point, operation counting."
+    },
+    {
+      "tier": 2,
+      "name": "Functional JAX & autodiff",
+      "description": "Pure functions, pytrees, PRNG keys, tracing/jit, vmap, forward- and reverse-mode differentiation."
+    },
+    {
+      "tier": 3,
+      "name": "Transformer & training",
+      "description": "Tokenization, attention, the block, the LM objective, training loops, stability, optimizers, scaling laws."
+    },
+    {
+      "tier": 4,
+      "name": "Roofline, kernels & distributed",
+      "description": "Hardware models, IO-aware kernels, memory/precision engineering, sharding and parallelism strategies."
+    },
+    {
+      "tier": 5,
+      "name": "Post-training, inference & frontier",
+      "description": "SFT, preference optimization, RL with verifiable rewards, serving systems, frontier architectures."
+    }
+  ],
+  "phases": [
+    {
+      "phase_id": "P1",
+      "title": "Foundations: JAX, autodiff, tokens and a Transformer from scratch",
+      "lecture_ids": [
+        "L01",
+        "L02",
+        "L03",
+        "L04"
+      ],
+      "summary": "Build the mental model (pure functions, pytrees, trace-then-compile), the math (Jacobians, JVP/VJP), the data path (BPE) and the napkin arithmetic (FLOPs, bytes), then assemble and train a small Transformer in pure JAX and differentiate it by hand.",
+      "outcome": "Runnable `nanolm/` baseline + Labs 01–04 passing on CPU JAX: BPE tokenizer on bundled text, pure-JAX Transformer forward pass, jitted training loop, and hand-verified `custom_vjp` gradients."
+    },
+    {
+      "phase_id": "P2",
+      "title": "Training science: stability, optimizers, modern architecture, scaling laws",
+      "lecture_ids": [
+        "L05",
+        "L06",
+        "L07",
+        "L08"
+      ],
+      "summary": "Make training reliable and predictable: diagnose signal propagation, implement optimizers from SGD to Muon, upgrade the block to RMSNorm/RoPE/SwiGLU/GQA, and learn to spend a compute budget with Chinchilla-style scaling laws and μP.",
+      "outcome": "Modern block components (RMSNorm, RoPE, SwiGLU, GQA), AdamW/SOAP/Muon optimizers, and Chinchilla/μP coordinate-check labs verified on CPU JAX (multi-seed scaling runs on real accelerators optional)."
+    },
+    {
+      "phase_id": "P3",
+      "title": "Performance engineering on one accelerator",
+      "lecture_ids": [
+        "L09",
+        "L10",
+        "L11",
+        "L12"
+      ],
+      "summary": "Explain every millisecond: roofline analysis of GPUs and TPUs, IO-aware exact attention, custom kernels in Pallas, and the memory/time trades of rematerialization and mixed precision.",
+      "outcome": "Analytical roofline and MFU models, exact tiled FlashAttention and Pallas `interpret=True` kernels, and remat/bf16/FP8 labs verified on CPU JAX (hardware GPU/TPU profiling optional follow-on)."
+    },
+    {
+      "phase_id": "P4",
+      "title": "Distributed training in JAX",
+      "lecture_ids": [
+        "L13",
+        "L14",
+        "L15",
+        "L16"
+      ],
+      "summary": "Scale past one chip: meshes and sharding, data parallelism and FSDP/ZeRO, tensor, pipeline, context and expert parallelism, automatic (GSPMD/Shardy) versus explicit (`shard_map`) partitioning, and production stacks.",
+      "outcome": "Sharding cost models, FSDP/TP/Ring Attention verified on 8 virtual CPU devices via `shard_map` and HLO checks, plus Orbax round-trip recovery (multi-host GPU/TPU pod runs optional follow-on)."
+    },
+    {
+      "phase_id": "P5",
+      "title": "Post-training and reasoning RL",
+      "lecture_ids": [
+        "L17",
+        "L18",
+        "L19",
+        "L20"
+      ],
+      "summary": "Turn a pretrained model into a useful one: supervised fine-tuning and LoRA, reward modeling and DPO, policy gradients through GRPO with verifiable rewards, and the craft of verifiers and reward design.",
+      "outcome": "SFT/LoRA loss masking, Bradley–Terry/DPO, critic-free GRPO, and hardened canonicalizing RLVR verifiers tested end-to-end on tiny models in CPU JAX (large-scale RLVR runs optional follow-on)."
+    },
+    {
+      "phase_id": "P6",
+      "title": "Inference at scale and the frontier",
+      "lecture_ids": [
+        "L21",
+        "L22",
+        "L23",
+        "L24"
+      ],
+      "summary": "Serve it: KV caches, paged memory and continuous batching, partitioning layouts, speculative decoding and quantization; then the frontier architectures (MoE, MLA, long context, multimodal) and a capstone reproduction.",
+      "outcome": "Cached serving parity in `nanolm/serve.py`, PagedAttention/continuous batcher/speculative/quantization/MLA labs, and a falsifiable reproduction harness with unbiased `pass@k` and paired bootstrap CIs (full accelerator reproduction study is an optional capstone project)."
+    }
+  ],
+  "lectures": [
+    {
+      "lecture_id": "L01",
+      "phase_id": "P1",
+      "title": "JAX Execution Model, Jacobians/VJP/JVP Autodiff, BPE Tokenization & LLM FLOP/Memory Roofline",
+      "expected_tier": 2,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L01.json",
+      "summary": "The four ideas every later lecture stands on: how JAX executes (pure functions over pytrees, trace then compile), why backprop is one pass (Jacobians, JVP, VJP), what a token is (byte-level BPE), and how to price a model (bytes per parameter, FLOPs per token, the roofline).",
+      "teaches": [
+        "jax.pure_functions",
+        "jax.pytrees",
+        "jax.prng_keys",
+        "jax.tracing_jit",
+        "jax.vmap",
+        "autodiff.computational_graph",
+        "autodiff.jvp_forward_mode",
+        "autodiff.vjp_reverse_mode",
+        "jax.grad",
+        "tfm.bpe_tokenization",
+        "train.flop_memory_arithmetic"
+      ],
+      "previews": [
+        "sys.roofline_model"
+      ],
+      "reviews": [
+        "math.jacobian",
+        "math.chain_rule",
+        "math.partial_derivatives",
+        "math.flop_counting"
+      ],
+      "assumes": [
+        "math.vectors_matrices",
+        "math.partial_derivatives",
+        "math.chain_rule",
+        "math.gradient",
+        "math.jacobian",
+        "math.probability_basics",
+        "math.floating_point",
+        "math.flop_counting"
+      ]
+    },
+    {
+      "lecture_id": "L02",
+      "phase_id": "P1",
+      "title": "A Transformer forward pass in pure JAX: embeddings, causal attention, the residual stream",
+      "expected_tier": 3,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L02.json",
+      "summary": "Write a decoder-only Transformer as one pure function `forward(params, ids, cfg) -> logits` over a pytree of weights, with layers applied by `lax.scan`, and annotate every line with its shape and FLOP cost.",
+      "teaches": [
+        "tfm.embeddings",
+        "tfm.self_attention",
+        "tfm.normalization",
+        "tfm.transformer_block",
+        "jax.control_flow"
+      ],
+      "previews": [],
+      "reviews": [
+        "math.softmax_logsumexp",
+        "math.vectors_matrices"
+      ],
+      "assumes": [
+        "jax.pure_functions",
+        "jax.pytrees",
+        "jax.prng_keys",
+        "jax.tracing_jit",
+        "jax.vmap",
+        "tfm.bpe_tokenization",
+        "train.flop_memory_arithmetic",
+        "math.vectors_matrices",
+        "math.softmax_logsumexp",
+        "math.probability_basics"
+      ]
+    },
+    {
+      "lecture_id": "L03",
+      "phase_id": "P1",
+      "title": "The language-modeling objective and a jitted training loop",
+      "expected_tier": 3,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L03.json",
+      "summary": "Turn the forward pass into a learner: next-token cross-entropy, a BPE-tokenized data pipeline, a jitted `train_step`, evaluation by perplexity, and sampling.",
+      "teaches": [
+        "tfm.lm_objective",
+        "train.training_loop"
+      ],
+      "previews": [],
+      "reviews": [
+        "math.entropy_kl",
+        "math.mle"
+      ],
+      "assumes": [
+        "jax.grad",
+        "jax.control_flow",
+        "jax.prng_keys",
+        "tfm.transformer_block",
+        "tfm.bpe_tokenization",
+        "math.entropy_kl",
+        "math.mle",
+        "math.softmax_logsumexp",
+        "jax.pytrees",
+        "jax.tracing_jit",
+        "tfm.normalization"
+      ]
+    },
+    {
+      "lecture_id": "L04",
+      "phase_id": "P1",
+      "title": "Backprop through the Transformer by hand: custom VJPs and an exact FLOP and memory audit",
+      "expected_tier": 3,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L04.json",
+      "summary": "Derive and implement the VJP of every block component, register them with `jax.custom_vjp`, check them against `jax.grad`, and account for the FLOPs and stored activations of a full training step.",
+      "teaches": [
+        "tfm.backprop_by_hand",
+        "autodiff.custom_rules"
+      ],
+      "previews": [],
+      "reviews": [
+        "math.jacobian",
+        "math.chain_rule",
+        "autodiff.vjp_reverse_mode"
+      ],
+      "assumes": [
+        "autodiff.vjp_reverse_mode",
+        "autodiff.jvp_forward_mode",
+        "jax.grad",
+        "tfm.transformer_block",
+        "tfm.lm_objective",
+        "train.training_loop",
+        "train.flop_memory_arithmetic",
+        "math.jacobian",
+        "math.chain_rule"
+      ]
+    },
+    {
+      "lecture_id": "L05",
+      "phase_id": "P2",
+      "title": "Training stability: initialization, signal propagation, clipping and warmup",
+      "expected_tier": 3,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L05.json",
+      "summary": "Instrument the model to see activations, gradients and update sizes per layer; reproduce a divergence and fix it with principled initialization, residual scaling, gradient clipping and learning-rate warmup.",
+      "teaches": [
+        "train.init_stability"
+      ],
+      "previews": [],
+      "reviews": [
+        "math.matrix_norms",
+        "math.floating_point"
+      ],
+      "assumes": [
+        "train.training_loop",
+        "tfm.backprop_by_hand",
+        "math.matrix_norms",
+        "math.softmax_logsumexp",
+        "math.floating_point"
+      ]
+    },
+    {
+      "lecture_id": "L06",
+      "phase_id": "P2",
+      "title": "Optimizers from SGD to AdamW, Shampoo and Muon",
+      "expected_tier": 3,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L06.json",
+      "summary": "Implement the optimizer family as pure gradient transformations: momentum, Adam and decoupled weight decay, then Kronecker-factored preconditioning (Shampoo, SOAP) and orthogonalized updates (Muon).",
+      "teaches": [
+        "train.adamw",
+        "train.muon_shampoo"
+      ],
+      "previews": [],
+      "reviews": [
+        "math.taylor_hessian",
+        "math.svd_low_rank"
+      ],
+      "assumes": [
+        "train.init_stability",
+        "train.training_loop",
+        "math.taylor_hessian",
+        "math.svd_low_rank",
+        "math.matrix_norms"
+      ]
+    },
+    {
+      "lecture_id": "L07",
+      "phase_id": "P2",
+      "title": "The modern block: RMSNorm, RoPE, SwiGLU and grouped-query attention",
+      "expected_tier": 3,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L07.json",
+      "summary": "Upgrade the L02 block to the architecture used by current open models and ablate each change at equal parameter count.",
+      "teaches": [
+        "tfm.rope",
+        "tfm.swiglu_gqa"
+      ],
+      "previews": [],
+      "reviews": [
+        "tfm.normalization",
+        "tfm.self_attention"
+      ],
+      "assumes": [
+        "tfm.transformer_block",
+        "tfm.self_attention",
+        "tfm.normalization",
+        "train.adamw",
+        "train.init_stability"
+      ]
+    },
+    {
+      "lecture_id": "L08",
+      "phase_id": "P2",
+      "title": "Scaling laws: Chinchilla compute-optimal training and μP hyperparameter transfer",
+      "expected_tier": 3,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L08.json",
+      "summary": "Fit loss as a function of parameters and tokens on your own sweeps, choose a compute-optimal configuration for a fixed budget, and use μP so hyperparameters tuned small transfer to large widths.",
+      "teaches": [
+        "train.scaling_laws",
+        "train.mup"
+      ],
+      "previews": [],
+      "reviews": [
+        "train.flop_memory_arithmetic"
+      ],
+      "assumes": [
+        "train.flop_memory_arithmetic",
+        "tfm.lm_objective",
+        "train.init_stability",
+        "train.adamw",
+        "tfm.swiglu_gqa"
+      ]
+    },
+    {
+      "lecture_id": "L09",
+      "phase_id": "P3",
+      "title": "Hardware roofline: GPU tensor cores, TPU MXUs, HBM and where the time goes",
+      "expected_tier": 4,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L09.json",
+      "summary": "Model an accelerator as peak FLOP/s plus memory bandwidth, place every operation of the training step on the roofline, and measure achieved FLOP/s and MFU against the model.",
+      "teaches": [
+        "sys.roofline_model",
+        "sys.accelerator_architecture",
+        "sys.xla_fusion_profiling"
+      ],
+      "previews": [],
+      "reviews": [
+        "train.flop_memory_arithmetic",
+        "math.flop_counting"
+      ],
+      "assumes": [
+        "train.flop_memory_arithmetic",
+        "jax.tracing_jit",
+        "math.floating_point",
+        "math.flop_counting",
+        "train.scaling_laws"
+      ]
+    },
+    {
+      "lecture_id": "L10",
+      "phase_id": "P3",
+      "title": "FlashAttention and the online softmax",
+      "expected_tier": 4,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L10.json",
+      "summary": "Derive the streaming softmax, tile attention so the T×T score matrix is never materialised, and implement exact blocked attention with a recomputing backward pass.",
+      "teaches": [
+        "sys.online_softmax",
+        "sys.flash_attention"
+      ],
+      "previews": [
+        "sys.pallas_kernels"
+      ],
+      "reviews": [
+        "math.softmax_logsumexp",
+        "autodiff.vjp_reverse_mode",
+        "math.jacobian"
+      ],
+      "assumes": [
+        "math.softmax_logsumexp",
+        "tfm.self_attention",
+        "sys.roofline_model",
+        "autodiff.vjp_reverse_mode",
+        "autodiff.custom_rules",
+        "tfm.backprop_by_hand",
+        "jax.control_flow",
+        "math.jacobian",
+        "sys.accelerator_architecture",
+        "sys.xla_fusion_profiling"
+      ]
+    },
+    {
+      "lecture_id": "L11",
+      "phase_id": "P3",
+      "title": "Writing kernels with Pallas (Mosaic on TPU and GPU), with Triton as the reference point",
+      "expected_tier": 4,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L11.json",
+      "summary": "Drop below XLA: express the inner loop of blocked attention as a Pallas kernel with an explicit grid and block specifications, benchmark it, and wire it into autodiff. Triton, which older JAX releases used as Pallas's GPU backend and which most public kernel tutorials are written in, is read side by side.",
+      "teaches": [
+        "sys.pallas_kernels"
+      ],
+      "previews": [],
+      "reviews": [
+        "sys.roofline_model",
+        "autodiff.custom_rules"
+      ],
+      "assumes": [
+        "sys.flash_attention",
+        "sys.accelerator_architecture",
+        "sys.xla_fusion_profiling",
+        "autodiff.custom_rules",
+        "sys.roofline_model"
+      ]
+    },
+    {
+      "lecture_id": "L12",
+      "phase_id": "P3",
+      "title": "Memory engineering: activation checkpointing and mixed precision",
+      "expected_tier": 4,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L12.json",
+      "summary": "Trade compute for memory with rematerialization, and precision for speed with bf16 compute over fp32 state; quantify both against the L01 memory model.",
+      "teaches": [
+        "sys.activation_checkpointing",
+        "sys.mixed_precision"
+      ],
+      "previews": [],
+      "reviews": [
+        "math.floating_point",
+        "train.flop_memory_arithmetic"
+      ],
+      "assumes": [
+        "autodiff.vjp_reverse_mode",
+        "train.flop_memory_arithmetic",
+        "jax.control_flow",
+        "train.adamw",
+        "math.floating_point",
+        "sys.roofline_model",
+        "tfm.backprop_by_hand"
+      ]
+    },
+    {
+      "lecture_id": "L13",
+      "phase_id": "P4",
+      "title": "Meshes, sharding and data parallelism: from all-reduce to FSDP / ZeRO",
+      "expected_tier": 4,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L13.json",
+      "summary": "Introduce the device mesh and sharded arrays, cost the collective operations, then implement data parallelism and fully sharded parameters and optimizer state.",
+      "teaches": [
+        "dist.sharding_collectives",
+        "dist.data_parallel_fsdp"
+      ],
+      "previews": [],
+      "reviews": [
+        "train.flop_memory_arithmetic",
+        "sys.roofline_model"
+      ],
+      "assumes": [
+        "sys.roofline_model",
+        "jax.pytrees",
+        "sys.mixed_precision",
+        "train.flop_memory_arithmetic",
+        "sys.activation_checkpointing"
+      ]
+    },
+    {
+      "lecture_id": "L14",
+      "phase_id": "P4",
+      "title": "Tensor parallelism; automatic partitioning (GSPMD / Shardy) versus explicit `shard_map`",
+      "expected_tier": 4,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L14.json",
+      "summary": "Split the matmuls themselves across devices, first by annotating shardings and letting the compiler partition, then by writing the per-device program and its collectives explicitly.",
+      "teaches": [
+        "dist.tensor_parallel",
+        "dist.gspmd_shard_map"
+      ],
+      "previews": [],
+      "reviews": [
+        "dist.sharding_collectives",
+        "jax.vmap"
+      ],
+      "assumes": [
+        "dist.sharding_collectives",
+        "dist.data_parallel_fsdp",
+        "tfm.transformer_block",
+        "jax.vmap",
+        "jax.tracing_jit",
+        "sys.roofline_model"
+      ]
+    },
+    {
+      "lecture_id": "L15",
+      "phase_id": "P4",
+      "title": "Pipeline, context and expert parallelism: composing a parallelism plan",
+      "expected_tier": 4,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L15.json",
+      "summary": "Complete the toolbox with the three remaining axes and learn to combine all five into a plan for a given model and cluster using the cost model.",
+      "teaches": [
+        "dist.pipeline_context_expert"
+      ],
+      "previews": [
+        "frontier.moe"
+      ],
+      "reviews": [
+        "dist.tensor_parallel",
+        "dist.data_parallel_fsdp"
+      ],
+      "assumes": [
+        "dist.tensor_parallel",
+        "dist.data_parallel_fsdp",
+        "dist.gspmd_shard_map",
+        "sys.flash_attention",
+        "dist.sharding_collectives"
+      ]
+    },
+    {
+      "lecture_id": "L16",
+      "phase_id": "P4",
+      "title": "Production JAX training stacks: MaxText and Levanter",
+      "expected_tier": 4,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L16.json",
+      "summary": "Compare MaxText and Levanter, then try their design ideas in a small CPU-mesh model: configure placement, test checkpoint recovery and interpret MFU and goodput. No production run is required.",
+      "teaches": [
+        "dist.production_stacks"
+      ],
+      "previews": [],
+      "reviews": [
+        "dist.gspmd_shard_map",
+        "sys.xla_fusion_profiling"
+      ],
+      "assumes": [
+        "dist.gspmd_shard_map",
+        "dist.data_parallel_fsdp",
+        "dist.pipeline_context_expert",
+        "sys.activation_checkpointing",
+        "sys.xla_fusion_profiling",
+        "sys.mixed_precision"
+      ]
+    },
+    {
+      "lecture_id": "L17",
+      "phase_id": "P5",
+      "title": "Supervised fine-tuning, chat templates and LoRA",
+      "expected_tier": 5,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L17.json",
+      "summary": "Adapt a pretrained model with supervised data: prompt formatting, loss masking, low-rank adapters as pytrees, and an evaluation harness.",
+      "teaches": [
+        "post.sft_lora"
+      ],
+      "previews": [],
+      "reviews": [
+        "tfm.lm_objective",
+        "math.svd_low_rank"
+      ],
+      "assumes": [
+        "tfm.lm_objective",
+        "train.adamw",
+        "math.svd_low_rank",
+        "train.training_loop",
+        "sys.mixed_precision"
+      ]
+    },
+    {
+      "lecture_id": "L18",
+      "phase_id": "P5",
+      "title": "Reward modeling and Direct Preference Optimization",
+      "expected_tier": 5,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L18.json",
+      "summary": "Derive DPO from a Bradley–Terry preference model. Implement the reward head and pairwise loss, then compare offline DPO and SFT diagnostics.",
+      "teaches": [
+        "post.reward_modeling",
+        "post.dpo"
+      ],
+      "previews": [],
+      "reviews": [
+        "math.mle",
+        "math.entropy_kl"
+      ],
+      "assumes": [
+        "post.sft_lora",
+        "math.mle",
+        "math.entropy_kl",
+        "tfm.lm_objective"
+      ]
+    },
+    {
+      "lecture_id": "L19",
+      "phase_id": "P5",
+      "title": "Policy gradients for language models: REINFORCE, PPO and GRPO with verifiable rewards",
+      "expected_tier": 5,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L19.json",
+      "summary": "Treat generation as a policy: derive the policy gradient, stabilise it with baselines and clipping, and implement GRPO on tasks whose answers a program can check.",
+      "teaches": [
+        "post.policy_gradient",
+        "post.grpo_rlvr"
+      ],
+      "previews": [
+        "post.verifiers_reward_design"
+      ],
+      "reviews": [
+        "math.probability_basics",
+        "math.entropy_kl"
+      ],
+      "assumes": [
+        "math.probability_basics",
+        "math.entropy_kl",
+        "jax.grad",
+        "post.sft_lora",
+        "post.dpo",
+        "jax.prng_keys"
+      ]
+    },
+    {
+      "lecture_id": "L20",
+      "phase_id": "P5",
+      "title": "Verifiers, reward design and an end-to-end reasoning recipe with Tunix",
+      "expected_tier": 5,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L20.json",
+      "summary": "Build and audit a math verifier. Map an SFT → GRPO recipe to Tunix and compare the objective with an independent reference on one fixed batch.",
+      "teaches": [
+        "post.verifiers_reward_design"
+      ],
+      "previews": [],
+      "reviews": [
+        "post.grpo_rlvr"
+      ],
+      "assumes": [
+        "post.grpo_rlvr",
+        "post.dpo",
+        "post.sft_lora"
+      ]
+    },
+    {
+      "lecture_id": "L21",
+      "phase_id": "P6",
+      "title": "High-throughput inference I: KV cache, paged memory, continuous batching and partitioning",
+      "expected_tier": 5,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L21.json",
+      "summary": "Serve the model: cache keys and values, understand why prefill is compute-bound and decode is memory-bound, manage cache memory in pages, batch continuously, and choose a partitioning layout.",
+      "teaches": [
+        "inf.kv_cache",
+        "inf.paged_attention_batching",
+        "inf.partitioning_pope"
+      ],
+      "previews": [],
+      "reviews": [
+        "sys.roofline_model",
+        "tfm.self_attention"
+      ],
+      "assumes": [
+        "tfm.self_attention",
+        "sys.roofline_model",
+        "dist.tensor_parallel",
+        "tfm.swiglu_gqa",
+        "sys.mixed_precision",
+        "jax.pytrees",
+        "train.flop_memory_arithmetic",
+        "dist.sharding_collectives",
+        "jax.tracing_jit"
+      ]
+    },
+    {
+      "lecture_id": "L22",
+      "phase_id": "P6",
+      "title": "High-throughput inference II: speculative decoding and quantization",
+      "expected_tier": 5,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L22.json",
+      "summary": "Cut latency without changing the output distribution using a draft model, and cut memory traffic with low-bit weights, measuring quality against cost.",
+      "teaches": [
+        "inf.speculative_decoding",
+        "inf.quantization"
+      ],
+      "previews": [],
+      "reviews": [
+        "math.probability_basics",
+        "math.floating_point",
+        "sys.roofline_model"
+      ],
+      "assumes": [
+        "inf.kv_cache",
+        "inf.paged_attention_batching",
+        "math.probability_basics",
+        "math.floating_point",
+        "sys.mixed_precision",
+        "math.matrix_norms",
+        "jax.control_flow",
+        "autodiff.custom_rules",
+        "inf.partitioning_pope"
+      ]
+    },
+    {
+      "lecture_id": "L23",
+      "phase_id": "P6",
+      "title": "Frontier architectures: mixture of experts, multi-head latent attention, long context and multimodal inputs",
+      "expected_tier": 5,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L23.json",
+      "summary": "Study the design moves of DeepSeek-V3-class models and their neighbours: sparse experts, a compressed latent KV cache, long-context techniques, and feeding non-text modalities.",
+      "teaches": [
+        "frontier.moe",
+        "frontier.mla",
+        "frontier.long_context",
+        "frontier.multimodal"
+      ],
+      "previews": [],
+      "reviews": [
+        "inf.kv_cache",
+        "math.svd_low_rank"
+      ],
+      "assumes": [
+        "tfm.transformer_block",
+        "dist.pipeline_context_expert",
+        "inf.kv_cache",
+        "math.svd_low_rank",
+        "tfm.rope",
+        "sys.flash_attention",
+        "tfm.embeddings",
+        "tfm.swiglu_gqa",
+        "tfm.self_attention",
+        "sys.roofline_model"
+      ]
+    },
+    {
+      "lecture_id": "L24",
+      "phase_id": "P6",
+      "title": "Capstone: reproduce a frontier paper at small scale",
+      "expected_tier": 5,
+      "duration_min": 120,
+      "status": "full",
+      "file": "lectures/L24.json",
+      "summary": "Turn a paper claim into a controlled comparison. Audit data, budget runs, prepare reproducible configurations and practice reporting with example results. Running the reproduction is a separate project.",
+      "teaches": [
+        "frontier.paper_reproduction"
+      ],
+      "previews": [],
+      "reviews": [
+        "train.scaling_laws"
+      ],
+      "assumes": [
+        "train.scaling_laws",
+        "dist.production_stacks",
+        "frontier.moe",
+        "post.grpo_rlvr",
+        "inf.kv_cache",
+        "math.probability_basics",
+        "train.flop_memory_arithmetic",
+        "jax.prng_keys"
+      ]
+    }
+  ],
+  "files": {
+    "concept_graph": "concept_graph.json",
+    "source_catalog": "source_catalog.json",
+    "lectures": {
+      "L01": "lectures/L01.json",
+      "L02": "lectures/L02.json",
+      "L03": "lectures/L03.json",
+      "L04": "lectures/L04.json",
+      "L05": "lectures/L05.json",
+      "L06": "lectures/L06.json",
+      "L07": "lectures/L07.json",
+      "L08": "lectures/L08.json",
+      "L09": "lectures/L09.json",
+      "L10": "lectures/L10.json",
+      "L11": "lectures/L11.json",
+      "L12": "lectures/L12.json",
+      "L13": "lectures/L13.json",
+      "L14": "lectures/L14.json",
+      "L15": "lectures/L15.json",
+      "L16": "lectures/L16.json",
+      "L17": "lectures/L17.json",
+      "L18": "lectures/L18.json",
+      "L19": "lectures/L19.json",
+      "L20": "lectures/L20.json",
+      "L21": "lectures/L21.json",
+      "L22": "lectures/L22.json",
+      "L23": "lectures/L23.json",
+      "L24": "lectures/L24.json"
+    },
+    "roadmap": "lectures/roadmap_L02_L24.json",
+    "roadmap_status": "archival_fallback_only",
+    "schemas": "schemas/",
+    "examples": "examples/"
+  },
+  "gap_policy": {
+    "tier_rule": "T_lec = segment.tier if the question is pinned to a segment that sets one, else lecture.expected_tier; T_q = tier of the primary concept; contrast_delta = T_lec - T_q",
+    "mastery_prior": 0.3,
+    "probe_weights": {
+      "definitional": 1.0,
+      "procedural": 0.75,
+      "conceptual": 0.5,
+      "analytical": 0.25
+    },
+    "default_probe": "analytical",
+    "probe_heuristics": [
+      {
+        "probe": "definitional",
+        "patterns": [
+          "what is ",
+          "what's ",
+          "what are ",
+          "whats ",
+          "what does ",
+          "define ",
+          "definition of",
+          "meaning of",
+          "never heard of",
+          "never seen ",
+          "remind me what",
+          "eli5",
+          "what do you mean by",
+          "i don't know what",
+          "i dont know what",
+          "no idea what",
+          "explain what "
+        ]
+      },
+      {
+        "probe": "procedural",
+        "patterns": [
+          "how do i ",
+          "how do you ",
+          "how do we ",
+          "how to ",
+          "how can i ",
+          "how is it computed",
+          "how would i ",
+          "steps to ",
+          "how does one "
+        ]
+      },
+      {
+        "probe": "conceptual",
+        "patterns": [
+          "why ",
+          "how come",
+          "intuition",
+          "what happens if",
+          "difference between",
+          "how does ",
+          "how is ",
+          "when should",
+          "when would"
+        ]
+      }
+    ],
+    "same_tier_prerequisite_depth": 0.5,
+    "severity_thresholds": {
+      "minor": 0.25,
+      "moderate": 0.6,
+      "severe": 1.2
+    },
+    "severity_order": [
+      "tangent",
+      "stretch",
+      "on_level",
+      "minor",
+      "moderate",
+      "severe"
+    ],
+    "overlay_cap_min": 30,
+    "op_est_min": {
+      "insert_bridge_card": 4,
+      "insert_pop_question": 1,
+      "insert_resource": 0,
+      "add_warmup_review": 3,
+      "add_prereq_gate": 3,
+      "annotate_segment": 0,
+      "insert_stretch_card": 2,
+      "suggest_skip": 0
+    },
+    "actions": {
+      "on_level": [],
+      "minor": [
+        {
+          "type": "insert_pop_question",
+          "target": "current",
+          "count": 1
+        }
+      ],
+      "moderate": [
+        {
+          "type": "insert_bridge_card",
+          "target": "current",
+          "count": 1
+        },
+        {
+          "type": "insert_pop_question",
+          "target": "current",
+          "count": 2
+        },
+        {
+          "type": "add_warmup_review",
+          "target": "next_dependent_lectures",
+          "count": 1
+        }
+      ],
+      "severe": [
+        {
+          "type": "insert_pop_question",
+          "target": "current",
+          "count": "one diagnostic per frontier concept (frontier_walk), deepest first"
+        },
+        {
+          "type": "insert_bridge_card",
+          "target": "current",
+          "count": 1
+        },
+        {
+          "type": "insert_pop_question",
+          "target": "current",
+          "count": 2
+        },
+        {
+          "type": "add_prereq_gate",
+          "target": "next_dependent_lectures",
+          "count": 1
+        },
+        {
+          "type": "add_warmup_review",
+          "target": "next_dependent_lectures",
+          "count": 1
+        }
+      ],
+      "stretch": [
+        {
+          "type": "insert_stretch_card",
+          "target": "current",
+          "count": 1
+        }
+      ],
+      "tangent": [
+        {
+          "type": "add_warmup_review",
+          "target": "next_dependent_lectures",
+          "count": 1
+        }
+      ]
+    },
+    "future_lectures": {
+      "moderate": 1,
+      "severe": 2
+    },
+    "frontier_walk": {
+      "max_depth": 2,
+      "max_questions": 3,
+      "mastery_below": 0.6,
+      "rule": "breadth-first over prerequisites of the gap concept; keep those with no evidence or mastery below the threshold; inject RQ1 of each as a diagnostic (payload.diagnostic=true); a miss opens a gap on that concept"
+    },
+    "mastery_update": {
+      "rule": "m <- m + alpha * weight * (target - m); m starts at mastery_prior",
+      "alpha": 0.3,
+      "events": {
+        "gap_question": {
+          "target": 0.0,
+          "weight": "probe_weight"
+        },
+        "quiz_correct": {
+          "target": 1.0,
+          "weight": 1.0
+        },
+        "quiz_incorrect": {
+          "target": 0.0,
+          "weight": 1.0
+        },
+        "exercise_passed": {
+          "target": 1.0,
+          "weight": 1.0
+        }
+      }
+    },
+    "gap_resolution": {
+      "consecutive_correct": 2,
+      "min_mastery": 0.6
+    },
+    "status_thresholds": {
+      "proficient": 0.6,
+      "mastered": 0.8
+    },
+    "keyword_matching": "lowercase; match on non-alphanumeric boundaries (simple plurals only if nothing matched exactly); drop a hit whose span lies inside a longer hit of another concept; a hit that follows a lead such as 'what is a' within two words is focused; primary concept = focused first, then longest keyword, lower tier, id",
+    "probe_overrides": "before the substring lists: derive/prove/trade-off wording is analytical; 'what is the difference/intuition/...' and 'difference between' are conceptual"
+  },
+  "source_catalog": {
+    "file": "source_catalog.json",
+    "curated_on": "2026-12-31",
+    "policy": "Every URL in this curriculum is listed in source_catalog.json, the reviewed inventory; the conformance test fails on any other URL. Suggested watch windows for YouTube videos (start_s/end_s) are marked window_verified=true when verified against video chapter/transcript timestamps (34/77) and window_verified=false when editorial (43/77).",
+    "counts": {
+      "total": 265,
+      "book": 8,
+      "doc": 62,
+      "paper": 49,
+      "playlist": 3,
+      "repo": 12,
+      "video": 131,
+      "used_by_course": 192
+    }
+  },
+  "homework_hours": 80.0,
+  "labs": {
+    "bundled_runnable": [
+      "L01",
+      "L02",
+      "L03",
+      "L04",
+      "L05",
+      "L06",
+      "L07",
+      "L08",
+      "L09",
+      "L10",
+      "L11",
+      "L12",
+      "L13",
+      "L14",
+      "L15",
+      "L16",
+      "L17",
+      "L18",
+      "L19",
+      "L20",
+      "L21",
+      "L22",
+      "L23",
+      "L24"
+    ],
+    "guided_spec": []
+  }
+}

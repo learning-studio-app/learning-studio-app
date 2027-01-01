@@ -1,0 +1,1878 @@
+{
+  "schema_version": 1,
+  "catalog_id": "learning-studio",
+  "title": "Learning Studio Course Catalog",
+  "description": "Explore the prerequisites and projects behind language models, robot control and accelerator kernels. Preview the full concept map before choosing a course.",
+  "updated_at": "2026-12-31T07:30:00Z",
+  "courses": [
+    {
+      "series_id": "llm-research-engineer-2027",
+      "course_id": "llm-research-engineer-2027-jax",
+      "title": "LLM Research Engineer 2027",
+      "subtitle": "A JAX-first path from autodiff to frontier systems",
+      "excerpt": "Start by tracing a JAX computation, checking a gradient and pricing a training step in FLOPs and bytes. The course pairs 24 runnable CPU-JAX labs (`labs/lecture_01..24/`) with the integrated `nanolm/` checkpoint suite (real-text BPE tokenizer, modern Transformer, multi-seed training, and cached serving parity), clearly separating bundled CPU verification from optional multi-accelerator capstone runs. Plan for 48 guided lecture hours plus ~80 hours of self-paced lab and homework implementation, supported by 25 narrated Manim animations with transcripts and 26 technical architecture diagrams.",
+      "level": "Intermediate to advanced",
+      "stack": [
+        "JAX",
+        "Pallas",
+        "Optax",
+        "XLA"
+      ],
+      "status": "available",
+      "git_url": "https://github.com/learning-studio-app/course-llm-research-engineer.git",
+      "lecture_count": 24,
+      "authored_lectures": 24,
+      "roadmap_lectures": 0,
+      "estimated_hours": 48,
+      "tags": [
+        "Autodiff",
+        "Transformers",
+        "Distributed training",
+        "Inference"
+      ],
+      "highlights": [
+        "Trace a reverse-mode gradient by hand and verify custom_vjp rules against jax.grad",
+        "Run the integrated nanolm/ checkpoint suite (real-text BPE, modern Transformer, multi-seed training, cached decode parity)",
+        "Verify FSDP, Megatron TP, Ring Attention, Pallas kernels, and Orbax recovery in bundled CPU-JAX labs (~80 h self-paced)",
+        "25 narrated Manim animations with full transcripts and 26 technical architecture diagrams across all 24 lectures",
+        "77 cited propositions with verified section references, 64 unspoiled prediction gates, and 240 MCQs"
+      ],
+      "phases_preview": [
+        {
+          "phase_id": "P1",
+          "title": "Foundations: JAX, autodiff, tokens and a Transformer from scratch",
+          "lecture_count": 4
+        },
+        {
+          "phase_id": "P2",
+          "title": "Training science: stability, optimizers, modern architecture, scaling laws",
+          "lecture_count": 4
+        },
+        {
+          "phase_id": "P3",
+          "title": "Performance engineering on one accelerator",
+          "lecture_count": 4
+        },
+        {
+          "phase_id": "P4",
+          "title": "Distributed training in JAX",
+          "lecture_count": 4
+        },
+        {
+          "phase_id": "P5",
+          "title": "Post-training and reasoning RL",
+          "lecture_count": 4
+        },
+        {
+          "phase_id": "P6",
+          "title": "Inference at scale and the frontier",
+          "lecture_count": 4
+        }
+      ],
+      "concept_graph_summary": {
+        "concept_count": 71,
+        "edge_count": 133,
+        "tier_counts": {
+          "1": 14,
+          "2": 11,
+          "3": 16,
+          "4": 14,
+          "5": 16
+        }
+      },
+      "concept_graph_preview": {
+        "nodes": [
+          {
+            "concept_id": "math.vectors_matrices",
+            "title": "Vectors, matrices & matmul shapes",
+            "tier": 1,
+            "prerequisites": [],
+            "summary": "Read a matrix as a map from inputs to outputs and check a product by matching its inner dimensions."
+          },
+          {
+            "concept_id": "math.partial_derivatives",
+            "title": "Partial derivatives",
+            "tier": 1,
+            "prerequisites": [],
+            "summary": "Measure how one output changes as you vary a single input and hold the others fixed."
+          },
+          {
+            "concept_id": "math.chain_rule",
+            "title": "Chain rule (single & multivariable)",
+            "tier": 1,
+            "prerequisites": [
+              "math.partial_derivatives"
+            ],
+            "summary": "Multiply local derivatives along each path through a computation and add contributions from parallel paths."
+          },
+          {
+            "concept_id": "math.gradient",
+            "title": "Gradient of a scalar function",
+            "tier": 1,
+            "prerequisites": [
+              "math.partial_derivatives",
+              "math.vectors_matrices"
+            ],
+            "summary": "Collect the partial derivatives of one scalar loss into a vector pointing toward steepest local increase."
+          },
+          {
+            "concept_id": "math.jacobian",
+            "title": "Jacobian matrix",
+            "tier": 1,
+            "prerequisites": [
+              "math.gradient"
+            ],
+            "summary": "Arrange one row per output and one column per input. Multiplying by a small input change predicts the output change to first order."
+          },
+          {
+            "concept_id": "math.taylor_hessian",
+            "title": "Taylor expansion, Hessian & curvature",
+            "tier": 1,
+            "prerequisites": [
+              "math.gradient"
+            ],
+            "summary": "Approximate a loss near a point and use curvature to predict when a gradient step will overshoot."
+          },
+          {
+            "concept_id": "math.svd_low_rank",
+            "title": "Eigendecomposition, SVD & low rank",
+            "tier": 1,
+            "prerequisites": [
+              "math.vectors_matrices"
+            ],
+            "summary": "Use singular values to measure how much structure a lower-rank approximation preserves."
+          },
+          {
+            "concept_id": "math.matrix_norms",
+            "title": "Norms, orthogonality & conditioning",
+            "tier": 1,
+            "prerequisites": [
+              "math.svd_low_rank"
+            ],
+            "summary": "Bound amplification by a linear map and recognize when small input errors can destabilize a solve."
+          },
+          {
+            "concept_id": "math.probability_basics",
+            "title": "Probability, expectation & sampling",
+            "tier": 1,
+            "prerequisites": [],
+            "summary": "Distinguish an expectation under a distribution from the noisy estimate obtained by averaging samples."
+          },
+          {
+            "concept_id": "math.entropy_kl",
+            "title": "Entropy, cross-entropy & KL divergence",
+            "tier": 1,
+            "prerequisites": [
+              "math.probability_basics"
+            ],
+            "summary": "Decompose cross-entropy into the uncertainty of the data and the penalty for using the wrong distribution."
+          },
+          {
+            "concept_id": "math.mle",
+            "title": "Maximum likelihood estimation",
+            "tier": 1,
+            "prerequisites": [
+              "math.entropy_kl"
+            ],
+            "summary": "Fit a model by maximizing the log probability it assigns to observed examples."
+          },
+          {
+            "concept_id": "math.floating_point",
+            "title": "Floating point: fp32, bf16, overflow & rounding",
+            "tier": 1,
+            "prerequisites": [],
+            "summary": "Compare exponent range and precision to explain overflow, rounding and lost updates."
+          },
+          {
+            "concept_id": "math.softmax_logsumexp",
+            "title": "Softmax & log-sum-exp numerical stability",
+            "tier": 1,
+            "prerequisites": [
+              "math.probability_basics",
+              "math.floating_point"
+            ],
+            "summary": "Subtract the largest logit before exponentiating to keep probabilities finite without changing their ratios."
+          },
+          {
+            "concept_id": "math.flop_counting",
+            "title": "Operation counting for matmuls (FLOPs, Big-O)",
+            "tier": 1,
+            "prerequisites": [
+              "math.vectors_matrices"
+            ],
+            "summary": "Estimate work from matrix dimensions and distinguish a multiply-add from a single floating-point operation."
+          },
+          {
+            "concept_id": "jax.pure_functions",
+            "title": "Pure functions & explicit state",
+            "tier": 2,
+            "prerequisites": [],
+            "summary": "Return updated state alongside outputs so a transformation can replay a function without hidden mutations."
+          },
+          {
+            "concept_id": "jax.pytrees",
+            "title": "Pytrees & tree_map",
+            "tier": 2,
+            "prerequisites": [
+              "jax.pure_functions"
+            ],
+            "summary": "Separate a parameter tree’s structure from its array leaves and apply the same update to each leaf."
+          },
+          {
+            "concept_id": "jax.prng_keys",
+            "title": "Explicit PRNG keys (split / fold_in)",
+            "tier": 2,
+            "prerequisites": [
+              "jax.pure_functions",
+              "math.probability_basics"
+            ],
+            "summary": "Split random keys to produce independent draws and fold in step numbers for repeatable experiments."
+          },
+          {
+            "concept_id": "jax.tracing_jit",
+            "title": "Tracing, jaxpr & jit compilation to XLA",
+            "tier": 2,
+            "prerequisites": [
+              "jax.pure_functions"
+            ],
+            "summary": "Trace array operations into a program and predict which shape or static argument changes force recompilation."
+          },
+          {
+            "concept_id": "jax.control_flow",
+            "title": "Structured control flow: scan / cond / while_loop",
+            "tier": 2,
+            "prerequisites": [
+              "jax.tracing_jit"
+            ],
+            "summary": "Represent loops and branches as array computations that survive tracing under jit."
+          },
+          {
+            "concept_id": "jax.vmap",
+            "title": "vmap: automatic batching",
+            "tier": 2,
+            "prerequisites": [
+              "jax.tracing_jit",
+              "math.vectors_matrices"
+            ],
+            "summary": "Map a single-example function over a batch while sharing model parameters across examples."
+          },
+          {
+            "concept_id": "autodiff.computational_graph",
+            "title": "Computational graphs & backprop as chain rule",
+            "tier": 2,
+            "prerequisites": [
+              "math.chain_rule"
+            ],
+            "summary": "Trace a scalar loss back to each input and accumulate derivatives where computation paths meet."
+          },
+          {
+            "concept_id": "autodiff.jvp_forward_mode",
+            "title": "Forward mode: JVP (push tangents, J·v)",
+            "tier": 2,
+            "prerequisites": [
+              "math.jacobian",
+              "autodiff.computational_graph"
+            ],
+            "summary": "Propagate one input direction forward to compute a directional derivative without forming a dense Jacobian."
+          },
+          {
+            "concept_id": "autodiff.vjp_reverse_mode",
+            "title": "Reverse mode: VJP (pull cotangents, vᵀ·J)",
+            "tier": 2,
+            "prerequisites": [
+              "math.jacobian",
+              "autodiff.computational_graph"
+            ],
+            "summary": "Propagate output sensitivities backward to obtain gradients for many inputs in a single reverse pass."
+          },
+          {
+            "concept_id": "jax.grad",
+            "title": "jax.grad / value_and_grad & composing transforms",
+            "tier": 2,
+            "prerequisites": [
+              "autodiff.vjp_reverse_mode",
+              "jax.pytrees",
+              "jax.tracing_jit"
+            ],
+            "summary": "Differentiate a scalar objective and combine gradient evaluation with batching and compilation."
+          },
+          {
+            "concept_id": "autodiff.custom_rules",
+            "title": "custom_vjp / custom_jvp & stop_gradient",
+            "tier": 2,
+            "prerequisites": [
+              "jax.grad",
+              "autodiff.jvp_forward_mode"
+            ],
+            "summary": "Define a derivative for a custom operation and check its action against a directional finite difference."
+          },
+          {
+            "concept_id": "tfm.bpe_tokenization",
+            "title": "Byte-pair encoding tokenization",
+            "tier": 3,
+            "prerequisites": [],
+            "summary": "Learn merge rules from neighboring byte pairs and reconstruct the original text from token IDs."
+          },
+          {
+            "concept_id": "tfm.embeddings",
+            "title": "Token embeddings & unembedding",
+            "tier": 3,
+            "prerequisites": [
+              "tfm.bpe_tokenization",
+              "math.vectors_matrices",
+              "jax.pytrees"
+            ],
+            "summary": "Map token IDs into hidden vectors and project hidden states back into vocabulary scores."
+          },
+          {
+            "concept_id": "tfm.self_attention",
+            "title": "Causal multi-head self-attention",
+            "tier": 3,
+            "prerequisites": [
+              "tfm.embeddings",
+              "math.softmax_logsumexp"
+            ],
+            "summary": "Compute query-key scores, mask future tokens and mix values independently in each attention head."
+          },
+          {
+            "concept_id": "tfm.normalization",
+            "title": "LayerNorm / RMSNorm & pre-norm",
+            "tier": 3,
+            "prerequisites": [
+              "math.vectors_matrices",
+              "math.probability_basics"
+            ],
+            "summary": "Compare centering and rescaling in LayerNorm and RMSNorm before a residual update."
+          },
+          {
+            "concept_id": "tfm.transformer_block",
+            "title": "Transformer block & residual stream",
+            "tier": 3,
+            "prerequisites": [
+              "tfm.self_attention",
+              "tfm.normalization"
+            ],
+            "summary": "Assemble attention and feed-forward updates around a shared residual stream."
+          },
+          {
+            "concept_id": "tfm.lm_objective",
+            "title": "Autoregressive LM loss & perplexity",
+            "tier": 3,
+            "prerequisites": [
+              "tfm.transformer_block",
+              "math.mle"
+            ],
+            "summary": "Shift targets by one token, average negative log likelihood and convert it to perplexity."
+          },
+          {
+            "concept_id": "train.flop_memory_arithmetic",
+            "title": "Parameter, FLOP & memory arithmetic (6ND, 16 bytes/param)",
+            "tier": 3,
+            "prerequisites": [
+              "math.flop_counting",
+              "math.floating_point",
+              "jax.pytrees"
+            ],
+            "summary": "Estimate parameter memory, optimizer state and training compute before choosing a batch size."
+          },
+          {
+            "concept_id": "train.training_loop",
+            "title": "Jitted training loop in JAX",
+            "tier": 3,
+            "prerequisites": [
+              "jax.grad",
+              "tfm.lm_objective",
+              "jax.prng_keys",
+              "jax.control_flow"
+            ],
+            "summary": "Compile a single step that returns the updated parameters, optimizer state and loss."
+          },
+          {
+            "concept_id": "tfm.backprop_by_hand",
+            "title": "Backprop through a Transformer by hand",
+            "tier": 3,
+            "prerequisites": [
+              "tfm.transformer_block",
+              "tfm.lm_objective",
+              "autodiff.custom_rules"
+            ],
+            "summary": "Derive gradients through the attention block and compare them with automatic differentiation."
+          },
+          {
+            "concept_id": "train.init_stability",
+            "title": "Initialization, signal propagation & training stability",
+            "tier": 3,
+            "prerequisites": [
+              "train.training_loop",
+              "math.matrix_norms",
+              "math.softmax_logsumexp"
+            ],
+            "summary": "Track activations and gradients across depth to diagnose exploding or vanishing signals."
+          },
+          {
+            "concept_id": "train.adamw",
+            "title": "SGD → Adam → AdamW, schedules & weight decay",
+            "tier": 3,
+            "prerequisites": [
+              "train.training_loop",
+              "math.taylor_hessian"
+            ],
+            "summary": "Build adaptive updates from moment estimates and distinguish decoupled weight decay from a loss penalty."
+          },
+          {
+            "concept_id": "train.muon_shampoo",
+            "title": "Preconditioned & orthogonalized optimizers (Shampoo, SOAP, Muon)",
+            "tier": 3,
+            "prerequisites": [
+              "train.adamw",
+              "math.svd_low_rank",
+              "math.matrix_norms"
+            ],
+            "summary": "Compare how matrix preconditioning and orthogonalization change the geometry of an update."
+          },
+          {
+            "concept_id": "tfm.rope",
+            "title": "Rotary position embeddings (RoPE)",
+            "tier": 3,
+            "prerequisites": [
+              "tfm.self_attention"
+            ],
+            "summary": "Rotate query and key coordinates so their dot products encode relative position."
+          },
+          {
+            "concept_id": "tfm.swiglu_gqa",
+            "title": "SwiGLU MLP & grouped-query attention",
+            "tier": 3,
+            "prerequisites": [
+              "tfm.transformer_block"
+            ],
+            "summary": "Compare gated feed-forward layers and shared key-value heads at a fixed parameter budget."
+          },
+          {
+            "concept_id": "train.scaling_laws",
+            "title": "Compute-optimal scaling (Kaplan, Chinchilla)",
+            "tier": 3,
+            "prerequisites": [
+              "train.flop_memory_arithmetic",
+              "tfm.lm_objective"
+            ],
+            "summary": "Allocate a compute budget between model size and training tokens using measured scaling curves."
+          },
+          {
+            "concept_id": "train.mup",
+            "title": "μP & hyperparameter transfer across width",
+            "tier": 3,
+            "prerequisites": [
+              "train.init_stability",
+              "train.adamw"
+            ],
+            "summary": "Choose parameter and learning-rate scales that transfer tuned settings from narrow to wider networks."
+          },
+          {
+            "concept_id": "sys.roofline_model",
+            "title": "Roofline model & arithmetic intensity",
+            "tier": 4,
+            "prerequisites": [
+              "train.flop_memory_arithmetic"
+            ],
+            "summary": "Compare FLOPs per byte with machine balance to identify whether computation or data movement limits throughput."
+          },
+          {
+            "concept_id": "sys.accelerator_architecture",
+            "title": "Accelerator architecture: GPU tensor cores, TPU MXU, HBM",
+            "tier": 4,
+            "prerequisites": [
+              "sys.roofline_model",
+              "math.floating_point"
+            ],
+            "summary": "Follow a matrix tile from device memory to the accelerator’s matrix unit and back."
+          },
+          {
+            "concept_id": "sys.xla_fusion_profiling",
+            "title": "XLA fusion, profiling & MFU",
+            "tier": 4,
+            "prerequisites": [
+              "jax.tracing_jit",
+              "sys.roofline_model"
+            ],
+            "summary": "Inspect compiled operations and a timing trace to identify fusion opportunities and estimate useful compute utilization."
+          },
+          {
+            "concept_id": "sys.online_softmax",
+            "title": "Online (streaming) softmax",
+            "tier": 4,
+            "prerequisites": [
+              "math.softmax_logsumexp",
+              "tfm.self_attention"
+            ],
+            "summary": "Keep a running maximum and rescaled denominator to normalize a stream of logits in blocks."
+          },
+          {
+            "concept_id": "sys.flash_attention",
+            "title": "FlashAttention: tiled, IO-aware exact attention",
+            "tier": 4,
+            "prerequisites": [
+              "sys.online_softmax",
+              "sys.roofline_model",
+              "autodiff.custom_rules"
+            ],
+            "summary": "Accumulate exact attention in tiles without writing the full score matrix to device memory."
+          },
+          {
+            "concept_id": "sys.pallas_kernels",
+            "title": "Custom kernels with Pallas (Mosaic on TPU and GPU; Triton lineage)",
+            "tier": 4,
+            "prerequisites": [
+              "sys.flash_attention",
+              "sys.accelerator_architecture",
+              "autodiff.custom_rules"
+            ],
+            "summary": "Map a grid of Pallas programs to array blocks and compare kernel outputs with a JAX reference."
+          },
+          {
+            "concept_id": "sys.activation_checkpointing",
+            "title": "Activation checkpointing / rematerialization",
+            "tier": 4,
+            "prerequisites": [
+              "autodiff.vjp_reverse_mode",
+              "train.flop_memory_arithmetic",
+              "jax.control_flow"
+            ],
+            "summary": "Trade saved intermediate activations for recomputation during the backward pass."
+          },
+          {
+            "concept_id": "sys.mixed_precision",
+            "title": "Mixed precision training (bf16 compute, fp32 state)",
+            "tier": 4,
+            "prerequisites": [
+              "math.floating_point",
+              "train.adamw",
+              "train.flop_memory_arithmetic"
+            ],
+            "summary": "Choose precision separately for operands, accumulators and optimizer state, then check the loss for drift."
+          },
+          {
+            "concept_id": "dist.sharding_collectives",
+            "title": "Device meshes, sharding & collective communication cost",
+            "tier": 4,
+            "prerequisites": [
+              "sys.roofline_model",
+              "jax.pytrees"
+            ],
+            "summary": "Map array axes to a device mesh and predict which partitions require communication."
+          },
+          {
+            "concept_id": "dist.data_parallel_fsdp",
+            "title": "Data parallelism & FSDP / ZeRO",
+            "tier": 4,
+            "prerequisites": [
+              "dist.sharding_collectives",
+              "sys.mixed_precision"
+            ],
+            "summary": "Compare replicated and sharded training state by tracking memory and gradient traffic per device."
+          },
+          {
+            "concept_id": "dist.tensor_parallel",
+            "title": "Tensor (model) parallelism",
+            "tier": 4,
+            "prerequisites": [
+              "dist.sharding_collectives",
+              "tfm.transformer_block"
+            ],
+            "summary": "Partition a matrix product across devices and identify when partial products must be summed."
+          },
+          {
+            "concept_id": "dist.gspmd_shard_map",
+            "title": "GSPMD / Shardy auto-partitioning vs explicit shard_map",
+            "tier": 4,
+            "prerequisites": [
+              "dist.sharding_collectives",
+              "jax.vmap"
+            ],
+            "summary": "Contrast compiler-selected communication with explicit per-device programs and collectives."
+          },
+          {
+            "concept_id": "dist.pipeline_context_expert",
+            "title": "Pipeline, context & expert parallelism",
+            "tier": 4,
+            "prerequisites": [
+              "dist.tensor_parallel",
+              "dist.data_parallel_fsdp"
+            ],
+            "summary": "Partition layers, sequence positions or experts and identify idle time and communication bottlenecks."
+          },
+          {
+            "concept_id": "dist.production_stacks",
+            "title": "Production JAX training stacks (MaxText, Levanter)",
+            "tier": 4,
+            "prerequisites": [
+              "dist.gspmd_shard_map",
+              "dist.data_parallel_fsdp",
+              "sys.activation_checkpointing"
+            ],
+            "summary": "Trace a sharding decision through a complete training stack and verify the predicted communication in a profile."
+          },
+          {
+            "concept_id": "post.sft_lora",
+            "title": "Supervised fine-tuning & LoRA",
+            "tier": 5,
+            "prerequisites": [
+              "tfm.lm_objective",
+              "train.adamw",
+              "math.svd_low_rank"
+            ],
+            "summary": "Compare full supervised fine-tuning with training a low-rank update on frozen weights."
+          },
+          {
+            "concept_id": "post.reward_modeling",
+            "title": "Reward modeling from preferences (Bradley–Terry)",
+            "tier": 5,
+            "prerequisites": [
+              "post.sft_lora",
+              "math.mle"
+            ],
+            "summary": "Convert pairwise preferences into a likelihood for the difference between two reward scores."
+          },
+          {
+            "concept_id": "post.dpo",
+            "title": "Direct Preference Optimization",
+            "tier": 5,
+            "prerequisites": [
+              "post.reward_modeling",
+              "math.entropy_kl"
+            ],
+            "summary": "Adjust the relative likelihood of preferred responses against a fixed reference policy without fitting a separate reward model."
+          },
+          {
+            "concept_id": "post.policy_gradient",
+            "title": "Policy gradients for LLMs (REINFORCE → PPO)",
+            "tier": 5,
+            "prerequisites": [
+              "math.entropy_kl",
+              "jax.grad",
+              "autodiff.custom_rules",
+              "tfm.lm_objective"
+            ],
+            "summary": "Weight sampled log-probability gradients by advantage estimates and examine how clipping limits policy changes."
+          },
+          {
+            "concept_id": "post.grpo_rlvr",
+            "title": "GRPO & RL with verifiable rewards",
+            "tier": 5,
+            "prerequisites": [
+              "post.policy_gradient",
+              "post.sft_lora"
+            ],
+            "summary": "Compare rewards within a group of sampled answers to train a policy on verifiable tasks."
+          },
+          {
+            "concept_id": "post.verifiers_reward_design",
+            "title": "Verifiers, reward design & reward hacking",
+            "tier": 5,
+            "prerequisites": [
+              "post.grpo_rlvr"
+            ],
+            "summary": "Test a reward function against answers that satisfy its checks but miss the intended task."
+          },
+          {
+            "concept_id": "inf.kv_cache",
+            "title": "KV cache: prefill vs decode",
+            "tier": 5,
+            "prerequisites": [
+              "tfm.self_attention",
+              "sys.roofline_model",
+              "tfm.swiglu_gqa"
+            ],
+            "summary": "Separate prompt processing from incremental decoding and estimate cache growth per generated token."
+          },
+          {
+            "concept_id": "inf.paged_attention_batching",
+            "title": "PagedAttention & continuous batching",
+            "tier": 5,
+            "prerequisites": [
+              "inf.kv_cache"
+            ],
+            "summary": "Allocate cache blocks on demand and admit new requests as sequences finish decoding."
+          },
+          {
+            "concept_id": "inf.partitioning_pope",
+            "title": "Inference partitioning layouts (Pope et al.)",
+            "tier": 5,
+            "prerequisites": [
+              "inf.kv_cache",
+              "dist.tensor_parallel"
+            ],
+            "summary": "Choose how to partition inference by comparing communication costs during prompt processing and decoding."
+          },
+          {
+            "concept_id": "inf.speculative_decoding",
+            "title": "Speculative decoding",
+            "tier": 5,
+            "prerequisites": [
+              "inf.kv_cache",
+              "math.probability_basics"
+            ],
+            "summary": "Use a draft model to propose several tokens and a target model to verify them while preserving the target distribution."
+          },
+          {
+            "concept_id": "inf.quantization",
+            "title": "Weight & activation quantization",
+            "tier": 5,
+            "prerequisites": [
+              "sys.mixed_precision",
+              "inf.kv_cache",
+              "autodiff.custom_rules"
+            ],
+            "summary": "Measure the accuracy and bandwidth effects of reducing the precision of weights and activations."
+          },
+          {
+            "concept_id": "frontier.moe",
+            "title": "Mixture-of-experts Transformers",
+            "tier": 5,
+            "prerequisites": [
+              "tfm.transformer_block",
+              "dist.pipeline_context_expert"
+            ],
+            "summary": "Route tokens to a subset of experts and measure the cost of imbalance and inter-device exchange."
+          },
+          {
+            "concept_id": "frontier.mla",
+            "title": "Multi-head latent attention (DeepSeek MLA)",
+            "tier": 5,
+            "prerequisites": [
+              "inf.kv_cache",
+              "math.svd_low_rank",
+              "tfm.rope"
+            ],
+            "summary": "Compress key-value information into a lower-dimensional cache and account for the work needed to reconstruct attention."
+          },
+          {
+            "concept_id": "frontier.long_context",
+            "title": "Long-context modeling",
+            "tier": 5,
+            "prerequisites": [
+              "sys.flash_attention",
+              "tfm.rope",
+              "inf.kv_cache"
+            ],
+            "summary": "Separate position extrapolation, attention cost and retrieval quality when evaluating longer contexts."
+          },
+          {
+            "concept_id": "frontier.multimodal",
+            "title": "Multimodal tokenization & fusion",
+            "tier": 5,
+            "prerequisites": [
+              "tfm.embeddings",
+              "tfm.self_attention"
+            ],
+            "summary": "Turn non-text inputs into representations a language model can combine with text tokens."
+          },
+          {
+            "concept_id": "frontier.paper_reproduction",
+            "title": "Reproducing a frontier paper",
+            "tier": 5,
+            "prerequisites": [
+              "train.scaling_laws",
+              "dist.production_stacks"
+            ],
+            "summary": "Isolate a paper’s central claim, reproduce a baseline and run a controlled ablation under a fixed budget."
+          }
+        ],
+        "edges": [
+          {
+            "from": "math.partial_derivatives",
+            "to": "math.chain_rule"
+          },
+          {
+            "from": "math.partial_derivatives",
+            "to": "math.gradient"
+          },
+          {
+            "from": "math.vectors_matrices",
+            "to": "math.gradient"
+          },
+          {
+            "from": "math.gradient",
+            "to": "math.jacobian"
+          },
+          {
+            "from": "math.gradient",
+            "to": "math.taylor_hessian"
+          },
+          {
+            "from": "math.vectors_matrices",
+            "to": "math.svd_low_rank"
+          },
+          {
+            "from": "math.svd_low_rank",
+            "to": "math.matrix_norms"
+          },
+          {
+            "from": "math.probability_basics",
+            "to": "math.entropy_kl"
+          },
+          {
+            "from": "math.entropy_kl",
+            "to": "math.mle"
+          },
+          {
+            "from": "math.probability_basics",
+            "to": "math.softmax_logsumexp"
+          },
+          {
+            "from": "math.floating_point",
+            "to": "math.softmax_logsumexp"
+          },
+          {
+            "from": "math.vectors_matrices",
+            "to": "math.flop_counting"
+          },
+          {
+            "from": "jax.pure_functions",
+            "to": "jax.pytrees"
+          },
+          {
+            "from": "jax.pure_functions",
+            "to": "jax.prng_keys"
+          },
+          {
+            "from": "math.probability_basics",
+            "to": "jax.prng_keys"
+          },
+          {
+            "from": "jax.pure_functions",
+            "to": "jax.tracing_jit"
+          },
+          {
+            "from": "jax.tracing_jit",
+            "to": "jax.control_flow"
+          },
+          {
+            "from": "jax.tracing_jit",
+            "to": "jax.vmap"
+          },
+          {
+            "from": "math.vectors_matrices",
+            "to": "jax.vmap"
+          },
+          {
+            "from": "math.chain_rule",
+            "to": "autodiff.computational_graph"
+          },
+          {
+            "from": "math.jacobian",
+            "to": "autodiff.jvp_forward_mode"
+          },
+          {
+            "from": "autodiff.computational_graph",
+            "to": "autodiff.jvp_forward_mode"
+          },
+          {
+            "from": "math.jacobian",
+            "to": "autodiff.vjp_reverse_mode"
+          },
+          {
+            "from": "autodiff.computational_graph",
+            "to": "autodiff.vjp_reverse_mode"
+          },
+          {
+            "from": "autodiff.vjp_reverse_mode",
+            "to": "jax.grad"
+          },
+          {
+            "from": "jax.pytrees",
+            "to": "jax.grad"
+          },
+          {
+            "from": "jax.tracing_jit",
+            "to": "jax.grad"
+          },
+          {
+            "from": "jax.grad",
+            "to": "autodiff.custom_rules"
+          },
+          {
+            "from": "autodiff.jvp_forward_mode",
+            "to": "autodiff.custom_rules"
+          },
+          {
+            "from": "tfm.bpe_tokenization",
+            "to": "tfm.embeddings"
+          },
+          {
+            "from": "math.vectors_matrices",
+            "to": "tfm.embeddings"
+          },
+          {
+            "from": "jax.pytrees",
+            "to": "tfm.embeddings"
+          },
+          {
+            "from": "tfm.embeddings",
+            "to": "tfm.self_attention"
+          },
+          {
+            "from": "math.softmax_logsumexp",
+            "to": "tfm.self_attention"
+          },
+          {
+            "from": "math.vectors_matrices",
+            "to": "tfm.normalization"
+          },
+          {
+            "from": "math.probability_basics",
+            "to": "tfm.normalization"
+          },
+          {
+            "from": "tfm.self_attention",
+            "to": "tfm.transformer_block"
+          },
+          {
+            "from": "tfm.normalization",
+            "to": "tfm.transformer_block"
+          },
+          {
+            "from": "tfm.transformer_block",
+            "to": "tfm.lm_objective"
+          },
+          {
+            "from": "math.mle",
+            "to": "tfm.lm_objective"
+          },
+          {
+            "from": "math.flop_counting",
+            "to": "train.flop_memory_arithmetic"
+          },
+          {
+            "from": "math.floating_point",
+            "to": "train.flop_memory_arithmetic"
+          },
+          {
+            "from": "jax.pytrees",
+            "to": "train.flop_memory_arithmetic"
+          },
+          {
+            "from": "jax.grad",
+            "to": "train.training_loop"
+          },
+          {
+            "from": "tfm.lm_objective",
+            "to": "train.training_loop"
+          },
+          {
+            "from": "jax.prng_keys",
+            "to": "train.training_loop"
+          },
+          {
+            "from": "jax.control_flow",
+            "to": "train.training_loop"
+          },
+          {
+            "from": "tfm.transformer_block",
+            "to": "tfm.backprop_by_hand"
+          },
+          {
+            "from": "tfm.lm_objective",
+            "to": "tfm.backprop_by_hand"
+          },
+          {
+            "from": "autodiff.custom_rules",
+            "to": "tfm.backprop_by_hand"
+          },
+          {
+            "from": "train.training_loop",
+            "to": "train.init_stability"
+          },
+          {
+            "from": "math.matrix_norms",
+            "to": "train.init_stability"
+          },
+          {
+            "from": "math.softmax_logsumexp",
+            "to": "train.init_stability"
+          },
+          {
+            "from": "train.training_loop",
+            "to": "train.adamw"
+          },
+          {
+            "from": "math.taylor_hessian",
+            "to": "train.adamw"
+          },
+          {
+            "from": "train.adamw",
+            "to": "train.muon_shampoo"
+          },
+          {
+            "from": "math.svd_low_rank",
+            "to": "train.muon_shampoo"
+          },
+          {
+            "from": "math.matrix_norms",
+            "to": "train.muon_shampoo"
+          },
+          {
+            "from": "tfm.self_attention",
+            "to": "tfm.rope"
+          },
+          {
+            "from": "tfm.transformer_block",
+            "to": "tfm.swiglu_gqa"
+          },
+          {
+            "from": "train.flop_memory_arithmetic",
+            "to": "train.scaling_laws"
+          },
+          {
+            "from": "tfm.lm_objective",
+            "to": "train.scaling_laws"
+          },
+          {
+            "from": "train.init_stability",
+            "to": "train.mup"
+          },
+          {
+            "from": "train.adamw",
+            "to": "train.mup"
+          },
+          {
+            "from": "train.flop_memory_arithmetic",
+            "to": "sys.roofline_model"
+          },
+          {
+            "from": "sys.roofline_model",
+            "to": "sys.accelerator_architecture"
+          },
+          {
+            "from": "math.floating_point",
+            "to": "sys.accelerator_architecture"
+          },
+          {
+            "from": "jax.tracing_jit",
+            "to": "sys.xla_fusion_profiling"
+          },
+          {
+            "from": "sys.roofline_model",
+            "to": "sys.xla_fusion_profiling"
+          },
+          {
+            "from": "math.softmax_logsumexp",
+            "to": "sys.online_softmax"
+          },
+          {
+            "from": "tfm.self_attention",
+            "to": "sys.online_softmax"
+          },
+          {
+            "from": "sys.online_softmax",
+            "to": "sys.flash_attention"
+          },
+          {
+            "from": "sys.roofline_model",
+            "to": "sys.flash_attention"
+          },
+          {
+            "from": "autodiff.custom_rules",
+            "to": "sys.flash_attention"
+          },
+          {
+            "from": "sys.flash_attention",
+            "to": "sys.pallas_kernels"
+          },
+          {
+            "from": "sys.accelerator_architecture",
+            "to": "sys.pallas_kernels"
+          },
+          {
+            "from": "autodiff.custom_rules",
+            "to": "sys.pallas_kernels"
+          },
+          {
+            "from": "autodiff.vjp_reverse_mode",
+            "to": "sys.activation_checkpointing"
+          },
+          {
+            "from": "train.flop_memory_arithmetic",
+            "to": "sys.activation_checkpointing"
+          },
+          {
+            "from": "jax.control_flow",
+            "to": "sys.activation_checkpointing"
+          },
+          {
+            "from": "math.floating_point",
+            "to": "sys.mixed_precision"
+          },
+          {
+            "from": "train.adamw",
+            "to": "sys.mixed_precision"
+          },
+          {
+            "from": "train.flop_memory_arithmetic",
+            "to": "sys.mixed_precision"
+          },
+          {
+            "from": "sys.roofline_model",
+            "to": "dist.sharding_collectives"
+          },
+          {
+            "from": "jax.pytrees",
+            "to": "dist.sharding_collectives"
+          },
+          {
+            "from": "dist.sharding_collectives",
+            "to": "dist.data_parallel_fsdp"
+          },
+          {
+            "from": "sys.mixed_precision",
+            "to": "dist.data_parallel_fsdp"
+          },
+          {
+            "from": "dist.sharding_collectives",
+            "to": "dist.tensor_parallel"
+          },
+          {
+            "from": "tfm.transformer_block",
+            "to": "dist.tensor_parallel"
+          },
+          {
+            "from": "dist.sharding_collectives",
+            "to": "dist.gspmd_shard_map"
+          },
+          {
+            "from": "jax.vmap",
+            "to": "dist.gspmd_shard_map"
+          },
+          {
+            "from": "dist.tensor_parallel",
+            "to": "dist.pipeline_context_expert"
+          },
+          {
+            "from": "dist.data_parallel_fsdp",
+            "to": "dist.pipeline_context_expert"
+          },
+          {
+            "from": "dist.gspmd_shard_map",
+            "to": "dist.production_stacks"
+          },
+          {
+            "from": "dist.data_parallel_fsdp",
+            "to": "dist.production_stacks"
+          },
+          {
+            "from": "sys.activation_checkpointing",
+            "to": "dist.production_stacks"
+          },
+          {
+            "from": "tfm.lm_objective",
+            "to": "post.sft_lora"
+          },
+          {
+            "from": "train.adamw",
+            "to": "post.sft_lora"
+          },
+          {
+            "from": "math.svd_low_rank",
+            "to": "post.sft_lora"
+          },
+          {
+            "from": "post.sft_lora",
+            "to": "post.reward_modeling"
+          },
+          {
+            "from": "math.mle",
+            "to": "post.reward_modeling"
+          },
+          {
+            "from": "post.reward_modeling",
+            "to": "post.dpo"
+          },
+          {
+            "from": "math.entropy_kl",
+            "to": "post.dpo"
+          },
+          {
+            "from": "math.entropy_kl",
+            "to": "post.policy_gradient"
+          },
+          {
+            "from": "jax.grad",
+            "to": "post.policy_gradient"
+          },
+          {
+            "from": "autodiff.custom_rules",
+            "to": "post.policy_gradient"
+          },
+          {
+            "from": "tfm.lm_objective",
+            "to": "post.policy_gradient"
+          },
+          {
+            "from": "post.policy_gradient",
+            "to": "post.grpo_rlvr"
+          },
+          {
+            "from": "post.sft_lora",
+            "to": "post.grpo_rlvr"
+          },
+          {
+            "from": "post.grpo_rlvr",
+            "to": "post.verifiers_reward_design"
+          },
+          {
+            "from": "tfm.self_attention",
+            "to": "inf.kv_cache"
+          },
+          {
+            "from": "sys.roofline_model",
+            "to": "inf.kv_cache"
+          },
+          {
+            "from": "tfm.swiglu_gqa",
+            "to": "inf.kv_cache"
+          },
+          {
+            "from": "inf.kv_cache",
+            "to": "inf.paged_attention_batching"
+          },
+          {
+            "from": "inf.kv_cache",
+            "to": "inf.partitioning_pope"
+          },
+          {
+            "from": "dist.tensor_parallel",
+            "to": "inf.partitioning_pope"
+          },
+          {
+            "from": "inf.kv_cache",
+            "to": "inf.speculative_decoding"
+          },
+          {
+            "from": "math.probability_basics",
+            "to": "inf.speculative_decoding"
+          },
+          {
+            "from": "sys.mixed_precision",
+            "to": "inf.quantization"
+          },
+          {
+            "from": "inf.kv_cache",
+            "to": "inf.quantization"
+          },
+          {
+            "from": "autodiff.custom_rules",
+            "to": "inf.quantization"
+          },
+          {
+            "from": "tfm.transformer_block",
+            "to": "frontier.moe"
+          },
+          {
+            "from": "dist.pipeline_context_expert",
+            "to": "frontier.moe"
+          },
+          {
+            "from": "inf.kv_cache",
+            "to": "frontier.mla"
+          },
+          {
+            "from": "math.svd_low_rank",
+            "to": "frontier.mla"
+          },
+          {
+            "from": "tfm.rope",
+            "to": "frontier.mla"
+          },
+          {
+            "from": "sys.flash_attention",
+            "to": "frontier.long_context"
+          },
+          {
+            "from": "tfm.rope",
+            "to": "frontier.long_context"
+          },
+          {
+            "from": "inf.kv_cache",
+            "to": "frontier.long_context"
+          },
+          {
+            "from": "tfm.embeddings",
+            "to": "frontier.multimodal"
+          },
+          {
+            "from": "tfm.self_attention",
+            "to": "frontier.multimodal"
+          },
+          {
+            "from": "train.scaling_laws",
+            "to": "frontier.paper_reproduction"
+          },
+          {
+            "from": "dist.production_stacks",
+            "to": "frontier.paper_reproduction"
+          }
+        ]
+      }
+    },
+    {
+      "series_id": "robotics-trajectory-control",
+      "course_id": "robotics-trajectory-control",
+      "title": "Robotics Trajectory & Control",
+      "subtitle": "From joint angles to closed-loop control in simulation",
+      "excerpt": "Build a simulated robot arm that reaches a target and recovers from a nudge. Connect forward and inverse kinematics through Jacobians, then use trajectory optimization to plan a smooth reach. Compare model predictive control (MPC) with diffusion policies on the same disturbances.",
+      "level": "Intermediate",
+      "stack": [
+        "JAX",
+        "MuJoCo MJX"
+      ],
+      "status": "preview",
+      "git_url": null,
+      "lecture_count": 16,
+      "authored_lectures": 0,
+      "roadmap_lectures": 16,
+      "estimated_hours": 32,
+      "tags": [
+        "Robotics",
+        "Jacobians",
+        "Trajectory optimization",
+        "Imitation learning"
+      ],
+      "highlights": [
+        "Check tool velocity against a finite difference",
+        "Plan a reach under joint limits",
+        "Compare recovery time after a simulated push"
+      ],
+      "phases_preview": [
+        {
+          "phase_id": "P1",
+          "title": "Frames, joints and forward kinematics",
+          "lecture_count": 4
+        },
+        {
+          "phase_id": "P2",
+          "title": "Jacobians, inverse kinematics and tracking",
+          "lecture_count": 4
+        },
+        {
+          "phase_id": "P3",
+          "title": "Trajectory optimization and MPC",
+          "lecture_count": 4
+        },
+        {
+          "phase_id": "P4",
+          "title": "Diffusion policies and closed-loop evaluation",
+          "lecture_count": 4
+        }
+      ],
+      "concept_graph_summary": {
+        "concept_count": 16,
+        "edge_count": 22,
+        "tier_counts": {
+          "1": 4,
+          "2": 3,
+          "3": 4,
+          "4": 2,
+          "5": 3
+        }
+      },
+      "concept_graph_preview": {
+        "nodes": [
+          {
+            "concept_id": "robot.frames",
+            "title": "Coordinate frames",
+            "tier": 1,
+            "prerequisites": [],
+            "summary": "Express the same point in the base and tool frames, and compose the rotations and translations between them."
+          },
+          {
+            "concept_id": "robot.joint_space",
+            "title": "Joint space and limits",
+            "tier": 1,
+            "prerequisites": [],
+            "summary": "Represent an arm by joint coordinates and distinguish joint limits from the workspace its tool can reach."
+          },
+          {
+            "concept_id": "math.partial_derivatives",
+            "title": "Partial derivatives",
+            "tier": 1,
+            "prerequisites": [],
+            "summary": "Perturb one joint at a time and measure how each component of the tool position changes."
+          },
+          {
+            "concept_id": "math.least_squares",
+            "title": "Least squares",
+            "tier": 1,
+            "prerequisites": [],
+            "summary": "Find the update that minimizes a squared residual and explain why damping discourages large steps."
+          },
+          {
+            "concept_id": "robot.forward_kinematics",
+            "title": "Forward kinematics",
+            "tier": 2,
+            "prerequisites": [
+              "robot.frames",
+              "robot.joint_space"
+            ],
+            "summary": "Chain link transforms to predict the end-effector pose from a vector of joint angles."
+          },
+          {
+            "concept_id": "math.jacobian",
+            "title": "Jacobian matrix",
+            "tier": 2,
+            "prerequisites": [
+              "math.partial_derivatives",
+              "robot.forward_kinematics"
+            ],
+            "summary": "Each column gives the tool velocity caused by a unit speed at one joint. Use J(q) q̇ to predict motion and check it against a finite difference."
+          },
+          {
+            "concept_id": "robot.dynamics",
+            "title": "Rigid-body dynamics",
+            "tier": 2,
+            "prerequisites": [
+              "robot.joint_space",
+              "robot.frames"
+            ],
+            "summary": "Relate torques to accelerations while accounting for inertia, gravity and velocity-dependent forces."
+          },
+          {
+            "concept_id": "robot.inverse_kinematics",
+            "title": "Inverse kinematics",
+            "tier": 3,
+            "prerequisites": [
+              "math.jacobian",
+              "math.least_squares"
+            ],
+            "summary": "Reduce a pose error with damped Jacobian steps. Compare convergence near a straight elbow and a bent one."
+          },
+          {
+            "concept_id": "robot.trajectory",
+            "title": "Robot trajectory",
+            "tier": 3,
+            "prerequisites": [
+              "math.jacobian",
+              "robot.joint_space"
+            ],
+            "summary": "Interpolate joint waypoints over time and use the Jacobian to check whether the resulting tool speed stays within bounds."
+          },
+          {
+            "concept_id": "robot.mjx_rollout",
+            "title": "Batched MJX rollouts",
+            "tier": 3,
+            "prerequisites": [
+              "robot.dynamics"
+            ],
+            "summary": "Step the simulated arm through a control sequence and batch alternative sequences in JAX."
+          },
+          {
+            "concept_id": "control.tracking",
+            "title": "Feedback tracking",
+            "tier": 3,
+            "prerequisites": [
+              "robot.dynamics"
+            ],
+            "summary": "Use position and velocity errors to correct disturbances instead of replaying torques blindly."
+          },
+          {
+            "concept_id": "control.trajectory_optimization",
+            "title": "Trajectory optimization",
+            "tier": 4,
+            "prerequisites": [
+              "robot.trajectory",
+              "robot.inverse_kinematics",
+              "robot.mjx_rollout"
+            ],
+            "summary": "Seed a reach with inverse kinematics, then optimize the control sequence for endpoint accuracy, effort and smoothness."
+          },
+          {
+            "concept_id": "policy.demonstrations",
+            "title": "Demonstration windows",
+            "tier": 4,
+            "prerequisites": [
+              "robot.trajectory",
+              "control.tracking"
+            ],
+            "summary": "Record observations and future action chunks from a tracking controller, keeping whole episodes separate across data splits."
+          },
+          {
+            "concept_id": "control.mpc",
+            "title": "Model predictive control",
+            "tier": 5,
+            "prerequisites": [
+              "control.trajectory_optimization",
+              "control.tracking"
+            ],
+            "summary": "Plan over a moving horizon, execute only the first action and replan from the observed state after a disturbance."
+          },
+          {
+            "concept_id": "policy.diffusion",
+            "title": "Diffusion policies",
+            "tier": 5,
+            "prerequisites": [
+              "policy.demonstrations"
+            ],
+            "summary": "Train a denoiser to generate action chunks conditioned on recent observations and inspect alternative paths around an obstacle."
+          },
+          {
+            "concept_id": "robot.evaluation",
+            "title": "Closed-loop evaluation",
+            "tier": 5,
+            "prerequisites": [
+              "control.mpc",
+              "policy.diffusion"
+            ],
+            "summary": "Replay matched perturbations in simulation and compare reach success, joint-limit violations and control latency."
+          }
+        ],
+        "edges": [
+          {
+            "from": "robot.frames",
+            "to": "robot.forward_kinematics"
+          },
+          {
+            "from": "robot.joint_space",
+            "to": "robot.forward_kinematics"
+          },
+          {
+            "from": "math.partial_derivatives",
+            "to": "math.jacobian"
+          },
+          {
+            "from": "robot.forward_kinematics",
+            "to": "math.jacobian"
+          },
+          {
+            "from": "robot.joint_space",
+            "to": "robot.dynamics"
+          },
+          {
+            "from": "robot.frames",
+            "to": "robot.dynamics"
+          },
+          {
+            "from": "math.jacobian",
+            "to": "robot.inverse_kinematics"
+          },
+          {
+            "from": "math.least_squares",
+            "to": "robot.inverse_kinematics"
+          },
+          {
+            "from": "math.jacobian",
+            "to": "robot.trajectory"
+          },
+          {
+            "from": "robot.joint_space",
+            "to": "robot.trajectory"
+          },
+          {
+            "from": "robot.dynamics",
+            "to": "robot.mjx_rollout"
+          },
+          {
+            "from": "robot.dynamics",
+            "to": "control.tracking"
+          },
+          {
+            "from": "robot.trajectory",
+            "to": "control.trajectory_optimization"
+          },
+          {
+            "from": "robot.inverse_kinematics",
+            "to": "control.trajectory_optimization"
+          },
+          {
+            "from": "robot.mjx_rollout",
+            "to": "control.trajectory_optimization"
+          },
+          {
+            "from": "robot.trajectory",
+            "to": "policy.demonstrations"
+          },
+          {
+            "from": "control.tracking",
+            "to": "policy.demonstrations"
+          },
+          {
+            "from": "control.trajectory_optimization",
+            "to": "control.mpc"
+          },
+          {
+            "from": "control.tracking",
+            "to": "control.mpc"
+          },
+          {
+            "from": "policy.demonstrations",
+            "to": "policy.diffusion"
+          },
+          {
+            "from": "control.mpc",
+            "to": "robot.evaluation"
+          },
+          {
+            "from": "policy.diffusion",
+            "to": "robot.evaluation"
+          }
+        ]
+      }
+    },
+    {
+      "series_id": "accelerator-kernels-pallas",
+      "course_id": "accelerator-kernels-pallas",
+      "title": "Accelerator Kernels with Pallas",
+      "subtitle": "From a roofline estimate to a measured attention kernel",
+      "excerpt": "Use roofline-driven kernel design to decide which memory transfers are worth eliminating. Build FlashAttention with SRAM tiling, check custom VJPs against JAX and measure whether collective fusion speeds up a sharded training step.",
+      "level": "Advanced",
+      "stack": [
+        "JAX",
+        "Pallas",
+        "Mosaic TPU/GPU"
+      ],
+      "status": "preview",
+      "git_url": null,
+      "lecture_count": 12,
+      "authored_lectures": 0,
+      "roadmap_lectures": 12,
+      "estimated_hours": 24,
+      "tags": [
+        "Accelerators",
+        "Kernel design",
+        "FlashAttention",
+        "Collectives"
+      ],
+      "highlights": [
+        "Choose tile shapes from an SRAM budget",
+        "Test a tiled backward pass against JAX",
+        "Separate compilation time from device throughput"
+      ],
+      "phases_preview": [
+        {
+          "phase_id": "P1",
+          "title": "Roofline analysis and Pallas grids",
+          "lecture_count": 4
+        },
+        {
+          "phase_id": "P2",
+          "title": "SRAM tiling and FlashAttention",
+          "lecture_count": 4
+        },
+        {
+          "phase_id": "P3",
+          "title": "Custom gradients, collective fusion and benchmarking",
+          "lecture_count": 4
+        }
+      ],
+      "concept_graph_summary": {
+        "concept_count": 14,
+        "edge_count": 17,
+        "tier_counts": {
+          "1": 3,
+          "2": 3,
+          "3": 3,
+          "4": 2,
+          "5": 3
+        }
+      },
+      "concept_graph_preview": {
+        "nodes": [
+          {
+            "concept_id": "math.flop_counting",
+            "title": "FLOPs and bytes",
+            "tier": 1,
+            "prerequisites": [],
+            "summary": "Count arithmetic and memory traffic separately for a matrix product and a row reduction."
+          },
+          {
+            "concept_id": "sys.memory_hierarchy",
+            "title": "HBM and SRAM",
+            "tier": 1,
+            "prerequisites": [],
+            "summary": "Trace a tile through off-chip memory, on-chip storage and registers. Identify which transfers can be avoided."
+          },
+          {
+            "concept_id": "jax.reference",
+            "title": "Reference kernels",
+            "tier": 1,
+            "prerequisites": [],
+            "summary": "Write a small JAX reference and define shape, dtype and numerical tolerances before tuning."
+          },
+          {
+            "concept_id": "sys.roofline_model",
+            "title": "Roofline analysis",
+            "tier": 2,
+            "prerequisites": [
+              "math.flop_counting",
+              "sys.memory_hierarchy"
+            ],
+            "summary": "Compare arithmetic intensity with peak FLOPs per byte to predict how much faster a kernel could run."
+          },
+          {
+            "concept_id": "pallas.grid",
+            "title": "Program grids",
+            "tier": 2,
+            "prerequisites": [
+              "jax.reference"
+            ],
+            "summary": "Assign a disjoint output region to each Pallas program and check how grid coordinates select input blocks."
+          },
+          {
+            "concept_id": "autodiff.vjp_reverse_mode",
+            "title": "Vector–Jacobian products",
+            "tier": 2,
+            "prerequisites": [
+              "jax.reference"
+            ],
+            "summary": "Pull a cotangent back through a reference operation to establish the backward-pass contract."
+          },
+          {
+            "concept_id": "pallas.tiling",
+            "title": "SRAM tiling",
+            "tier": 3,
+            "prerequisites": [
+              "pallas.grid",
+              "sys.roofline_model"
+            ],
+            "summary": "Choose a tile shape that fits the working set in SRAM, reuses operands and handles boundary tiles safely."
+          },
+          {
+            "concept_id": "sys.online_softmax",
+            "title": "Online softmax",
+            "tier": 3,
+            "prerequisites": [
+              "jax.reference"
+            ],
+            "summary": "Update a running row maximum and rescale earlier sums when a larger logit arrives in a later block."
+          },
+          {
+            "concept_id": "dist.collectives",
+            "title": "Collective costs",
+            "tier": 3,
+            "prerequisites": [
+              "sys.roofline_model"
+            ],
+            "summary": "Estimate transfer volume and synchronization cost for an all-gather or reduce-scatter on a sharded tensor."
+          },
+          {
+            "concept_id": "pallas.pipeline",
+            "title": "Double buffering",
+            "tier": 4,
+            "prerequisites": [
+              "pallas.tiling"
+            ],
+            "summary": "Overlap transfers for the next tile with computation on the current tile without reusing live buffers."
+          },
+          {
+            "concept_id": "sys.flash_attention",
+            "title": "FlashAttention",
+            "tier": 4,
+            "prerequisites": [
+              "pallas.tiling",
+              "sys.online_softmax"
+            ],
+            "summary": "Accumulate a running weighted value sum so exact attention never materializes the full score matrix in HBM."
+          },
+          {
+            "concept_id": "autodiff.custom_vjp",
+            "title": "Custom VJPs",
+            "tier": 5,
+            "prerequisites": [
+              "sys.flash_attention",
+              "autodiff.vjp_reverse_mode"
+            ],
+            "summary": "Recompute attention tiles from saved row statistics in the backward pass and compare gradients with the reference."
+          },
+          {
+            "concept_id": "dist.collective_fusion",
+            "title": "Collective fusion",
+            "tier": 5,
+            "prerequisites": [
+              "dist.collectives",
+              "pallas.pipeline"
+            ],
+            "summary": "Schedule communication and tile consumption together, then measure whether useful work hides transfer latency."
+          },
+          {
+            "concept_id": "pallas.benchmark",
+            "title": "End-to-end benchmarks",
+            "tier": 5,
+            "prerequisites": [
+              "autodiff.custom_vjp",
+              "dist.collective_fusion"
+            ],
+            "summary": "Warm up compilation, synchronize results and compare forward and backward timings against the original roofline prediction."
+          }
+        ],
+        "edges": [
+          {
+            "from": "math.flop_counting",
+            "to": "sys.roofline_model"
+          },
+          {
+            "from": "sys.memory_hierarchy",
+            "to": "sys.roofline_model"
+          },
+          {
+            "from": "jax.reference",
+            "to": "pallas.grid"
+          },
+          {
+            "from": "jax.reference",
+            "to": "autodiff.vjp_reverse_mode"
+          },
+          {
+            "from": "pallas.grid",
+            "to": "pallas.tiling"
+          },
+          {
+            "from": "sys.roofline_model",
+            "to": "pallas.tiling"
+          },
+          {
+            "from": "jax.reference",
+            "to": "sys.online_softmax"
+          },
+          {
+            "from": "sys.roofline_model",
+            "to": "dist.collectives"
+          },
+          {
+            "from": "pallas.tiling",
+            "to": "pallas.pipeline"
+          },
+          {
+            "from": "pallas.tiling",
+            "to": "sys.flash_attention"
+          },
+          {
+            "from": "sys.online_softmax",
+            "to": "sys.flash_attention"
+          },
+          {
+            "from": "sys.flash_attention",
+            "to": "autodiff.custom_vjp"
+          },
+          {
+            "from": "autodiff.vjp_reverse_mode",
+            "to": "autodiff.custom_vjp"
+          },
+          {
+            "from": "dist.collectives",
+            "to": "dist.collective_fusion"
+          },
+          {
+            "from": "pallas.pipeline",
+            "to": "dist.collective_fusion"
+          },
+          {
+            "from": "autodiff.custom_vjp",
+            "to": "pallas.benchmark"
+          },
+          {
+            "from": "dist.collective_fusion",
+            "to": "pallas.benchmark"
+          }
+        ]
+      }
+    }
+  ]
+}

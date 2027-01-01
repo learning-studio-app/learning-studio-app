@@ -1,0 +1,1695 @@
+{
+  "schema_version": 1,
+  "course_id": "llm-research-engineer-2027-jax",
+  "lecture_id": "L01",
+  "number": 1,
+  "version": "1.0.0",
+  "status": "full",
+  "phase_id": "P1",
+  "title": "JAX Execution Model, Jacobians/VJP/JVP Autodiff, BPE Tokenization & LLM FLOP/Memory Roofline",
+  "short_title": "JAX, autodiff, tokens and napkin math",
+  "subtitle": "Pure functions over pytrees, one-pass backprop, byte-level BPE and the roofline, each checked by a runnable lab",
+  "expected_tier": 2,
+  "duration_min": 120,
+  "summary": "The four ideas every later lecture stands on: how JAX executes (pure functions over pytrees, trace then compile), why backprop is one pass (Jacobians, JVP, VJP), what a token is (byte-level BPE), and how to price a model (bytes per parameter, FLOPs per token, the roofline).",
+  "builds_on": {
+    "lecture_ids": [],
+    "math": "Assumes tier-1 mathematics only (matrix shapes, partial derivatives, the chain rule, basic probability, floating point). The Jacobian is reviewed in block B rather than assumed cold.",
+    "mental_model": "Starts from NumPy-style array programming and replaces 'objects with hidden state' by 'pure functions over pytrees, transformed and compiled'.",
+    "codebase": "Starts the course codebase with one bundled starter file, `labs/lecture_01/exercises.py`, covering four topics (budget, Jacobians, BPE, roofline). From L02 on you keep your own `nanolm/` package: move the tokenizer into `nanolm/tokenizer.py`, the budget helpers into `nanolm/budget.py` and the FLOP and roofline calculators into `nanolm/roofline.py`; later lectures import them from there."
+  },
+  "feeds_into": {
+    "lecture_id": "L02",
+    "handoff_md": "L02 builds `forward(params, ids, cfg)`: token ids come from `encode` (EX3); `params` is a pytree initialised from split keys and checked with `count_params` / `memory_budget` (EX1); per-line FLOP annotations use `gemm_flops` (EX4); the loss gradient in L03 is the single VJP of EX2. Before L02, move those functions into your own `nanolm/` package (`tokenizer.py`, `budget.py`, `roofline.py`); L02 Exercise 1 then reserves special-token ids after the BPE merges."
+  },
+  "objectives": [
+    {
+      "objective_id": "L01.O1",
+      "bloom": "apply",
+      "text": "Predict JAX's execution model: pure functions over pytrees, explicit PRNG keys, and trace → jaxpr → XLA compilation under `jit`, including when re-tracing happens.",
+      "concept_ids": [
+        "jax.pure_functions",
+        "jax.pytrees",
+        "jax.prng_keys",
+        "jax.tracing_jit",
+        "jax.vmap"
+      ]
+    },
+    {
+      "objective_id": "L01.O2",
+      "bloom": "analyze",
+      "text": "Define the Jacobian of a vector function, compute J·v with `jax.jvp` and uᵀ·J with `jax.vjp`, and justify from the m×n shape why a scalar loss needs exactly one reverse-mode pass, and what that pass costs in memory.",
+      "concept_ids": [
+        "math.jacobian",
+        "autodiff.computational_graph",
+        "autodiff.jvp_forward_mode",
+        "autodiff.vjp_reverse_mode",
+        "jax.grad"
+      ]
+    },
+    {
+      "objective_id": "L01.O3",
+      "bloom": "apply",
+      "text": "Implement byte-level BPE (train, encode, decode) with exact round-trip, and reason about the trade between vocabulary size and sequence length.",
+      "concept_ids": [
+        "tfm.bpe_tokenization"
+      ]
+    },
+    {
+      "objective_id": "L01.O4",
+      "bloom": "analyze",
+      "text": "Do napkin math for an LLM: parameters → bytes (16 bytes per parameter when training), tokens → FLOPs (6·N·D), and classify an operation as memory- or compute-bound from its arithmetic intensity on a roofline.",
+      "concept_ids": [
+        "train.flop_memory_arithmetic",
+        "sys.roofline_model",
+        "math.flop_counting"
+      ]
+    }
+  ],
+  "teaches": [
+    "jax.pure_functions",
+    "jax.pytrees",
+    "jax.prng_keys",
+    "jax.tracing_jit",
+    "jax.vmap",
+    "autodiff.computational_graph",
+    "autodiff.jvp_forward_mode",
+    "autodiff.vjp_reverse_mode",
+    "jax.grad",
+    "tfm.bpe_tokenization",
+    "train.flop_memory_arithmetic"
+  ],
+  "previews": [
+    "sys.roofline_model"
+  ],
+  "reviews": [
+    "math.jacobian",
+    "math.chain_rule",
+    "math.partial_derivatives",
+    "math.flop_counting"
+  ],
+  "assumes": [
+    "math.vectors_matrices",
+    "math.partial_derivatives",
+    "math.chain_rule",
+    "math.gradient",
+    "math.jacobian",
+    "math.probability_basics",
+    "math.floating_point",
+    "math.flop_counting"
+  ],
+  "time_budget_min": {
+    "break": 3,
+    "diagram": 6,
+    "exercise": 55,
+    "manim": 4,
+    "paper": 6,
+    "quiz": 10,
+    "reading": 15,
+    "recap": 2,
+    "video": 19
+  },
+  "quiz_bands": {
+    "baseline": 6,
+    "remedial": 2,
+    "stretch": 2
+  },
+  "lab": {
+    "title": "labs/lecture_01 (budget, Jacobians, BPE, roofline)",
+    "deliverable": "The four core test classes (`BudgetTest`, `JacobianTest`, `BpeTest`, `RooflineTest`) pass against your `exercises.py` with `LAB_STARTER=1`. The `JacobianStretchTest`, `BpeStretchTest` and `RooflineStretchTest` classes check the after-class functions.",
+    "starter_status": "bundled_runnable"
+  },
+  "segments": [
+    {
+      "segment_id": "L01.S01",
+      "order": 1,
+      "start_min": 0,
+      "duration_min": 2,
+      "kind": "reading",
+      "title": "Orientation: four questions, four pieces of code",
+      "tier": 2,
+      "objective_ids": [],
+      "concept_ids": [],
+      "content": {
+        "body_md": "**Welcome.** In two hours you will be able to answer four questions about any LLM system, and you will own four pieces of working code.\n\n1. *What does JAX actually execute?* (pure functions, pytrees, trace → compile)\n2. *Why is backprop a single pass?* (Jacobians, JVP, VJP)\n3. *What is a token?* (byte-pair encoding)\n4. *How big and how slow?* (bytes per parameter, FLOPs per token, the roofline)\n\n**Plan.** A · JAX mental model (0:00–0:27) → B · Jacobians, JVP and VJP (0:27–0:58) → break → C · BPE (1:01–1:29) → D · FLOPs, bytes and the roofline (1:29–1:58) → recap.\n\n**Notation note.** Throughout this course, `T` is sequence length, `L` (or `n_layers` in code) is layer count, `B` is batch size, `D` is model width, `H` (or `n_q`/`n_kv`) is head count, `d_h` (`head_dim` in code) is head dimension, and `lse` is log-sum-exp. Individual papers sometimes write `N`, `L`, or `S` for sequence length or `d_k` for head dimension; we note those aliases when quoting them and keep `T`, `L`, and `d_h` consistent here.\n\n**This lecture adapts to you.** Ask the tutor anything at any moment. If a question shows that an earlier idea is missing (say, asking what a Jacobian is while we are using VJPs), the studio adds a short bridge and two check questions right here and schedules a warm-up in the lectures that depend on it. Nothing is ever removed, and basic questions are exactly how the course learns what you need."
+      },
+      "tutor_context": "Learner is reading the lecture map and how the studio adapts. No technical content yet."
+    },
+    {
+      "segment_id": "L01.S02",
+      "order": 2,
+      "start_min": 2,
+      "duration_min": 5,
+      "kind": "video",
+      "title": "Why build language models from scratch (CS336, opening)",
+      "tier": 2,
+      "objective_ids": [
+        "L01.O1"
+      ],
+      "concept_ids": [],
+      "content": {
+        "media_id": "L01.V1",
+        "start_s": 0,
+        "end_s": 300,
+        "notes_md": "Watch the first five minutes: the case for understanding the full stack, and efficiency as the organising idea. Stop at 5:00; the tokenization half of this lecture is optional viewing after class."
+      },
+      "tutor_context": "Motivational opening from Stanford CS336 Lecture 1; no JAX yet."
+    },
+    {
+      "segment_id": "L01.S03",
+      "order": 3,
+      "start_min": 7,
+      "duration_min": 2,
+      "kind": "diagram",
+      "title": "The JAX execution pipeline",
+      "tier": 2,
+      "objective_ids": [
+        "L01.O1"
+      ],
+      "concept_ids": [
+        "jax.tracing_jit",
+        "jax.pure_functions"
+      ],
+      "content": {
+        "media_id": "L01.M3",
+        "notes_md": "Follow one function left to right: Python → tracer → jaxpr → transforms → XLA → device. Ask yourself where a Python `print` would run, and what happens when the input shape changes."
+      },
+      "tutor_context": "Diagram of Python function → tracing with abstract values → jaxpr → grad/vmap rewrites → XLA fusion → GPU/TPU.",
+      "proposition_ids": [
+        "P-jax-pure-functions",
+        "P-jax-jit-tracing"
+      ]
+    },
+    {
+      "segment_id": "L01.S04",
+      "order": 4,
+      "start_min": 9,
+      "duration_min": 6,
+      "kind": "reading",
+      "title": "The JAX mental model in four rules",
+      "tier": 2,
+      "objective_ids": [
+        "L01.O1"
+      ],
+      "concept_ids": [
+        "jax.pure_functions",
+        "jax.pytrees",
+        "jax.prng_keys",
+        "jax.tracing_jit",
+        "jax.vmap"
+      ],
+      "content": {
+        "body_md": "**Four rules explain almost every JAX surprise.**\n\n**1. Functions are pure.** The output depends only on the inputs, and nothing outside the function is modified. Arrays are immutable, so an update returns a new array:\n\n```python\nx = jnp.zeros(3)\nx = x.at[0].set(5.0)      # not x[0] = 5.0\n```\n\nOutside `jit`, `.at[...].set(...)` copies `x` to preserve immutability. Inside `jax.jit`, XLA analyzes buffer liveness and aliases unused inputs so the update compiles to an in-place write whenever it is safe (and `donate_argnums` extends that reuse across step calls in Lecture 3).\n\n**2. State is a pytree that you pass around.** Parameters are a nested dict/list/tuple of arrays. Every JAX function accepts and returns such trees:\n\n```python\nparams = {\"emb\": jnp.zeros((1000, 64)),\n          \"layers\": [{\"w\": jnp.zeros((64, 64)), \"b\": jnp.zeros((64,))}]}\nn = sum(p.size for p in jax.tree_util.tree_leaves(params))          # 68,160\nhalf = jax.tree_util.tree_map(lambda p: p.astype(jnp.bfloat16), params)\n```\n\n**3. Randomness is explicit.** There is no global seed. A key goes in; the same key gives the same numbers; you split keys to get independent streams:\n\n```python\nkey = jax.random.key(0)\nk_emb, k_w = jax.random.split(key)\nemb = jax.random.normal(k_emb, (1000, 64)) * 0.02\nstep_key = jax.random.fold_in(key, 42)   # deterministic key for any step index\n```\n\nNever reuse the same key for two independent draws (you would get identical samples). `split` partitions a key into a fixed tuple or array of subkeys; `fold_in(base_key, i)` hashes an integer index into a key so you can jump straight to step 42 after a restart.\n\n**4. Transforms trace, then compile.** `jax.jit(f)` runs `f` once with *tracers* that carry only shape and dtype, records the array operations as a **jaxpr**, and hands that to XLA, which fuses and compiles it for the GPU or TPU:\n\n```python\n@jax.jit\ndef f(x):\n    print(\"tracing\")            # runs once per input shape/dtype\n    return jnp.tanh(x) * 2.0\n\nprint(jax.make_jaxpr(lambda x: jnp.tanh(x) * 2.0)(jnp.ones(3)))\n```\n\nConsequences you can now predict: Python `print` and other side effects happen only at trace time; a Python `if` on a traced value fails because no concrete value exists yet; a new input shape means a re-trace and a re-compile.\n\n**Vectorizing with `vmap`.** Instead of writing explicit batch indices everywhere, write a function for one example and map it over axis 0 with `jax.vmap(f, in_axes=..., out_axes=0)`. Pass `None` for shared arguments (like `params`) and `0` for batched arguments (like `x` and `y`). Unlike a Python `for` loop, `vmap` pushes the batch axis down through primitive array ops cleanly (and composed with `jax.jit`, XLA fuses and compiles those batched primitives into efficient parallel kernels).\n\n**Transforms compose** because each one maps a pure function to a pure function: `jax.jit(jax.vmap(jax.grad(loss), in_axes=(None, 0, 0)))` is compiled, batched, per-example gradients in one line.",
+        "resource_ids": [
+          "R.web.docs-jax-dev-en-latest-101-index-html",
+          "R.web.docs-jax-dev-en-latest-notebooks-common-gotchas-in-jax-html"
+        ]
+      },
+      "tutor_context": "Reading with code: purity and .at[].set, pytrees and tree_map, PRNG keys and split, jit tracing and make_jaxpr, composing transforms.",
+      "proposition_ids": [
+        "P-jax-pure-functions",
+        "P-jax-pytrees",
+        "P-jax-prng-split",
+        "P-jax-vmap"
+      ]
+    },
+    {
+      "segment_id": "L01.S05",
+      "order": 5,
+      "start_min": 15,
+      "duration_min": 2,
+      "kind": "quiz",
+      "title": "Check: purity, tracing, keys, vmap and pytrees",
+      "tier": 2,
+      "objective_ids": [
+        "L01.O1"
+      ],
+      "concept_ids": [
+        "jax.tracing_jit",
+        "jax.pure_functions",
+        "jax.pytrees",
+        "jax.vmap",
+        "jax.prng_keys"
+      ],
+      "content": {
+        "quiz_ids": [
+          "L01.Q01",
+          "L01.Q02"
+        ]
+      },
+      "tutor_context": "Two baseline questions: how purity and jit tracing govern print frequency (Q01), and how split, vmap, and tree_map compose on a parameter pytree (Q02)."
+    },
+    {
+      "segment_id": "L01.S06",
+      "order": 6,
+      "start_min": 17,
+      "duration_min": 10,
+      "kind": "exercise",
+      "title": "Exercise 1: pytree surgery and a memory budget",
+      "tier": 2,
+      "objective_ids": [
+        "L01.O1",
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "jax.pytrees",
+        "train.flop_memory_arithmetic"
+      ],
+      "content": {
+        "exercise_id": "L01.EX1"
+      },
+      "tutor_context": "Coding count_params, tree_bytes, cast_floating and memory_budget (16 bytes/param) with jax.tree_util."
+    },
+    {
+      "segment_id": "L01.S07",
+      "order": 7,
+      "start_min": 27,
+      "duration_min": 5,
+      "kind": "video",
+      "title": "The Jacobian matrix (Grant Sanderson)",
+      "tier": 2,
+      "objective_ids": [
+        "L01.O2"
+      ],
+      "concept_ids": [
+        "math.jacobian",
+        "math.partial_derivatives"
+      ],
+      "content": {
+        "media_id": "L01.V2",
+        "start_s": 0,
+        "notes_md": "A short review of the Jacobian as the matrix of partial derivatives that describes a function's local linear behaviour. If partial derivatives themselves feel unfamiliar, ask the tutor now: that is the fastest fix."
+      },
+      "tutor_context": "Review video: Jacobian matrix as local linear map of a multivariable function. This is a tier-1 prerequisite being recapped."
+    },
+    {
+      "segment_id": "L01.S08",
+      "order": 8,
+      "start_min": 32,
+      "duration_min": 2,
+      "kind": "manim",
+      "title": "Animation: JVP pushes columns, VJP pulls rows",
+      "tier": 2,
+      "objective_ids": [
+        "L01.O2"
+      ],
+      "concept_ids": [
+        "math.jacobian",
+        "autodiff.jvp_forward_mode",
+        "autodiff.vjp_reverse_mode",
+        "jax.grad"
+      ],
+      "content": {
+        "media_id": "L01.M1",
+        "notes_md": "Watch once, then replay and pause where the row collapses: why does a scalar loss need exactly one reverse pass?"
+      },
+      "tutor_context": "70-second animation: m×n Jacobian grid, forward mode sweeps columns (n passes), reverse mode collapses rows (m passes), scalar loss → 1 pass, activation storage cost.",
+      "prediction": {
+        "prompt_md": "Before watching: suppose a neural network loss maps n = 1,000,000,000 weights to m = 1 scalar loss. How many passes through the graph does forward-mode JVP need for the full gradient versus reverse-mode VJP—and what extra resource does reverse mode have to pay?",
+        "hint_md": "Think about the shape of the m×n Jacobian: JVP multiplies J·v (extracting one column per pass), while VJP multiplies vᵀ·J (extracting one row per pass).",
+        "expected_key_idea_md": "Forward mode needs n = 10⁹ passes (one per column/parameter), while reverse mode needs just m = 1 pass (one row for the scalar loss). The catch: reverse mode must store intermediate forward activations (residuals) until the backward sweep consumes them."
+      },
+      "proposition_ids": [
+        "P-math-jacobian-shape",
+        "P-autodiff-jvp-forward",
+        "P-autodiff-vjp-reverse"
+      ]
+    },
+    {
+      "segment_id": "L01.S09",
+      "order": 9,
+      "start_min": 34,
+      "duration_min": 5,
+      "kind": "reading",
+      "title": "From the Jacobian to JVP, VJP and grad: one worked example",
+      "tier": 2,
+      "objective_ids": [
+        "L01.O2"
+      ],
+      "concept_ids": [
+        "math.jacobian",
+        "autodiff.jvp_forward_mode",
+        "autodiff.vjp_reverse_mode",
+        "jax.grad",
+        "autodiff.computational_graph"
+      ],
+      "content": {
+        "body_md": "**One function, three objects.** Take f(x, y) = [x·y, x + y] at the point (2, 3), where f = [6, 5].\n\n**The Jacobian** collects every partial derivative, outputs down the rows and inputs across the columns:\n\nJ = [[∂(xy)/∂x, ∂(xy)/∂y], [∂(x+y)/∂x, ∂(x+y)/∂y]] = [[y, x], [1, 1]] = [[3, 2], [1, 1]]\n\nIt is the best linear map near the point: f(p + δ) ≈ f(p) + J·δ.\n\n**The computational graph (primal tape).** Autodiff breaks `f` into primitive nodes in topological order: `v₀ = x = 2`, `v₁ = y = 3`, `v₂ = v₀ · v₁ = 6`, `v₃ = v₀ + v₁ = 5`. Each edge carries one local partial derivative (`∂v₂/∂v₀ = 3`, `∂v₂/∂v₁ = 2`, `∂v₃/∂v₀ = 1`, `∂v₃/∂v₁ = 1`). Notice that `v₀` fans out into both `v₂` and `v₃`: forward mode pushes a single tangent `v̇₀` along both outgoing edges (`v̇₂ = 3·v̇₀ + 2·v̇₁`, `v̇₃ = v̇₀ + v̇₁`), whereas reverse mode **sums** incoming cotangents at the fan-out node (`x̄ = 3·u₀ + 1·u₁`, `ȳ = 2·u₀ + 1·u₁`).\n\n**JVP, forward mode.** Push an input direction v through: J·v. With v = [1, 0] you get the first *column*, [3, 1].\n\n**VJP, reverse mode.** Pull an output weighting u back: uᵀ·J. With u = [1, 0] you get the first *row*, [3, 2].\n\n```python\nf = lambda z: jnp.array([z[0] * z[1], z[0] + z[1]])\np = jnp.array([2.0, 3.0])\n\njax.jacfwd(f)(p)                                      # [[3. 2.] [1. 1.]]\n_, jv = jax.jvp(f, (p,), (jnp.array([1.0, 0.0]),))    # [3. 1.]  a column\n_, pullback = jax.vjp(f, p)\n(uJ,) = pullback(jnp.array([1.0, 0.0]))               # [3. 2.]  a row\n```\n\n**Why this decides everything.** For f: ℝⁿ → ℝᵐ the Jacobian has m·n entries and is never stored. One JVP costs about one extra forward pass and yields one combination of columns, so the full J needs n passes. One VJP costs about one backward pass and yields one combination of rows, so the full J needs m passes.\n\nA training loss has n ≈ 10⁹ parameters and m = 1 output. Its Jacobian is a single row, so **one VJP with u = 1 is the entire gradient**. That is all `jax.grad` is.\n\n**The price.** Reverse mode walks the computation backward, so the forward activations must be kept until then. That memory, not the FLOPs, is what limits training: we measure it in Lecture 4 and trade it away in Lecture 12.",
+        "resource_ids": [
+          "R.web.docs-jax-dev-en-latest-notebooks-autodiff-cookbook-html"
+        ]
+      },
+      "tutor_context": "Worked example f(x,y)=[xy, x+y] at (2,3): J=[[3,2],[1,1]], JVP with [1,0] gives column [3,1], VJP with [1,0] gives row [3,2]; cost of each mode; grad = one VJP; reverse mode stores activations.",
+      "proposition_ids": [
+        "P-math-chain-rule",
+        "P-autodiff-comp-graph",
+        "P-autodiff-jvp-forward",
+        "P-autodiff-vjp-reverse",
+        "P-jax-grad-vjp"
+      ]
+    },
+    {
+      "segment_id": "L01.S10",
+      "order": 10,
+      "start_min": 39,
+      "duration_min": 2,
+      "kind": "quiz",
+      "title": "Check: one pass or a million?",
+      "tier": 2,
+      "objective_ids": [
+        "L01.O2"
+      ],
+      "concept_ids": [
+        "autodiff.vjp_reverse_mode",
+        "math.jacobian",
+        "autodiff.computational_graph"
+      ],
+      "content": {
+        "quiz_ids": [
+          "L01.Q03",
+          "L01.Q04"
+        ]
+      },
+      "tutor_context": "Baseline question on passes needed per mode; a remedial Jacobian-entries question appears if needed."
+    },
+    {
+      "segment_id": "L01.S11",
+      "order": 11,
+      "start_min": 41,
+      "duration_min": 17,
+      "kind": "exercise",
+      "title": "Exercise 2: Jacobians from first principles",
+      "tier": 2,
+      "objective_ids": [
+        "L01.O2",
+        "L01.O1"
+      ],
+      "concept_ids": [
+        "math.jacobian",
+        "autodiff.jvp_forward_mode",
+        "autodiff.vjp_reverse_mode",
+        "jax.grad",
+        "jax.vmap",
+        "jax.tracing_jit"
+      ],
+      "content": {
+        "exercise_id": "L01.EX2"
+      },
+      "tutor_context": "Coding an MLP, jacfwd/jacrev versus jvp/vjp identities, grad_via_vjp, and a jitted vmap(value_and_grad) SGD step."
+    },
+    {
+      "segment_id": "L01.S12",
+      "order": 12,
+      "start_min": 58,
+      "duration_min": 3,
+      "kind": "break",
+      "title": "Break: stand up, then ask one question",
+      "tier": 2,
+      "objective_ids": [],
+      "concept_ids": [],
+      "content": {
+        "body_md": "Three minutes away from the screen. When you come back, ask the tutor one thing that is still fuzzy; the earlier you ask, the better the next hour fits you."
+      },
+      "tutor_context": "Break. Learner is encouraged to ask one open question about blocks A–B."
+    },
+    {
+      "segment_id": "L01.S13",
+      "order": 13,
+      "start_min": 61,
+      "duration_min": 5,
+      "kind": "video",
+      "title": "Why tokens? (Karpathy, opening of the tokenizer lecture)",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O3"
+      ],
+      "concept_ids": [
+        "tfm.bpe_tokenization"
+      ],
+      "content": {
+        "media_id": "L01.V3",
+        "start_s": 0,
+        "end_s": 300,
+        "notes_md": "Watch 0:00–5:00 (from the opening chapter, 0:00–5:50) for what tokenization is and why it matters. The full video builds the same tokenizer as Exercise 3 and is the best after-class companion (BPE walkthrough begins at 23:50)."
+      },
+      "tutor_context": "Opening of Karpathy's 'Let's build the GPT Tokenizer': what tokens are and why tokenization matters."
+    },
+    {
+      "segment_id": "L01.S14",
+      "order": 14,
+      "start_min": 66,
+      "duration_min": 2,
+      "kind": "diagram",
+      "title": "The BPE merge loop",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O3"
+      ],
+      "concept_ids": [
+        "tfm.bpe_tokenization"
+      ],
+      "content": {
+        "media_id": "L01.M4",
+        "notes_md": "Trace the loop once by hand: count adjacent pairs, merge the most frequent into a new id, repeat. Notice that encode simply replays the merges in the order they were learned."
+      },
+      "tutor_context": "Diagram of byte-level BPE: UTF-8 bytes → count pairs → merge most frequent into id 256, 257, … → shorter sequences.",
+      "prediction": {
+        "prompt_md": "Before inspecting the loop: if you shrink a BPE vocabulary from V = 100,000 down to V = 256 raw bytes, what happens to (a) the embedding table size, (b) the average sequence length T for the same document, and (c) self-attention cost O(T²)?",
+        "hint_md": "Every byte becomes its own token—for English text, roughly 4 bytes replace 1 subword token.",
+        "expected_key_idea_md": "Embedding parameters shrink dramatically (proportional to V·d), and unknown tokens remain impossible, but sequence length T grows ~4×, causing quadratic attention cost O(T²) to jump ~16× and requiring ~4× more autoregressive decode steps."
+      },
+      "proposition_ids": [
+        "P-tfm-bpe-merges"
+      ]
+    },
+    {
+      "segment_id": "L01.S15",
+      "order": 15,
+      "start_min": 68,
+      "duration_min": 2,
+      "kind": "paper",
+      "title": "Paper: BPE for subword units (Sennrich et al.)",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O3"
+      ],
+      "concept_ids": [
+        "tfm.bpe_tokenization"
+      ],
+      "content": {
+        "excerpt_md": "**In our words (§3.2):** the paper borrows byte-pair encoding from data compression. Start with a vocabulary of single symbols; repeatedly count adjacent symbol pairs in the corpus and replace the most frequent pair with a new symbol. The number of merges is the only hyperparameter, and rare words fall back to sequences of smaller units, so nothing is ever out of vocabulary.\n\n**What we change:** we start from the 256 byte values rather than characters and do not pre-split into words, as modern LLM tokenizers do. The loop is identical.",
+        "attribution": "Sennrich, Haddow & Birch, Neural Machine Translation of Rare Words with Subword Units, arXiv:1508.07909, §3.2. Paraphrased, not quoted.",
+        "resource_id": "R.arxiv.1508.07909",
+        "section": "§3.2 Byte Pair Encoding (BPE)"
+      },
+      "tutor_context": "Paraphrased snippet of Sennrich et al. §3.2 describing the BPE merge loop, and how the lab's byte-level variant differs."
+    },
+    {
+      "segment_id": "L01.S16",
+      "order": 16,
+      "start_min": 70,
+      "duration_min": 2,
+      "kind": "quiz",
+      "title": "Check: one merge by hand",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O3"
+      ],
+      "concept_ids": [
+        "tfm.bpe_tokenization"
+      ],
+      "content": {
+        "quiz_ids": [
+          "L01.Q05",
+          "L01.Q06"
+        ]
+      },
+      "tutor_context": "Baseline: tokens left after merging (a,a) in aaabdaaabac. Stretch: effect of 4× compression on attention FLOPs."
+    },
+    {
+      "segment_id": "L01.S17",
+      "order": 17,
+      "start_min": 72,
+      "duration_min": 17,
+      "kind": "exercise",
+      "title": "Exercise 3: a byte-level BPE tokenizer",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O3"
+      ],
+      "concept_ids": [
+        "tfm.bpe_tokenization"
+      ],
+      "content": {
+        "exercise_id": "L01.EX3"
+      },
+      "tutor_context": "Coding train_bpe, encode and decode with exact UTF-8 round-trip."
+    },
+    {
+      "segment_id": "L01.S18",
+      "order": 18,
+      "start_min": 89,
+      "duration_min": 4,
+      "kind": "video",
+      "title": "Napkin math for LLMs: training and serving at scale (Reiner Pope)",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "train.flop_memory_arithmetic",
+        "math.flop_counting"
+      ],
+      "content": {
+        "media_id": "L01.V4",
+        "start_s": 0,
+        "end_s": 240,
+        "notes_md": "Watch 0:00–4:00 (opening of 'How batch size affects token cost and speed') on how frontier models are trained and served. Keep two questions in mind: how long would a given model take to train on a given cluster, and how large a model fits in memory? In ten minutes you will answer both with your own code."
+      },
+      "tutor_context": "Opening of Dwarkesh Patel's interview with Reiner Pope on training and serving large models; it motivates memory and compute back-of-envelope questions."
+    },
+    {
+      "segment_id": "L01.S19",
+      "order": 19,
+      "start_min": 93,
+      "duration_min": 2,
+      "kind": "diagram",
+      "title": "Where training memory goes: static model state",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "train.flop_memory_arithmetic",
+        "math.floating_point"
+      ],
+      "content": {
+        "media_id": "L01.M5",
+        "notes_md": "Read the bar from the bottom: 2 (bf16 weights) + 2 (bf16 gradients) + 4 (fp32 master weights) + 4 (Adam m) + 4 (Adam v) = 16 bytes per parameter. Activations are a separate, batch-dependent block."
+      },
+      "tutor_context": "Diagram: per-parameter bytes for mixed-precision AdamW training (2+2+4+4+4 = 16) and the separate activations block.",
+      "prediction": {
+        "prompt_md": "Before reading the diagram: a 7B-parameter model in bf16 takes only 14 GB on disk. Roughly how many GB of static model state (before activations!) does standard mixed-precision AdamW need on an accelerator—which category dominates, and which individual tensors tie for largest?",
+        "hint_md": "Count per parameter: bf16 weights, bf16 gradients, plus fp32 master weights, fp32 first moment m, and fp32 second moment v.",
+        "expected_key_idea_md": "About 16 bytes/param × 7B ≈ 112 GB (8× the bf16 checkpoint!): 2 bytes bf16 weights + 2 bytes bf16 grads + 12 bytes fp32 optimizer state (4 master + 4 m + 4 v). Collectively the fp32 optimizer state accounts for 75% (12/16) of static memory, with its three individual fp32 tensors (master weights, first moment m, and second moment v) tied at 4 bytes/param each."
+      },
+      "proposition_ids": [
+        "P-train-16n-memory",
+        "P-math-bf16-precision"
+      ]
+    },
+    {
+      "segment_id": "L01.S20",
+      "order": 20,
+      "start_min": 95,
+      "duration_min": 2,
+      "kind": "paper",
+      "title": "Paper: where did all the memory go? (ZeRO)",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "train.flop_memory_arithmetic"
+      ],
+      "content": {
+        "excerpt_md": "**In our words (§3.1):** for mixed-precision Adam, a model with Ψ parameters holds an fp16 copy of the weights and of the gradients (2Ψ + 2Ψ bytes) plus fp32 copies of the weights, the momentum and the variance (12Ψ bytes): 16Ψ bytes of model state in total. The paper's example: 1.5 billion parameters are 3 GB of fp16 weights but at least 24 GB of training state, before activations.\n\n**Why it matters here:** this is the `adamw_bytes = 16·N` of exercise 1, with bf16 in place of fp16, and the quantity that Lecture 13 shards across devices.",
+        "attribution": "Rajbhandari, Rasley, Ruwase & He, ZeRO: Memory Optimizations Toward Training Trillion Parameter Models, arXiv:1910.02054, §3.1. Paraphrased, not quoted.",
+        "resource_id": "R.arxiv.1910.02054",
+        "section": "§3.1 Model States: Optimizer States, Gradients and Parameters"
+      },
+      "tutor_context": "Paraphrased snippet of ZeRO §3.1: 16Ψ bytes of model state for mixed-precision Adam; 1.5B params → 24 GB."
+    },
+    {
+      "segment_id": "L01.S21",
+      "order": 21,
+      "start_min": 97,
+      "duration_min": 2,
+      "kind": "paper",
+      "title": "Paper: 6·N FLOPs per training token (Kaplan et al.)",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "train.flop_memory_arithmetic",
+        "math.flop_counting"
+      ],
+      "content": {
+        "excerpt_md": "**In our words (§2.1):** a forward pass costs about 2·N FLOPs per token for a model with N non-embedding parameters, because each weight takes part in one multiply and one add; the backward pass costs about twice the forward pass. Training compute is therefore C ≈ 6·N·D for D tokens. The context-dependent attention term is small when the model width is large relative to the context length.\n\n**Try it:** N = 1e9 parameters and D = 1e11 tokens give 6e20 FLOPs: about a week on one H100 at its 989 TFLOP/s peak, and several weeks at a realistic utilisation.",
+        "attribution": "Kaplan et al., Scaling Laws for Neural Language Models, arXiv:2001.08361, §2.1. Paraphrased, not quoted.",
+        "resource_id": "R.arxiv.2001.08361",
+        "section": "§2.1 Parameter and Compute Scaling of Transformers"
+      },
+      "tutor_context": "Paraphrased snippet of Kaplan et al. §2.1: forward ≈ 2N, backward ≈ 4N, so C ≈ 6ND; worked example 1e9 params × 1e11 tokens.",
+      "proposition_ids": [
+        "P-train-6nd-flops",
+        "P-math-matmul-flops"
+      ]
+    },
+    {
+      "segment_id": "L01.S22",
+      "order": 22,
+      "start_min": 99,
+      "duration_min": 2,
+      "kind": "manim",
+      "title": "Animation: the roofline",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "sys.roofline_model"
+      ],
+      "content": {
+        "media_id": "L01.M2",
+        "notes_md": "Watch for three things: where the slope meets the roof (the ridge), where decode lands, and where a big matmul lands."
+      },
+      "tutor_context": "76-second animation: roofline for H100 (ridge 295) and TPU v5p (ridge 166); decode at I≈1 memory-bound, prefill/train GEMM at I≈1638 compute-bound; jit fusion shifts right."
+    },
+    {
+      "segment_id": "L01.S23",
+      "order": 23,
+      "start_min": 101,
+      "duration_min": 2,
+      "kind": "reading",
+      "title": "The roofline in three numbers",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "sys.roofline_model",
+        "math.flop_counting"
+      ],
+      "content": {
+        "body_md": "**The roofline in three numbers.** An accelerator gives you a peak compute rate and a memory bandwidth. An operation asks for FLOPs and for bytes moved. Their ratio is the **arithmetic intensity** I = FLOPs ÷ bytes, and\n\nattainable FLOP/s = min(peak, I × bandwidth).\n\nThe two limits meet at the **ridge point** = peak ÷ bandwidth: 989e12 ÷ 3.35e12 ≈ 295 FLOPs/byte for an H100, 459e12 ÷ 2.765e12 ≈ 166 for a TPU v5p.\n\nFor a matmul C[M,N] = A[M,K]·B[K,N] in bf16: FLOPs = 2·M·K·N and bytes = 2·(M·K + K·N + M·N).\n\n- **Decode, one token** (M = 1, K = N = 4096): I ≈ 1.0. About 300× below the ridge, so memory-bound: roughly 3.35 TFLOP/s of a 989 TFLOP/s chip. The weights must stream past for a single vector.\n- **Prefill or training** (M = 8192 tokens, K = N = 4096): I = 1638.4. Above the ridge on both chips, so compute-bound: the matmul can use the whole chip.\n\nSame weights, same code, a 300-fold difference in achievable speed. Batching more tokens per weight read is the lever, and it is why training, prefill and decode are engineered so differently (Lectures 9 and 21).",
+        "resource_ids": [
+          "R.web.jax-ml-github-io-scaling-book-roofline"
+        ]
+      },
+      "tutor_context": "Reading: arithmetic intensity, attainable = min(peak, I×bandwidth), ridge points 295/166, decode I≈1 versus prefill I=1638.4."
+    },
+    {
+      "segment_id": "L01.S24",
+      "order": 24,
+      "start_min": 103,
+      "duration_min": 2,
+      "kind": "quiz",
+      "title": "Check: price a 7B model",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "train.flop_memory_arithmetic",
+        "math.flop_counting"
+      ],
+      "content": {
+        "quiz_ids": [
+          "L01.Q07",
+          "L01.Q08"
+        ]
+      },
+      "tutor_context": "Baseline: 7B params × 16 bytes = 112 GB. Remedial matmul FLOP count appears if needed."
+    },
+    {
+      "segment_id": "L01.S25",
+      "order": 25,
+      "start_min": 105,
+      "duration_min": 11,
+      "kind": "exercise",
+      "title": "Exercise 4: FLOPs, intensity and a roofline analyzer",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "train.flop_memory_arithmetic",
+        "sys.roofline_model",
+        "math.flop_counting"
+      ],
+      "content": {
+        "exercise_id": "L01.EX4"
+      },
+      "tutor_context": "Coding gemm_flops, gemm_intensity, ridge_point, attainable_flops and the MEMORY_BOUND/COMPUTE_BOUND classifier for H100 and TPU v5p."
+    },
+    {
+      "segment_id": "L01.S26",
+      "order": 26,
+      "start_min": 116,
+      "duration_min": 2,
+      "kind": "quiz",
+      "title": "Exit check: roofline and a stretch",
+      "tier": 3,
+      "objective_ids": [
+        "L01.O4",
+        "L01.O2"
+      ],
+      "concept_ids": [
+        "sys.roofline_model",
+        "autodiff.jvp_forward_mode"
+      ],
+      "content": {
+        "quiz_ids": [
+          "L01.Q09",
+          "L01.Q10"
+        ]
+      },
+      "tutor_context": "Baseline: decode on an H100 is memory-bound at ~3.35 TFLOP/s. Stretch: Hessian-vector product as jvp of grad."
+    },
+    {
+      "segment_id": "L01.S27",
+      "order": 27,
+      "start_min": 118,
+      "duration_min": 2,
+      "kind": "recap",
+      "title": "Recap and the bridge to Lecture 2",
+      "tier": 2,
+      "objective_ids": [
+        "L01.O1",
+        "L01.O2",
+        "L01.O3",
+        "L01.O4"
+      ],
+      "concept_ids": [],
+      "content": {
+        "body_md": "**What you can now do.**\n\n- Predict what `jit` traces, when it re-traces, and keep state in pytrees with explicit keys.\n- Read a Jacobian as rows (outputs) by columns (inputs), compute J·v and uᵀ·J, and explain why `grad` is one VJP.\n- Train, encode and decode with byte-level BPE.\n- Price a model: 16 bytes per parameter to train, about 6·N·D FLOPs, and memory- versus compute-bound on a roofline.\n\n**Before Lecture 2.** Finish the after-class parts of exercises 2–4 (each has its own `…StretchTest` class) and skim the scaling book's roofline chapter. From Lecture 2 on, every lecture continues to ship a runnable starter (`labs/lecture_NN/exercises.py`) and pytest suite (`labs/lecture_NN/lab_test.py`) run with `LAB_STARTER=1`.\n\n**Next: Lecture 2** turns these pieces into a model. The token ids from your BPE index an embedding table in a parameter pytree; a pure `forward(params, ids, cfg)` applies attention and MLP blocks with `lax.scan`; `count_params` and the FLOP calculator check your predictions line by line."
+      },
+      "tutor_context": "Recap of the four objectives and how each artifact is reused in Lecture 2 (Transformer forward pass)."
+    }
+  ],
+  "media": [
+    {
+      "media_id": "L01.M1",
+      "kind": "manim",
+      "title": "Jacobians, JVP and VJP: why backprop is one pass",
+      "file": "lecture_01/l01_jax_vjp_jvp_jacobian.mp4",
+      "duration_s": 70,
+      "chapters": [
+        {
+          "t_s": 1,
+          "title": "1. What is the Jacobian J ∈ ℝᵐˣⁿ?"
+        },
+        {
+          "t_s": 18,
+          "title": "2. Why Full Materialization Explodes (O(m·n))"
+        },
+        {
+          "t_s": 33,
+          "title": "3. Forward-Mode JVP (jax.jvp) — Column-Wise Sweep"
+        },
+        {
+          "t_s": 51,
+          "title": "4. Reverse-Mode VJP (jax.vjp / jax.grad) — 1-Pass Collapse"
+        }
+      ],
+      "transcript_md": "When a neural network maps n input parameters to m outputs, its local linear sensitivity is captured by a single matrix: the Jacobian J. Each entry J i j tells us how output i nudges when we wiggle input j. So why do we never build this matrix for a large language model? With seven billion parameters, storing or computing a full m-by-n Jacobian scales as O of m times n, instantly blowing past hardware memory. Forward-mode autodiff, or jax dot j v p, avoids the full matrix by computing one Jacobian-vector product J v at a time. That sweeps one column per pass. Great when inputs are tiny, but for seven billion weights, you would need seven billion separate passes. Reverse-mode autodiff, jax dot v j p and jax dot grad, flips the multiplication to v transpose J, sweeping one row per pass. Because LLM training minimizes one scalar loss where m equals one, reverse mode collapses billions of passes into a single backward sweep.",
+      "alt": "Animation. A function from ℝⁿ to ℝᵐ and its m×n Jacobian grid of partial derivatives. Forward mode pushes one tangent vector through and yields one combination of columns per pass; reverse mode pulls one cotangent back and yields one combination of rows per pass. For a scalar loss the Jacobian is a single row, so one reverse pass gives the whole gradient, at the price of storing forward activations.",
+      "bytes": 2705210
+    },
+    {
+      "media_id": "L01.M2",
+      "kind": "manim",
+      "title": "The roofline: arithmetic intensity decides what limits you",
+      "file": "lecture_01/l01_roofline_arithmetic_intensity.mp4",
+      "duration_s": 76,
+      "chapters": [
+        {
+          "t_s": 1,
+          "title": "1. Hardware Speed Limits & The Ridge Point"
+        },
+        {
+          "t_s": 20,
+          "title": "2. The Log-Log Roofline Curve (H100 & TPU v5p)"
+        },
+        {
+          "t_s": 34,
+          "title": "3. Memory-Bound Decode vs Compute-Bound Prefill GEMM"
+        },
+        {
+          "t_s": 56,
+          "title": "4. @jax.jit XLA Kernel Fusion — Shifting Rightward"
+        }
+      ],
+      "transcript_md": "Every GPU and TPU lives under two hard physical speed limits: peak compute throughput in teraflops per second, and high-bandwidth memory speed in terabytes per second. Their ratio defines the hardware ridge point, roughly three hundred flops per byte on an H100. Plotting operational intensity against achieved throughput produces the Roofline Model. To the left of the ridge point, performance hits the slanted memory-bandwidth ceiling. To the right, the silicon finally reaches its flat compute roof. Single-token LLM decoding performs matrix-vector products, loading gigabytes of weights just to do two flops per parameter. It sits far left, deeply memory-bound. Large-batch prefill turns that into matrix-matrix multiplication, reusing weights to climb straight into the compute-bound plateau. What about elementwise layers like LayerNorm, Softmax, and GeLU? Run eagerly, each op shuttles tensors back and forth to HBM. With jax dot jit, XLA fuses them into one kernel, eliminating memory round-trips and pushing arithmetic intensity rightward toward peak speed.",
+      "alt": "Animation. Log-log plot of attainable FLOP/s against arithmetic intensity in FLOPs per byte. A sloped line (intensity × memory bandwidth) meets a flat roof (peak compute) at the ridge point: 295 FLOPs/byte for an H100, 166 for a TPU v5p. Single-token decode sits far left at about 1 FLOP/byte (memory-bound); a large prefill or training matmul sits on the roof at about 1638 (compute-bound). Fusing operations under jit moves a workload to the right.",
+      "bytes": 2518768
+    },
+    {
+      "media_id": "L01.M3",
+      "kind": "diagram",
+      "title": "JAX execution pipeline",
+      "file": "lecture_01/l01_jax_execution_pipeline.png",
+      "alt": "Diagram. A pure Python function is traced with abstract shape-and-dtype inputs into a jaxpr; transforms such as grad and vmap rewrite the jaxpr; XLA fuses and compiles it; the result runs on a GPU or TPU. A side note: a new input shape or dtype triggers a re-trace.",
+      "bytes": 843505
+    },
+    {
+      "media_id": "L01.M4",
+      "kind": "diagram",
+      "title": "Byte-pair encoding merge loop",
+      "file": "lecture_01/l01_bpe_tokenization_flow.png",
+      "alt": "Diagram. Text becomes UTF-8 bytes; adjacent pairs are counted; the most frequent pair is merged into a new token id (256, 257, …); the loop repeats until the vocabulary is full. Shorter token sequences mean fewer attention FLOPs.",
+      "bytes": 780338
+    },
+    {
+      "media_id": "L01.M5",
+      "kind": "diagram",
+      "title": "Anatomy of LLM training memory",
+      "file": "lecture_01/l01_llm_memory_anatomy.png",
+      "alt": "Diagram. A stacked bar of bytes per parameter during mixed-precision AdamW training: bf16 weights 2, bf16 gradients 2, fp32 master weights 4, Adam first moment 4, Adam second moment 4, total 16; 7 billion parameters need 112 GB. A separate block shows activations, which scale with batch × sequence × width × layers.",
+      "bytes": 755905
+    },
+    {
+      "media_id": "L01.V1",
+      "kind": "youtube",
+      "start_s": 0,
+      "end_s": 300,
+      "chapters": [],
+      "window_verified": false,
+      "alt": "Stanford CS336, Lecture 1 (Percy Liang): course overview and tokenization.",
+      "title": "Stanford CS336 Language Modeling from Scratch | Spring 2025 | Lecture 1: Overview and Tokenization",
+      "youtube_id": "SQ3fZ1sAqXI",
+      "url": "https://www.youtube.com/watch?v=SQ3fZ1sAqXI",
+      "resource_id": "R.yt.SQ3fZ1sAqXI",
+      "duration_s": 4800,
+      "speaker": "Percy Liang",
+      "channel": "Stanford Online"
+    },
+    {
+      "media_id": "L01.V2",
+      "kind": "youtube",
+      "start_s": 0,
+      "end_s": null,
+      "chapters": [],
+      "window_verified": false,
+      "alt": "Grant Sanderson (Khan Academy): the Jacobian matrix as the local linear map of a multivariable function.",
+      "title": "The Jacobian matrix",
+      "youtube_id": "bohL918kXQk",
+      "url": "https://www.youtube.com/watch?v=bohL918kXQk",
+      "resource_id": "R.yt.bohL918kXQk",
+      "duration_s": 300,
+      "speaker": "Grant Sanderson (Khan Academy)",
+      "channel": "Khan Academy"
+    },
+    {
+      "media_id": "L01.V3",
+      "kind": "youtube",
+      "start_s": 0,
+      "end_s": 300,
+      "chapters": [
+        {
+          "t_s": 0,
+          "title": "Intro: Tokenization, GPT-2 paper, and tokenization-related issues"
+        },
+        {
+          "t_s": 350,
+          "title": "Tokenization by example in a Web UI (tiktokenizer)"
+        },
+        {
+          "t_s": 1430,
+          "title": "Byte Pair Encoding (BPE) algorithm walkthrough"
+        }
+      ],
+      "window_verified": true,
+      "alt": "Andrej Karpathy: Let's build the GPT Tokenizer.",
+      "title": "Let's build the GPT Tokenizer",
+      "youtube_id": "zduSFxRajkE",
+      "url": "https://www.youtube.com/watch?v=zduSFxRajkE",
+      "resource_id": "R.yt.zduSFxRajkE",
+      "duration_s": 7980,
+      "speaker": "Andrej Karpathy",
+      "channel": "Andrej Karpathy"
+    },
+    {
+      "media_id": "L01.V4",
+      "kind": "youtube",
+      "start_s": 0,
+      "end_s": 240,
+      "chapters": [
+        {
+          "t_s": 0,
+          "title": "How batch size affects token cost and speed"
+        },
+        {
+          "t_s": 1919,
+          "title": "How MoE models are laid out across GPU racks"
+        },
+        {
+          "t_s": 2822,
+          "title": "How pipeline parallelism spreads model layers across racks"
+        }
+      ],
+      "window_verified": true,
+      "alt": "Dwarkesh Patel interviews Reiner Pope about how large language models are trained and served.",
+      "title": "How GPT, Claude, and Gemini are actually trained and served – Reiner Pope",
+      "youtube_id": "xmkSf5IS-zw",
+      "url": "https://www.youtube.com/watch?v=xmkSf5IS-zw",
+      "resource_id": "R.yt.xmkSf5IS-zw",
+      "speaker": "Reiner Pope (interviewed by Dwarkesh Patel)",
+      "channel": "Dwarkesh Patel"
+    }
+  ],
+  "resources": [
+    {
+      "resource_id": "R.yt.SQ3fZ1sAqXI",
+      "kind": "video",
+      "title": "Stanford CS336 Language Modeling from Scratch | Spring 2025 | Lecture 1: Overview and Tokenization",
+      "url": "https://www.youtube.com/watch?v=SQ3fZ1sAqXI",
+      "verified": true,
+      "authors": "Percy Liang",
+      "year": 2025,
+      "youtube_id": "SQ3fZ1sAqXI",
+      "approx_minutes": 80,
+      "channel": "Stanford Online"
+    },
+    {
+      "resource_id": "R.yt.bohL918kXQk",
+      "kind": "video",
+      "title": "The Jacobian matrix",
+      "url": "https://www.youtube.com/watch?v=bohL918kXQk",
+      "verified": true,
+      "authors": "Grant Sanderson (Khan Academy)",
+      "year": 2017,
+      "youtube_id": "bohL918kXQk",
+      "approx_minutes": 5,
+      "channel": "Khan Academy"
+    },
+    {
+      "resource_id": "R.yt.zduSFxRajkE",
+      "kind": "video",
+      "title": "Let's build the GPT Tokenizer",
+      "url": "https://www.youtube.com/watch?v=zduSFxRajkE",
+      "verified": true,
+      "authors": "Andrej Karpathy",
+      "year": 2024,
+      "youtube_id": "zduSFxRajkE",
+      "approx_minutes": 133,
+      "channel": "Andrej Karpathy"
+    },
+    {
+      "resource_id": "R.web.docs-jax-dev-en-latest-101-index-html",
+      "kind": "doc",
+      "title": "JAX 101 Tutorial",
+      "url": "https://docs.jax.dev/en/latest/101/index.html",
+      "verified": true,
+      "note": "JAX 101: read 'Just-in-time compilation' and 'Pytrees' after class."
+    },
+    {
+      "resource_id": "R.web.docs-jax-dev-en-latest-notebooks-common-gotchas-in-jax-html",
+      "kind": "doc",
+      "title": "JAX Sharp Bits (Common Gotchas)",
+      "url": "https://docs.jax.dev/en/latest/notebooks/Common_Gotchas_in_JAX.html",
+      "verified": true,
+      "note": "The sharp bits: purity, in-place updates, random numbers, control flow."
+    },
+    {
+      "resource_id": "R.web.docs-jax-dev-en-latest-101-pytrees-html",
+      "kind": "doc",
+      "title": "JAX Pytrees",
+      "url": "https://docs.jax.dev/en/latest/101/pytrees.html",
+      "verified": true,
+      "note": "Reference for exercise 1."
+    },
+    {
+      "resource_id": "R.web.docs-jax-dev-en-latest-201-jit-html",
+      "kind": "doc",
+      "title": "JAX JIT Compilation",
+      "url": "https://docs.jax.dev/en/latest/201/jit.html",
+      "verified": true,
+      "note": "How tracing and caching work."
+    },
+    {
+      "resource_id": "R.web.docs-jax-dev-en-latest-101-transformations-html",
+      "kind": "doc",
+      "title": "JAX Transformations (vmap & grad)",
+      "url": "https://docs.jax.dev/en/latest/101/transformations.html",
+      "verified": true,
+      "note": "grad and vmap as composable transformations."
+    },
+    {
+      "resource_id": "R.web.docs-jax-dev-en-latest-notebooks-autodiff-cookbook-html",
+      "kind": "doc",
+      "title": "JAX Autodiff Cookbook (grad / jvp / vjp / jacfwd / jacrev)",
+      "url": "https://docs.jax.dev/en/latest/notebooks/autodiff_cookbook.html",
+      "verified": true,
+      "note": "Sections on JVPs and VJPs: the reference for exercise 2."
+    },
+    {
+      "resource_id": "R.arxiv.1508.07909",
+      "kind": "paper",
+      "title": "Neural Machine Translation of Rare Words with Subword Units (BPE)",
+      "url": "https://arxiv.org/abs/1508.07909",
+      "verified": true,
+      "authors": "Sennrich et al.",
+      "year": 2015,
+      "note": "BPE for subword units; §3.2 describes the merge loop used in exercise 3.",
+      "snippet_md": "Paraphrase: start from a vocabulary of single symbols, repeatedly count adjacent symbol pairs and merge the most frequent pair into a new symbol; the number of merges is the only hyperparameter."
+    },
+    {
+      "resource_id": "R.arxiv.1910.02054",
+      "kind": "paper",
+      "title": "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models",
+      "url": "https://arxiv.org/abs/1910.02054",
+      "verified": true,
+      "authors": "Rajbhandari et al.",
+      "year": 2019,
+      "note": "ZeRO; §3.1 is the source of the 16 bytes per parameter accounting.",
+      "snippet_md": "Paraphrase: with mixed-precision Adam, Ψ parameters need 2Ψ + 2Ψ bytes of fp16 weights and gradients plus 12Ψ bytes of fp32 weights, momentum and variance: 16Ψ bytes in total."
+    },
+    {
+      "resource_id": "R.arxiv.2001.08361",
+      "kind": "paper",
+      "title": "Scaling Laws for Neural Language Models",
+      "url": "https://arxiv.org/abs/2001.08361",
+      "verified": true,
+      "authors": "Kaplan et al.",
+      "year": 2020,
+      "note": "Kaplan et al.; §2.1 gives forward ≈ 2N and training ≈ 6N FLOPs per token.",
+      "snippet_md": "Paraphrase: a forward pass costs about 2N FLOPs per token for N non-embedding parameters, the backward pass about twice that, so training compute is roughly 6·N per token."
+    },
+    {
+      "resource_id": "R.arxiv.2203.15556",
+      "kind": "paper",
+      "title": "Training Compute-Optimal Large Language Models (Chinchilla)",
+      "url": "https://arxiv.org/abs/2203.15556",
+      "verified": true,
+      "authors": "Hoffmann et al.",
+      "year": 2022,
+      "note": "Chinchilla: how to split a compute budget C ≈ 6·N·D between parameters and tokens (Lecture 8)."
+    },
+    {
+      "resource_id": "R.web.jax-ml-github-io-scaling-book",
+      "kind": "book",
+      "title": "How to Scale Your Model: A Systems View of LLMs on TPUs",
+      "url": "https://jax-ml.github.io/scaling-book/",
+      "verified": true,
+      "authors": "Jacob Austin, Sholto Douglas, Roy Frostig, Anselm Levskaya, Charlie Chen, Sharad Vikram, Federico Lebron, Peter Choy, Vinay Ramasesh, Albert Webson",
+      "note": "How to Scale Your Model: the systems companion to this course."
+    },
+    {
+      "resource_id": "R.web.jax-ml-github-io-scaling-book-roofline",
+      "kind": "book",
+      "title": "Intro to Rooflines (All About Rooflines)",
+      "url": "https://jax-ml.github.io/scaling-book/roofline/",
+      "verified": true,
+      "note": "The roofline chapter: read before Lecture 9; skim after exercise 4."
+    },
+    {
+      "resource_id": "R.web.jax-ml-github-io-scaling-book-transformers",
+      "kind": "book",
+      "title": "Transformers (How to Scale Your Model)",
+      "url": "https://jax-ml.github.io/scaling-book/transformers/",
+      "verified": true,
+      "note": "Parameter and FLOP counting for Transformers."
+    },
+    {
+      "resource_id": "R.web.oreilly-com-library-view-deep-learning-with-9781633438880",
+      "kind": "book",
+      "title": "Deep Learning with JAX",
+      "url": "https://www.oreilly.com/library/view/deep-learning-with/9781633438880/",
+      "verified": true,
+      "authors": "Grigory Sapunov",
+      "note": "Deep Learning with JAX (Sapunov): Ch 1 (why JAX), Ch 4 (gradients), Ch 10 (pytrees)."
+    },
+    {
+      "resource_id": "R.web.oreilly-com-library-view-build-a-large-9781633437166",
+      "kind": "book",
+      "title": "Build a Large Language Model (From Scratch) — O'Reilly Online Learning",
+      "url": "https://www.oreilly.com/library/view/build-a-large/9781633437166/",
+      "verified": true,
+      "note": "Build a Large Language Model (From Scratch) (Raschka): Ch 2 on tokenization."
+    },
+    {
+      "resource_id": "R.web.cs336-stanford-edu",
+      "kind": "doc",
+      "title": "Stanford CS336 Canonical Website",
+      "url": "https://cs336.stanford.edu/",
+      "verified": true,
+      "note": "Stanford CS336: this lecture's BPE and resource-accounting material follows its first two lectures."
+    },
+    {
+      "resource_id": "R.yt.tIeHLnjs5U8",
+      "kind": "video",
+      "title": "Backpropagation calculus | Deep Learning Chapter 4",
+      "url": "https://www.youtube.com/watch?v=tIeHLnjs5U8",
+      "verified": true,
+      "authors": "Grant Sanderson (3Blue1Brown)",
+      "year": 2017,
+      "youtube_id": "tIeHLnjs5U8",
+      "approx_minutes": 10,
+      "note": "Optional: 3Blue1Brown, backpropagation calculus (chain rule on a network).",
+      "channel": "3Blue1Brown"
+    },
+    {
+      "resource_id": "R.yt.Vnga_psnCAo",
+      "kind": "video",
+      "title": "Local linearity for a multivariable function",
+      "url": "https://www.youtube.com/watch?v=Vnga_psnCAo",
+      "verified": true,
+      "authors": "Grant Sanderson (Khan Academy)",
+      "youtube_id": "Vnga_psnCAo",
+      "approx_minutes": 6,
+      "note": "Optional bridge: local linearity, the idea behind the Jacobian.",
+      "channel": "Khan Academy"
+    },
+    {
+      "resource_id": "R.yt.VMj-3S1tku0",
+      "kind": "video",
+      "title": "The spelled-out intro to neural networks and backpropagation: building micrograd",
+      "url": "https://www.youtube.com/watch?v=VMj-3S1tku0",
+      "verified": true,
+      "authors": "Andrej Karpathy",
+      "year": 2022,
+      "youtube_id": "VMj-3S1tku0",
+      "note": "Optional: Karpathy's micrograd, reverse-mode autodiff built from nothing.",
+      "channel": "Andrej Karpathy"
+    },
+    {
+      "resource_id": "R.yt.xmkSf5IS-zw",
+      "kind": "video",
+      "title": "How GPT, Claude, and Gemini are actually trained and served – Reiner Pope",
+      "url": "https://www.youtube.com/watch?v=xmkSf5IS-zw",
+      "verified": true,
+      "authors": "Reiner Pope (interviewed by Dwarkesh Patel)",
+      "year": 2026,
+      "youtube_id": "xmkSf5IS-zw",
+      "note": "Reiner Pope on how frontier models are trained and served; rooflines in practice.",
+      "channel": "Dwarkesh Patel"
+    },
+    {
+      "resource_id": "R.yt.fKd8s29e-l4",
+      "kind": "video",
+      "title": "Lecture 8: The GPT Tokenizer: Byte Pair Encoding",
+      "url": "https://www.youtube.com/watch?v=fKd8s29e-l4",
+      "verified": true,
+      "year": 2024,
+      "youtube_id": "fKd8s29e-l4",
+      "note": "Optional: Vizuara's walkthrough of the GPT tokenizer and BPE.",
+      "channel": "Vizuara"
+    },
+    {
+      "resource_id": "R.web.cs336-playlist",
+      "kind": "doc",
+      "title": "Stanford CS336 Spring 2025 Official YouTube Playlist (Stanford Online)",
+      "url": "https://www.youtube.com/playlist?list=PLoROMvodv4rOY23Y0BoGoBGgQ1zmU_MT_",
+      "verified": true,
+      "note": "Official course playlist. Opens on YouTube; these lectures are not playable in the in-app player."
+    }
+  ],
+  "exercises": [
+    {
+      "exercise_id": "L01.EX1",
+      "title": "Pytree parameter surgery and a memory budget",
+      "objective_ids": [
+        "L01.O1",
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "jax.pytrees",
+        "train.flop_memory_arithmetic"
+      ],
+      "est_min": 10,
+      "homework_min": 0,
+      "difficulty": "warm-up",
+      "starter_status": "bundled_runnable",
+      "test_class": "BudgetTest",
+      "functions": [
+        "count_params",
+        "tree_bytes",
+        "cast_floating",
+        "memory_budget"
+      ],
+      "stretch_functions": [],
+      "brief_md": "**In class (10 min):** all four functions; start with `count_params` and `memory_budget`, since `tree_bytes` and `cast_floating` are a few lines each once those work.\n\nGiven any nested pytree of weights, compute what it costs to hold and to train.\n\n- `count_params(tree)`: sum the sizes of all leaves from `jax.tree_util.tree_leaves`, using Python ints.\n- `tree_bytes(tree)`: `size × dtype.itemsize` summed over array leaves.\n- `cast_floating(tree, dtype)`: `tree_map` that casts only floating JAX arrays (for example to `jnp.bfloat16`) and returns a new tree.\n- `memory_budget(params)`: `Budget(parameters, bf16_bytes, adamw_bytes)` computing serving weight bytes and mixed-precision AdamW static training-state bytes per the specification in `labs/lecture_01/exercises.py` (activations excluded; we derive the full per-tensor breakdown in Block D).",
+      "hints_md": "- A leaf's size is the product of its shape; a scalar counts as 1.\n- `jnp.issubdtype(x.dtype, jnp.floating)` tells you whether to cast; leave integer token ids and masks alone.\n- Sanity check: confirm `bf16_bytes` scales linearly with parameter count `N` (2 bytes/param in bf16) and that `adamw_bytes` matches the exact static-state multiplier specified in `exercises.py`.",
+      "done_when_md": "`BudgetTest` passes against your code (`LAB_STARTER=1`).",
+      "starter_file": "labs/lecture_01/exercises.py",
+      "test_file": "labs/lecture_01/lab_test.py",
+      "test_command": "LAB_STARTER=1 python -m pytest lab_test.py::BudgetTest",
+      "test_command_cwd": "labs/lecture_01"
+    },
+    {
+      "exercise_id": "L01.EX2",
+      "title": "Jacobians from first principles: full Jacobian versus JVP versus VJP",
+      "objective_ids": [
+        "L01.O2",
+        "L01.O1"
+      ],
+      "concept_ids": [
+        "math.jacobian",
+        "autodiff.jvp_forward_mode",
+        "autodiff.vjp_reverse_mode",
+        "jax.grad",
+        "jax.vmap",
+        "jax.tracing_jit"
+      ],
+      "est_min": 17,
+      "homework_min": 20,
+      "difficulty": "core",
+      "starter_status": "bundled_runnable",
+      "test_class": "JacobianTest",
+      "functions": [
+        "mlp",
+        "jacobian_products",
+        "loss",
+        "grad_via_vjp",
+        "train_step"
+      ],
+      "stretch_functions": [
+        "jacobian_by_jvp_columns",
+        "jacobian_by_vjp_rows"
+      ],
+      "brief_md": "**In class (17 min):** `mlp`, `loss` and `grad_via_vjp`, then start `jacobian_products`. **Homework (about 20 min):** finish `jacobian_products` and `train_step`, then the two after-class Jacobian builders.\n\nMake the m×n picture concrete on a tiny MLP.\n\n- `mlp(weights, x)` = `tanh(x @ up) @ down` and `loss(weights, x, target)` = the mean squared error of `mlp(weights, x)` against `target`.\n- `jacobian_products(weights, x, tangent, cotangent)`: return `(jacfwd, jacrev, J @ v, u @ J)`, computing the last two with `jax.jvp` and `jax.vjp`, never by multiplying with a materialised Jacobian.\n- `grad_via_vjp(f, params)`: the gradient of a scalar loss as ONE pullback of `ones_like(f(params))`; it must equal `jax.grad`.\n- `train_step(weights, inputs, targets, learning_rate)`: jitted SGD using `vmap(value_and_grad(loss), in_axes=(None, 0, 0))`, averaging per-example gradients. Inspect it with `jax.make_jaxpr`.\n- After class (checked by `JacobianStretchTest`, not by `JacobianTest`): `jacobian_by_jvp_columns(f, x)` builds the whole Jacobian from n JVPs (columns) and `jacobian_by_vjp_rows(f, x)` from m VJPs (rows); count the passes.",
+      "hints_md": "- `y, jv = jax.jvp(f, (x,), (v,))` and `y, pullback = jax.vjp(f, x)`; `pullback(u)` returns a one-element tuple.\n- Close over `weights` with a lambda so the Jacobian is with respect to `x`.\n- If a concrete-value error appears inside `train_step`, you branched in Python on a traced array.",
+      "done_when_md": "`JacobianTest` passes with `LAB_STARTER=1`; it uses only the five core functions. `JacobianStretchTest` checks the two after-class builders. You can say how many passes each mode needs for an m×n Jacobian, and why a loss needs one.",
+      "starter_file": "labs/lecture_01/exercises.py",
+      "test_file": "labs/lecture_01/lab_test.py",
+      "test_command": "LAB_STARTER=1 python -m pytest lab_test.py::JacobianTest",
+      "stretch_test_class": "JacobianStretchTest",
+      "stretch_test_command": "LAB_STARTER=1 python -m pytest lab_test.py::JacobianStretchTest",
+      "test_command_cwd": "labs/lecture_01"
+    },
+    {
+      "exercise_id": "L01.EX3",
+      "title": "A byte-level BPE tokenizer from scratch",
+      "objective_ids": [
+        "L01.O3"
+      ],
+      "concept_ids": [
+        "tfm.bpe_tokenization"
+      ],
+      "est_min": 17,
+      "homework_min": 15,
+      "difficulty": "core",
+      "starter_status": "bundled_runnable",
+      "test_class": "BpeTest",
+      "functions": [
+        "train_bpe",
+        "encode",
+        "decode"
+      ],
+      "stretch_functions": [
+        "compression_ratio"
+      ],
+      "brief_md": "**In class (17 min):** `train_bpe` and `encode`. **Homework (about 15 min):** `decode` with its error cases, then the after-class `compression_ratio`.\n\nImplement the tokenizer every later lecture will feed on.\n\n- `train_bpe(text, vocab_size)`: ids 0–255 are raw bytes. Repeatedly count adjacent pairs (overlaps count), pick the most frequent (ties: smallest integer pair), and replace non-overlapping occurrences left to right with id `256 + merge_index`. Return the ordered merges.\n- `encode(text, merges)`: replay the merges in learned order on the UTF-8 bytes; never recount frequencies.\n- `decode(ids, merges)`: expand ids to bytes, concatenate, then decode UTF-8 once.\n- After class (checked by `BpeStretchTest`, not by `BpeTest`): `compression_ratio(text, merges)` in UTF-8 bytes per token, and its effect on attention cost.",
+      "hints_md": "- Write one helper `merge(ids, pair, new_id)` and use it in both `train_bpe` and `encode`.\n- Decode only after concatenating all bytes: a multi-byte character can be split across tokens.\n- Check by hand: `aaabdaaabac` → first merge (a, a) → 9 tokens.",
+      "done_when_md": "`BpeTest` passes with `LAB_STARTER=1`, including round-trip on multi-byte UTF-8 text; it does not call `compression_ratio`. `BpeStretchTest` checks `compression_ratio`.",
+      "starter_file": "labs/lecture_01/exercises.py",
+      "test_file": "labs/lecture_01/lab_test.py",
+      "test_command": "LAB_STARTER=1 python -m pytest lab_test.py::BpeTest",
+      "stretch_test_class": "BpeStretchTest",
+      "stretch_test_command": "LAB_STARTER=1 python -m pytest lab_test.py::BpeStretchTest",
+      "test_command_cwd": "labs/lecture_01"
+    },
+    {
+      "exercise_id": "L01.EX4",
+      "title": "FLOPs, arithmetic intensity and a roofline analyzer",
+      "objective_ids": [
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "train.flop_memory_arithmetic",
+        "sys.roofline_model",
+        "math.flop_counting"
+      ],
+      "est_min": 11,
+      "homework_min": 15,
+      "difficulty": "core",
+      "starter_status": "bundled_runnable",
+      "test_class": "RooflineTest",
+      "functions": [
+        "gemm_flops",
+        "gemm_intensity",
+        "ridge_point",
+        "attainable_flops",
+        "roofline"
+      ],
+      "stretch_functions": [
+        "training_flops"
+      ],
+      "brief_md": "**In class (11 min):** `gemm_flops` and `gemm_intensity`. **Homework (about 15 min):** `ridge_point`, `attainable_flops` and `roofline`, then the after-class `training_flops`.\n\nTurn the roofline into code.\n\n- `gemm_flops(m, n, k)` = 2·m·n·k for C[M,N] = A[M,K] @ B[K,N].\n- `gemm_intensity(m, n, k, bytes_per_element=2)` = FLOPs ÷ bytes moved, reading A and B once and writing C once: 2·M·N·K ÷ ((M·K + K·N + M·N)·b).\n- `ridge_point(hardware)` = peak FLOP/s ÷ bandwidth; `attainable_flops` = min(peak, intensity × bandwidth); `roofline` returns `MEMORY_BOUND` below the ridge and `COMPUTE_BOUND` at or above it.\n- Use `H100_SXM = (989e12, 3.35e12)` and `TPU_V5P = (459e12, 2.765e12)`.\n- After class (checked by `RooflineStretchTest`, not by `RooflineTest`): `training_flops` = 6·N·D plus the exact attention term.",
+      "hints_md": "- Decode mat-vec M=1, K=N=4096 → intensity ≈ 1.0 FLOP/byte: memory-bound on both chips.\n- Prefill/training GEMM M=8192, K=N=4096 → intensity = 1638.4: compute-bound on both chips.\n- Ridge points: ≈ 295 (H100) and ≈ 166 (TPU v5p) FLOPs per byte.",
+      "done_when_md": "`RooflineTest` passes with `LAB_STARTER=1` and you can place decode and prefill on the roofline without the code; it does not call `training_flops`. `RooflineStretchTest` checks `training_flops`.",
+      "starter_file": "labs/lecture_01/exercises.py",
+      "test_file": "labs/lecture_01/lab_test.py",
+      "test_command": "LAB_STARTER=1 python -m pytest lab_test.py::RooflineTest",
+      "stretch_test_class": "RooflineStretchTest",
+      "stretch_test_command": "LAB_STARTER=1 python -m pytest lab_test.py::RooflineStretchTest",
+      "test_command_cwd": "labs/lecture_01"
+    }
+  ],
+  "quizzes": [
+    {
+      "quiz_id": "L01.Q01",
+      "band": "baseline",
+      "type": "mcq",
+      "segment_id": "L01.S05",
+      "objective_ids": [
+        "L01.O1"
+      ],
+      "concept_ids": [
+        "jax.tracing_jit",
+        "jax.pure_functions"
+      ],
+      "prompt": "Because `@jax.jit` expects pure functions, a `print('tracing')` inside it is a Python side effect that runs only during tracing. You call it four times: twice with float32 shape (8,), then twice with shape (16,). How many times is it printed?",
+      "choices": [
+        "0",
+        "1",
+        "2",
+        "4"
+      ],
+      "answer_index": 2,
+      "explanation": "JAX traces pure array operations once per input shape/dtype signature; Python side effects execute only while tracing, so two signatures give two prints (and mutate no traced values).",
+      "show_when": {
+        "mode": "always",
+        "conditions": []
+      }
+    },
+    {
+      "quiz_id": "L01.Q02",
+      "band": "baseline",
+      "type": "mcq",
+      "segment_id": "L01.S05",
+      "objective_ids": [
+        "L01.O1"
+      ],
+      "concept_ids": [
+        "jax.pytrees",
+        "jax.vmap",
+        "jax.prng_keys"
+      ],
+      "prompt": "You call `keys = jax.random.split(jax.random.key(0), 4)` and `batch = jax.vmap(lambda k: {'w': jax.random.normal(k, (3, 2)), 'b': jnp.zeros((3,))})(keys)`. What does `jax.tree_util.tree_map(lambda p: p.shape, batch)` return, and are the 4 `w` matrices distinct?",
+      "choices": [
+        "{'w': (4, 3, 2), 'b': (4, 3)}; yes, split gives distinct subkeys",
+        "{'w': (3, 2, 4), 'b': (3, 4)}; yes, vmap draws fresh RNG per row",
+        "{'w': (4, 3, 2), 'b': (4, 3)}; no, identical without a new seed",
+        "[(4, 3, 2), (4, 3)]; yes, split gives independent random subkeys"
+      ],
+      "answer_index": 0,
+      "explanation": "`split` produces 4 independent subkeys, `vmap` stacks every output leaf along leading axis 0, and `tree_map` preserves the dict structure while replacing each leaf with its shape.",
+      "show_when": {
+        "mode": "always",
+        "conditions": []
+      }
+    },
+    {
+      "quiz_id": "L01.Q03",
+      "band": "baseline",
+      "type": "mcq",
+      "segment_id": "L01.S10",
+      "objective_ids": [
+        "L01.O2"
+      ],
+      "concept_ids": [
+        "autodiff.vjp_reverse_mode",
+        "autodiff.jvp_forward_mode",
+        "autodiff.computational_graph"
+      ],
+      "prompt": "A loss maps n = 1,000,000 parameters to m = 1 scalar through a computational graph. How many passes does each autodiff mode need to obtain the full gradient?",
+      "choices": [
+        "Forward mode (JVP): 1 pass; reverse mode (VJP): 1,000,000 passes",
+        "Reverse mode (VJP): 1 pass; forward mode (JVP): 1,000,000 passes",
+        "Both need 1 pass",
+        "Both need 1,000,000 passes"
+      ],
+      "answer_index": 1,
+      "explanation": "The Jacobian is 1×n. Reverse mode (VJP) walks the computational graph backward once from the single scalar output; forward mode (JVP) pushes one input column per pass, needing n passes.",
+      "show_when": {
+        "mode": "always",
+        "conditions": []
+      }
+    },
+    {
+      "quiz_id": "L01.Q04",
+      "band": "remedial",
+      "type": "mcq",
+      "segment_id": "L01.S10",
+      "objective_ids": [
+        "L01.O2"
+      ],
+      "concept_ids": [
+        "math.jacobian"
+      ],
+      "prompt": "g(a, b) = [a², a·b, b]. What is its Jacobian at (a, b) = (1, 2)?",
+      "choices": [
+        "[[2, 2, 0], [0, 1, 1]]",
+        "[[1, 0], [2, 1], [0, 2]]",
+        "[[2, 0], [2, 1], [0, 1]]",
+        "[[2, 0], [1, 2], [0, 1]]"
+      ],
+      "answer_index": 2,
+      "explanation": "Three outputs, two inputs: a 3×2 matrix. Rows are [2a, 0] = [2, 0], [b, a] = [2, 1] and [0, 1].",
+      "show_when": {
+        "mode": "if_any",
+        "conditions": [
+          {
+            "type": "missed",
+            "quiz_id": "L01.Q03"
+          },
+          {
+            "type": "gap_open",
+            "concept_id": "math.jacobian"
+          },
+          {
+            "type": "mastery_below",
+            "concept_id": "math.jacobian",
+            "threshold": 0.6
+          }
+        ]
+      }
+    },
+    {
+      "quiz_id": "L01.Q05",
+      "band": "baseline",
+      "type": "mcq",
+      "segment_id": "L01.S16",
+      "objective_ids": [
+        "L01.O3"
+      ],
+      "concept_ids": [
+        "tfm.bpe_tokenization"
+      ],
+      "prompt": "Byte-level BPE is trained on the 11-byte string `aaabdaaabac`. The most frequent adjacent pair is (a, a). After merging it left to right into the new id 256, how many tokens remain?",
+      "choices": [
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "answer_index": 2,
+      "explanation": "Each `aaa` run becomes [256, a]; two merges remove two tokens: 11 − 2 = 9, i.e. [256, a, b, d, 256, a, b, a, c].",
+      "show_when": {
+        "mode": "always",
+        "conditions": []
+      }
+    },
+    {
+      "quiz_id": "L01.Q06",
+      "band": "stretch",
+      "type": "mcq",
+      "segment_id": "L01.S16",
+      "objective_ids": [
+        "L01.O3",
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "tfm.bpe_tokenization",
+        "math.flop_counting"
+      ],
+      "prompt": "A tokenizer compresses text to 4 bytes per token on average. Compared with feeding raw bytes, by what factor do the attention-score FLOPs per layer (proportional to T²) shrink for the same text?",
+      "choices": [
+        "64×",
+        "4×",
+        "8×",
+        "16×"
+      ],
+      "answer_index": 3,
+      "explanation": "The sequence is 4× shorter and the score matrix has T² entries, so the cost falls by 4² = 16×.",
+      "show_when": {
+        "mode": "if_all",
+        "conditions": [
+          {
+            "type": "correct",
+            "quiz_id": "L01.Q05"
+          }
+        ]
+      }
+    },
+    {
+      "quiz_id": "L01.Q07",
+      "band": "baseline",
+      "type": "mcq",
+      "segment_id": "L01.S24",
+      "objective_ids": [
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "train.flop_memory_arithmetic"
+      ],
+      "prompt": "A 7-billion-parameter model is trained with bf16 weights and gradients plus fp32 master weights and AdamW moments. How much memory does this training state need, before any activations?",
+      "choices": [
+        "14 GB",
+        "56 GB",
+        "224 GB",
+        "112 GB"
+      ],
+      "answer_index": 3,
+      "explanation": "16 bytes per parameter (2 + 2 + 4 + 4 + 4): 7e9 × 16 = 112 GB, more than one 80 GB H100. 14 GB is the bf16 weights alone.",
+      "show_when": {
+        "mode": "always",
+        "conditions": []
+      }
+    },
+    {
+      "quiz_id": "L01.Q08",
+      "band": "remedial",
+      "type": "mcq",
+      "segment_id": "L01.S24",
+      "objective_ids": [
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "math.flop_counting"
+      ],
+      "prompt": "How many FLOPs does one matrix–vector product y = W·x cost when W has shape 4096×4096?",
+      "choices": [
+        "≈ 8.2e3",
+        "≈ 1.7e7",
+        "≈ 3.4e7",
+        "≈ 6.9e10"
+      ],
+      "answer_index": 2,
+      "explanation": "4096 dot products of length 4096, two FLOPs per element: 2·4096·4096 ≈ 3.4e7. (1.7e7 forgets the adds; 6.9e10 is 4096³, a full matmul without the adds; a full matmul is 2·4096³ ≈ 1.37e11.)",
+      "show_when": {
+        "mode": "if_any",
+        "conditions": [
+          {
+            "type": "missed",
+            "quiz_id": "L01.Q07"
+          },
+          {
+            "type": "gap_open",
+            "concept_id": "math.flop_counting"
+          },
+          {
+            "type": "mastery_below",
+            "concept_id": "math.flop_counting",
+            "threshold": 0.6
+          }
+        ]
+      }
+    },
+    {
+      "quiz_id": "L01.Q09",
+      "band": "baseline",
+      "type": "mcq",
+      "segment_id": "L01.S26",
+      "objective_ids": [
+        "L01.O4"
+      ],
+      "concept_ids": [
+        "sys.roofline_model"
+      ],
+      "prompt": "Single-token decode multiplies a 4096×4096 bf16 weight by one activation vector: about 1 FLOP per byte. On an H100 (989 TFLOP/s peak, 3.35 TB/s, ridge ≈ 295 FLOPs/byte), what limits it and roughly what can it attain?",
+      "choices": [
+        "Memory bandwidth: about 3.35 TFLOP/s",
+        "Compute: the full 989 TFLOP/s",
+        "Memory bandwidth: about 295 TFLOP/s",
+        "Neither: it runs exactly at the ridge point"
+      ],
+      "answer_index": 0,
+      "explanation": "Intensity 1 is far below the ridge of 295, so attainable speed is intensity × bandwidth = 1 × 3.35e12 FLOP/s, about 0.3% of peak.",
+      "show_when": {
+        "mode": "always",
+        "conditions": []
+      }
+    },
+    {
+      "quiz_id": "L01.Q10",
+      "band": "stretch",
+      "type": "mcq",
+      "segment_id": "L01.S26",
+      "objective_ids": [
+        "L01.O2"
+      ],
+      "concept_ids": [
+        "autodiff.jvp_forward_mode",
+        "autodiff.vjp_reverse_mode",
+        "jax.grad"
+      ],
+      "prompt": "You need Hessian-vector products H·v for a scalar loss with 10⁹ parameters, without ever forming H. Which expression does this at roughly the cost of a few gradient evaluations?",
+      "choices": [
+        "`jnp.dot(jax.jacfwd(jax.jacrev(loss))(params), v)`",
+        "`jax.jvp(jax.grad(loss), (params,), (v,))[1]`",
+        "`jax.jacfwd(loss)(params) * v`",
+        "`jax.vmap(jax.grad(loss))(v)`"
+      ],
+      "answer_index": 1,
+      "explanation": "Forward-over-reverse: `grad(loss)` maps ℝⁿ → ℝⁿ and its Jacobian is H, so one JVP of it gives H·v without materialising the n×n matrix.",
+      "show_when": {
+        "mode": "if_all",
+        "conditions": [
+          {
+            "type": "correct",
+            "quiz_id": "L01.Q03"
+          },
+          {
+            "type": "correct",
+            "quiz_id": "L01.Q09"
+          }
+        ]
+      }
+    }
+  ],
+  "tutor_guidance": {
+    "note_md": "Worked contrast examples for this lecture, computed with course.json gap_policy at the mastery prior. Use them to calibrate; the sidecar recomputes every number.",
+    "contrasts": [
+      {
+        "segment_id": "L01.S09",
+        "question": "What is a Jacobian?",
+        "primary_concept_id": "math.jacobian",
+        "probe": "definitional",
+        "t_lec": 2,
+        "t_q": 1,
+        "contrast_delta": 1,
+        "relation": "reviewed",
+        "gap_score": 0.7,
+        "severity": "moderate",
+        "response": "Answer with the 2×2 example on screen, then inject a bridge card and two check questions here; schedule a warm-up in L04, the next lecture that assumes it."
+      },
+      {
+        "segment_id": "L01.S09",
+        "question": "What does ∂ mean here, what is a partial derivative?",
+        "primary_concept_id": "math.partial_derivatives",
+        "probe": "definitional",
+        "t_lec": 2,
+        "t_q": 1,
+        "contrast_delta": 1,
+        "relation": "reviewed",
+        "gap_score": 0.7,
+        "severity": "moderate",
+        "response": "Bridge on partial derivatives first (it is a prerequisite of the Jacobian), then return to the Jacobian."
+      },
+      {
+        "segment_id": "L01.S09",
+        "question": "Why does the VJP give a row rather than a column?",
+        "primary_concept_id": "autodiff.vjp_reverse_mode",
+        "probe": "conceptual",
+        "t_lec": 2,
+        "t_q": 2,
+        "contrast_delta": 0,
+        "relation": "taught",
+        "gap_score": 0.0,
+        "severity": "on_level",
+        "response": "On-level: this is what the segment teaches. Explain with uᵀ·J on the worked example; record engagement, inject nothing."
+      },
+      {
+        "segment_id": "L01.S25",
+        "question": "How do I multiply two matrices, what is a matmul?",
+        "primary_concept_id": "math.vectors_matrices",
+        "probe": "definitional",
+        "t_lec": 3,
+        "t_q": 1,
+        "contrast_delta": 2,
+        "relation": "assumed",
+        "gap_score": 1.4,
+        "severity": "severe",
+        "response": "Severe: bridge now and add a prerequisite gate at the start of L02, which is all matmuls, plus a warm-up in the next lecture after that which assumes it. It is a root concept, so there is no deeper prerequisite to probe."
+      },
+      {
+        "segment_id": "L01.S04",
+        "question": "How does shard_map relate to vmap?",
+        "primary_concept_id": "dist.gspmd_shard_map",
+        "probe": "conceptual",
+        "t_lec": 2,
+        "t_q": 4,
+        "contrast_delta": -2,
+        "relation": "future",
+        "gap_score": 0.0,
+        "severity": "stretch",
+        "response": "Stretch: give a two-sentence preview, add a stretch card pointing to L14, and do not slow the lecture."
+      }
+    ]
+  }
+}

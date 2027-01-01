@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Learning Studio app icon: an open book with the teacher's rule.
+     Colours are lib/theme/theme.dart tokens. Original artwork.
+     tool/make_icons.py renders every platform icon from this file and reads
+     the #background rect and the #mark group separately. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect id="background" x="0" y="0" width="1024" height="1024" fill="#0B5D54"/>
+  <g id="mark">
+    <path d="M 492 332 C 420 278 318 268 220 296 L 220 704 C 318 676 420 686 492 740 Z" fill="#FAF8F3"/>
+    <path d="M 532 332 C 604 278 706 268 804 296 L 804 704 C 706 676 604 686 532 740 Z" fill="#FAF8F3"/>
+    <path d="M 276 396 C 334 386 390 392 438 414 L 438 446 C 390 424 334 418 276 428 Z" fill="#0B5D54"/>
+    <path d="M 276 482 C 334 472 390 478 438 500 L 438 532 C 390 510 334 504 276 514 Z" fill="#0B5D54"/>
+    <path d="M 276 568 C 334 558 390 564 438 586 L 438 618 C 390 596 334 590 276 600 Z" fill="#0B5D54"/>
+    <path d="M 690 282 L 746 282 L 746 500 L 718 466 L 690 500 Z" fill="#8A5200"/>
+  </g>
+</svg>

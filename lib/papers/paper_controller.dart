@@ -1,0 +1,304 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import '../app/app_controller.dart';
+import '../src/rust/api/types.dart';
+import 'fetch.dart';
+import 'pdf_view.dart';
+
+const pinnedFor = Duration(seconds: 4);
+const backChipFor = Duration(seconds: 8);
+
+/// One open paper: its record, the view's state and what the learner does.
+class PaperController extends ChangeNotifier {
+  PaperController(this.app, this.paperId) {
+    pdf.addListener(_onPdf);
+    fetch = PaperFetch(app.studio)..addListener(notifyListeners);
+  }
+
+  final AppController app;
+  final String paperId;
+  final pdf = PdfViewController();
+
+  /// Fetching or attaching the PDF of this paper.
+  late final PaperFetch fetch;
+
+  late PaperView view;
+  PaperSummary get summary => view.summary;
+
+  /// Bumped when the file changes, so the view loads it again.
+  int file = 0;
+
+  bool textView = false;
+  bool findOpen = false;
+  bool chromeHidden = false;
+  bool scanned = false;
+  bool bannerDismissed = false;
+  PdfOpenProblem? problem;
+
+  /// The pin just made, offered for **Undo**.
+  String? justPinned;
+
+  /// The highlight the learner tapped.
+  PaperPin? tappedPin;
+
+  final textScroll = ScrollController();
+  final findFocus = FocusNode(debugLabel: 'find');
+
+  Timer? _pinTimer, _backTimer;
+  int? _backPage;
+  bool _outlined = false, _checked = false, _disposed = false;
+
+  bool get hasPdf =>
+      summary.hasPdf &&
+      view.pdfPath != null &&
+      problem != PdfOpenProblem.missing;
+  bool get readable => hasPdf && problem == null;
+
+  int get page => pdf.ready ? pdf.page : summary.currentPage;
+  int? get pageCount => pdf.ready ? pdf.pageCount : summary.totalPages;
+
+  /// Opens the paper: a queued one becomes "reading" (R29.8).
+  Future<void> load() async {
+    view = await app.studio.openPaper(paperId: paperId);
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  Future<void> reload() async {
+    try {
+      view = await app.studio.paper(paperId: paperId);
+    } on StudioError catch (e) {
+      app.handle(e);
+    }
+    notifyListeners();
+  }
+
+  void _onPdf() {
+    // The outline arrives a moment after the pages.
+    if (pdf.ready && !_outlined && pdf.outline.isNotEmpty) {
+      _outlined = true;
+      if (view.sections.isEmpty) {
+        unawaited(
+          _try(
+            () => app.studio.savePaperOutline(
+              paperId: paperId,
+              entries: pdf.outline,
+            ),
+          ),
+        );
+      }
+    }
+    if (pdf.ready && !_checked) {
+      _checked = true;
+      unawaited(
+        pdf.isScanned().then((value) {
+          scanned = value;
+          notifyListeners();
+        }),
+      );
+    }
+    if (pdf.backPage != _backPage) {
+      _backPage = pdf.backPage;
+      _backTimer?.cancel();
+      if (_backPage != null) {
+        _backTimer = Timer(backChipFor, pdf.dismissBack);
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<bool> _try(Future<void> Function() action, [String? message]) async {
+    try {
+      await action();
+    } on StudioError catch (e) {
+      app.handle(e, message);
+      return false;
+    }
+    await reload();
+    return true;
+  }
+
+  Future<void> onPosition(int page, int pages, double zoom) async {
+    if (_disposed) return;
+    await _try(
+      () => app.studio.savePaperPosition(
+        paperId: paperId,
+        page: page,
+        totalPages: pages,
+        zoom: zoom,
+      ),
+    );
+  }
+
+  void onProblem(PdfOpenProblem value) {
+    problem = value;
+    notifyListeners();
+  }
+
+  void goToPage(int page) {
+    final pages = pageCount;
+    pdf.goToPage(pages == null ? page : page.clamp(1, pages));
+  }
+
+  /// Keyboard scrolling, by parts of a window.
+  void scrollBy(double viewports) {
+    if (!readable) return;
+    if (!textView) {
+      pdf.scrollBy(viewports);
+      return;
+    }
+    if (!textScroll.hasClients) return;
+    final at = textScroll.position;
+    textScroll.jumpTo(
+      (at.pixels + viewports * at.viewportDimension).clamp(
+        at.minScrollExtent,
+        at.maxScrollExtent,
+      ),
+    );
+  }
+
+  bool _defaulted = false;
+
+  /// Text view is where a screen reader starts (UX §7.9.7).
+  void openIn({required bool screenReader}) {
+    if (_defaulted) return;
+    _defaulted = true;
+    textView = screenReader;
+  }
+
+  void toggleText() {
+    if (!readable) return;
+    textView = !textView;
+    notifyListeners();
+  }
+
+  void openFind() {
+    if (!readable) return;
+    findOpen = true;
+    textView = false;
+    chromeHidden = false;
+    notifyListeners();
+    findFocus.requestFocus();
+  }
+
+  void closeFind() {
+    findOpen = false;
+    pdf.endFind();
+    notifyListeners();
+  }
+
+  void dismissBanner() {
+    bannerDismissed = true;
+    notifyListeners();
+  }
+
+  void hideChrome(bool hidden) {
+    if (hidden == chromeHidden) return;
+    chromeHidden = hidden;
+    notifyListeners();
+  }
+
+  /// Pins [quote] on [page]; an empty quote pins the whole page.
+  Future<void> pin(int page, String quote, List<PageRect> rects) async {
+    PaperPin? made;
+    final ok = await _try(() async {
+      made = await app.studio.pinPassage(
+        paperId: paperId,
+        page: page,
+        quote: quote,
+        rects: rects,
+      );
+    }, 'That could not be pinned.');
+    if (!ok) return;
+    justPinned = made!.pinId;
+    tappedPin = null;
+    _pinTimer?.cancel();
+    _pinTimer = Timer(pinnedFor, () {
+      justPinned = null;
+      pdf.clearSelection();
+      notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  /// **P**: the selection, or the page when nothing is selected.
+  Future<void> pinHere() async {
+    if (!hasPdf) return;
+    final selection = pdf.selection;
+    if (selection == null) {
+      await pin(page, '', const []);
+    } else {
+      await pin(selection.page, selection.text, selection.rects);
+    }
+  }
+
+  Future<void> removePin(String pinId) async {
+    if (pinId == justPinned) {
+      _pinTimer?.cancel();
+      justPinned = null;
+    }
+    if (pinId == tappedPin?.pinId) tappedPin = null;
+    await _try(
+      () => app.studio.removePin(paperId: paperId, pinId: pinId),
+      'The pin could not be removed.',
+    );
+  }
+
+  void tapPin(PaperPin? pin) {
+    tappedPin = pin;
+    notifyListeners();
+  }
+
+  Future<void> setStatus(ReadingStatus status) => _try(
+    () => app.studio.setPaperStatus(paperId: paperId, status: status),
+    'The status could not be saved.',
+  );
+
+  Future<void> removePdf() async {
+    final ok = await _try(
+      () => app.studio.removePaperPdf(paperId: paperId),
+      'The PDF could not be removed.',
+    );
+    if (ok) _newFile();
+  }
+
+  /// Download or choose the PDF of this paper.
+  Future<void> getPdf(PaperInput input) async {
+    final result = await fetch.run(input);
+    if (result == null || _disposed) return;
+    await reload();
+    if (result.pdfProblem == null) _newFile();
+  }
+
+  void _newFile() {
+    problem = null;
+    scanned = false;
+    textView = false;
+    findOpen = false;
+    _outlined = false;
+    _checked = false;
+    file++;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _pinTimer?.cancel();
+    _backTimer?.cancel();
+    pdf
+      ..removeListener(_onPdf)
+      ..dispose();
+    fetch
+      ..removeListener(notifyListeners)
+      ..dispose();
+    textScroll.dispose();
+    findFocus.dispose();
+    super.dispose();
+  }
+}

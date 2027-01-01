@@ -112,11 +112,34 @@ Nothing new for the learner; everything verified where it will be used. Ships as
 
 **Screenshots:** the complete set from increments 2–4 retaken on iPhone and iPad simulators plus desktop.
 
-## 7. If time runs short, cut in this order
+## 7. Increment 6: voice
+
+Talk with the teacher, hands-free (R27, UX §6.6). Ships as: "You can talk to it." Not on Linux, so it is verified on the owner's Mac and the iPhone and iPad simulators or devices; on Linux only the tests with the fake run.
+
+**Scope.** `SpeechIo` over `stts` 1.4.0 with a fake · Talk control, voice strip, first-use sheet · session loop with restart, silence end, media pause, background end · commands (R27.4) · prediction and check by voice with show-and-confirm · sentence-by-sentence speaking with spoken form · tap interrupt everywhere, voice interrupt on Apple platforms · captions · Settings → Voice · failures · screen-reader behaviour. Not in: provider audio (`LiveVoice` declared only), wake word, background listening.
+
+**Who does what.** D (shell): `spokenForm`, command matcher and echo filter with table tests; `stts` behind `SpeechIo`; voice settings; Settings → Voice; platform manifests. C (lesson): session, Talk, strip, first-use sheet, speaker button, media and lifecycle hooks, fake-driven widget tests.
+
+**Acceptance (manual, iPhone or iPad, no model, then with one).**
+1. Fresh install: no permission prompt until Talk is tapped; the sheet shows the right privacy line; **Not now** leaves typing untouched.
+2. L01 step 1: tap Talk, hear the teacher's line; say "next" three times and reach step 4 without touching the screen.
+3. Step 5: the question and choices are read; say "B": B is selected, nothing is graded; say "high", then "check": graded, explanation spoken. Say "banana": nothing is selected.
+4. Step 8: say a guess; it appears in the box and is said back; the key idea is neither shown nor spoken until "commit".
+5. Step 9: ask a question in a sentence; it shows **Sending**, is sent once, and the reply is spoken with its sentence in the strip. Say "what comes next?": it is sent as a question, not treated as "next".
+6. While the teacher speaks: tap stops it on every platform; on iPhone and Mac, saying "wait, why is that" stops it and becomes the turn; the teacher's own voice through the speaker does not.
+7. Start the animation on step 8: strip shows Paused; stop it: listening resumes. Leave the app: the session has ended on return.
+8. Stay silent: "I didn't hear anything." once, then the session ends with its reason.
+9. Deny the microphone: the line and **Open Settings** appear; typing works. Airplane mode on a device without on-device recognition: the connection line.
+10. VoiceOver on: the app does not speak; Talk is Dictate and does not send.
+11. `cargo test` and `flutter test` green; Linux build has no voice control.
+
+**Screenshots:** phone listening, phone speaking with caption, phone check selected by voice, iPad Settings → Voice, first-use sheet.
+
+## 8. If time runs short, cut in this order
 
 1. Say it back (R23.2e). 2. `@@step` links. 3. Lesson usage totals in the menu. 4. Lesson transcript page (keep the file). 5. Reasoning follow-up. 6. R26 refactor beyond the profile root and `ProgressSink`. Never cut: the scripted teacher's honesty rule, the never-send list, the conformance suite, the provider Test flow.
 
-## 8. Risks
+## 9. Risks
 
 | Risk | Handling |
 |---|---|
@@ -124,4 +147,6 @@ Nothing new for the learner; everything verified where it will be used. Ships as
 | No cloud keys available overnight | Cloud kinds are verified against the mock through a custom address; real-key verification is listed for the owner in the morning. |
 | Small local models ignore the directive format | By design they then only supply wording (R23.6); QA step 10 of increment 3 records what was observed. |
 | Dock and keyboard on iOS | Verified in increment 2 on the simulator as a smoke test, not left to increment 5. |
+| The teacher's own voice triggers the recogniser (no echo cancellation) | Echo filter on spoken sentences (R27.9); voice interrupt is a setting and Apple-only; tap always works; headphones recommended in the setting's text. |
+| Recognition stops after about a minute on iOS and on silence | The session restarts it and joins the text; covered by the fake and by acceptance step 5 with a long question. |
 | Reworking the ask panel into the drawer destabilises the lesson page | Dev C keeps the existing result widgets unchanged and moves them; existing ask tests are ported, not rewritten. |

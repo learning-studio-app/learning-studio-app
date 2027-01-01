@@ -10,6 +10,7 @@ import '../lesson/dock_state.dart';
 import '../lesson/turns.dart';
 import '../src/rust/api/studio.dart';
 import '../src/rust/api/types.dart';
+import '../voice/voice_session.dart';
 
 /// A learner's unsent input and last verdict on one question.
 class QuizState {
@@ -117,6 +118,12 @@ class StudyController extends ChangeNotifier {
 
   final Map<String, LostState> _lost = {};
   late final TeacherTurns turns = TeacherTurns(this);
+
+  VoiceSession? _voice;
+  VoiceSession get voice => _voice ??= VoiceSession(this);
+
+  /// The page whose conversation has been read in.
+  String? loadedPage;
 
   /// Model replies and tokens used in this lesson, for the menu (R23.8).
   LessonUsage? usage;
@@ -355,6 +362,7 @@ class StudyController extends ChangeNotifier {
       lectureId: lectureId,
       pageId: page,
     );
+    loadedPage = page;
   }
 
   /// A mutation followed by a re-read.
@@ -449,6 +457,7 @@ class StudyController extends ChangeNotifier {
     leave();
     _lost.remove(id);
     index = target;
+    loadedPage = null;
     _reentry = null;
     outlineSheet = false;
     noteOpen = false;
@@ -828,6 +837,28 @@ class StudyController extends ChangeNotifier {
     notify();
   }
 
+  /// A message said aloud: the same path as a typed one, leaving what is in
+  /// the field alone.
+  Future<void> sendSpoken(String text) async {
+    pinReply();
+    final state = askState;
+    final message = Outgoing(
+      pageId: id,
+      requestId: uuidV4(),
+      segmentId: state.segmentId,
+      mediaId: state.mediaId,
+      mediaTimeS: state.mediaTimeS,
+      text: text,
+    );
+    if (await _deliver(message)) {
+      _lost.remove(message.pageId);
+      if (id == message.pageId) openDrawer();
+    } else {
+      state.draft = '${state.draft.trim()} $text'.trim();
+    }
+    notify();
+  }
+
   /// The question is saved with its on-device check at once; the model's
   /// answer waits its turn if the teacher is speaking (R23.7).
   Future<bool> _deliver(Outgoing message) async {
@@ -1001,6 +1032,7 @@ class StudyController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _voice?.dispose();
     _disposed = true;
     turns.dispose();
     replyFocus.dispose();

@@ -8,6 +8,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../voice/no_speech_io.dart';
+import '../voice/speech_io.dart';
+import '../voice/stts_speech_io.dart';
 import 'media_player.dart';
 
 /// The OS secure store. Both calls throw when it is not available.
@@ -33,6 +36,7 @@ class Services {
     required this.secrets,
     required this.files,
     required this.players,
+    this.speech = const NoSpeechIo(),
     this.version = '0.1.0',
   });
 
@@ -40,6 +44,7 @@ class Services {
   final SecretStore secrets;
   final DataFiles files;
   final MediaPlayerFactory players;
+  final SpeechIo speech;
   final String version;
 
   factory Services.platform() => Services(
@@ -48,6 +53,7 @@ class Services {
     secrets: _SecureStore(),
     files: _PlatformFiles(),
     players: createMediaKitPlayer,
+    speech: createSpeechIo(),
   );
 }
 

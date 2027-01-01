@@ -481,3 +481,36 @@ fn notes_are_kept_per_step() {
     core.delete_note(SERIES, &note.note_id).unwrap();
     assert!(core.notes(SERIES, "L01").unwrap().is_empty());
 }
+
+#[test]
+fn voice_settings_default_for_an_old_file_and_keep_unknown_fields() {
+    let (env, core) = Env::installed();
+    core.save_settings(&core.settings()).unwrap();
+    drop(core);
+    let path = env.path("local/settings.json");
+    std::fs::write(&path, r#"{"theme":"dark","from_later":7}"#).unwrap();
+    let core = env.core();
+    let mut settings = core.settings();
+    assert_eq!(settings.voice_id, None);
+    assert_eq!(settings.speed, 1.0);
+    assert!(!settings.read_aloud);
+    assert!(settings.keep_listening);
+    assert!(settings.interrupt);
+    assert!(!settings.intro_seen);
+
+    settings.voice_id = Some("samantha".into());
+    settings.speed = 9.0;
+    settings.read_aloud = true;
+    settings.keep_listening = false;
+    settings.interrupt = false;
+    settings.intro_seen = true;
+    core.save_settings(&settings).unwrap();
+    drop(core);
+    let saved = env.core().settings();
+    assert_eq!(saved.voice_id.as_deref(), Some("samantha"));
+    assert_eq!(saved.speed, 1.5);
+    assert!(saved.read_aloud && saved.intro_seen);
+    assert!(!saved.keep_listening && !saved.interrupt);
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("\"from_later\""));
+}

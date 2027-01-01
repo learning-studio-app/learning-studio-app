@@ -12,8 +12,9 @@ import '../widgets/track_slider.dart';
 import 'data_actions.dart';
 import 'provider_setup.dart';
 import 'providers.dart';
+import 'voice_settings.dart';
 
-const _sections = ['Teacher model', 'Appearance', 'Storage', 'Data', 'About'];
+typedef _Entry = (String title, Widget body);
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -26,19 +27,11 @@ class _SettingsPageState extends State<SettingsPage> {
   /// The teacher's section comes first, so "Set up a model" lands on it.
   int _section = 0;
 
-  Widget _build(int index) => switch (index) {
-    0 => const TeacherModelSettings(),
-    1 => const _Appearance(),
-    2 => const _Storage(),
-    3 => const _Data(),
-    _ => const _About(),
-  };
-
-  Widget _titled(int index) => Column(
+  Widget _titled(_Entry section) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      SectionTitle(_sections[index], top: 0),
-      _build(index),
+      SectionTitle(section.$1, top: 0),
+      section.$2,
       const Rule(space: 24),
     ],
   );
@@ -46,12 +39,22 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final layout = context.layout;
+    final sections = <_Entry>[
+      ('Teacher model', const TeacherModelSettings()),
+      if (AppScope.of(context).services.speech.canSpeak)
+        ('Voice', const VoiceSettings()),
+      ('Appearance', const _Appearance()),
+      ('Storage', const _Storage()),
+      ('Data', const _Data()),
+      ('About', const _About()),
+    ];
+    final section = _section.clamp(0, sections.length - 1);
     final end = EdgeInsets.only(bottom: context.bottomInset);
     final page = layout.compact
         ? SingleChildScrollView(
             padding: const EdgeInsets.all(16).add(end),
             child: Column(
-              children: [for (var i = 0; i < _sections.length; i++) _titled(i)],
+              children: [for (final entry in sections) _titled(entry)],
             ),
           )
         : Row(
@@ -64,16 +67,19 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 child: ListView(
                   children: [
-                    for (var i = 0; i < _sections.length; i++)
+                    for (var i = 0; i < sections.length; i++)
                       Tappable(
                         onTap: () => setState(() => _section = i),
-                        selected: i == _section,
-                        background: i == _section
+                        selected: i == section,
+                        background: i == section
                             ? context.colors.accentTint
                             : null,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(_sections[i], style: context.text.label),
+                          child: Text(
+                            sections[i].$1,
+                            style: context.text.label,
+                          ),
                         ),
                       ),
                   ],
@@ -81,13 +87,13 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  key: ValueKey(_section),
+                  key: ValueKey(section),
                   padding: const EdgeInsets.all(32).add(end),
                   child: Align(
                     alignment: Alignment.topLeft,
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 640),
-                      child: _titled(_section),
+                      child: _titled(sections[section]),
                     ),
                   ),
                 ),

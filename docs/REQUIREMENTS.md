@@ -401,6 +401,49 @@ Named interfaces in the core, each with exactly one implementation today, so a b
 - `Entitlements` (today: allow all) is consulted before listing and before installing a course.
 *Accept:* the five traits exist with their single implementations and a unit test substituting a fake for each; no module outside the implementations names a host or URL.
 
+### R27. Voice (P0 on iOS, iPadOS, macOS, Android, Windows; absent on Linux)
+Hands-free, spoken conversation with the teacher. Speech is an input and output method for the flow that already exists: what the learner says becomes text and takes the same path as typed text (R9, R22, R23, grading, the reply limit R23.8); what the teacher says aloud is text already on screen. Voice never adds a teacher turn, a grade or a network call of its own.
+
+- R27.1 **Device speech.** Recognition and speaking use the device's speech services through `stts`. Provider APIs (R17) are unchanged and never receive audio. No audio is written to disk or kept in memory after a turn. Where the platform has no speech service (Linux) every voice control and the Voice settings are absent, not disabled.
+- R27.2 **Permission and privacy.** The microphone (and, on Apple platforms, speech recognition) is requested only when the learner first taps **Talk**, never at launch. Before that request a one-time sheet states where audio is processed (UX §6.6.8): on-device recognition is requested wherever the OS offers it; where the OS cannot promise it, the sheet says the device's speech service may send audio to its maker. **Use voice** / **Not now**.
+- R27.3 **Voice session.** **Talk** starts a session on the current lesson page: listen → (silence) → send → think → speak → listen again. States: `listening`, `thinking`, `speaking`, `paused`. The session:
+  - restarts recognition by itself after each teacher utterance when **Keep listening** is on (default), and across the OS's recognition time limit without losing words;
+  - ends on **End** / the Talk control, on two listens in a row with no speech (about 30 s), on leaving the lesson, on the app leaving the foreground, and on any voice error in R27.12; ending says why in one line on screen;
+  - pauses (microphone released, speech stopped) while course media plays or another app takes audio, and on the `pause` command; it resumes when the media stops, or on **Resume**.
+- R27.4 **Utterance = command or message.** A final utterance that, after trimming and lower-casing, is exactly one of the phrases in the table is a command; anything else is a message and is sent exactly as typed text would be. Commands are never sent to a model, never counted against the reply limit and never written to the conversation record.
+
+  | Phrase (exact, whole utterance) | Effect | When |
+  |---|---|---|
+  | `next`, `continue` | The dock's move-on reply when it is **Continue** or **Finish lesson** | That reply is present |
+  | `skip checks`, `review`, `not now` | The dock reply or quick reply with that label | Offered |
+  | `back` | Previous | Not first page |
+  | `repeat` | Speak the last teacher utterance again | Always |
+  | `read the page` | Speak the page's text in spoken form (R27.7) | Reading, paper, recap, exercise, review bridge |
+  | `stop` | Stop speaking; keep listening | Speaking |
+  | `pause` | Pause the session | Always |
+  | `that lost me` | The **That lost me** reply | Offered |
+  | `first`…`fourth`, `none of these` | Pick from the lost-me list (R9) | The list is showing |
+  | `a`…`d`, `option b`, `answer b`, `first`…`fourth` | Select that choice (R27.6) | One unanswered question is current |
+  | `low`, `medium`, `high` | Set confidence | Question or prediction open |
+  | `check` | Grade the selected choice | A choice is selected |
+  | `commit`, `just show me`, `say it again` | Prediction gate (R27.5) | Gate uncommitted |
+  | `had it`, `partly`, `missed it` | Self-rating | After reveal |
+
+  A leading or trailing "please", "okay" or "the" is ignored when matching. A command that does not apply now is answered aloud with what does ("There's no check selected yet. Say A, B, C or D.").
+- R27.5 **Prediction by voice.** While a gate is uncommitted, a message is not sent: it fills the prediction box (replacing earlier dictated text), and the teacher says it back: "I have: '<text>'. Say commit, or say it again." Only `commit` (or the button) commits. The key idea is never spoken before the commit; `just show me` behaves as its button.
+- R27.6 **Checks by voice: show, confirm, then grade.** A choice word only selects the choice on screen and is said back ("B: <first words of the choice>. Say check, or pick another."). Grading happens only on `check` or the **Check** button. Choices are matched by letter or ordinal only, never by comparing spoken words with choice text. An utterance that is neither a choice word nor another command while a question is current is treated as a question to the teacher, never as an answer. Nothing about correctness is spoken before the grade.
+- R27.7 **What is spoken.** In a session, and on page open when **Read aloud** is on: the teacher's line; the dock prompt the first time its wording appears in the lesson; a prediction prompt; each check's question and lettered choices; the grade, the correct choice and the explanation; on-device results (matched concept and short explanation); model replies, sentence by sentence as they stream; review-stop and recap lines. Never spoken: a correct choice or explanation before grading; a key idea before commit; hints unless opened; privacy lines, source tags, token counts, keys, addresses, settings and error detail beyond the one teacher line; the page body unless asked (`read the page`).
+- R27.8 **Spoken form.** One function in the shell turns `text_md` into sentences to speak; the screen text is unchanged. Rules and examples in UX §6.6.6. Code blocks, tables, long formulas and bare links are never read out: they are named and left on screen ("See the code on screen.").
+- R27.9 **Interrupting.** A tap on the voice strip or the Talk control, or `Esc`, stops speech at once on every platform. On iOS, iPadOS and macOS, with **Interrupt by voice** on (default), the recogniser runs while the teacher speaks; recognised words that occur in the sentence being spoken or the one before it are ignored; two or more consecutive words that do not are a barge-in: speech stops and those words begin the learner's utterance. A stopped model reply keeps streaming as text.
+- R27.10 **Captions.** Everything spoken is on screen as text with the current sentence shown in the voice strip; everything heard is shown live as it is recognised and, when final, appears where typed text would (thread, prediction box, selected choice). A final message waits 1 s, showing **Sending · Cancel**, before it is sent; speaking again or **Cancel** withdraws it to the reply field.
+- R27.11 **Settings → Voice.** Voice (the device's English voices), Speed (0.8× · 1× · 1.2× · 1.5×), **Read aloud** (off by default: speak the teacher's lines when a page opens, without a session), **Keep listening** (on), **Interrupt by voice** (on; Apple platforms only), **Test voice**, and the privacy line.
+- R27.12 **Failures** (one line each, UX §6.6.9), never losing typed input: permission denied; no recogniser or no English model; recogniser needs a connection and there is none; nothing heard; speaking failed (the text stays, silently). With no recogniser the Talk control is absent and reading aloud still works.
+- R27.13 **Screen readers.** While VoiceOver or TalkBack is running the app does not speak (the screen reader does) and sessions are unavailable; the Talk control becomes **Dictate**: one utterance into the reply field, not sent. Reduced motion: no pulsing or level animation; state is shown as a word.
+- R27.14 **Record.** A learner message that came by voice is stored exactly like a typed one; nothing marks it.
+- R27.15 **Seam.** The shell talks to speech through one Dart interface (`SpeechIo`: availability, listen with partial and final results, speak a sentence, stop) with the `stts` implementation and a fake for tests. A second interface, `LiveVoice`, is declared with no implementation, for provider speech-to-speech later.
+
+*Accept:* unit tests: spoken-form table (every row of UX §6.6.6), command matching table (each phrase, each near-miss such as "next one", "be", "check it" → message), echo filter (spoken sentence words ignored; two foreign words barge in). Widget tests with the fake `SpeechIo`: "b" selects and does not grade, "check" grades; a dictated prediction is not committed until "commit"; no utterance containing the correct choice or key idea is spoken before grade or commit; a message is sent once after 1 s and not at all after Cancel; permission denied leaves the field usable; media play pauses the session; two silent listens end it; with a screen reader flag set nothing is spoken. On Linux the widget tree has no voice control. Manual on iPhone and iPad simulators or devices: the increment 6 script in PLAN.
+
 ---
 
 ## 7. Form-factor differences
@@ -425,7 +468,8 @@ Device type is never checked; only window size, input modality, and the operatin
 
 - Running, testing or grading code. No terminal, no sandbox, no `tests_passed`.
 - A general chatbot. The teacher talks about the page in front of the learner, inside a lesson; there is no free-standing chat, no cross-lesson thread, no web search, no file upload.
-- The model opening pages, narrating, or generating lessons, checks, figures or plans. Model-written supplemental lessons; the full proposal shape and Stage 2 reconciliation; native tool calling; several models at once; voice.
+- The model opening pages, speaking unprompted or narrating pages in its own words (voice reads out only text that is already on screen, R27), or generating lessons, checks, figures or plans. Model-written supplemental lessons; the full proposal shape and Stage 2 reconciliation; native tool calling; several models at once.
+- Voice beyond R27: provider speech-to-speech (`LiveVoice` is a seam only), a wake word, listening in the background or with the screen locked, voice on Linux, voice in languages other than English, choosing an answer by saying its words, and anything that sees through the camera or the screen.
 - Accounts, login, sync, recommendations, enterprise course management (R26 names the seams only).
 - Course authoring or editing of any kind.
 - Propositions UI, Paper Reader, diagnostic probe, full concept graph, inline YouTube, activity statistics, streaks, notifications.

@@ -1462,6 +1462,12 @@ class FakeStudio implements Studio {
       providers: [ProviderProfile(kind: kind, baseUrl: url, model: model)],
       activeProvider: kind,
       replyLimit: replyLimit,
+      voiceId: appSettings.voiceId,
+      speed: appSettings.speed,
+      readAloud: appSettings.readAloud,
+      keepListening: appSettings.keepListening,
+      interrupt: appSettings.interrupt,
+      introSeen: appSettings.introSeen,
     );
   }
 

@@ -4,6 +4,8 @@
          server on the network will need ACCESS_LOCAL_NETWORK, declared here
          and requested at runtime. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Asked for when the learner first taps Talk. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="Learning Studio"
         android:fullBackupContent="@xml/backup_rules"
@@ -45,6 +47,13 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- The device's speech recogniser and speech engine. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>

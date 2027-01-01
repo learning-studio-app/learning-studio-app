@@ -10,6 +10,7 @@ import '../widgets/controls.dart';
 import '../widgets/teacher_line.dart';
 import 'dock_state.dart';
 import 'reply_field.dart';
+import 'voice_widgets.dart';
 
 /// The dock's state for the page on screen.
 DockModel dockModel(StudyController study) {
@@ -284,6 +285,12 @@ class DockRow extends StatelessWidget {
             onPressed: previous,
           );
     final own = study.pace == Pace.onMyOwn;
+    final canTalk = study.app.services.speech.canSpeak && study.voice.canTalk;
+    // On a phone it lives in the field; elsewhere it has its own place.
+    final inField = canTalk && layout.compact && !own;
+    final Widget? talk = !canTalk || inField
+        ? null
+        : TalkButton(study: study, wide: layout.expanded);
     final Widget middle = own
         ? Center(
             child: AppButton(
@@ -293,7 +300,11 @@ class DockRow extends StatelessWidget {
               onPressed: study.openAsk,
             ),
           )
-        : ReplyField(study: study, maxLines: layout.largeText ? 3 : 5);
+        : ReplyField(
+            study: study,
+            maxLines: layout.largeText ? 3 : 5,
+            talk: inField,
+          );
     final move = model.move;
     if (layout.largeText) {
       return Column(
@@ -305,6 +316,7 @@ class DockRow extends StatelessWidget {
             children: [
               back,
               const SizedBox(width: 8),
+              if (talk != null) ...[talk, const SizedBox(width: 8)],
               if (own) Expanded(child: middle),
               if (move != null)
                 Expanded(
@@ -324,8 +336,16 @@ class DockRow extends StatelessWidget {
         if (!own && move != null) {
           final label = _textWidth(context, move.label, context.text.button);
           final full = _fieldWidth(context, replyHint);
+          // What Talk takes beside the field, or inside it.
+          final mic = inField
+              ? 48.0
+              : talk == null
+              ? 0.0
+              : layout.expanded
+              ? 120.0
+              : 56.0;
           double field() =>
-              constraints.maxWidth - 60 - (label + 36 + (icon ? 20 : 0));
+              constraints.maxWidth - 60 - mic - (label + 36 + (icon ? 20 : 0));
           short = study.turns.speaking || field() < full;
           if (field() < _fieldWidth(context, shortReplyHint)) icon = false;
         }
@@ -337,8 +357,14 @@ class DockRow extends StatelessWidget {
             Expanded(
               child: own
                   ? middle
-                  : ReplyField(study: study, maxLines: 5, shortHint: short),
+                  : ReplyField(
+                      study: study,
+                      maxLines: 5,
+                      shortHint: short,
+                      talk: inField,
+                    ),
             ),
+            if (talk != null) ...[const SizedBox(width: 8), talk],
             if (move != null) ...[
               const SizedBox(width: 8),
               ConstrainedBox(
@@ -409,6 +435,8 @@ class DockStrip extends StatelessWidget {
                 size: 56,
                 onPressed: study.openAsk,
               ),
+              if (study.app.services.speech.canSpeak && study.voice.canTalk)
+                TalkButton(study: study, size: 56),
               if (move != null)
                 Tappable(
                   onTap: study.next,

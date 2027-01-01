@@ -33,6 +33,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Learning Studio listens when you tap Talk, to turn what you say into text. No recording is kept.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Learning Studio uses speech recognition to turn what you say to the teacher into text.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Learning Studio connects to a model server on your computer or local network, only if you set one up.</string>
 	<key>NSHumanReadableCopyright</key>

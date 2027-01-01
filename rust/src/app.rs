@@ -133,6 +133,15 @@ pub fn provider_name(kind: ProviderKind) -> &'static str {
     }
 }
 
+/// A speed from the file or the shell, kept within what Settings offers.
+fn voice_speed(speed: f64) -> f64 {
+    if speed.is_finite() {
+        speed.clamp(0.8, 1.5)
+    } else {
+        1.0
+    }
+}
+
 pub fn provider_kind(name: &str) -> Option<ProviderKind> {
     [
         ProviderKind::Claude,
@@ -924,6 +933,12 @@ impl Core {
                 Some(n) => n.as_u64().map(|n| n.min(u32::MAX.into()) as u32),
             },
             last_series_id: s(&v, "last_series_id").map(str::to_string),
+            voice_id: s(&v, "voice_id").map(str::to_string),
+            speed: v["voice_speed"].as_f64().map_or(1.0, voice_speed),
+            read_aloud: v["read_aloud"].as_bool().unwrap_or(false),
+            keep_listening: v["keep_listening"].as_bool().unwrap_or(true),
+            interrupt: v["voice_interrupt"].as_bool().unwrap_or(true),
+            intro_seen: v["voice_intro_seen"].as_bool().unwrap_or(false),
         }
     }
 
@@ -951,6 +966,12 @@ impl Core {
         set(&mut v, "theme", theme);
         set(&mut v, "reading_size", settings.reading_size.min(4));
         set(&mut v, "last_series_id", settings.last_series_id.clone());
+        set(&mut v, "voice_id", settings.voice_id.clone());
+        set(&mut v, "voice_speed", voice_speed(settings.speed));
+        set(&mut v, "read_aloud", settings.read_aloud);
+        set(&mut v, "keep_listening", settings.keep_listening);
+        set(&mut v, "voice_interrupt", settings.interrupt);
+        set(&mut v, "voice_intro_seen", settings.intro_seen);
         let pace = match settings.pace {
             Pace::WithTeacher => "with_teacher",
             Pace::OnMyOwn => "on_my_own",

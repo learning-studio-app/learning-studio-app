@@ -69,6 +69,24 @@ class AppSettings {
   /// Course opened last, so a cold start returns to it.
   final String? lastSeriesId;
 
+  /// The device voice the teacher speaks with; `None` uses the default.
+  final String? voiceId;
+
+  /// Speaking speed, 1.0 being the device's normal.
+  final double speed;
+
+  /// Speak the teacher's lines when a page opens, without a session.
+  final bool readAloud;
+
+  /// Listen again after the learner has spoken.
+  final bool keepListening;
+
+  /// Talking over the teacher stops it, where the device allows.
+  final bool interrupt;
+
+  /// The sheet before the first use of the microphone was accepted.
+  final bool introSeen;
+
   const AppSettings({
     required this.theme,
     required this.readingSize,
@@ -77,6 +95,12 @@ class AppSettings {
     this.activeProvider,
     this.replyLimit,
     this.lastSeriesId,
+    this.voiceId,
+    this.speed = 1.0,
+    this.readAloud = false,
+    this.keepListening = true,
+    this.interrupt = true,
+    this.introSeen = false,
   });
 
   @override
@@ -87,7 +111,13 @@ class AppSettings {
       providers.hashCode ^
       activeProvider.hashCode ^
       replyLimit.hashCode ^
-      lastSeriesId.hashCode;
+      lastSeriesId.hashCode ^
+      voiceId.hashCode ^
+      speed.hashCode ^
+      readAloud.hashCode ^
+      keepListening.hashCode ^
+      interrupt.hashCode ^
+      introSeen.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -100,7 +130,13 @@ class AppSettings {
           providers == other.providers &&
           activeProvider == other.activeProvider &&
           replyLimit == other.replyLimit &&
-          lastSeriesId == other.lastSeriesId;
+          lastSeriesId == other.lastSeriesId &&
+          voiceId == other.voiceId &&
+          speed == other.speed &&
+          readAloud == other.readAloud &&
+          keepListening == other.keepListening &&
+          interrupt == other.interrupt &&
+          introSeen == other.introSeen;
 }
 
 class AskRequest {

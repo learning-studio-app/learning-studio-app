@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app.dart';
 import 'package:learning_studio/app/app_controller.dart';
 import 'package:learning_studio/app/services.dart';
+import 'package:learning_studio/voice/no_speech_io.dart';
+import 'package:learning_studio/voice/speech_io.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake/fake_services.dart';
@@ -73,6 +75,7 @@ Future<Harness> pumpApp(
   FakeStudio? studio,
   double textScale = 1,
   FakeSecrets? secureStore,
+  SpeechIo speech = const NoSpeechIo(),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -92,6 +95,7 @@ Future<Harness> pumpApp(
       },
       secrets: secrets,
       files: FakeFiles(),
+      speech: speech,
       players: (path) {
         if (harness.playerFails) return null;
         final player = FakePlayer();

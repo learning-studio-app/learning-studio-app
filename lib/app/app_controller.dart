@@ -292,6 +292,12 @@ class AppController extends ChangeNotifier {
     // Functions, so that "none" and "off" can be told from "unchanged".
     ProviderKind? Function()? activeProvider,
     int? Function()? replyLimit,
+    String? Function()? voiceId,
+    double? speed,
+    bool? readAloud,
+    bool? keepListening,
+    bool? interrupt,
+    bool? introSeen,
   }) async {
     settings = AppSettings(
       theme: theme ?? settings.theme,
@@ -303,6 +309,12 @@ class AppController extends ChangeNotifier {
           ? settings.activeProvider
           : activeProvider(),
       replyLimit: replyLimit == null ? settings.replyLimit : replyLimit(),
+      voiceId: voiceId == null ? settings.voiceId : voiceId(),
+      speed: speed ?? settings.speed,
+      readAloud: readAloud ?? settings.readAloud,
+      keepListening: keepListening ?? settings.keepListening,
+      interrupt: interrupt ?? settings.interrupt,
+      introSeen: introSeen ?? settings.introSeen,
     );
     notifyListeners();
     try {

@@ -37,6 +37,8 @@ class _PredictionGateState extends State<PredictionGate> {
     final layout = context.layout;
     final prediction = widget.step.prediction!;
     final study = widget.study;
+    // A spoken guess arrives in the draft, not through the field.
+    if (_text.text != _draft.text) _text.text = _draft.text;
     final media = widget.step.media != null && widget.step.media!.clip == null;
     final placeholder = Semantics(
       label: 'Content hidden until you predict.',

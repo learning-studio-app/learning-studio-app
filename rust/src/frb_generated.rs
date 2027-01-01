@@ -3142,6 +3142,12 @@ impl SseDecode for crate::api::types::AppSettings {
             <Option<crate::api::types::ProviderKind>>::sse_decode(deserializer);
         let mut var_replyLimit = <Option<u32>>::sse_decode(deserializer);
         let mut var_lastSeriesId = <Option<String>>::sse_decode(deserializer);
+        let mut var_voiceId = <Option<String>>::sse_decode(deserializer);
+        let mut var_speed = <f64>::sse_decode(deserializer);
+        let mut var_readAloud = <bool>::sse_decode(deserializer);
+        let mut var_keepListening = <bool>::sse_decode(deserializer);
+        let mut var_interrupt = <bool>::sse_decode(deserializer);
+        let mut var_introSeen = <bool>::sse_decode(deserializer);
         return crate::api::types::AppSettings {
             theme: var_theme,
             reading_size: var_readingSize,
@@ -3150,6 +3156,12 @@ impl SseDecode for crate::api::types::AppSettings {
             active_provider: var_activeProvider,
             reply_limit: var_replyLimit,
             last_series_id: var_lastSeriesId,
+            voice_id: var_voiceId,
+            speed: var_speed,
+            read_aloud: var_readAloud,
+            keep_listening: var_keepListening,
+            interrupt: var_interrupt,
+            intro_seen: var_introSeen,
         };
     }
 }
@@ -5574,6 +5586,12 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::AppSettings {
             self.active_provider.into_into_dart().into_dart(),
             self.reply_limit.into_into_dart().into_dart(),
             self.last_series_id.into_into_dart().into_dart(),
+            self.voice_id.into_into_dart().into_dart(),
+            self.speed.into_into_dart().into_dart(),
+            self.read_aloud.into_into_dart().into_dart(),
+            self.keep_listening.into_into_dart().into_dart(),
+            self.interrupt.into_into_dart().into_dart(),
+            self.intro_seen.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -7488,6 +7506,12 @@ impl SseEncode for crate::api::types::AppSettings {
         <Option<crate::api::types::ProviderKind>>::sse_encode(self.active_provider, serializer);
         <Option<u32>>::sse_encode(self.reply_limit, serializer);
         <Option<String>>::sse_encode(self.last_series_id, serializer);
+        <Option<String>>::sse_encode(self.voice_id, serializer);
+        <f64>::sse_encode(self.speed, serializer);
+        <bool>::sse_encode(self.read_aloud, serializer);
+        <bool>::sse_encode(self.keep_listening, serializer);
+        <bool>::sse_encode(self.interrupt, serializer);
+        <bool>::sse_encode(self.intro_seen, serializer);
     }
 }
 

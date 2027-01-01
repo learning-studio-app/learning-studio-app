@@ -30,8 +30,12 @@ class TeacherVoice extends StatelessWidget {
     this.tag = fromCourse,
     this.style,
     this.footnote,
+    this.trailing,
   });
   final Widget child;
+
+  /// Beside the attribution, such as the button that reads the words aloud.
+  final Widget? trailing;
   final String? tag;
 
   /// Under the attribution, such as what the reply cost.
@@ -62,7 +66,16 @@ class TeacherVoice extends StatelessWidget {
           ),
           if (tag != null) ...[
             const SizedBox(height: 4),
-            Text(tag!, textAlign: TextAlign.end, style: context.text.small),
+            if (trailing == null)
+              Text(tag!, textAlign: TextAlign.end, style: context.text.small)
+            else
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Flexible(child: Text(tag!, style: context.text.small)),
+                  trailing!,
+                ],
+              ),
           ],
           if (footnote != null)
             Text(
@@ -85,7 +98,22 @@ class TeacherLineView extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
     child: TeacherVoice(
+      trailing: LineReader.maybeOf(context)?.button(textMd),
       child: MarkdownView(textMd, style: voiceStyle(context)),
     ),
   );
+}
+
+/// Gives the scripted lines below it a button that reads them aloud; absent
+/// where nothing can.
+class LineReader extends InheritedWidget {
+  const LineReader({super.key, required this.button, required super.child});
+
+  final Widget Function(String textMd) button;
+
+  static LineReader? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LineReader>();
+
+  @override
+  bool updateShouldNotify(LineReader old) => false;
 }

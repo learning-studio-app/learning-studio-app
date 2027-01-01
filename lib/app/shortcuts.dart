@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../lesson/voice_widgets.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
 import '../widgets/controls.dart';
@@ -25,6 +26,7 @@ const _shortcuts = [
   ('Ctrl/⌘ + F', 'Search concepts'),
   ('Ctrl/⌘ + ,', 'Settings'),
   ('Ctrl/⌘ + / − 0', 'Reading size'),
+  ('M', 'Talk with the teacher'),
   ('?', 'This list'),
 ];
 
@@ -83,6 +85,11 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
   }
 
   if (key == LogicalKeyboardKey.escape) {
+    // Whatever else it closes, it first quiets the teacher.
+    if (study != null && app.services.speech.canSpeak && study.voice.speaking) {
+      study.voice.interrupt();
+      return true;
+    }
     if (editing) focused!.unfocus();
     if (study != null) {
       if (study.askOpen) {
@@ -183,6 +190,11 @@ bool _studyKey(
         study.outlineSheet = !study.outlineSheet;
       }
       study.notify();
+    case LogicalKeyboardKey.keyM:
+      if (!study.app.services.speech.canSpeak || !study.voice.canTalk) {
+        return false;
+      }
+      talk(context, study);
     case LogicalKeyboardKey.slash:
       study.openAsk();
     case LogicalKeyboardKey.period:

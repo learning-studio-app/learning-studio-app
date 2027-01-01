@@ -2756,8 +2756,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AppSettings dco_decode_app_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return AppSettings(
       theme: dco_decode_theme_choice(arr[0]),
       readingSize: dco_decode_u_32(arr[1]),
@@ -2766,6 +2766,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       activeProvider: dco_decode_opt_box_autoadd_provider_kind(arr[4]),
       replyLimit: dco_decode_opt_box_autoadd_u_32(arr[5]),
       lastSeriesId: dco_decode_opt_String(arr[6]),
+      voiceId: dco_decode_opt_String(arr[7]),
+      speed: dco_decode_f_64(arr[8]),
+      readAloud: dco_decode_bool(arr[9]),
+      keepListening: dco_decode_bool(arr[10]),
+      interrupt: dco_decode_bool(arr[11]),
+      introSeen: dco_decode_bool(arr[12]),
     );
   }
 
@@ -4509,6 +4515,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
     var var_replyLimit = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_lastSeriesId = sse_decode_opt_String(deserializer);
+    var var_voiceId = sse_decode_opt_String(deserializer);
+    var var_speed = sse_decode_f_64(deserializer);
+    var var_readAloud = sse_decode_bool(deserializer);
+    var var_keepListening = sse_decode_bool(deserializer);
+    var var_interrupt = sse_decode_bool(deserializer);
+    var var_introSeen = sse_decode_bool(deserializer);
     return AppSettings(
       theme: var_theme,
       readingSize: var_readingSize,
@@ -4517,6 +4529,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       activeProvider: var_activeProvider,
       replyLimit: var_replyLimit,
       lastSeriesId: var_lastSeriesId,
+      voiceId: var_voiceId,
+      speed: var_speed,
+      readAloud: var_readAloud,
+      keepListening: var_keepListening,
+      interrupt: var_interrupt,
+      introSeen: var_introSeen,
     );
   }
 
@@ -6847,6 +6865,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_provider_kind(self.activeProvider, serializer);
     sse_encode_opt_box_autoadd_u_32(self.replyLimit, serializer);
     sse_encode_opt_String(self.lastSeriesId, serializer);
+    sse_encode_opt_String(self.voiceId, serializer);
+    sse_encode_f_64(self.speed, serializer);
+    sse_encode_bool(self.readAloud, serializer);
+    sse_encode_bool(self.keepListening, serializer);
+    sse_encode_bool(self.interrupt, serializer);
+    sse_encode_bool(self.introSeen, serializer);
   }
 
   @protected

@@ -694,6 +694,7 @@ pub enum ThemeChoice {
     Dark,
 }
 
+#[frb]
 #[derive(Debug, Clone)]
 pub struct AppSettings {
     pub theme: ThemeChoice,
@@ -708,6 +709,23 @@ pub struct AppSettings {
     pub reply_limit: Option<u32>,
     /// Course opened last, so a cold start returns to it.
     pub last_series_id: Option<String>,
+    /// The device voice the teacher speaks with; `None` uses the default.
+    pub voice_id: Option<String>,
+    /// Speaking speed, 1.0 being the device's normal.
+    #[frb(default = 1.0)]
+    pub speed: f64,
+    /// Speak the teacher's lines when a page opens, without a session.
+    #[frb(default = false)]
+    pub read_aloud: bool,
+    /// Listen again after the learner has spoken.
+    #[frb(default = true)]
+    pub keep_listening: bool,
+    /// Talking over the teacher stops it, where the device allows.
+    #[frb(default = true)]
+    pub interrupt: bool,
+    /// The sheet before the first use of the microphone was accepted.
+    #[frb(default = false)]
+    pub intro_seen: bool,
 }
 
 #[derive(Debug, Clone)]

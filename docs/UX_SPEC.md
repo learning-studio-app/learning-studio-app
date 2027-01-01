@@ -327,6 +327,122 @@ Teacher turn, `from the course`: "This step leans on a few earlier ideas. Which 
 - Fallen back after three errors: "The model is not responding. I'll carry on from the course." **Try the model again**.
 - Disagreement with a graded check: the model explains; a fixed line follows, `from the course`: "The answer key is the course's and stays as graded."
 
+### 6.6 Voice
+
+Voice is the same conversation, spoken. It adds one control (**Talk**), one strip (the voice strip) and nothing else: no voice screen, no avatar, no waveform. Absent on Linux. Requirements: R27.
+
+#### 6.6.1 Where Talk lives
+
+| | Compact (phone) | Medium (iPad portrait) | Expanded (iPad landscape, laptop) |
+|---|---|---|---|
+| Talk control | Microphone icon inside the reply field's trailing end (48 target). With text in the field it gives way to Send. | Icon button between the field and the move-on reply. | Same, with the label "Talk"; `M` toggles it. |
+| Voice strip | Replaces the teacher's prompt line in the dock while a session runs (same height, one line). | Same, up to two lines. | Same. |
+| Conversation drawer | Unchanged. The dock, and so Talk and the strip, stay below it at every detent. A spoken reply opens the drawer exactly as a typed one does (sized to the exchange, §6.1). | | |
+| Teacher's line | A small speaker button at its trailing end reads that line once (no session needed). | | |
+
+Talk is outlined when idle and tinted `mark` with the word of its state next to it when a session runs; the move-on reply stays the only filled `accent` control. Talk is not shown on Today, Course, Review (the review session reuses the lesson dock and so has it) or Settings.
+
+#### 6.6.2 The voice strip
+
+```
+ ● Listening…   "why does reverse mode need"                 [ End ]
+ ● Sending · Cancel   "why does reverse mode need only one pass"
+ … Thinking                                                  [ End ]
+ ▸ Speaking · tap to interrupt                               [ End ]
+ ‖ Paused while the clip plays                    [ Resume ] [ End ]
+```
+- The state word is always present; the mark before it is decoration. The learner's words appear live, in learner voice, truncated from the front on one line.
+- **Sending · Cancel** shows for 1 s as a determinate bar under the strip (no bar with reduced motion: the word alone). Speaking again restarts listening with the text kept; **Cancel** moves the text into the reply field for editing.
+- A command is acknowledged in the strip for 1 s ("Heard: next") and then acted on; it leaves no message in the thread.
+- Tapping anywhere on the strip while **Speaking** stops the speech and starts listening.
+- When a session ends by itself the strip shows the reason for 4 s, then the teacher's prompt returns: "Voice ended: nobody spoke." · "Voice ended when you left the app." · "Voice ended: the microphone is in use elsewhere."
+
+#### 6.6.3 Captions
+
+- Teacher speech: the text being spoken is the text on screen (teacher's line, question, explanation, thread reply). The voice strip shows the sentence being spoken; the page does not scroll by itself.
+- Learner speech: live in the strip; final text lands where typing would put it (thread message, prediction box, or a selected choice).
+- Nothing is spoken that is not also readable, and nothing heard is acted on without being shown.
+
+#### 6.6.4 What the teacher says, step by step
+
+| Moment | Spoken | Not spoken |
+|---|---|---|
+| Page opens | The teacher's line. Then, the first two pages of a session only: "It's on screen. Say 'read the page' to hear it, or 'next' when you're ready." | The page body; source tags |
+| Video, animation | The teacher's line and watching prompt, then "I'll wait while it plays." The session pauses when playback starts. | Transcript |
+| Prediction gate | The prompt, then "What's your guess?" After speech: "I have: '<text>'. Say commit, or say it again." After commit: "Here is the key idea." then the key idea, then "Had it, partly, or missed it?" | Key idea or hint before commit |
+| Check | "Check 1 of 2." The question. "A: … B: … C: … D: …" (a choice that is code or a formula is "C is on screen"). After a choice word: "B: <first eight words>. Say check, or pick another." Once per lesson: "You can also say how sure you are: low, medium or high." | Which choice is right; the explanation |
+| Grade | "Correct." or "Not quite. The answer is C: <choice>." Then the misconception line when it applies, then the explanation, then the next question or the dock's result line. | |
+| Question or "that lost me" | The on-device result: "I matched that to <concept>." and the short explanation; or, with a model, the model's reply as it streams (the collapsed on-device line under it is not spoken). A lost-me choice list is read as "Which one feels shaky? One: … Two: … Or say none of these." and answered by `first`…`fourth` or `none of these`. | Token counts, model name |
+| Review stop | The stop's teacher line, then the bridge only on `read the page`. | |
+| Recap | The recap facts and the dock line. | The recap body unless asked |
+| Model failure | The one teacher line of §8.6. | Status codes, hosts |
+
+A spoken turn is never longer than what is on screen for it; `stop` or a tap ends it.
+
+#### 6.6.5 Commands and messages
+
+The phrases are in R27.4. Rules the learner can rely on: a command is the whole utterance ("next"), a sentence is a message ("what comes next?"); a command never reaches a model; an answer letter only selects; `check` and `commit` are the only words that lock anything in. **?** in the strip's overflow (and the shortcut sheet) lists the phrases that apply on this page.
+
+#### 6.6.6 Spoken form
+
+Applied to teacher text before speaking; screen text is untouched. First matching rule wins.
+
+| On screen | Spoken |
+|---|---|
+| `**Pytrees & tree_map**`, `*column*`, `# Heading` | "Pytrees and tree map", "column", the heading as a sentence |
+| Bullet or numbered list | Each item as its own sentence |
+| `[The Jacobian matrix](https://…)` | "The Jacobian matrix" |
+| Bare URL | "a link on screen" |
+| Fenced code block (consecutive blocks once) | "See the code on screen." |
+| Inline code up to 24 characters: `jax.jit`, `tree_map`, `count_params(tree)` | "jax dot jit", "tree map", "count params of tree" (`.` → "dot", `_` → space, `f(x)` → "f of x", other punctuation dropped) |
+| Inline code longer than 24 characters | "the code on screen" |
+| Table | "There is a table on screen: <header cells>, <n> rows." |
+| `10⁹`, `x²`, `ℝⁿ → ℝᵐ` | "ten to the nine", "x squared", "R n to R m" |
+| `J·v`, `6·N·D`, `m×n`, `≈`, `≤`, `≥`, `≠` | "J times v", "6 times N times D", "m by n", "is about", "at most", "at least", "is not" |
+| `uᵀ·J`, `Jᵢⱼ`, `∂fᵢ/∂xⱼ` | "u transpose times J", "J i j", "d f i by d x j" |
+| `O(m·n)` | "order m times n" |
+| `$x^2$`, `$\frac{a}{b}$`, `$\sum_i x_i$` | "x squared", "a over b", "the sum over i of x i" |
+| Any other TeX, or a formula with an unmapped symbol or more than 12 symbols | "the formula on screen" |
+| `L01`, `L01.S09`, `7B`, `112 GB`, `3.35 TFLOP/s` | "lesson 1", "step 9", "7 billion", "112 gigabytes", "3.35 teraflops per second" |
+| Quiz, concept and gap ids; `from the course`; token counts | Nothing |
+
+Sentences are split on `.`, `?`, `!`, `:` followed by a space and on line breaks; a streamed reply is spoken one completed sentence at a time.
+
+#### 6.6.7 Media, other audio, leaving the app
+
+- Course media starts (or another app takes audio, or a call comes in): the session pauses, microphone released. Strip: "Paused while the clip plays". It resumes when playback stops; Talk never listens over course audio.
+- App leaves the foreground, the screen locks, or the learner leaves the lesson: the session ends and the microphone is released at once. Nothing listens in the background.
+- Split View and rotation (§12): the session continues; the strip re-lays out.
+
+#### 6.6.8 First use and settings
+
+First tap on Talk, before the system permission prompt, a sheet:
+```
+ Talk with the teacher
+ Your voice is turned into text on this device. No recording is kept.
+ The text is then handled like anything you type.
+ [ Use voice ]   [ Not now ]
+```
+Second line where the OS cannot promise on-device recognition: "Your voice is turned into text by this device's speech service, which may send audio to <Apple | Google | Microsoft>. Learning Studio keeps no recording." With a model in use the model's own privacy line (§8.7) follows, unchanged.
+
+Settings gains a **Voice** section after Teacher model: Voice (picker, with **Test voice**: "This is how I sound."), Speed (0.8× · 1× · 1.2× · 1.5×), Read aloud ("Read the teacher's lines when a page opens." off), Keep listening ("After I speak, listen again." on), Interrupt by voice ("Talk over me to interrupt. Works best with headphones." on; Apple platforms only), then the privacy line above. While a screen reader runs the section shows one line instead of Read aloud and Keep listening: "Your screen reader does the speaking. Talk becomes Dictate."
+
+#### 6.6.9 When voice can't work
+
+| Situation | What shows (strip or under the field; never a dialog) |
+|---|---|
+| Microphone or speech permission denied | "Microphone access is off. You can still type." **Open Settings** |
+| No recogniser, or no English recognition on this device | Talk is absent. The speaker button and Read aloud still work. Settings → Voice: "This device can't turn speech into text." |
+| Recognition needs a connection and there is none | "Speech recognition needs a connection on this device. You can still type." |
+| Nothing heard in one listen | Spoken and shown: "I didn't hear anything." Listens once more, then the session ends (§6.6.2). |
+| A choice word was expected and not heard | "I didn't catch a letter. Say A, B, C or D, or tap one." Nothing is selected. |
+| Speaking failed | The text stays on screen; no message. |
+| The model fails mid-session | §8.6 line, spoken; the session continues from the course. |
+
+#### 6.6.10 Screen readers and motion
+
+With VoiceOver or TalkBack running: the app itself does not speak and there are no sessions; Talk is labelled "Dictate" and puts one utterance into the reply field without sending. Otherwise: Talk's label is "Talk with the teacher" and its value is the state word; state changes are announced politely; the strip is a live region. Reduced motion: no pulse, no level meter, no progress bar under **Sending**.
+
 ## 7. Other screens
 
 ### 7.0 Today
@@ -386,7 +502,7 @@ Single column, max 720.
 
 ### 7.5 Settings
 
-Sections as one scrolling page (compact) or section list 240 + pane (medium/expanded): **Teacher model**, Appearance, Storage, Data, About. Appearance adds Pace (`With the teacher · On my own`). Reading size: five-step slider with a live preview containing prose, inline code and `∂f/∂xⱼ ≈ uᵀ·J`.
+Sections as one scrolling page (compact) or section list 240 + pane (medium/expanded): **Teacher model**, Voice (§6.6.8; absent on Linux), Appearance, Storage, Data, About. Appearance adds Pace (`With the teacher · On my own`). Reading size: five-step slider with a live preview containing prose, inline code and `∂f/∂xⱼ ≈ uᵀ·J`.
 
 **Teacher model**
 ```
@@ -470,6 +586,8 @@ Line under **Use this model**, and the basis of each reply's tag:
 | Local or custom, internet | "Sent to <host>. Learning Studio does not know who runs that server." |
 
 **What is sent?** (link beside each): "Sent to the model: what you wrote; the text of the page you are on; once you have tried its checks, the teacher's notes and worked examples for it; the lesson's concept names, with labels for how well you know them; your open reviews, missed checks and last question in this lesson; what the on-device check found; and this page's recent conversation. Never sent: answer keys or explanations of checks you have not tried; the key idea of a prediction you have not committed; your notes; other pages' conversations; mastery scores; or anything that identifies you or this device."
+
+**Voice.** The first-use lines for speech are in §6.6.8; they are shown before the microphone is requested and in Settings → Voice.
 
 ### 8.8 The scripted teacher's lines
 
@@ -639,6 +757,7 @@ Nothing moves on its own: no autoplay, no auto-advance, no animated illustration
 | `L` | That lost me | Lesson, when offered |
 | `Esc` / `Shift+Esc` | Close drawer, sheet, viewer, Focus / drawer to Full | Anywhere |
 | `.` | Stop a streaming reply | Lesson |
+| `M` | Talk: start or end a voice session; `Esc` stops speech first | Lesson, where voice exists (§6.6) |
 | `O` | Outline open/close | Lesson |
 | `F` | Focus on/off | Lesson, expanded |
 | `Space` / `K`, `J` / `;` | Play/pause, back / forward 5 s | Animation step |

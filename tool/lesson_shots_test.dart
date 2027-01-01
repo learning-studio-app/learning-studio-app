@@ -11,13 +11,14 @@ import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/app/app_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../test/fake/fake_speech_io.dart';
 import '../test/fake/fake_studio.dart';
 import '../test/flutter_test_config.dart';
 import '../test/helpers.dart';
 import '../test/lesson_helpers.dart';
 
-Future<void> _shot(Harness h, String name) async {
-  await h.tester.pumpAndSettle();
+Future<void> _shot(Harness h, String name, {bool settle = true}) async {
+  if (settle) await h.tester.pumpAndSettle();
   await h.tester.runAsync(() async {
     final view = h.tester.binding.renderViews.first;
     final layer = view.debugLayer! as OffsetLayer;
@@ -114,6 +115,50 @@ Future<void> main() async {
         debugDisableShadows = true;
       });
     }
+  }
+
+  for (final (name, size) in const [('phone', phone), ('laptop', laptop)]) {
+    testWidgets('lesson shots voice $name', (tester) async {
+      debugDisableShadows = false;
+      final io = FakeSpeechIo();
+      final h = await pumpApp(tester, size: size, speech: io);
+      await h.app.saveSettings(introSeen: true);
+      await h.study(9);
+      if (name == 'laptop') {
+        await _shot(h, 'voice_laptop_talk');
+      }
+      await h.tapLabel('Talk with the teacher');
+      io.hear('why does reverse mode need', last: false);
+      await tester.pump();
+      await tester.pump();
+      await _shot(h, 'voice_${name}_listening');
+      h.app.study!.voice.end();
+      await h.study(4);
+      io.holdSpeech = true;
+      await h.tapLabel('Talk with the teacher');
+      await _shot(h, 'voice_${name}_speaking');
+      h.app.study!.voice.end();
+      io.holdSpeech = false;
+      await h.study(5);
+      await h.tapLabel('Talk with the teacher');
+      io
+        ..holdSpeech = true
+        ..finishSpeaking();
+      // Let the page's reading run out, then answer.
+      for (var n = 0; n < 60 && io.listening == null; n++) {
+        io.finishSpeaking();
+        await tester.pump();
+      }
+      io.hear('b');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      await h.settle();
+      await tester.ensureVisible(find.bySemanticsLabel(RegExp('^A, ')).first);
+      await _shot(h, 'voice_${name}_selected');
+      h.app.study!.voice.end();
+      await tester.pump(const Duration(seconds: 5));
+      debugDisableShadows = true;
+    });
   }
 
   for (final (name, size) in const [('phone', phone), ('laptop', laptop)]) {

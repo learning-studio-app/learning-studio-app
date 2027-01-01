@@ -6,6 +6,7 @@ import '../study/study_controller.dart';
 import '../widgets/controls.dart';
 import '../widgets/teacher_line.dart';
 import 'turns.dart';
+import 'voice_widgets.dart';
 
 const replyFieldKey = ValueKey('reply field');
 const replyHint = 'Reply or ask…';
@@ -20,7 +21,11 @@ class ReplyField extends StatefulWidget {
     required this.study,
     this.maxLines = 5,
     this.shortHint = false,
+    this.talk = false,
   });
+
+  /// Carries the Talk control while it is empty, as on a phone.
+  final bool talk;
   final StudyController study;
   final int maxLines;
   final bool shortHint;
@@ -118,7 +123,9 @@ class _ReplyFieldState extends State<ReplyField> {
                         onPressed: study.turns.stop,
                       )
                     : state.draft.isEmpty
-                    ? null
+                    ? widget.talk
+                          ? TalkButton(study: study)
+                          : null
                     : AppIconButton(
                         Icons.arrow_upward,
                         label: 'Send',

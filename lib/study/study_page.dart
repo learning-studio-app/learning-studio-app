@@ -9,14 +9,17 @@ import '../app/context.dart';
 import '../app/layout.dart';
 import '../app/shortcuts.dart';
 import '../lesson/conversation_drawer.dart';
+import '../lesson/dock_state.dart';
 import '../lesson/reply_dock.dart';
 import '../lesson/transcript_page.dart';
 import '../lesson/turn_text.dart';
+import '../lesson/voice_widgets.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/spine.dart';
 import '../widgets/marks.dart';
+import '../widgets/teacher_line.dart';
 import 'notes.dart';
 import 'outline.dart';
 import 'review_stop.dart';
@@ -54,6 +57,44 @@ class _StudyPageState extends State<StudyPage> {
   double _headerHeight = 0;
 
   StudyController get study => widget.controller;
+
+  /// Whether the dock shows the voice strip and can offer Talk; only a change
+  /// in these rebuilds the page.
+  final _voice = ValueNotifier((false, false));
+  bool get _speaks => study.app.services.speech.canSpeak;
+
+  void _onVoice() =>
+      _voice.value = (study.voice.showStrip, study.voice.canTalk);
+
+  @override
+  void initState() {
+    super.initState();
+    _listenToVoice();
+  }
+
+  @override
+  void didUpdateWidget(StudyPage old) {
+    super.didUpdateWidget(old);
+    if (old.controller != study) _listenToVoice();
+  }
+
+  void _listenToVoice() {
+    if (!_speaks) return;
+    study.voice
+      ..removeListener(_onVoice)
+      ..addListener(_onVoice);
+    // Once built: a page with Read aloud on is read from here.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) study.notify();
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_speaks) study.voice.removeListener(_onVoice);
+    _voice.dispose();
+    super.dispose();
+  }
 
   bool _onMetrics(ScrollMetrics metrics, int depth) {
     if (depth != 0 || metrics.axis != Axis.vertical) return false;
@@ -105,7 +146,8 @@ class _StudyPageState extends State<StudyPage> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: study,
+    // The voice strip takes the prompt's place when a session starts or ends.
+    listenable: _speaks ? Listenable.merge([study, _voice]) : study,
     builder: (context, _) {
       final layout = context.layout;
       if (_shown != study.id) {
@@ -153,8 +195,10 @@ class _StudyPageState extends State<StudyPage> {
     final model = dockModel(study);
     // The teacher's next move, always above the row (UX §5.4). Not where the
     // keyboard has left no room for it.
+    final strip = _voice.value.$1;
     final hasPrompt =
-        (study.reentryLine != null ||
+        (strip ||
+            study.reentryLine != null ||
             model.prompt != null ||
             model.replies.isNotEmpty) &&
         !(keyboard && constraints.maxHeight < 360);
@@ -172,7 +216,22 @@ class _StudyPageState extends State<StudyPage> {
             padding: EdgeInsets.fromLTRB(16, layout.compact ? 6 : 4, 8, 0),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: layout.compact ? 36 : 44),
-              child: DockPrompt(study: study, model: model, lines: 2),
+              child: strip
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        VoiceStrip(study: study),
+                        // The strip takes the question's line, not the
+                        // replies.
+                        if (model.replies.isNotEmpty)
+                          DockPrompt(
+                            study: study,
+                            model: DockModel(replies: model.replies),
+                          ),
+                      ],
+                    )
+                  : DockPrompt(study: study, model: model, lines: 2),
             ),
           ),
         ),
@@ -346,7 +405,7 @@ class _StudyPageState extends State<StudyPage> {
       ],
     );
 
-    return Stack(
+    final lessonView = Stack(
       children: [
         Positioned.fill(
           child: SafeArea(
@@ -394,6 +453,11 @@ class _StudyPageState extends State<StudyPage> {
         if (study.outlineSheet && (!layout.expanded || short))
           Positioned.fill(child: OutlineSheet(study: study)),
       ],
+    );
+    if (!_speaks) return lessonView;
+    return LineReader(
+      button: (textMd) => SpeakerButton(study: study, textMd: textMd),
+      child: lessonView,
     );
   }
 }

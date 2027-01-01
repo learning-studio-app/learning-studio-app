@@ -4,6 +4,7 @@ import 'package:learning_studio/app/app_controller.dart';
 import 'package:learning_studio/lesson/conversation_drawer.dart';
 import 'package:learning_studio/lesson/dock_state.dart';
 import 'package:learning_studio/lesson/lost_me.dart';
+import 'package:learning_studio/widgets/controls.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/today/today_page.dart';
 import 'package:learning_studio/widgets/markdown/parser.dart';
@@ -170,6 +171,33 @@ void main() {
     await drag.up();
     await h.settle();
     expect(at(), lessThan(end));
+  });
+
+  testWidgets('trying a failed explanation again says its line once', (
+    tester,
+  ) async {
+    final studio = FakeStudio()..useModel();
+    final h = await pumpApp(tester, size: laptop, studio: studio);
+    await h.arrive(Screen.course, 9);
+    final said = find.descendant(
+      of: find.byType(OwnBlock),
+      matching: find.textContaining(
+        'Explain it differently',
+        findRichText: true,
+      ),
+    );
+    studio.turnFails = FailureKind.rateLimited;
+    h.app.study!.reexplain();
+    await h.settle();
+    expect(said, findsOneWidget);
+    studio
+      ..turnFails = null
+      ..holdTurns = true;
+    await h.tap('Try again');
+    expect(said, findsOneWidget);
+    studio.releaseTurn();
+    await h.settle();
+    expect(said, findsOneWidget);
   });
 
   for (final failing in [false, true]) {

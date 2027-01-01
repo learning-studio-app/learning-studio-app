@@ -190,7 +190,11 @@ class TeacherTurns {
 
   Future<void> _run(Turn turn) async {
     active = turn;
-    turn.said = study.timesSaid(explainLine);
+    // One left without an answer is the line this turn goes on from.
+    final last = study.thread.lastOrNull;
+    final pending =
+        last?.role == MessageRole.learner && last?.textMd == explainLine;
+    turn.said = study.timesSaid(explainLine) - (pending ? 1 : 0);
     _slots[(turn.pageId, turn.place)] = turn;
     turn
       ..running = true

@@ -1154,6 +1154,13 @@ class FakeStudio implements Studio {
 
   List<ThreadMessage> _threadOf(String page) => threads[page] ?? const [];
 
+  void _sayExplain(String page) {
+    const line = 'Explain it differently';
+    final last = _threadOf(page).lastOrNull;
+    if (last?.role == MessageRole.learner && last?.textMd == line) return;
+    _say(page, MessageRole.learner, line);
+  }
+
   void _say(
     String page,
     MessageRole role,
@@ -1518,6 +1525,8 @@ class FakeStudio implements Studio {
     }
     final fail = turnFails;
     if (fail != null) {
+      // The core keeps what was asked, once, when the model fails.
+      if (request.kind == TurnKind.reexplain) _sayExplain(request.pageId);
       yield TurnEvent.failed(
         TurnFailure(
           kind: fail,
@@ -1575,7 +1584,7 @@ class FakeStudio implements Studio {
         ? null
         : segments.indexWhere((s) => s['segment_id'] == offerStep);
     if (request.kind == TurnKind.reexplain) {
-      _say(request.pageId, MessageRole.learner, 'Explain it differently');
+      _sayExplain(request.pageId);
     }
     final stored = [
       message(

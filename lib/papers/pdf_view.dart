@@ -454,7 +454,12 @@ class _PdfViewState extends State<PdfView> {
     final lines = <(StringBuffer, Rect)>[];
     for (final f in text.fragments) {
       final words = f.text.replaceAll(RegExp(r'\s+'), ' ');
-      if (words.trim().isEmpty) continue;
+      // The spaces of a line are often fragments of their own; without them
+      // the words run together.
+      if (words.trim().isEmpty) {
+        lines.lastOrNull?.$1.write(' ');
+        continue;
+      }
       final box = f.bounds.toRect(page: page, scaledPageSize: size);
       final last = lines.lastOrNull;
       // One line goes on while the next piece stands beside it, not across

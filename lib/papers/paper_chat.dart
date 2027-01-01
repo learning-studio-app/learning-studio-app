@@ -156,9 +156,6 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
   bool hasEarlier = false;
   PaperBrief? brief;
 
-  /// The state words of the ideas named so far, by concept id.
-  final Map<String, PaperNeed> needs = {};
-
   /// The learner's words while the stored thread does not have them.
   final List<(ThreadMessage, Set<String>)> _echoes = [];
   int _echo = 0;
@@ -175,9 +172,6 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     try {
       final found = await app.studio.paperBrief(paperId: paperId);
       brief = found;
-      for (final need in found.needs) {
-        needs[need.conceptId] = need;
-      }
     } on StudioError catch (e) {
       app.handle(e);
     }
@@ -364,14 +358,6 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     );
   }
 
-  String? get _section {
-    String? id;
-    for (final s in paper.view.sections) {
-      if (s.page != null && s.page! <= paper.page) id = s.sectionId;
-    }
-    return id;
-  }
-
   Future<PaperTurnRequest> request(
     PaperFocus focus,
     String message, {
@@ -384,7 +370,8 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     message: message,
     passage: await _passage(chosen),
     page: paper.page,
-    sectionId: _section,
+    sectionId: paper.sectionAt(paper.page),
+    pastLimit: _pastLimit,
     spoken: spoken,
   );
 
@@ -514,14 +501,11 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     sending = true;
     notifyListeners();
     try {
-      final found = await app.studio.paperNeeds(
+      await app.studio.paperNeeds(
         paperId: paperId,
         passage: made.passage,
         message: made.focus == PaperFocus.general ? made.message : null,
       );
-      for (final need in found.found) {
-        needs[need.conceptId] = need;
-      }
     } on StudioError catch (e) {
       app.handle(e);
     }
@@ -593,6 +577,14 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     unawaited(app.studio.stopTurn(turnId: now.id));
   }
 
+  /// **Keep going** past the reply limit, here and from now on.
+  bool _pastLimit = false;
+
+  Future<void> keepGoing() async {
+    _pastLimit = true;
+    await retry();
+  }
+
   Future<void> retry() async {
     final made = _request;
     if (made == null || busy) return;
@@ -606,6 +598,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
         page: made.page,
         sectionId: made.sectionId,
         spoken: made.spoken,
+        pastLimit: _pastLimit,
       ),
     );
   }

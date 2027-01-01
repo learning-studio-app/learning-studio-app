@@ -470,7 +470,7 @@ void main() {
     testWidgets('a selection is pinned, and undone', (tester) async {
       final h = await _reader(tester);
       await _selectAll(h);
-      expect(find.text('Note'), findsNothing);
+      expect(find.text('Note'), findsOneWidget);
       expect(find.text('Copy'), findsOneWidget);
       await _press(h, find.text('Pin'));
       var pins = h.studio.paperRecords[paperId]!.pins;
@@ -684,6 +684,7 @@ void main() {
           customActions: const [
             CustomSemanticsAction(label: 'Ask'),
             CustomSemanticsAction(label: 'Pin'),
+            CustomSemanticsAction(label: 'Note'),
             CustomSemanticsAction(label: 'Copy'),
           ],
         ),

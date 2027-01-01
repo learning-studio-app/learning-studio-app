@@ -44,22 +44,15 @@ void main() {
     final studio = PaperStudio();
     final row = await _concept(studio);
     studio
-      ..reply = 'Start with the ones at the top:'
+      ..reply = 'I looked for course ideas in this passage.'
       ..cards = [
-        Card.concept(concept: row, relation: Relation.assumed, summaryMd: ''),
-      ]
-      ..paperNeedsFacts = PaperNeeds(
-        found: [
-          PaperNeed(
-            conceptId: row.conceptId,
-            topicId: 't1',
-            title: row.title,
-            stateWords: 'has gone wrong lately',
-            why: const [],
-          ),
-        ],
-        courseInstalled: true,
-      );
+        Card.concept(
+          concept: row,
+          relation: Relation.assumed,
+          summaryMd: '',
+          stateWords: 'has gone wrong lately',
+        ),
+      ];
     final h = await reader(tester, studio: studio, model: null);
     await h.press(find.text('What do I need first?'));
     await h.pumpPdf(() => !h.chat.busy);
@@ -69,6 +62,22 @@ void main() {
     await h.press(find.text('Open in Concepts'));
     await h.pumpPdf(() => h.app.route.screen == Screen.concept);
     expect(h.app.route.id, row.conceptId);
+  });
+
+  testWidgets('paused, an idea is named and nothing is said of the learner', (
+    tester,
+  ) async {
+    final studio = PaperStudio();
+    final row = await _concept(studio);
+    studio.cards = [
+      Card.concept(concept: row, relation: Relation.assumed, summaryMd: ''),
+    ];
+    final h = await reader(tester, studio: studio, model: null);
+    await h.press(find.text('What do I need first?'));
+    await h.pumpPdf(() => !h.chat.busy);
+    expect(find.text(row.title), findsOneWidget);
+    expect(find.text('Why this?'), findsNothing);
+    await h.leave();
   });
 
   testWidgets('steps, compare and code read as in a lesson', (tester) async {

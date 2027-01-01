@@ -92,6 +92,8 @@ void main() {
     final first = h.papers.paperTurnRequests.single.passage!;
     expect(first.wholePage, isTrue);
     expect(first.text, contains('marble'));
+    // Words stay apart, though the PDF's spaces are pieces of their own.
+    expect(first.text, contains('A marble sorter'));
     await h.press(find.bySemanticsLabel('Remove passage'));
     expect(find.byKey(const ValueKey('quote chip')), findsNothing);
     await h.say('And the paper?');

@@ -16,6 +16,7 @@ import 'menu.dart';
 import 'paper_actions.dart';
 import 'paper_chat.dart';
 import 'paper_controller.dart';
+import 'paper_notes.dart';
 import 'panel_place.dart';
 import 'pdf_view.dart';
 import '../lesson/teacher_panel.dart';
@@ -406,6 +407,18 @@ class SelectionActions extends StatelessWidget {
                     ),
                   ),
                   AppButton(
+                    'Note',
+                    onPressed: () {
+                      paper.pdf.clearSelection();
+                      showPaperNote(
+                        context,
+                        paper,
+                        page: selection.page,
+                        quote: selection.text,
+                      );
+                    },
+                  ),
+                  AppButton(
                     'Copy',
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: selection.text));
@@ -458,6 +471,13 @@ class _PinBar extends StatelessWidget {
               pinId: pin.pinId,
             ),
           );
+        },
+      ),
+      AppButton(
+        'Note',
+        onPressed: () {
+          paper.tapPin(null);
+          showPaperNote(context, paper, page: pin.page, quote: pin.quote);
         },
       ),
       AppButton('Remove pin', onPressed: () => paper.removePin(pin.pinId)),

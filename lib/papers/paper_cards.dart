@@ -9,9 +9,10 @@ import '../app/context.dart';
 import '../cards/card_frame.dart';
 import '../cards/card_scope.dart';
 import '../knowledge/topic_page.dart';
+import '../knowledge/why_this.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
-import '../widgets/marks.dart';
+import 'paper_chat.dart';
 
 /// A card that takes the reader somewhere: its words, and where that is.
 class _Link extends StatelessWidget {
@@ -123,12 +124,10 @@ Widget sectionCard(CardScope scope, Map<String, Object?> data) {
 Widget paperConceptCard(CardScope scope, Map<String, Object?> data) => Builder(
   builder: (context) {
     final chat = scope.paper!;
-    final concept = (scope.card as Card_Concept).concept;
-    final need = chat.needs[concept.conceptId];
-    final gap = concept.openGapSeverity;
-    final words =
-        need?.stateWords ??
-        (gap == null ? conceptStatusWord(concept.status) : severityWord(gap));
+    final card = scope.card as Card_Concept;
+    final concept = card.concept;
+    // None while paused: nothing about the learner is said then.
+    final words = card.stateWords;
     final series = chat.app.seriesId;
     final key = 'concept:${scope.message.msgId}:${concept.conceptId}';
     final summary = data['summaryMd']! as String;
@@ -136,10 +135,11 @@ Widget paperConceptCard(CardScope scope, Map<String, Object?> data) => Builder(
       name: 'Concept',
       title: concept.title,
       children: [
-        Text(
-          words,
-          style: context.text.small.copyWith(color: context.colors.ink2),
-        ),
+        if (words != null)
+          Text(
+            words,
+            style: context.text.small.copyWith(color: context.colors.ink2),
+          ),
         if (summary.isNotEmpty) ...[
           const SizedBox(height: 8),
           Clamped(
@@ -149,11 +149,10 @@ Widget paperConceptCard(CardScope scope, Map<String, Object?> data) => Builder(
           ),
         ],
         CardActions([
-          if (need != null && series != null)
+          if (words != null && series != null)
             AppButton(
               'Why this?',
-              onPressed: () =>
-                  openTopic(context, series, need.topicId, why: true),
+              onPressed: () => _why(context, chat, series, concept.conceptId),
             ),
           AppButton(
             'Open in Concepts',
@@ -165,3 +164,25 @@ Widget paperConceptCard(CardScope scope, Map<String, Object?> data) => Builder(
     );
   },
 );
+
+/// The idea's topic, opened at its reasons; where it has none, what is known.
+Future<void> _why(
+  BuildContext context,
+  PaperChat chat,
+  String series,
+  String conceptId,
+) async {
+  try {
+    final belief = await chat.app.studio.whyThis(
+      seriesId: series,
+      conceptId: conceptId,
+    );
+    if (!context.mounted) return;
+    if (belief != null) {
+      return await openTopic(context, series, belief.topicId, why: true);
+    }
+    return await showWhyThis(context, series, conceptId);
+  } on StudioError catch (e) {
+    chat.app.handle(e);
+  }
+}

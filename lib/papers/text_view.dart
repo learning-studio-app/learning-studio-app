@@ -11,6 +11,7 @@ import 'paper_actions.dart';
 import 'paper_chat.dart';
 import 'page_text.dart';
 import 'paper_controller.dart';
+import 'paper_notes.dart';
 
 /// The page's words in the reading type, one paragraph per block (R29.10).
 class PaperTextView extends StatelessWidget {
@@ -82,6 +83,8 @@ class PaperTextView extends StatelessWidget {
         _Paragraph(
           paragraph,
           chat: paper.chat,
+          onNote: () =>
+              showPaperNote(context, paper, page: text.page, quote: paragraph),
           onAbout: (focus) async => paper.chat.about(
             Attached(
               page: text.page,
@@ -112,12 +115,14 @@ class _Paragraph extends StatelessWidget {
     this.text, {
     required this.chat,
     required this.onAbout,
+    required this.onNote,
     required this.pinned,
     required this.onPin,
   });
   final String text;
   final PaperChat chat;
   final void Function(PaperFocus?) onAbout;
+  final VoidCallback onNote;
   final bool pinned;
   final VoidCallback onPin;
 
@@ -152,6 +157,7 @@ class _Paragraph extends StatelessWidget {
                 const CustomSemanticsAction(label: 'Ask'): () => onAbout(null),
                 const CustomSemanticsAction(label: 'Explain'): ?explain,
                 const CustomSemanticsAction(label: 'Pin'): onPin,
+                const CustomSemanticsAction(label: 'Note'): onNote,
                 const CustomSemanticsAction(label: 'Copy'): _copy,
               },
               child: body,
@@ -165,6 +171,7 @@ class _Paragraph extends StatelessWidget {
                 ('Ask', () => onAbout(null)),
                 ('Explain', explain),
                 ('Pin', onPin),
+                ('Note', onNote),
                 ('Copy', _copy),
                 ...moreEntries(chat, onAbout),
               ],

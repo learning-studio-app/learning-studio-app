@@ -351,7 +351,15 @@ class _PaperThreadState extends State<PaperThread> {
           note: practice ? practiceMark : null,
           limitWords: turn.limit == null
               ? ''
-              : 'That is ${turn.limit} model replies on this paper.',
+              : 'That is ${turn.limit} model replies on this paper. Keep using '
+                    'the model here?',
+          limitActions: [
+            AppButton(
+              'Keep going',
+              kind: ButtonKind.outlined,
+              onPressed: chat.keepGoing,
+            ),
+          ],
           onRetry: chat.retry,
           onTryModel: chat.tryModelAgain,
         ),

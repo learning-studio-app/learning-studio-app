@@ -453,10 +453,17 @@ class _TopicViewState extends State<TopicView> {
       ],
       for (final block in page.blocks) ..._block(context, page, block),
       if (page.myNotes.isNotEmpty) ...[
-        const SectionTitle('Notes from lessons', top: 16),
+        SectionTitle(
+          page.myNotes.any((n) => n.paperId != null)
+              ? 'Your notes'
+              : 'Notes from lessons',
+          top: 16,
+        ),
         for (final note in page.myNotes)
           Tappable(
-            onTap: note.lectureId == null
+            onTap: note.paperId != null
+                ? () => _openPaper(note.paperId!, note.page)
+                : note.lectureId == null
                 ? null
                 : () => _openNote(note.lectureId!, note.segmentId),
             child: Padding(
@@ -464,6 +471,7 @@ class _TopicViewState extends State<TopicView> {
               child: Text(
                 [
                   '› ${noteName(note)} · ${date(note.updatedAt)}',
+                  if (note.paperId != null) 'p. ${note.page}',
                   if (note.placeLost) placeNotFound,
                 ].join(' · '),
                 style: text.label,
@@ -521,10 +529,13 @@ class _TopicViewState extends State<TopicView> {
     openNotePlace(app, lectureId, segmentId);
   }
 
-  void _openHighlight(TopicHighlight mark) {
+  void _openHighlight(TopicHighlight mark) =>
+      _openPaper(mark.paperId, mark.page);
+
+  void _openPaper(String paperId, int? page) {
     final app = AppScope.of(context);
     Navigator.of(context).popUntil((route) => route.isFirst);
-    unawaited(app.openPaper(mark.paperId, page: mark.page));
+    unawaited(app.openPaper(paperId, page: page));
   }
 
   void _toggle(int number) => setState(

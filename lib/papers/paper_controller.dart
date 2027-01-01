@@ -157,6 +157,15 @@ class PaperController extends ChangeNotifier {
   /// Offers **Back to page n** after the panel moved the reader (UX §7.9.6).
   void offerBack(int page) => pdf.offerBack(page);
 
+  /// The id of the section [page] is in.
+  String? sectionAt(int page) {
+    String? id;
+    for (final s in view.sections) {
+      if (s.page != null && s.page! <= page) id = s.sectionId;
+    }
+    return id;
+  }
+
   /// Keyboard scrolling, by parts of a window.
   void scrollBy(double viewports) {
     if (!readable) return;

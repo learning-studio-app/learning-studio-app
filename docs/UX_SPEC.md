@@ -1048,7 +1048,7 @@ Offline: "I can't reach the model while you're offline. Your message is saved, a
 
 ### 8.7 Privacy
 
-Settings → About: "Your progress, answers, questions, conversations and notes stay on this device and in your own device backups. There is no account, and the app does not upload them. The app downloads course files from GitHub. If you turn on a teacher model, what you write in a lesson is sent to that model together with the page you are on; the exact destination is shown where you set it up. Video links open in YouTube, outside this app."
+Settings → About: "Your progress, answers, questions, conversations and notes stay on this device and in your own device backups, unless you turn on a teacher model or sync. There is no account. The app downloads course files from GitHub, and papers from the address you give. If you turn on a teacher model, what you write in a lesson is sent to that model together with the page you are on; the exact destination is shown where you set it up. If you agree, your topic pages and notes for the lesson go with it. If you set up sync, your progress, answers, topic pages and notes are kept in your own private GitHub repository. Video links open in YouTube, outside this app."
 
 Line under **Use this model**, and the basis of each reply's tag:
 
@@ -1063,7 +1063,7 @@ Line under **Use this model**, and the basis of each reply's tag:
 | Local, your network | "Sent to <host> on your network and nowhere else. The connection is not encrypted." (omit the last sentence for https) |
 | Local or custom, internet | "Sent to <host>. Learning Studio does not know who runs that server." |
 
-**What is sent?** (link beside each): "Sent to the model: what you wrote; the text of the page you are on; once you have tried its checks, the teacher's notes and worked examples for it; which of its checks you have not tried, by topic only; the lesson's concept names, marking any with an open gap or in review; your open reviews, missed checks and last question in this lesson; what the on-device check found; and this page's recent conversation. Never sent: the wording, choices, answer keys or explanations of checks you have not tried (if a question is about one you have open, its wording and choices go, never its answer); the key idea of a prediction you have not committed; your notes; other pages' conversations; mastery scores; or anything that identifies you or this device."
+**What is sent?** (link beside each): "Sent to the model: what you wrote; the text of the page you are on; once you have tried its checks, the teacher's notes and worked examples for it; which of its checks you have not tried, by topic only; the lesson's concept names, marking any with an open gap or in review; your open reviews, missed checks and last question in this lesson; what the on-device check found; and this page's recent conversation. Never sent: the wording, choices, answer keys or explanations of checks you have not tried; the key idea of a prediction you have not committed; your notes; other pages' conversations; mastery scores; or anything that identifies you or this device."
 
 **Voice.** The first-use lines for speech are in §6.6.8; they are shown before the microphone is requested and in Settings → Voice.
 

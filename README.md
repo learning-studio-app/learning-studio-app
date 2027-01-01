@@ -113,13 +113,29 @@ addresses and names ending in `.local`. Everything else needs `https`. If a
 ## Privacy
 
 - Your progress, answers, questions, conversations and notes stay on this
-  device and in your own device backups. There is no account, no telemetry and
-  no crash upload.
-- The app itself makes only two kinds of network request: course files from
-  GitHub, and requests to the teacher model you set up and turned on.
+  device and in your own device backups, unless you turn on a teacher model or
+  sync, described below. There is no account, no telemetry and no crash upload.
+- The app itself makes these network requests: course files from GitHub, papers
+  you open from the address you give (arXiv, for example), requests to the
+  teacher model you set up and turned on, and sync with your own GitHub
+  repository if you set it up.
 - With a model, what you write in a lesson is sent to it together with the page
-  you are on. Notes, other lessons' conversations, answer keys of unanswered
-  checks and learner identifiers are not sent.
+  you are on, this page's recent conversation and, unless you pause it, what the
+  app has worked out about the step's topics from your answers.
+- Your topic pages, your About you page and your notes on the lesson's topics
+  are sent to a model on this device. They go to a model on your network or the
+  internet only after you agree, and the app asks again for each provider and
+  server. Settings shows the full list under "What is sent?".
+- Never sent to a model: the wording, choices, answers and explanations of
+  checks you have not tried, other pages' conversations, and learner
+  identifiers. If you paste a check into your message, that goes as you wrote
+  it.
+- Sync is off until you set it up. It then keeps your progress, answers, topic
+  pages, notes, highlights and list of papers in a GitHub repository you choose,
+  and your conversations if you include them. The app checks before every sync
+  that the repository is private and stops if it is not. Keys, sign-ins, model
+  settings, PDF files and downloaded courses are never synced. What is in the
+  repository stays there, with its history, until you delete it on GitHub.
 - API keys are kept in the system's secure store (Keychain, Android Keystore,
   Windows credential protection, or the Linux secret service). They are not
   written to app files, logs or exports. Each key is kept with the server

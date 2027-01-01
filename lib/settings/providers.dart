@@ -117,20 +117,21 @@ const whatIsSent =
     'text of this lesson\'s topic pages, your About you page, and your notes '
     'on these topics.\n\n'
     'Never sent: the wording, choices, answer keys or explanations of checks '
-    'you have not tried (if a question is about one you have open, its wording '
-    'and choices go, never its answer); the '
+    'you have not tried; the '
     'key idea of a prediction you have not committed; other notes and topic '
     'pages; other pages\' conversations; mastery scores; or anything that '
     'identifies you or this device.';
 
 const privacyStatement =
     'Your progress, answers, questions, conversations and notes stay on this '
-    'device and in your own device backups. There is no account, and the app '
-    'does not upload them. The app '
-    'downloads course files from GitHub. If you turn on a teacher model, what '
+    'device and in your own device backups, unless you turn on a teacher model '
+    'or sync. There is no account. The app '
+    'downloads course files from GitHub, and papers from the address you give. If you turn on a teacher model, what '
     'you write in a lesson is sent to that model together with the page you are '
     'on; the exact destination is shown where you set it up. If you agree, your '
-    'topic pages and notes for the lesson go with it. Video links open in '
+    'topic pages and notes for the lesson go with it. If you set up sync, your '
+    'progress, answers, topic pages and notes are kept in your own private '
+    'GitHub repository. Video links open in '
     'YouTube, outside this app.';
 
 /// `host:port`, as the "Can't reach" line names it.

@@ -1,0 +1,673 @@
+//! Data passed between the core and the Flutter shell.
+//!
+//! Text fields ending in `_md` hold the course's markdown-lite. Timestamps are ISO-8601 UTC
+//! strings. Enumerations mirror the strings in the course JSON Schemas.
+
+/// Where the core keeps its files and which courses it may install.
+pub struct CoreConfig {
+    /// Application data directory; created when missing.
+    pub data_dir: String,
+    /// Contents of the bundled `assets/catalog.json`.
+    pub catalog_json: String,
+    /// Contents of the bundled `assets/course_pins.json`.
+    pub pins_json: String,
+    /// Overrides `https://raw.githubusercontent.com` in tests.
+    pub raw_base_url: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ErrorKind {
+    Offline,
+    Server,
+    NotFound,
+    Integrity,
+    NeedsNewerApp,
+    Cancelled,
+    CorruptState,
+    Invalid,
+    /// An overlay restore would exceed the lecture's extra-minutes cap.
+    CapReached,
+    KeyRejected,
+    RateLimited,
+    Io,
+}
+
+#[derive(Debug, Clone)]
+pub struct StudioError {
+    pub kind: ErrorKind,
+    /// Diagnostic text for logs; the shell shows its own copy, chosen from `kind`.
+    pub message: String,
+}
+
+// ---------------------------------------------------------------- library and install
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Availability {
+    Installed,
+    Available,
+    InDevelopment,
+}
+
+#[derive(Debug, Clone)]
+pub struct LibraryCourse {
+    pub series_id: String,
+    pub title: String,
+    pub subtitle: String,
+    pub excerpt: String,
+    pub level: String,
+    pub lecture_count: u32,
+    pub estimated_hours: f64,
+    pub highlights: Vec<String>,
+    pub availability: Availability,
+    pub lectures_completed: u32,
+    pub update_available: bool,
+}
+
+/// Progress of an install or media download. The stream closes after `done` is true, or
+/// with an error.
+#[derive(Debug, Clone)]
+pub struct DownloadProgress {
+    pub files_done: u32,
+    pub files_total: u32,
+    pub bytes_done: u64,
+    pub bytes_total: u64,
+    pub done: bool,
+}
+
+// ---------------------------------------------------------------- course
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LectureStatus {
+    NotStarted,
+    InProgress,
+    Completed,
+    /// Listed by the course but its file cannot be read.
+    Unreadable,
+}
+
+#[derive(Debug, Clone)]
+pub struct ResumePoint {
+    pub lecture_id: String,
+    pub lecture_short_title: String,
+    /// `None` when the lecture has not been opened yet.
+    pub segment_id: Option<String>,
+    pub step_number: u32,
+    pub step_count: u32,
+    pub minutes_left: f64,
+    pub started: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct CourseOverview {
+    pub series_id: String,
+    pub title: String,
+    pub subtitle: String,
+    pub git_url: String,
+    pub commit: String,
+    pub lectures_completed: u32,
+    pub lectures_total: u32,
+    pub hours_done: f64,
+    pub core_hours: f64,
+    /// `None` when every lecture is complete.
+    pub resume: Option<ResumePoint>,
+    pub remedial_pace: bool,
+    /// Due cards plus open gaps, for the Review badge.
+    pub review_badge: u32,
+    pub phases: Vec<PhaseView>,
+}
+
+#[derive(Debug, Clone)]
+pub struct PhaseView {
+    pub phase_id: String,
+    pub title: String,
+    pub summary: String,
+    pub lectures: Vec<LectureRow>,
+}
+
+#[derive(Debug, Clone)]
+pub struct LectureRow {
+    pub lecture_id: String,
+    pub number: u32,
+    pub short_title: String,
+    pub duration_min: f64,
+    pub status: LectureStatus,
+    pub added_min: f64,
+    pub media_cached: bool,
+    pub spine: Vec<SpineStep>,
+}
+
+/// One base step as drawn on the spine.
+#[derive(Debug, Clone)]
+pub struct SpineStep {
+    pub segment_id: String,
+    pub kind: StepKind,
+    pub duration_min: f64,
+    pub done: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct LectureDetail {
+    pub row: LectureRow,
+    pub title: String,
+    pub summary: String,
+    pub objectives: Vec<Objective>,
+    pub builds_on_math: Option<String>,
+    pub builds_on_mental_model: Option<String>,
+    pub teaches: Vec<ConceptRef>,
+    pub resources: Vec<ResourceView>,
+    pub media_bytes: u64,
+    pub media_bytes_cached: u64,
+    pub resume_segment_id: Option<String>,
+    pub resume_step_number: u32,
+    pub questions: Vec<QuestionView>,
+    pub notes: Vec<NoteView>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Objective {
+    pub objective_id: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct ConceptRef {
+    pub concept_id: String,
+    pub title: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct ResourceView {
+    pub title: String,
+    pub kind: String,
+    pub authors: Option<String>,
+    pub year: Option<i32>,
+    /// Present only when the URL is listed by the course, so the shell may open it.
+    pub url: Option<String>,
+}
+
+// ---------------------------------------------------------------- lecture player
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StepKind {
+    Reading,
+    Video,
+    Manim,
+    Diagram,
+    Paper,
+    Exercise,
+    Quiz,
+    Break,
+    Recap,
+}
+
+/// A lecture with its overlay composed in, ready to play.
+#[derive(Debug, Clone)]
+pub struct LectureView {
+    pub series_id: String,
+    pub lecture_id: String,
+    pub number: u32,
+    pub title: String,
+    pub short_title: String,
+    pub duration_min: f64,
+    pub status: LectureStatus,
+    pub added_min: f64,
+    /// Review minutes still to do.
+    pub pending_review_min: f64,
+    pub objectives: Vec<Objective>,
+    /// Base steps and review stops in play order.
+    pub items: Vec<TimelineItem>,
+    /// Index into `items` to open at.
+    pub resume_index: u32,
+    pub next_lecture_id: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub enum TimelineItem {
+    Step(StepView),
+    Stop(ReviewStop),
+}
+
+#[derive(Debug, Clone)]
+pub struct StepView {
+    pub segment_id: String,
+    /// 1-based among base steps.
+    pub number: u32,
+    pub kind: StepKind,
+    pub title: String,
+    pub start_min: f64,
+    pub duration_min: f64,
+    pub objective_id: Option<String>,
+    pub done: bool,
+    /// Main prose: `body_md`, `notes_md` or `excerpt_md` depending on the kind.
+    pub body_md: String,
+    pub attribution: Option<String>,
+    pub paper_section: Option<String>,
+    pub sources: Vec<ResourceView>,
+    pub media: Option<MediaView>,
+    pub prediction: Option<PredictionView>,
+    /// Visible questions only.
+    pub quizzes: Vec<QuizView>,
+    pub exercise: Option<ExerciseView>,
+    pub concepts: Vec<ConceptRef>,
+    pub note_count: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct MediaView {
+    pub media_id: String,
+    pub title: String,
+    pub alt: String,
+    pub transcript_md: Option<String>,
+    pub duration_s: Option<f64>,
+    pub chapters: Vec<Chapter>,
+    /// 0 for YouTube clips.
+    pub bytes: u64,
+    /// Absolute path when the file is cached and verified.
+    pub local_path: Option<String>,
+    pub clip: Option<ClipView>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Chapter {
+    pub t_s: f64,
+    pub title: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct ClipView {
+    pub url: String,
+    pub credit: String,
+    pub start_s: f64,
+    pub end_s: Option<f64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Confidence {
+    Low,
+    Medium,
+    High,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PredictionStatus {
+    Open,
+    Committed,
+    Skipped,
+}
+
+#[derive(Debug, Clone)]
+pub struct PredictionView {
+    pub prompt_md: String,
+    pub hint_md: Option<String>,
+    pub status: PredictionStatus,
+    pub text: Option<String>,
+    pub confidence: Option<Confidence>,
+    /// Withheld until the gate is committed or skipped.
+    pub key_idea_md: Option<String>,
+}
+
+/// A question without its answer key.
+#[derive(Debug, Clone)]
+pub struct QuizView {
+    pub quiz_id: String,
+    /// Set for checks that belong to an overlay op; pass it back when answering.
+    pub op_id: Option<String>,
+    pub prompt: String,
+    pub choices: Vec<String>,
+    pub attempts: u32,
+    /// The last graded answer, so a revisited question shows its verdict.
+    pub last: Option<QuizVerdict>,
+}
+
+#[derive(Debug, Clone)]
+pub struct QuizVerdict {
+    pub correct: bool,
+    pub answer_index: u32,
+    pub correct_index: u32,
+    pub explanation: String,
+    pub high_confidence_miss: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct QuizResult {
+    pub verdict: QuizVerdict,
+    /// Titles of concepts whose gap this answer closed.
+    pub closed_gaps: Vec<String>,
+    /// Titles of concepts whose gap this answer opened.
+    pub opened_gaps: Vec<String>,
+    pub next_due_at: Option<String>,
+    /// Shown in a review session after grading.
+    pub concept: Option<ConceptRef>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExerciseStatus {
+    NotStarted,
+    InProgress,
+    SelfReportedDone,
+    /// Only ever read from files the plugin wrote.
+    TestsPassed,
+}
+
+#[derive(Debug, Clone)]
+pub struct ExerciseView {
+    pub exercise_id: String,
+    pub difficulty: String,
+    pub est_min: f64,
+    pub homework_min: f64,
+    pub brief_md: String,
+    pub done_when_md: String,
+    pub hints_md: Option<String>,
+    pub functions: Vec<String>,
+    pub starter_file: Option<String>,
+    pub test_file: Option<String>,
+    /// Copyable lines in order: clone, checkout, cd, test. Empty for guided specs.
+    pub commands_posix: Vec<String>,
+    pub commands_powershell: Vec<String>,
+    pub status: ExerciseStatus,
+}
+
+// ---------------------------------------------------------------- overlays
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StopPlace {
+    Start,
+    AfterStep,
+    End,
+}
+
+/// All overlay ops that share one anchor, shown as one page.
+#[derive(Debug, Clone)]
+pub struct ReviewStop {
+    /// Stable while the anchor stands: `start`, `end`, `before:<segment>` or `after:<segment>`.
+    pub stop_id: String,
+    pub place: StopPlace,
+    pub after_step_number: u32,
+    pub est_min: f64,
+    pub complete: bool,
+    pub items: Vec<OpView>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpKind {
+    Bridge,
+    Check,
+    Warmup,
+    Gate,
+    Stretch,
+    Annotation,
+    Resource,
+    SuggestSkip,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpStatus {
+    Active,
+    Completed,
+    Dismissed,
+    Orphaned,
+    Overflow,
+}
+
+#[derive(Debug, Clone)]
+pub struct OpView {
+    pub op_id: String,
+    pub kind: OpKind,
+    pub status: OpStatus,
+    pub title: String,
+    pub body_md: String,
+    pub est_min: f64,
+    pub concept: Option<ConceptRef>,
+    pub resources: Vec<ResourceView>,
+    /// One for a check; one or more for a warm-up or gate.
+    pub quizzes: Vec<QuizView>,
+    pub min_correct: Option<u32>,
+    /// `None` until every gate check has an answer.
+    pub gate_passed: Option<bool>,
+    pub diagnostic: bool,
+    pub gap_id: Option<String>,
+    /// The learner question that led here, when there was one.
+    pub question_text: Option<String>,
+    pub question_lecture_id: Option<String>,
+    /// Lecture that teaches the concept, for stretch cards.
+    pub taught_in: Option<String>,
+}
+
+// ---------------------------------------------------------------- asking
+
+#[derive(Debug, Clone)]
+pub struct AskRequest {
+    /// UUID v4 made when the composer opens; repeating it never adds a second question.
+    pub request_id: String,
+    pub series_id: String,
+    pub lecture_id: String,
+    /// `None` pins the question to the whole lecture.
+    pub segment_id: Option<String>,
+    pub media_id: Option<String>,
+    pub media_time_s: Option<f64>,
+    pub question_text: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Severity {
+    Tangent,
+    Stretch,
+    OnLevel,
+    Minor,
+    Moderate,
+    Severe,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Relation {
+    Taught,
+    Reviewed,
+    Assumed,
+    Ancestor,
+    Future,
+    Unrelated,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Probe {
+    Definitional,
+    Procedural,
+    Conceptual,
+    Analytical,
+}
+
+/// The facts behind a verdict, for "Why suggested?".
+#[derive(Debug, Clone)]
+pub struct Classification {
+    pub concept: ConceptRef,
+    pub probe: Probe,
+    pub relation: Relation,
+    pub severity: Severity,
+    pub depth: f64,
+    pub probe_weight: f64,
+    pub mastery_before: f64,
+    pub gap_score: f64,
+    pub taught_in: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct AddedOp {
+    pub op_id: String,
+    pub kind: OpKind,
+    pub lecture_id: String,
+    pub est_min: f64,
+    pub overflow: bool,
+    pub diagnostic: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct AskResult {
+    pub question_id: String,
+    /// `None` when no concept was recognised.
+    pub classification: Option<Classification>,
+    /// A concept was found but the match was too weak to act on.
+    pub low_confidence: bool,
+    pub short_explanation_md: Option<String>,
+    pub added: Vec<AddedOp>,
+    /// The concept's review was already scheduled.
+    pub already_in_place: bool,
+    /// Review stop to open for "Go to review", when it is in this lecture.
+    pub stop_id: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct QuestionView {
+    pub question_id: String,
+    pub asked_at: String,
+    pub lecture_id: String,
+    pub segment_id: Option<String>,
+    pub step_number: Option<u32>,
+    pub question_text: String,
+    pub classification: Option<Classification>,
+    pub answer_md: Option<String>,
+}
+
+// ---------------------------------------------------------------- review
+
+#[derive(Debug, Clone)]
+pub struct ReviewOverview {
+    pub suggested: Vec<GapView>,
+    pub due_count: u32,
+    /// Total scheduled cards; zero means the learner has answered nothing yet.
+    pub card_count: u32,
+    /// Upcoming due days after now, soonest first.
+    pub upcoming: Vec<UpcomingDue>,
+    pub closed: Vec<GapView>,
+}
+
+#[derive(Debug, Clone)]
+pub struct UpcomingDue {
+    pub due_at: String,
+    pub count: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct GapView {
+    pub gap_id: String,
+    pub classification: Classification,
+    pub minutes_left: f64,
+    /// Where **Start** goes; `None` when nothing is scheduled.
+    pub target: Option<StopTarget>,
+    pub question: Option<QuestionView>,
+    /// Every op of the gap, including overflow, orphaned and dismissed ones.
+    pub ops: Vec<GapOp>,
+    pub opened_at: String,
+    pub resolved_at: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct GapOp {
+    pub op_id: String,
+    pub lecture_id: String,
+    pub kind: OpKind,
+    pub status: OpStatus,
+    pub title: String,
+    pub est_min: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct StopTarget {
+    pub lecture_id: String,
+    pub stop_id: String,
+    pub after_step_number: u32,
+}
+
+/// An un-cued due card: nothing here names the concept or lecture.
+#[derive(Debug, Clone)]
+pub struct DueCard {
+    pub card_id: String,
+    pub quiz: QuizView,
+}
+
+// ---------------------------------------------------------------- concepts
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConceptStatus {
+    Unknown,
+    Developing,
+    Proficient,
+    Mastered,
+    GapOpen,
+    Remediating,
+}
+
+#[derive(Debug, Clone)]
+pub struct ConceptRow {
+    pub concept_id: String,
+    pub title: String,
+    pub tier: u32,
+    pub tier_name: String,
+    pub status: ConceptStatus,
+    pub open_gap_severity: Option<Severity>,
+    pub evidence_count: u32,
+    pub taught_in: Option<String>,
+    pub keywords: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ConceptDetail {
+    pub row: ConceptRow,
+    pub summary_md: String,
+    pub prerequisites: Vec<ConceptRow>,
+    pub dependents: Vec<ConceptRow>,
+    pub resources: Vec<ResourceView>,
+    pub open_gap_id: Option<String>,
+}
+
+// ---------------------------------------------------------------- notes, settings
+
+#[derive(Debug, Clone)]
+pub struct NoteView {
+    pub note_id: String,
+    pub lecture_id: Option<String>,
+    pub segment_id: Option<String>,
+    pub title: String,
+    pub body_md: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ThemeChoice {
+    System,
+    Light,
+    Dark,
+}
+
+#[derive(Debug, Clone)]
+pub struct AppSettings {
+    pub theme: ThemeChoice,
+    /// Index into the five reading sizes; 2 is the default.
+    pub reading_size: u32,
+    pub tutor_model: String,
+    /// Course opened last, so a cold start returns to it.
+    pub last_series_id: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct CourseStorage {
+    pub series_id: String,
+    pub title: String,
+    pub text_bytes: u64,
+    pub media_bytes_cached: u64,
+    pub media_bytes_total: u64,
+}
+
+/// Events of one tutor request, in order: any number of `Text`, then `Done`.
+#[derive(Debug, Clone)]
+pub enum TutorEvent {
+    Text(String),
+    Done(TutorOutcome),
+}
+
+#[derive(Debug, Clone)]
+pub enum TutorOutcome {
+    PlanUpdated { added: Vec<AddedOp> },
+    SuggestionWithdrawn,
+    NoChange,
+    ReplyUnusable,
+}

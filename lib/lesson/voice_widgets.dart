@@ -6,12 +6,11 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
-import '../settings/providers.dart';
-import '../study/study_controller.dart';
 import '../voice/privacy.dart';
 import '../voice/voice_session.dart';
 import '../widgets/controls.dart';
 import '../widgets/teacher_line.dart';
+import 'teacher_host.dart';
 
 const talkLabel = 'Talk with the teacher';
 
@@ -26,7 +25,7 @@ String stateWord(VoiceState state) => switch (state) {
 
 /// **Talk**, and `M`: asks once what to expect, then starts; ends a session
 /// that runs, or stops the teacher mid-sentence.
-Future<void> talk(BuildContext context, StudyController study) async {
+Future<void> talk(BuildContext context, TeacherHost study) async {
   final voice = study.voice;
   if (!voice.canTalk) return;
   if (voice.live) {
@@ -41,11 +40,8 @@ Future<void> talk(BuildContext context, StudyController study) async {
   await voice.start();
 }
 
-Future<bool?> _introduce(BuildContext context, StudyController study) {
-  final profile = study.turns.profile;
-  final model = study.turns.on && profile != null
-      ? privacyLine(study.studio, profile)
-      : null;
+Future<bool?> _introduce(BuildContext context, TeacherHost study) {
+  final model = study.modelPrivacyLine;
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -102,7 +98,7 @@ class TalkButton extends StatelessWidget {
     this.size = 48,
   });
 
-  final StudyController study;
+  final TeacherHost study;
   final bool wide;
   final double size;
 
@@ -154,7 +150,7 @@ class TalkButton extends StatelessWidget {
 class SpeakerButton extends StatelessWidget {
   const SpeakerButton({super.key, required this.study, required this.textMd});
 
-  final StudyController study;
+  final TeacherHost study;
   final String textMd;
 
   @override
@@ -185,7 +181,7 @@ class VoiceRow extends StatelessWidget {
     this.compact = false,
     this.wordsBelow = true,
   });
-  final StudyController study;
+  final TeacherHost study;
   final bool compact;
 
   /// The learner's words show under the state, where no text field has room

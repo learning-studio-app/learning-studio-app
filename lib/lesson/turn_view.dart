@@ -42,24 +42,54 @@ class LiveTurn extends StatelessWidget {
 
   Widget _reply(BuildContext context) {
     final turns = study.turns;
-    final profile = turns.profile;
+    return TurnBody(
+      turn: turn,
+      profile: turns.profile,
+      limitWords: turn.limit == null ? '' : limitLine(turn.limit!),
+      limitActions: [
+        AppButton(
+          'Keep going',
+          kind: ButtonKind.outlined,
+          onPressed: () => turns.keepGoing(turn),
+        ),
+        AppButton('Course only for now', onPressed: turns.stayWithCourse),
+      ],
+      onRetry: () => turns.retry(turn),
+      onTryModel: () => turns.tryModelAgain(turn),
+    );
+  }
+}
+
+/// A turn's words as they arrive, its failure or the reply limit.
+class TurnBody extends StatelessWidget {
+  const TurnBody({
+    super.key,
+    required this.turn,
+    required this.profile,
+    required this.limitWords,
+    this.limitActions = const [],
+    required this.onRetry,
+    required this.onTryModel,
+    this.note,
+  });
+
+  final Turn turn;
+  final ProviderProfile? profile;
+  final String limitWords;
+  final List<Widget> limitActions;
+  final VoidCallback onRetry;
+  final VoidCallback onTryModel;
+
+  /// Added to the name row, such as "Practice · not graded".
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
     final failure = turn.failure;
-    final limit = turn.limit;
-    if (limit != null) {
+    if (turn.limit != null) {
       return Semantics(
         liveRegion: true,
-        child: _said(
-          context,
-          null,
-          _withActions(limitLine(limit), [
-            AppButton(
-              'Keep going',
-              kind: ButtonKind.outlined,
-              onPressed: () => turns.keepGoing(turn),
-            ),
-            AppButton('Course only for now', onPressed: turns.stayWithCourse),
-          ]),
-        ),
+        child: _said(context, null, _withActions(limitWords, limitActions)),
       );
     }
     if (failure != null) {
@@ -73,12 +103,12 @@ class LiveTurn extends StatelessWidget {
                 ? AppButton(
                     'Try the model again',
                     kind: ButtonKind.outlined,
-                    onPressed: () => turns.tryModelAgain(turn),
+                    onPressed: onTryModel,
                   )
                 : AppButton(
                     'Try again',
                     kind: ButtonKind.outlined,
-                    onPressed: () => turns.retry(turn),
+                    onPressed: onRetry,
                   ),
           ]),
         ),
@@ -87,7 +117,7 @@ class LiveTurn extends StatelessWidget {
     if (turn.silent && turn.text.isEmpty) return const SizedBox.shrink();
     return _said(
       context,
-      profile?.model,
+      [?profile?.model, ?note].join(' · '),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -112,11 +142,11 @@ class LiveTurn extends StatelessWidget {
   Widget _said(BuildContext context, String? source, Widget child) => Semantics(
     container: true,
     explicitChildNodes: true,
-    label: source == null ? 'Teacher' : 'Teacher, $source',
+    label: source == null || source.isEmpty ? 'Teacher' : 'Teacher, $source',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TeacherName(source),
+        TeacherName(source == '' ? null : source),
         DefaultTextStyle.merge(style: voiceStyle(context), child: child),
       ],
     ),

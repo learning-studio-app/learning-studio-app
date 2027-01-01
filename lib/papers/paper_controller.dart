@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../app/app_controller.dart';
 import '../src/rust/api/types.dart';
 import 'fetch.dart';
+import 'paper_chat.dart';
 import 'pdf_view.dart';
 
 const pinnedFor = Duration(seconds: 4);
@@ -45,6 +46,11 @@ class PaperController extends ChangeNotifier {
 
   /// The highlight the learner tapped.
   PaperPin? tappedPin;
+
+  PaperChat? _chat;
+
+  /// The teacher beside this paper.
+  PaperChat get chat => _chat ??= PaperChat(this);
 
   final textScroll = ScrollController();
   final findFocus = FocusNode(debugLabel: 'find');
@@ -147,6 +153,9 @@ class PaperController extends ChangeNotifier {
     final pages = pageCount;
     pdf.goToPage(pages == null ? page : page.clamp(1, pages));
   }
+
+  /// Offers **Back to page n** after the panel moved the reader (UX §7.9.6).
+  void offerBack(int page) => pdf.offerBack(page);
 
   /// Keyboard scrolling, by parts of a window.
   void scrollBy(double viewports) {
@@ -291,6 +300,7 @@ class PaperController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _chat?.dispose();
     _disposed = true;
     _pinTimer?.cancel();
     _backTimer?.cancel();

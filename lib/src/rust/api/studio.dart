@@ -94,6 +94,8 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
   });
 
+  Future<void> clearPaperThread({required String paperId});
+
   /// Marks a bridge, warm-up, stretch card, annotation or resource as read.
   Future<void> completeOp({
     required String seriesId,
@@ -238,6 +240,9 @@ abstract class Studio implements RustOpaqueInterface {
     String? apiKey,
   });
 
+  /// Whether the words of a passage are likely a formula read wrongly.
+  Future<bool> looksLikeFormula({required String text});
+
   /// Concepts "That lost me" offers on this step, shakiest first; at most four (R22.3).
   Future<List<ConceptRow>> lostCandidates({
     required String seriesId,
@@ -285,7 +290,32 @@ abstract class Studio implements RustOpaqueInterface {
   /// `paper`, for the reader: a queued paper becomes `Reading`.
   Future<PaperView> openPaper({required String paperId});
 
+  /// A page's words in the order they are read, columns included.
+  Future<String> pageReadingOrder({required List<TextBlock> blocks});
+
   Future<PaperView> paper({required String paperId});
+
+  /// The teacher's first words on a paper.
+  Future<PaperBrief> paperBrief({required String paperId});
+
+  /// The course ideas a passage or a message leans on, without a model. The answer is also
+  /// kept in the paper's thread.
+  Future<PaperNeeds> paperNeeds({
+    required String paperId,
+    PaperPassage? passage,
+    String? message,
+  });
+
+  /// The paper's conversation, read from the newest backwards as `lesson_thread` is.
+  Future<ThreadPage> paperThread({required String paperId, String? before});
+
+  /// One model turn on a paper, with the events and `stop_turn` of `teacher_turn`.
+  Stream<TurnEvent> paperTurn({
+    required PaperTurnRequest request,
+    String? apiKey,
+  });
+
+  Future<PaperSent> paperWhatIsSent({required PaperTurnRequest request});
 
   /// Saved papers, most recently changed first.
   Future<List<PaperSummary>> papers();

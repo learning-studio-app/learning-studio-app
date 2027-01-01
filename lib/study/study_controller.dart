@@ -9,8 +9,11 @@ import '../app/media_player.dart';
 import '../app/utc_offset.dart';
 import '../lesson/ask_text.dart';
 import '../lesson/dock_state.dart';
+import '../lesson/ask_bar.dart' show askBarLabel;
 import '../lesson/knowledge.dart';
+import '../lesson/teacher_host.dart';
 import '../lesson/turns.dart';
+import '../settings/providers.dart' show privacyLine;
 import '../src/rust/api/studio.dart';
 import '../src/rust/api/types.dart';
 import '../voice/voice_session.dart';
@@ -117,9 +120,28 @@ String itemId(TimelineItem item) => switch (item) {
 };
 
 /// State of the lecture player. Survives refreshes and size-class changes.
-class StudyController extends ChangeNotifier {
+class StudyController extends ChangeNotifier implements TeacherHost {
+  @override
+  String get draft => askState.draft;
+  @override
+  bool get sending => askState.sending;
+  @override
+  double? get mediaTimeS => askState.mediaTimeS;
+  @override
+  bool get speaking => turns.speaking;
+  @override
+  void stop() => turns.stop();
+  @override
+  String get askLabel => withTeacher ? askBarLabel : 'Ask';
+  @override
+  String? get modelPrivacyLine {
+    final profile = turns.profile;
+    return turns.on && profile != null ? privacyLine(studio, profile) : null;
+  }
+
   StudyController(this.app, this.seriesId, this.lectureId);
 
+  @override
   final AppController app;
   final String seriesId;
   final String lectureId;
@@ -136,6 +158,7 @@ class StudyController extends ChangeNotifier {
   // stays open; on narrow and short windows it is a sheet over it.
 
   /// The sheet is open.
+  @override
   bool askOpen = false;
 
   /// The bottom sheet is at its full detent.
@@ -151,6 +174,7 @@ class StudyController extends ChangeNotifier {
   bool outlineFits = true;
 
   /// The teacher has said something the learner has not seen.
+  @override
   bool unread = false;
 
   /// Says one line over the page, where the panel does not open by itself.
@@ -160,6 +184,7 @@ class StudyController extends ChangeNotifier {
   /// moves to another side.
   ({String page, double offset, bool following})? threadAt;
 
+  @override
   final replyFocus = FocusNode(debugLabel: 'reply');
 
   /// The lesson's conversation as far as it has been read in, oldest first.
@@ -172,7 +197,8 @@ class StudyController extends ChangeNotifier {
   late final LessonKnowledge knowledge = LessonKnowledge(this);
 
   VoiceSession? _voice;
-  VoiceSession get voice => _voice ??= VoiceSession(this);
+  @override
+  VoiceSession get voice => _voice ??= LessonVoice(this);
 
   /// The page for which the conversation has been read in.
   String? loadedPage;
@@ -933,12 +959,14 @@ class StudyController extends ChangeNotifier {
 
   AskState get askState => ask;
 
+  @override
   void setDraft(String text) {
     askState.draft = text;
     notify();
   }
 
   /// R9.1: where the learner is asking from. Pauses media.
+  @override
   void pinReply() {
     final step = anchorStep;
     final player = item is TimelineItem_Step ? playerFor(step) : null;
@@ -966,6 +994,7 @@ class StudyController extends ChangeNotifier {
   }
 
   /// Shows the panel: beside the page, or as a sheet.
+  @override
   void openPanel() {
     noteOpen = false;
     outlineSheet = false;
@@ -980,6 +1009,7 @@ class StudyController extends ChangeNotifier {
   }
 
   /// Opens the conversation, ready to type.
+  @override
   void openAsk([String? prefill]) {
     pinReply();
     if (prefill != null) askState.draft = prefill;
@@ -989,6 +1019,7 @@ class StudyController extends ChangeNotifier {
 
   /// Puts the cursor in the field, and brings the keyboard back if the field
   /// already had it but the keyboard had been put away.
+  @override
   void focusReply() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_disposed) return;
@@ -1060,6 +1091,7 @@ class StudyController extends ChangeNotifier {
 
   // ------------------------------------------------------------ messages
 
+  @override
   Future<void> send() async {
     final state = askState;
     final question = state.draft.trim();

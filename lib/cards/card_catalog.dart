@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' hide Card;
 import '../src/rust/api/types.dart';
 import 'card_scope.dart';
 import 'content_cards.dart';
+import '../papers/paper_cards.dart';
 import 'course_cards.dart';
 import 'result_card.dart';
 
@@ -78,6 +79,18 @@ Map<String, Object?> cardComponent(Card card) {
         'done': card.done,
       },
     ),
+    Card_PageLink(:final page, :final label) => (
+      'PageLink',
+      {'page': page, 'label': label},
+    ),
+    Card_Passage(:final pinId, :final page, :final quote) => (
+      'Passage',
+      {'pinId': pinId, 'page': page, 'quote': quote},
+    ),
+    Card_Section(:final sectionId, :final title, :final page) => (
+      'Section',
+      {'sectionId': sectionId, 'title': title, 'page': ?page},
+    ),
   };
   return {'id': 'root', 'component': type, ...data};
 }
@@ -107,6 +120,24 @@ final _list = S.list(items: S.string());
 final cardCatalog = Catalog<ComponentImplementation, FunctionImplementation>(
   id: cardCatalogId,
   components: [
+    _item(
+      'PageLink',
+      pageLinkCard,
+      {'page': _number, 'label': _text},
+      ['page', 'label'],
+    ),
+    _item(
+      'Passage',
+      passageCard,
+      {'pinId': _text, 'page': _number, 'quote': _text},
+      ['pinId', 'page', 'quote'],
+    ),
+    _item(
+      'Section',
+      sectionCard,
+      {'sectionId': _text, 'title': _text, 'page': _number},
+      ['sectionId', 'title'],
+    ),
     _item('Result', resultCard, {'planUpdated': _flag}),
     _item('LostMe', lostMeCard, {'chosenConceptId': _text}),
     _item('Check', checkCard, {'segmentId': _text, 'stepNumber': _number}),
@@ -125,7 +156,9 @@ final cardCatalog = Catalog<ComponentImplementation, FunctionImplementation>(
     ),
     _item(
       'Concept',
-      conceptCard,
+      (scope, props) => scope.paper == null
+          ? conceptCard(scope, props)
+          : paperConceptCard(scope, props),
       {'relation': _text, 'summaryMd': _text},
       ['relation', 'summaryMd'],
     ),

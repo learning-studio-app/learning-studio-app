@@ -14,6 +14,8 @@ import '../lesson/lost_me.dart';
 import '../lesson/reply_dock.dart';
 import '../lesson/turn_text.dart';
 import '../lesson/turns.dart';
+import '../papers/paper_chat.dart';
+import '../papers/paper_controller.dart';
 import '../src/rust/api/types.dart';
 import '../study/quiz_question.dart';
 import '../study/study_controller.dart';
@@ -21,6 +23,8 @@ import 'commands.dart';
 import 'echo.dart';
 import 'speech_io.dart';
 import 'spoken_form.dart';
+
+part 'paper_voice.dart';
 
 enum VoiceState { idle, listening, sending, thinking, speaking, paused }
 
@@ -40,10 +44,13 @@ const _sureOfThis =
     'line by line.';
 const _letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
-class VoiceSession extends ChangeNotifier {
-  VoiceSession(this.study) {
+/// The session itself: the microphone, the speaker and their turns. What is
+/// said and heard is the lesson's ([LessonVoice]) or the paper's
+/// ([PaperVoice]).
+abstract class VoiceSession extends ChangeNotifier {
+  VoiceSession(this.app, this._host) {
     if (!io.canSpeak) return;
-    study.addListener(_observe);
+    _host.addListener(_observe);
     app.addListener(_observe);
     // Backgrounded or locked: nothing listens or talks from there.
     _lifecycle = AppLifecycleListener(onHide: _left, onPause: _left);
@@ -56,8 +63,8 @@ class VoiceSession extends ChangeNotifier {
     );
   }
 
-  final StudyController study;
-  AppController get app => study.app;
+  final AppController app;
+  final Listenable _host;
   SpeechIo get io => app.services.speech;
   AppSettings get _settings => app.settings;
 
@@ -139,25 +146,30 @@ class VoiceSession extends ChangeNotifier {
   bool _heardOnce = false;
   bool _sending = false;
 
-  // What of the page has been dealt with.
-  String? _page;
-  int _pages = 0;
-  final Set<String> _messages = {};
-  final Set<QuizResult> _results = Set.identity();
-  final Set<String> _asked = {};
-  final Set<String> _prompts = {};
-  final Set<String> _turnsDone = {};
-  final Map<Turn, int> _turns = {};
-  final Set<String> _muted = {};
-  bool _gateOpen = false;
-  SelfRating? _rating;
-  LostState? _lost;
-  bool _noneSaid = false;
-  bool _sureSaid = false;
-  String _dictatedGuess = '';
-  Listenable? _player;
+  /// The page or paper it speaks about is on screen.
+  bool get _onScreen;
 
-  bool get _onScreen => app.study == study && app.route.screen == Screen.study;
+  /// A reply is still on its way.
+  bool get _turnRunning;
+
+  /// A clip with sound of its own is playing.
+  bool get _playing => false;
+
+  void _starting() {}
+
+  /// A reply still streaming goes on as text only.
+  void _muteTurns() {}
+
+  /// Something changed on screen: says what is new.
+  void _look();
+  void _utterance(String text);
+  Future<void> _deliver(String message);
+
+  /// A message taken back goes to the reply field.
+  void _keepAsDraft(String message);
+
+  /// One dictated utterance, into the reply field.
+  void _intoDraft(String text);
 
   void _changed() {
     if (!_disposed) notifyListeners();
@@ -178,10 +190,9 @@ class VoiceSession extends ChangeNotifier {
     _live = true;
     _silences = 0;
     _heardOnce = false;
-    _pages = 0;
     _kept = '';
     _last = const [];
-    _page = null;
+    _starting();
     state = VoiceState.thinking;
     _changed();
     _observe();
@@ -375,13 +386,6 @@ class VoiceSession extends ChangeNotifier {
     if (speaking) unawaited(io.stopSpeaking().catchError((_) {}));
   }
 
-  /// A reply still streaming goes on as text only.
-  void _muteTurns() {
-    for (final turn in _turns.keys) {
-      _muted.add(turn.id);
-    }
-  }
-
   // ------------------------------------------------------------ listening
 
   void _listen({bool afterTeacher = false}) {
@@ -526,11 +530,10 @@ class VoiceSession extends ChangeNotifier {
   }
 
   void _dictated(String text) {
-    final draft = study.askState.draft.trim();
     _dictating = false;
     state = VoiceState.idle;
     _stopListening();
-    study.setDraft(_cut('$draft ${text.trim()}'.trim(), 4000));
+    _intoDraft(text.trim());
   }
 
   String _cut(String text, int max) =>
@@ -538,6 +541,142 @@ class VoiceSession extends ChangeNotifier {
 
   // ------------------------------------------------------------ utterances
 
+  void _acknowledge(String plain) {
+    ack = 'Heard: $plain';
+    _ackTimer?.cancel();
+    _ackTimer = Timer(ackTime, () {
+      ack = null;
+      _changed();
+    });
+    heard = '';
+    state = VoiceState.thinking;
+    _changed();
+  }
+
+  /// A message is shown for a second, then sent (R27.10).
+  void _hold(String text) {
+    _pending = _cut(text, 4000);
+    final session = _session;
+    _sendTimer?.cancel();
+    _sendTimer = Timer(sendDelay, () {
+      final message = _pending;
+      if (session != _session || message == null) return;
+      _pending = null;
+      unawaited(_send(message));
+    });
+    state = VoiceState.sending;
+    _changed();
+    // Still listening: saying more takes it back.
+    _stopListening();
+    _openMic();
+  }
+
+  /// **Cancel**: the message goes to the reply field to be edited.
+  void cancel() {
+    if (_pending == null) return;
+    _withdraw();
+    _listen();
+  }
+
+  void _withdraw() {
+    _sendTimer?.cancel();
+    final message = _pending ?? (_kept.isEmpty ? null : _kept);
+    _pending = null;
+    _kept = '';
+    if (message == null || _disposed) return;
+    _keepAsDraft(message);
+  }
+
+  Future<void> _send(String message) async {
+    final session = _session;
+    _sending = true;
+    _stopListening();
+    heard = '';
+    state = VoiceState.thinking;
+    _changed();
+    await _deliver(message);
+    _sending = false;
+    if (session != _session || _disposed) return;
+    _observe();
+  }
+
+  // ------------------------------------------------------------ watching
+
+  void _observe() {
+    if (_disposed || _observing) return;
+    _observing = true;
+    try {
+      _look();
+    } finally {
+      _observing = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _session++;
+    _live = false;
+    _sendTimer?.cancel();
+    _ackTimer?.cancel();
+    _noticeTimer?.cancel();
+    _hush();
+    _stopListening();
+    _lifecycle?.dispose();
+    _host.removeListener(_observe);
+    app.removeListener(_observe);
+    super.dispose();
+  }
+}
+
+/// A spoken conversation over the lesson.
+class LessonVoice extends VoiceSession {
+  LessonVoice(this.study) : super(study.app, study);
+
+  final StudyController study;
+
+  // What of the page has been dealt with.
+  String? _page;
+  int _pages = 0;
+  final Set<String> _messages = {};
+  final Set<QuizResult> _results = Set.identity();
+  final Set<String> _asked = {};
+  final Set<String> _prompts = {};
+  final Set<String> _turnsDone = {};
+  final Map<Turn, int> _turns = {};
+  final Set<String> _muted = {};
+  bool _gateOpen = false;
+  SelfRating? _rating;
+  LostState? _lost;
+  bool _noneSaid = false;
+  bool _sureSaid = false;
+  String _dictatedGuess = '';
+  Listenable? _player;
+
+  @override
+  bool get _onScreen => app.study == study && app.route.screen == Screen.study;
+
+  @override
+  void _starting() {
+    _pages = 0;
+    _page = null;
+  }
+
+  @override
+  void _muteTurns() {
+    for (final turn in _turns.keys) {
+      _muted.add(turn.id);
+    }
+  }
+
+  @override
+  void _intoDraft(String text) {
+    final draft = study.askState.draft.trim();
+    study.setDraft(_cut('$draft $text'.trim(), 4000));
+  }
+
+  @override
   void _utterance(String text) {
     final plain = text
         .toLowerCase()
@@ -629,66 +768,15 @@ class VoiceSession extends ChangeNotifier {
     _observe();
   }
 
-  void _acknowledge(String plain) {
-    ack = 'Heard: $plain';
-    _ackTimer?.cancel();
-    _ackTimer = Timer(ackTime, () {
-      ack = null;
-      _changed();
-    });
-    heard = '';
-    state = VoiceState.thinking;
-    _changed();
-  }
+  @override
+  Future<void> _deliver(String message) => study.sendSpoken(message);
 
-  /// A message is shown for a second, then sent (R27.10).
-  void _hold(String text) {
-    _pending = _cut(text, 4000);
-    final session = _session;
-    _sendTimer?.cancel();
-    _sendTimer = Timer(sendDelay, () {
-      final message = _pending;
-      if (session != _session || message == null) return;
-      _pending = null;
-      unawaited(_send(message));
-    });
-    state = VoiceState.sending;
-    _changed();
-    // Still listening: saying more takes it back.
-    _stopListening();
-    _openMic();
-  }
-
-  /// **Cancel**: the message goes to the reply field to be edited.
-  void cancel() {
-    if (_pending == null) return;
-    _withdraw();
-    _listen();
-  }
-
-  void _withdraw() {
-    _sendTimer?.cancel();
-    final message = _pending ?? (_kept.isEmpty ? null : _kept);
-    _pending = null;
-    _kept = '';
-    if (message == null || _disposed) return;
+  @override
+  void _keepAsDraft(String message) {
     // The draft is the lesson's, whatever page is shown.
     final ask = study.askState;
     ask.draft = '${ask.draft.trim()} $message'.trim();
     if (!_observing) study.notify();
-  }
-
-  Future<void> _send(String message) async {
-    final session = _session;
-    _sending = true;
-    _stopListening();
-    heard = '';
-    state = VoiceState.thinking;
-    _changed();
-    await study.sendSpoken(message);
-    _sending = false;
-    if (session != _session || _disposed) return;
-    _observe();
   }
 
   void _guess(String text) {
@@ -1058,17 +1146,7 @@ class VoiceSession extends ChangeNotifier {
 
   // ------------------------------------------------------------ watching
 
-  /// The app or the lesson changed: by a tap, a key, a voice or the model.
-  void _observe() {
-    if (_disposed || _observing) return;
-    _observing = true;
-    try {
-      _look();
-    } finally {
-      _observing = false;
-    }
-  }
-
+  @override
   void _look() {
     if (!_onScreen) {
       if (_live || _dictating) {
@@ -1108,6 +1186,7 @@ class VoiceSession extends ChangeNotifier {
     }
   }
 
+  @override
   bool get _turnRunning =>
       _turns.keys.any((t) => t.running && !t.silent) || study.turns.speaking;
 
@@ -1266,6 +1345,13 @@ class VoiceSession extends ChangeNotifier {
 
   // ------------------------------------------------------------ media
 
+  @override
+  void dispose() {
+    _player?.removeListener(_onPlayer);
+    super.dispose();
+  }
+
+  @override
   bool get _playing {
     final step = _step;
     return step != null &&
@@ -1296,23 +1382,5 @@ class VoiceSession extends ChangeNotifier {
     } else if (pausedBy == pausedForClip) {
       resume();
     }
-  }
-
-  @override
-  void dispose() {
-    if (_disposed) return;
-    _disposed = true;
-    _session++;
-    _live = false;
-    _sendTimer?.cancel();
-    _ackTimer?.cancel();
-    _noticeTimer?.cancel();
-    _hush();
-    _stopListening();
-    _player?.removeListener(_onPlayer);
-    _lifecycle?.dispose();
-    study.removeListener(_observe);
-    app.removeListener(_observe);
-    super.dispose();
   }
 }

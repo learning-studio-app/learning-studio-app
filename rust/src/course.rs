@@ -33,10 +33,16 @@ pub fn is_lecture_id(v: &str) -> bool {
     v.len() == 3 && v.starts_with('L') && v[1..].bytes().all(|b| b.is_ascii_digit())
 }
 
+/// Where the papers' conversations are kept, beside the courses' (R29.12).
+pub const PAPERS_DIR: &str = "papers";
+
 pub fn is_series_id(v: &str) -> bool {
     let ok = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit();
     let mut bytes = v.bytes();
-    bytes.next().is_some_and(ok) && v.len() <= 64 && bytes.all(|b| ok(b) || b == b'_' || b == b'-')
+    v != PAPERS_DIR
+        && bytes.next().is_some_and(ok)
+        && v.len() <= 64
+        && bytes.all(|b| ok(b) || b == b'_' || b == b'-')
 }
 
 /// A relative path that stays inside its root and is safe to put in a URL.

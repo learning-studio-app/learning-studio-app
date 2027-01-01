@@ -382,7 +382,13 @@ void main() {
       await _key(h, LogicalKeyboardKey.arrowLeft);
       expect(h.pdf.page, 2);
       await _key(h, LogicalKeyboardKey.keyG);
-      await tester.enterText(find.byType(TextField), '1');
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.byType(TextField),
+        ),
+        '1',
+      );
       await _press(h, find.text('Go'));
       expect(h.pdf.page, 1);
       for (final key in [
@@ -438,7 +444,8 @@ void main() {
     testWidgets('find counts matches and moves between them', (tester) async {
       final h = await _reader(tester);
       await _command(h, LogicalKeyboardKey.keyF);
-      await tester.enterText(find.byType(TextField), 'marble');
+      final field = find.widgetWithText(TextField, 'Find in paper');
+      await tester.enterText(field, 'marble');
       await h.pumpPdf(() => h.pdf.matchIndex != null && !h.pdf.finding);
       final count = h.pdf.matchCount;
       expect(find.text('1 of $count'), findsOneWidget);
@@ -450,11 +457,11 @@ void main() {
       expect(find.text('1 of $count'), findsOneWidget);
       await _press(h, find.bySemanticsLabel('Next match'));
       expect(find.text('2 of $count'), findsOneWidget);
-      await tester.enterText(find.byType(TextField), 'zebra');
+      await tester.enterText(field, 'zebra');
       await h.pumpPdf(() => !h.pdf.finding);
       expect(find.text('No matches'), findsOneWidget);
       await _key(h, LogicalKeyboardKey.escape);
-      expect(find.byType(TextField), findsNothing);
+      expect(field, findsNothing);
       expect(h.app.route.screen, Screen.paper);
       await _key(h, LogicalKeyboardKey.escape);
       expect(h.app.route.screen, isNot(Screen.paper));
@@ -463,9 +470,7 @@ void main() {
     testWidgets('a selection is pinned, and undone', (tester) async {
       final h = await _reader(tester);
       await _selectAll(h);
-      for (final dead in ['Ask', 'Explain', 'Note']) {
-        expect(find.text(dead), findsNothing);
-      }
+      expect(find.text('Note'), findsNothing);
       expect(find.text('Copy'), findsOneWidget);
       await _press(h, find.text('Pin'));
       var pins = h.studio.paperRecords[paperId]!.pins;
@@ -677,6 +682,7 @@ void main() {
         tester.getSemantics(find.text('Sorting Marbles by Weight')),
         isSemantics(
           customActions: const [
+            CustomSemanticsAction(label: 'Ask'),
             CustomSemanticsAction(label: 'Pin'),
             CustomSemanticsAction(label: 'Copy'),
           ],
@@ -709,8 +715,9 @@ void main() {
       await _press(h, find.bySemanticsLabel('Close find'));
       await _key(h, LogicalKeyboardKey.keyT);
       await h.pumpPdf();
+      // The Text view says it, and so does the teacher over its box.
       expect(
-        find.textContaining('This page is a picture of text'),
+        find.textContaining('so there are no words to show here'),
         findsOneWidget,
       );
       await _press(h, find.text('Page view'));

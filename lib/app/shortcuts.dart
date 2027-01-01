@@ -36,6 +36,7 @@ const _shortcuts = [
   ('In a paper: ↑ ↓ Space PgUp PgDn', 'Scroll'),
   ('In a paper: ← →', 'Previous and next page'),
   ('In a paper: G, O, T, P', 'Go to page, Contents, Text view, Pin'),
+  ('In a paper: / or R, M, .', 'Ask, Talk, Stop'),
   ('In a paper: Ctrl/⌘ + F, + − 0', 'Find, zoom in, out, fit width'),
 ];
 
@@ -264,7 +265,14 @@ bool _paperCommand(
   bool command,
 ) {
   if (key == LogicalKeyboardKey.escape) {
-    if (paper.findOpen) {
+    final chat = paper.chat;
+    // Whatever else it closes, it first quiets the teacher.
+    if (chat.app.services.speech.canSpeak && chat.voice.speaking) {
+      chat.voice.interrupt();
+    } else if (chat.askOpen || chat.open && chat.replyFocus.hasFocus) {
+      // Beside the paper the first press only leaves the box.
+      chat.beside ? chat.replyFocus.unfocus() : chat.close();
+    } else if (paper.findOpen) {
       paper.closeFind();
     } else if (paper.pdf.selection != null) {
       paper.pdf.clearSelection();
@@ -323,6 +331,16 @@ bool _paperKey(
       paper.toggleText();
     case LogicalKeyboardKey.keyP:
       paper.pinHere();
+    case LogicalKeyboardKey.slash || LogicalKeyboardKey.keyR:
+      paper.chat.openAsk();
+    case LogicalKeyboardKey.keyM:
+      if (!paper.app.services.speech.canSpeak || !paper.chat.voice.canTalk) {
+        return false;
+      }
+      talk(context, paper.chat);
+    case LogicalKeyboardKey.period:
+      if (!paper.chat.speaking) return false;
+      paper.chat.stop();
     default:
       return false;
   }

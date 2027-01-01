@@ -102,6 +102,13 @@ Widget codeCard(CardScope scope, Map<String, Object?> data) => Builder(
           code: data['code']! as String,
           language: data['language'] as String? ?? '',
         ),
+        if (scope.paper != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Not run. Copy it to try it yourself.',
+            style: context.text.small,
+          ),
+        ],
         if (caption != null) ...[
           const SizedBox(height: 8),
           Text(caption, style: context.text.small),

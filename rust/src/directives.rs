@@ -34,7 +34,15 @@ pub fn parse(reply: &str) -> (String, Directives) {
 
 /// `parse`, with the content of the reply's `a2ui` block.
 pub fn parse_full(reply: &str) -> (String, Directives, Option<String>) {
-    let mut filter = DisplayFilter::default();
+    parse_with(DisplayFilter::default(), reply)
+}
+
+/// `parse_full` for a reply beside a paper.
+pub fn parse_named(reply: &str, names: Names) -> (String, Directives, Option<String>) {
+    parse_with(DisplayFilter::with_names(names), reply)
+}
+
+fn parse_with(mut filter: DisplayFilter, reply: &str) -> (String, Directives, Option<String>) {
     let mut shown = filter.push(reply);
     shown.push_str(&filter.finish());
 
@@ -151,6 +159,224 @@ fn settled(text: &str) -> usize {
         let mut may_follow = JOINING.iter().chain(&NOUNS);
         let lower = word.to_lowercase();
         if word.is_empty() || !(id_like || may_follow.any(|j| j.starts_with(&lower))) {
+            return head.len();
+        }
+        end = start;
+    }
+}
+
+/// What the ids of a paper's turn stand for (R29.22b).
+#[derive(Debug, Default, Clone)]
+pub struct Names {
+    /// Ids that can be resolved, with the words for each: a section's and a concept's title,
+    /// "the passage you pinned on page 6", the paper's title.
+    pub known: Vec<(String, String)>,
+    /// The beginnings of concept ids, such as `math.`, by which an invented one is told.
+    pub areas: Vec<String>,
+}
+
+/// Words that name what an id beside them is, and go when a phrase takes the id's place.
+const PAPER_NOUNS: [&str; 7] = [
+    "section", "passage", "pin", "concept", "idea", "paper", "id",
+];
+
+const ARTICLES: [&str; 4] = ["the", "a", "this", "that"];
+
+/// A character an id is made of.
+fn in_id(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')
+}
+
+/// `sec-3`, `PIN-abc-0123abcd`, `arxiv-1706.03762` or `paper-a-title-0123ab`: what stands in
+/// for one that names nothing here.
+fn unknown(token: &str) -> Option<&'static str> {
+    let digits = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit() || b == b'.');
+    let hex = |t: &str, n: usize| t.len() == n && t.bytes().all(|b| b.is_ascii_hexdigit());
+    let last = |t: &str, n: usize| t.rsplit_once('-').is_some_and(|(_, h)| hex(h, n));
+    if token.strip_prefix("sec-").is_some_and(digits) {
+        return Some("that section");
+    }
+    if token.strip_prefix("PIN-").is_some_and(|t| last(t, 8)) {
+        return Some("that passage");
+    }
+    let arxiv = token.strip_prefix("arxiv-").is_some_and(digits);
+    let paper = token.strip_prefix("paper-").is_some_and(|t| last(t, 6));
+    (arxiv || paper).then_some("that paper")
+}
+
+impl Names {
+    fn words(&self, token: &str) -> Option<&str> {
+        let known = self.known.iter().find(|(id, _)| id == token);
+        known
+            .map(|(_, words)| words.as_str())
+            .or_else(|| unknown(token))
+    }
+
+    /// An invented concept id, told by its area and by being called a concept or an idea.
+    /// Anything else of that shape, such as `jax.jit`, is left as written.
+    fn invented(&self, token: &str, before: [&str; 2]) -> Option<&'static str> {
+        let area = self.areas.iter().any(|a| {
+            let rest = token.strip_prefix(a.as_str());
+            rest.is_some_and(|r| r.starts_with(|c: char| c.is_ascii_lowercase()))
+        });
+        if !area {
+            return None;
+        }
+        // The last words before it, from `out` when the piece has none.
+        let near = before
+            .iter()
+            .rev()
+            .map(|t| t.trim_end())
+            .find(|t| !t.is_empty());
+        let word = near
+            .unwrap_or_default()
+            .rsplit(' ')
+            .next()
+            .unwrap_or_default();
+        ["concept", "idea"]
+            .contains(&word.to_lowercase().as_str())
+            .then_some("that idea")
+    }
+
+    /// The ids of `piece`, which is no code, replaced; `out` ends with what came before.
+    fn name(&self, piece: &str, out: &mut String) {
+        let mut rest = piece;
+        // Where the last words put in place of an id start, and what they were.
+        let mut last: Option<(usize, String)> = None;
+        while let Some(at) = rest.find(in_id) {
+            let end = rest[at..]
+                .find(|c: char| !in_id(c))
+                .map_or(rest.len(), |n| at + n);
+            let token = rest[at..end].trim_end_matches(['.', '-']);
+            let found = self.words(token);
+            let found = found.or_else(|| self.invented(token, [out.as_str(), &rest[..at]]));
+            let Some(words) = found else {
+                out.push_str(&rest[..end]);
+                rest = &rest[end..];
+                continue;
+            };
+            out.push_str(&rest[..at]);
+            rest = &rest[at + token.len()..];
+            // The same words twice in a row are said once.
+            if let Some((from, before)) = &last {
+                let between = out[*from + before.len()..].trim_matches([' ', ',', '&', '/']);
+                if before.eq_ignore_ascii_case(words) && matches!(between, "" | "and" | "or") {
+                    out.truncate(*from + before.len());
+                    continue;
+                }
+            }
+            let phrase = words.starts_with("that ") || words.starts_with("the ");
+            if phrase {
+                drop_noun(out);
+            }
+            let mut said = words.to_string();
+            let before = out.trim_end();
+            if phrase
+                && (before.is_empty() || before.ends_with(['.', '!', '?']) || out.ends_with('\n'))
+            {
+                said[..1].make_ascii_uppercase();
+            }
+            last = Some((out.len(), said.clone()));
+            out.push_str(&said);
+        }
+        out.push_str(rest);
+    }
+
+    /// Takes the backticks off an id written as code.
+    fn uncode(&self, line: &str) -> String {
+        let pieces: Vec<&str> = line.split('`').collect();
+        let mut out = String::new();
+        let mut bare = false;
+        for (i, piece) in pieces.iter().enumerate() {
+            let id = i % 2 == 1 && i + 1 < pieces.len() && self.words(piece.trim()).is_some();
+            if i > 0 && !id && !bare {
+                out.push('`');
+            }
+            out.push_str(piece);
+            bare = id;
+        }
+        out
+    }
+}
+
+/// Takes "the section " and the like off the end of `out`.
+fn drop_noun(out: &mut String) {
+    let ends_word = |out: &str, words: &[&str]| {
+        let head = out.strip_suffix(' ')?;
+        let from = head.rfind(|c: char| !c.is_alphanumeric()).map_or(0, |i| {
+            i + head[i..].chars().next().map_or(1, char::len_utf8)
+        });
+        let word = head[from..].to_lowercase();
+        words.contains(&word.as_str()).then_some(from)
+    };
+    let Some(noun) = ends_word(out, &PAPER_NOUNS) else {
+        return;
+    };
+    out.truncate(noun);
+    if let Some(article) = ends_word(out, &ARTICLES) {
+        out.truncate(article);
+    }
+}
+
+/// `without_ids`, and with a paper's names its ids in words too.
+pub fn worded(text: &str, names: Option<&Names>) -> String {
+    let Some(names) = names else {
+        return without_ids(text);
+    };
+    let mut out = String::new();
+    let mut fenced: Option<char> = None;
+    for line in without_ids(text).split_inclusive('\n') {
+        match (fence(line), fenced) {
+            (Some((mark, _, _)), None) => fenced = Some(mark),
+            (Some((mark, _, rest)), Some(open)) if mark == open && rest.is_empty() => fenced = None,
+            (_, None) => {
+                for (i, piece) in names.uncode(line).split('`').enumerate() {
+                    if i > 0 {
+                        out.push('`');
+                    }
+                    if i % 2 == 0 {
+                        names.name(piece, &mut out);
+                    } else {
+                        out.push_str(piece);
+                    }
+                }
+                continue;
+            }
+            _ => {}
+        }
+        out.push_str(line);
+    }
+    out
+}
+
+/// `settled` for a paper's ids: before the words at the end that more text could change,
+/// which are the one still being written, and any run of ids, joining words, nouns and
+/// articles there. An open backtick holds its whole line.
+fn settled_named(text: &str, names: &Names) -> usize {
+    let line = text.rfind('\n').map_or(0, |i| i + 1);
+    let ticks = text[line..].matches('`').count();
+    let mut end = match text[line..].rfind('`') {
+        Some(at) if ticks % 2 == 1 => line + at,
+        _ => text.len(),
+    };
+    let mut writing = true;
+    loop {
+        let head = text[..end].trim_end_matches(|c: char| !in_id(c) && c != '\n');
+        let start = head.rfind(|c: char| !in_id(c)).map_or(0, |i| {
+            i + head[i..].chars().next().map_or(1, char::len_utf8)
+        });
+        let word = head[start..].trim_end_matches(['.', '-']);
+        let lower = word.to_lowercase();
+        // The last word may not be whole yet.
+        let unfinished = writing && head.len() == text.len();
+        writing = false;
+        let linking = JOINING
+            .iter()
+            .chain(&NOUNS)
+            .chain(&PAPER_NOUNS)
+            .chain(&ARTICLES)
+            .any(|w| *w == lower);
+        if head[start..].is_empty() || !(unfinished || linking || names.words(word).is_some()) {
             return head.len();
         }
         end = start;
@@ -440,16 +666,30 @@ pub struct DisplayFilter {
     /// without them.
     seen: String,
     handed: usize,
+    /// The ids of a paper's turn, which are put in words too.
+    names: Option<Names>,
 }
 
 impl DisplayFilter {
+    /// A filter for a reply beside a paper.
+    pub fn with_names(names: Names) -> DisplayFilter {
+        DisplayFilter {
+            names: Some(names),
+            ..DisplayFilter::default()
+        }
+    }
+
     /// The text that can now be shown.
     pub fn push(&mut self, chunk: &str) -> String {
         let mut out = String::new();
         self.read(chunk, &mut out);
         self.seen.push_str(&out);
         // An end that may yet prove to be part of an id is held back.
-        let stable = without_ids(&self.seen[..settled(&self.seen)]);
+        let mut upto = settled(&self.seen);
+        if let Some(names) = &self.names {
+            upto = upto.min(settled_named(&self.seen, names));
+        }
+        let stable = worded(&self.seen[..upto], self.names.as_ref());
         self.hand_on(&stable)
     }
 
@@ -575,7 +815,7 @@ impl DisplayFilter {
         self.code = None;
         self.any = false;
         self.seen.push_str(&out);
-        let all = without_ids(&self.seen);
+        let all = worded(&self.seen, self.names.as_ref());
         let rest = self.hand_on(all.trim_end());
         self.seen.clear();
         self.handed = 0;

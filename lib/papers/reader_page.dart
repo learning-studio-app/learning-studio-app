@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
+import '../lesson/ask_bar.dart';
 import '../src/rust/api/types.dart';
 import '../theme/theme.dart';
 import '../widgets/controls.dart';
@@ -12,8 +13,12 @@ import 'contents_sheet.dart';
 import 'copy.dart';
 import 'details.dart';
 import 'menu.dart';
+import 'paper_actions.dart';
+import 'paper_chat.dart';
 import 'paper_controller.dart';
+import 'panel_place.dart';
 import 'pdf_view.dart';
+import '../lesson/teacher_panel.dart';
 import 'text_view.dart';
 
 /// **G** and the page count: asks for a page and goes there.
@@ -182,6 +187,11 @@ class _ReaderPageState extends State<ReaderPage> {
             Expanded(key: const ValueKey('reading'), child: _reading(context)),
             if (paper.readable && !hidden && !layout.short)
               _PageRow(paper: paper),
+            if (paperPanelPlace(layout) == PanelPlace.bottom)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                child: AskBar(study: paper.chat),
+              ),
             SizedBox(height: context.bottomInset),
           ],
         ),
@@ -219,22 +229,27 @@ class _ReaderPageState extends State<ReaderPage> {
                     'of the page. Text view available.',
                 // The words stay legible under a selection.
                 child: _Selectable(
-                  child: PdfView(
-                    key: ValueKey('${paper.paperId}:${paper.file}'),
-                    path: paper.view.pdfPath!,
-                    controller: pdf,
-                    initialPage: paper.openAt ?? paper.summary.currentPage,
-                    initialZoom: paper.view.zoom,
-                    pins: paper.view.pins,
-                    selectionActions: (context, selection) =>
-                        SelectionActions(paper: paper, selection: selection),
-                    onSelection: (selection) {
-                      if (selection != null) paper.tapPin(null);
-                    },
-                    onPinTap: paper.tapPin,
-                    onExternalLink: _link,
-                    onPosition: paper.onPosition,
-                    onProblem: paper.onProblem,
+                  child: ListenableBuilder(
+                    listenable: paper.chat,
+                    builder: (context, _) => PdfView(
+                      key: ValueKey('${paper.paperId}:${paper.file}'),
+                      path: paper.view.pdfPath!,
+                      controller: pdf,
+                      initialPage: paper.openAt ?? paper.summary.currentPage,
+                      initialZoom: paper.view.zoom,
+                      pins: paper.chat.shownPins,
+                      selectionActions: (context, selection) =>
+                          SelectionActions(paper: paper, selection: selection),
+                      onSelection: (selection) {
+                        if (selection != null) paper.tapPin(null);
+                      },
+                      onPinTap: (pin) {
+                        if (pin.pinId != attachedPin) paper.tapPin(pin);
+                      },
+                      onExternalLink: _link,
+                      onPosition: paper.onPosition,
+                      onProblem: paper.onProblem,
+                    ),
                   ),
                 ),
               ),
@@ -261,6 +276,7 @@ class _ReaderPageState extends State<ReaderPage> {
                     _PinBar(paper: paper, pin: pin)
                   else if (paper.justPinned != null && pdf.selection == null)
                     _Floating(children: [_Pinned(paper: paper)]),
+                  TeacherPill(paper: paper),
                 ],
               ),
             ),
@@ -341,8 +357,7 @@ class _Pinned extends StatelessWidget {
   );
 }
 
-/// The row over a selection. Ask, Explain and Note arrive with the teacher
-/// (slice 8b); until then only what works is shown.
+/// The row over a selection.
 class SelectionActions extends StatelessWidget {
   const SelectionActions({
     super.key,
@@ -353,35 +368,63 @@ class SelectionActions extends StatelessWidget {
   final PaperController paper;
   final PdfSelection selection;
 
+  Attached get _passage => Attached(
+    page: selection.page,
+    text: selection.text,
+    rects: selection.rects,
+  );
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: paper,
-    builder: (context, _) => Semantics(
-      container: true,
-      explicitChildNodes: true,
-      label: 'Selection actions',
-      child: _Floating(
-        children: paper.justPinned != null
-            ? [_Pinned(paper: paper)]
-            : [
-                AppButton(
-                  'Pin',
-                  onPressed: () => paper.pin(
-                    selection.page,
-                    selection.text,
-                    selection.rects,
+    listenable: Listenable.merge([paper, paper.app]),
+    builder: (context, _) {
+      final model = paper.chat.hasModel;
+      return Semantics(
+        container: true,
+        explicitChildNodes: true,
+        label: 'Selection actions',
+        child: _Floating(
+          children: paper.justPinned != null
+              ? [_Pinned(paper: paper)]
+              : [
+                  AppButton('Ask', onPressed: () => paper.chat.about(_passage)),
+                  AppButton(
+                    'Explain',
+                    onPressed: model
+                        ? () => paper.chat.about(
+                            _passage,
+                            PaperFocus.explainAtLevel,
+                          )
+                        : null,
                   ),
-                ),
-                AppButton(
-                  'Copy',
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: selection.text));
-                    paper.pdf.clearSelection();
-                  },
-                ),
-              ],
-      ),
-    ),
+                  AppButton(
+                    'Pin',
+                    onPressed: () => paper.pin(
+                      selection.page,
+                      selection.text,
+                      selection.rects,
+                    ),
+                  ),
+                  AppButton(
+                    'Copy',
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: selection.text));
+                      paper.pdf.clearSelection();
+                    },
+                  ),
+                  PaperMenu(
+                    label: 'More',
+                    icon: Icons.more_horiz,
+                    entries: moreEntries(
+                      paper.chat,
+                      (focus) => paper.chat.about(_passage, focus),
+                    ),
+                  ),
+                  if (!model) const NeedsModel(),
+                ],
+        ),
+      );
+    },
   );
 }
 
@@ -402,6 +445,20 @@ class _PinBar extends StatelessWidget {
           style: context.text.bodySmall,
           semanticsLabel: 'pinned passage',
         ),
+      ),
+      AppButton(
+        'Ask',
+        onPressed: () {
+          paper.tapPin(null);
+          paper.chat.about(
+            Attached(
+              page: pin.page,
+              text: pin.quote,
+              rects: pin.rects,
+              pinId: pin.pinId,
+            ),
+          );
+        },
       ),
       AppButton('Remove pin', onPressed: () => paper.removePin(pin.pinId)),
       AppIconButton(

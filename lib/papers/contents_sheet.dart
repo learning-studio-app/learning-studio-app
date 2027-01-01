@@ -81,6 +81,24 @@ class _ContentsState extends State<_Contents> {
     app.back();
   }
 
+  Future<void> _clear() async {
+    final app = paper.app;
+    final navigator = Navigator.of(context);
+    final yes = await confirm(
+      context,
+      message:
+          'Clear the conversation for this paper? Your pins and notes are not '
+          'affected.',
+      action: 'Clear',
+    );
+    if (!yes) return;
+    final done = await app.mutate(
+      () => app.studio.clearPaperThread(paperId: paper.paperId),
+      'The conversation could not be cleared.',
+    );
+    if (done && mounted) navigator.pop();
+  }
+
   Widget _heading(String text) => Padding(
     padding: const EdgeInsets.only(top: 24, bottom: 8),
     child: Semantics(
@@ -210,6 +228,15 @@ class _ContentsState extends State<_Contents> {
                       await paper.removePdf();
                     },
                     onRemovePaper: _remove,
+                  ),
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: AppButton(
+                      "Clear this paper's conversation",
+                      kind: ButtonKind.outlined,
+                      onPressed: _clear,
+                    ),
                   ),
                 ],
               ),

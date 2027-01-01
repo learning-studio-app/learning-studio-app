@@ -88,7 +88,7 @@ impl Known {
 
 impl Core {
     /// Nothing from a page or note leaves for a provider over a network without a yes.
-    fn share(&self) -> Share {
+    pub(super) fn share(&self) -> Share {
         match self.teacher_sharing() {
             Ok(s) if !s.needs_choice && s.provider.is_some() => Share::Everything,
             Ok(s) if s.choice == ShareChoice::Yes => Share::Everything,
@@ -306,7 +306,7 @@ impl Core {
 
 /// The pages and notes of a context as sent. Text of others has its `<` escaped, so the
 /// tags found here are the core's own.
-fn pages_part(text: &str) -> &str {
+pub(super) fn pages_part(text: &str) -> &str {
     let after = "</beliefs>\n";
     let start = text.find(after).map_or(text.len(), |at| at + after.len());
     let rest = &text[start..];

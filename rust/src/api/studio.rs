@@ -550,6 +550,53 @@ impl Studio {
         self.core.delete_paper(&paper_id)
     }
 
+    // ------------------------------------------------------------ the teacher beside a paper
+
+    /// One model turn on a paper, with the events and `stop_turn` of `teacher_turn`.
+    pub fn paper_turn(
+        &self,
+        request: PaperTurnRequest,
+        api_key: Option<String>,
+        sink: StreamSink<TurnEvent>,
+    ) -> Result<()> {
+        self.core.paper_turn(&request, api_key, &mut |event| {
+            let _ = sink.add(event);
+        })
+    }
+    /// The teacher's first words on a paper.
+    pub fn paper_brief(&self, paper_id: String) -> Result<PaperBrief> {
+        self.core.paper_brief(&paper_id)
+    }
+    /// The course ideas a passage or a message leans on, without a model. The answer is also
+    /// kept in the paper's thread.
+    pub fn paper_needs(
+        &self,
+        paper_id: String,
+        passage: Option<PaperPassage>,
+        message: Option<String>,
+    ) -> Result<PaperNeeds> {
+        self.core
+            .paper_needs(&paper_id, passage.as_ref(), message.as_deref())
+    }
+    /// The paper's conversation, read from the newest backwards as `lesson_thread` is.
+    pub fn paper_thread(&self, paper_id: String, before: Option<String>) -> Result<ThreadPage> {
+        self.core.paper_thread(&paper_id, before.as_deref())
+    }
+    pub fn paper_what_is_sent(&self, request: PaperTurnRequest) -> Result<PaperSent> {
+        self.core.paper_what_is_sent(&request)
+    }
+    pub fn clear_paper_thread(&self, paper_id: String) -> Result<()> {
+        self.core.clear_paper_thread(&paper_id)
+    }
+    /// A page's words in the order they are read, columns included.
+    pub fn page_reading_order(&self, blocks: Vec<TextBlock>) -> String {
+        crate::paper_turns::reading_order(&blocks)
+    }
+    /// Whether the words of a passage are likely a formula read wrongly.
+    pub fn looks_like_formula(&self, text: String) -> bool {
+        crate::paper_turns::looks_like_formula(&text)
+    }
+
     // ------------------------------------------------------------ settings and data
 
     pub fn settings(&self) -> AppSettings {

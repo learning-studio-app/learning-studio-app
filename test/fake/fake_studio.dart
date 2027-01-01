@@ -3010,6 +3010,88 @@ class FakeStudio implements Studio {
   Future<void> deletePaper({required String paperId}) async {
     paperRecords.remove(paperId);
   }
+
+  // ---------------------------------------------------------- beside a paper
+
+  final List<PaperTurnRequest> paperTurnRequests = [];
+
+  /// What the next paper turns say; by default they fail, as the stub does.
+  List<TurnEvent> paperEvents = const [
+    TurnEvent.failed(
+      TurnFailure(kind: FailureKind.server, host: '', fellBack: false),
+    ),
+  ];
+  PaperBrief paperBriefFacts = const PaperBrief(
+    textMd: '',
+    needs: [],
+    hasModel: false,
+  );
+  PaperNeeds paperNeedsFacts = const PaperNeeds(
+    found: [],
+    courseInstalled: false,
+  );
+
+  /// Each paper's conversation, by paper id.
+  final Map<String, List<ThreadMessage>> paperThreads = {};
+  PaperSent paperSent = const PaperSent(
+    providerLine: '',
+    passage: '',
+    needsConsent: false,
+  );
+
+  @override
+  Stream<TurnEvent> paperTurn({
+    required PaperTurnRequest request,
+    String? apiKey,
+  }) {
+    paperTurnRequests.add(request);
+    return Stream.fromIterable(paperEvents);
+  }
+
+  @override
+  Future<PaperBrief> paperBrief({required String paperId}) async =>
+      paperBriefFacts;
+
+  @override
+  Future<PaperNeeds> paperNeeds({
+    required String paperId,
+    PaperPassage? passage,
+    String? message,
+  }) async {
+    calls.add('paperNeeds $paperId');
+    return paperNeedsFacts;
+  }
+
+  @override
+  Future<ThreadPage> paperThread({
+    required String paperId,
+    String? before,
+  }) async {
+    final all = paperThreads[paperId] ?? const <ThreadMessage>[];
+    final at = before == null ? -1 : all.indexWhere((m) => m.msgId == before);
+    return ThreadPage(
+      messages: at < 0 ? all : all.sublist(0, at),
+      hasMore: false,
+    );
+  }
+
+  @override
+  Future<PaperSent> paperWhatIsSent({
+    required PaperTurnRequest request,
+  }) async => paperSent;
+
+  @override
+  Future<void> clearPaperThread({required String paperId}) async {
+    calls.add('clearPaperThread $paperId');
+    paperThreads.remove(paperId);
+  }
+
+  @override
+  Future<String> pageReadingOrder({required List<TextBlock> blocks}) async =>
+      blocks.map((b) => b.text).join('\n');
+
+  @override
+  Future<bool> looksLikeFormula({required String text}) async => false;
 }
 
 extension on QuizView {

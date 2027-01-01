@@ -71,6 +71,18 @@ class PdfViewController extends ChangeNotifier {
 
   Future<void> clearSelection() async => _view?._clearSelection();
 
+  /// Offers the way back to [page], as after a link.
+  void offerBack(int page) => _view?._setBack(page);
+
+  /// Brings [rects] of [page] into the upper half of the view, where a sheet
+  /// over the lower half leaves them in sight. The zoom stays.
+  Future<void> reveal(int page, List<PageRect> rects) async =>
+      _view?._reveal(page, rects);
+
+  /// The lines of [page] with their places, as fractions of the page.
+  Future<List<TextBlock>> pageBlocks(int page) async =>
+      await _view?._pageBlocks(page) ?? const [];
+
   /// `null` until the file is open.
   Future<PageText?> pageText(int page) async => _view?._pageText(page);
 
@@ -324,6 +336,30 @@ class _PdfViewState extends State<PdfView> {
     );
   }
 
+  Future<void> _reveal(int page, List<PageRect> rects) async {
+    if (!_ready || rects.isEmpty) return;
+    final layouts = _viewer.layout.pageLayouts;
+    if (page < 1 || page > layouts.length) return;
+    final over = rects
+        .map((r) => _inPage(r, layouts[page - 1]))
+        .reduce((a, b) => a.expandToInclude(b));
+    final seen = _viewer.visibleRect;
+    if (over.top >= seen.top && over.bottom <= seen.top + seen.height * .35) {
+      return;
+    }
+    await _viewer.goTo(
+      _viewer.makeMatrixInSafeRange(
+        _viewer.calcMatrixFor(
+          Offset(
+            _viewer.centerPosition.dx,
+            over.top + seen.height * (.5 - .08),
+          ),
+        ),
+        forceClamp: true,
+      ),
+    );
+  }
+
   Future<void> _zoom({required bool up}) async {
     if (!_ready) return;
     await (up ? _viewer.zoomUp() : _viewer.zoomDown());
@@ -408,6 +444,41 @@ class _PdfViewState extends State<PdfView> {
     final loaded = await _viewer.pages[page - 1].ensureLoaded();
     final text = await loaded.loadStructuredText();
     return PageText.fromRaw(page, text.fullText);
+  }
+
+  Future<List<TextBlock>> _pageBlocks(int number) async {
+    if (!_ready || number < 1 || number > _viewer.pageCount) return const [];
+    final page = await _viewer.pages[number - 1].ensureLoaded();
+    final text = await page.loadStructuredText();
+    final size = Size(page.width, page.height);
+    final lines = <(StringBuffer, Rect)>[];
+    for (final f in text.fragments) {
+      final words = f.text.replaceAll(RegExp(r'\s+'), ' ');
+      if (words.trim().isEmpty) continue;
+      final box = f.bounds.toRect(page: page, scaledPageSize: size);
+      final last = lines.lastOrNull;
+      // One line goes on while the next piece stands beside it, not across
+      // the gap between two columns.
+      if (last != null &&
+          (box.center.dy - last.$2.center.dy).abs() < last.$2.height / 2 &&
+          box.left >= last.$2.left &&
+          box.left - last.$2.right < last.$2.height * 1.5) {
+        last.$1.write(words);
+        lines.last = (last.$1, last.$2.expandToInclude(box));
+      } else {
+        lines.add((StringBuffer(words), box));
+      }
+    }
+    return [
+      for (final (words, box) in lines)
+        TextBlock(
+          text: quoteText(words.toString()),
+          x: box.left / size.width,
+          y: box.top / size.height,
+          width: box.width / size.width,
+          height: box.height / size.height,
+        ),
+    ];
   }
 
   Future<List<PageRect>> _locate(int number, String quote) async {

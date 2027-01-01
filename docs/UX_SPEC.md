@@ -1018,6 +1018,72 @@ Status lines: "In step · <time> ago" · "Catching up…" (only while this scree
 
 Nothing about sync ever appears inside a lesson. Compact: all of the above are full screens; the code in step 1 is at least 28 pt and read digit by digit by screen readers.
 
+### 7.12 Your own material in a lesson (R32, increment 11)
+
+**Adding.** Step menu (⋯) and lesson details: **Add your own material** → a sheet with three rows: **A file** (PDF or picture) · **From your photos** · **Take a photo** (phones and tablets only; hidden where there is no camera). Choosing a PowerPoint or Keynote file: "Learning Studio opens slides as PDF. In PowerPoint: File → Export → PDF. In Keynote: File → Export To → PDF. Then add the PDF here." A picture gets one crop-and-turn screen (**Use this** · Retake/Choose another), then opens.
+
+**Where it shows.**
+- On the step, under the text: a quiet row "Your material · 2" that opens a list (name, "3 marks", when added). Nothing is shown when there is none.
+- Lesson details: a section "Your material" with the same list across the lesson's steps.
+- Library: **Papers and your material**, with a filter Papers · Yours · All; each of yours shows the lesson and step it belongs to.
+
+**The reader**, opened from a lesson, is the paper reader (§7.9) with a bar at the top: "For step 9 of L01 · **Back to the lesson**". Back returns to the same step and scroll position.
+
+| | Compact (phone) | Medium (iPad portrait) | Expanded (iPad landscape, laptop) |
+|---|---|---|---|
+| Material | full screen | full screen | left, beside the teacher |
+| Teacher | bottom sheet, half and full | bottom sheet or side column if ≥ 840 | right column (§7.9.5) |
+| Marks list | sheet from the toolbar | sheet | rail, folded by default |
+
+**Marking a picture.** Toolbar: Mark · Note · Turn · (Ask). **Mark** then drag draws a rectangle with four handles; on touch, press and hold then drag, so one-finger scrolling still pans. A marked region shows a small menu: **Ask about this** · **Add a note** · **Pin** · **Remove**. Keyboard: `M` starts a mark in the centre, arrows move it, Shift+arrows resize it, Enter confirms, Esc cancels. Minimum region 24 × 24 points on screen. Each mark is numbered in the corner in reading order; the number is what the teacher's replies refer to ("the part you marked, 2").
+
+**Asking, by what the model can do.**
+
+| Situation | What the learner sees |
+|---|---|
+| PDF with text, any model | As §7.9.5: the passage or page text goes; chip "About: page 4 · your selection". |
+| Picture or image-only page, model **can** look | Chip "About: the part you marked, 2" with a thumbnail of exactly what will be sent. First time per provider on the internet: the consent sheet (below). |
+| Picture, model **cannot** look | Under the reply box: "This model can't look at pictures. Mark a part and type what it says, or choose a model that can in Settings." **Type what it says** opens a note on the mark; that text is then what the teacher gets, with "You typed this from the picture." |
+| Not checked | "I haven't checked whether this model can look at pictures." **Check now** (sends a built-in test picture, a few seconds) · **Settings**. |
+| No model, or offline with a model on the internet | Marking, notes and pins all work. Ask is off with the usual line (§7.7). Nothing is queued. |
+
+**Consent sheet for pictures** (once per provider, unless "don't ask again" is left off): title "Send this picture to <Provider>?"; the crop, at the size it will be sent; "This picture and your question are sent to <Provider>. Pictures can show faces, names and other people's writing. Nothing else from your photos is sent."; **Send** (filled) · **Not now**; checkbox "Don't ask again for pictures to <Provider>". Settings → Teacher → What is sent lists "Pictures you mark: ask each time / allowed for <Provider>", with **Stop allowing**.
+
+**Settings → Teacher → the model's row** gains "Can look at pictures: Yes / No / Not checked" with **Check** and a manual override.
+
+**Another device.** A PDF not on this device: the page area shows its name, its marks list still works, and "This file isn't on this device. **Add it again**", which accepts only the same file ("That's a different file. Add it as new material instead?"). Pictures arrive with sync if that option is chosen.
+
+**Screen readers.** Material row: "Your material, 2 items, button". A picture: "Photo, added 3 January, 2 marks"; each mark is a focusable item "Mark 2, upper right, note: the chain rule step", with the same four actions. A picture has no text to read: the app says so once ("This picture has no text the app can read. Notes on your marks are read instead.") and never invents a description. A description by the model is only ever a reply the learner asked for.
+
+**Removing.** Remove from this step (keeps the material and its marks) · Delete the material (asks; removes the file, its marks, its notes and its thread on this device and, at the next sync, from the repo; pictures and notes it removes are listed first).
+
+### 7.13 Maths, figures and demos (R33, increment 12)
+
+**Maths.** Inline maths sits on the text baseline at the text size, in the text colour, and wraps with the line only at spaces around it (a formula itself never breaks). A display formula is centred in its own row with 8 points above and below; if wider than the column it scrolls sideways within the row, with a fade on the cut edge, and is reachable by keyboard (arrow keys scroll it when focused). Long-press or right-click a formula: **Copy as LaTeX** · **Copy as text** (the spoken form). Selecting text across a formula copies its source between dollar signs.
+
+- While a reply streams, an open `$` shows as typed; the formula snaps to typeset when it closes. Height changes are made without moving the text above.
+- Cannot typeset: the source in the code style, nothing else. No red text, no "error".
+- Notes and topic pages: typeset when reading; tapping Edit shows the source. The note editor gets no maths keyboard in these slices.
+- Dark and high-contrast themes: maths takes the text colour; no images are involved.
+- Screen readers: one item per formula, label = the spoken form, hint "maths"; read aloud uses the same words. Display formulas are their own stop.
+- Compact: the same, with the sideways scroll doing more work; nothing shrinks below the learner's text size.
+
+**Figures** are cards (§7.8) with a title row, the drawing, and a foot row: **Show the numbers** · **Ask about this**.
+
+| Card | Drawn as | Compact | Screen reader |
+|---|---|---|---|
+| Plot | axes with at most 5 ticks each, up to 4 lines told apart by colour **and** dash pattern, labels at line ends where they fit, else a legend below; marks as dots with short labels | full width, 4:3; legend below | `alt`, then "Line chart, 2 lines, x from −3 to 3", then the table from Show the numbers (at most 12 rows per line, evenly spaced) |
+| Diagram | boxes and arrows laid out by the app (flow left to right, or top to bottom when narrow; tree; stacked layers) | top to bottom, scrolls inside the card if taller than 60% of the screen | `alt`, then "5 parts", then "Tokens goes to Embedding…" in edge order |
+| Grid | a table with optional highlighted cells (a border and a tint, never colour alone) | scrolls sideways inside the card past 4 columns | read as a table with row and column headers; highlighted cells say "highlighted" |
+
+Touching or hovering a line shows the value at that point ("x 1.5, tanh 0.91"); with the keyboard, focus the plot and use the arrow keys to step along a line, Tab to change line. Figures never animate on their own. A figure the core rejected simply is not there; the reply's words stand.
+
+**Demos** are a figure with a panel of up to 3 sliders (beside it when the card is at least 560 wide, below otherwise). Each slider: label, value, min and max at the ends; drag, arrow keys (one step), Page Up/Down (ten steps), and a **Reset**. Under the figure, one sentence about the current setting, updated as the slider moves and announced politely (not more than once a second) to screen readers. Reduce Motion: the figure redraws when the slider is released rather than while it moves. "Ask about this" puts a chip "About: softmax demo · temperature 0.5" on the next message.
+
+**Course pages.** The same cards in authored steps look the same but carry no "from the teacher" mark. With no model, authored maths, figures and demos all work; only "Ask about this" is off.
+
+**Words.** "Show the numbers" · "Hide the numbers" · "Copy as LaTeX" · "Reset" · "This figure couldn't be drawn." is **not** used: a bad figure is dropped silently and logged for the developer panel.
+
 ## 8. Copy
 
 Voice: plain, second person, no exclamation marks, no praise inflation. Sentence case everywhere. "Gap" never "weakness"; "review" never "remedial"; "check" for questions inside lessons; "lesson" for a lecture; "teacher", never "AI", "bot", "assistant" or "tutor"; "model" for the language model and always by its name where known. The teacher says "I" sparingly and never claims feelings.

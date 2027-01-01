@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -470,6 +470,24 @@ sealed class Card with _$Card {
     /// Nothing is left to do there.
     required bool done,
   }) = Card_ReviewOffer;
+
+  /// In a paper: a page to go to.
+  const factory Card.pageLink({required int page, required String label}) =
+      Card_PageLink;
+
+  /// A pinned passage of the paper.
+  const factory Card.passage({
+    required String pinId,
+    required int page,
+    required String quote,
+  }) = Card_Passage;
+
+  /// A section of the paper.
+  const factory Card.section({
+    required String sectionId,
+    required String title,
+    int? page,
+  }) = Card_Section;
 }
 
 class Chapter {
@@ -2460,6 +2478,54 @@ sealed class PaperAddEvent with _$PaperAddEvent {
       PaperAddEvent_Failed;
 }
 
+/// The teacher's first words on a paper, written on the device.
+class PaperBrief {
+  final String textMd;
+  final List<PaperNeed> needs;
+
+  /// The sentence shaped by a belief, for **Why this?**.
+  final BeliefLine? beliefLine;
+  final bool hasModel;
+
+  const PaperBrief({
+    required this.textMd,
+    required this.needs,
+    this.beliefLine,
+    required this.hasModel,
+  });
+
+  @override
+  int get hashCode =>
+      textMd.hashCode ^
+      needs.hashCode ^
+      beliefLine.hashCode ^
+      hasModel.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperBrief &&
+          runtimeType == other.runtimeType &&
+          textMd == other.textMd &&
+          needs == other.needs &&
+          beliefLine == other.beliefLine &&
+          hasModel == other.hasModel;
+}
+
+/// What a model turn in a paper is asked to do (R29.14).
+enum PaperFocus {
+  /// A typed or spoken message.
+  general,
+  explainAtLevel,
+  checkPrereqs,
+  hiddenAssumptions,
+  deriveMath,
+
+  /// **Quiz me**: practice, never graded.
+  quizSection,
+  compareRelated,
+}
+
 @freezed
 sealed class PaperInput with _$PaperInput {
   const PaperInput._();
@@ -2487,6 +2553,110 @@ sealed class PaperInput with _$PaperInput {
   /// **Download PDF** for a paper already saved.
   const factory PaperInput.download({required String paperId}) =
       PaperInput_Download;
+}
+
+/// A course idea the paper leans on, with what is known of the learner on it (R29.19).
+class PaperNeed {
+  final String conceptId;
+  final String topicId;
+  final String title;
+
+  /// "has gone wrong lately", "not used for a while · 6 weeks", "nothing yet", ...
+  final String stateWords;
+  final String? lastUsed;
+  final List<BeliefReason> why;
+
+  const PaperNeed({
+    required this.conceptId,
+    required this.topicId,
+    required this.title,
+    required this.stateWords,
+    this.lastUsed,
+    required this.why,
+  });
+
+  @override
+  int get hashCode =>
+      conceptId.hashCode ^
+      topicId.hashCode ^
+      title.hashCode ^
+      stateWords.hashCode ^
+      lastUsed.hashCode ^
+      why.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperNeed &&
+          runtimeType == other.runtimeType &&
+          conceptId == other.conceptId &&
+          topicId == other.topicId &&
+          title == other.title &&
+          stateWords == other.stateWords &&
+          lastUsed == other.lastUsed &&
+          why == other.why;
+}
+
+/// **What do I need first?**, answered on the device.
+class PaperNeeds {
+  /// In the order of need.
+  final List<PaperNeed> found;
+  final bool courseInstalled;
+
+  const PaperNeeds({required this.found, required this.courseInstalled});
+
+  @override
+  int get hashCode => found.hashCode ^ courseInstalled.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperNeeds &&
+          runtimeType == other.runtimeType &&
+          found == other.found &&
+          courseInstalled == other.courseInstalled;
+}
+
+/// The passage attached to a message. With none attached the message is about the paper.
+class PaperPassage {
+  final int page;
+
+  /// The selected words; the page's words when `whole_page`; empty for a page picture.
+  final String text;
+
+  /// Set when the passage is pinned.
+  final String? pinId;
+  final bool wholePage;
+
+  /// `looks_like_formula` said so: the words may be wrong.
+  final bool maybeFormula;
+
+  const PaperPassage({
+    required this.page,
+    required this.text,
+    this.pinId,
+    required this.wholePage,
+    required this.maybeFormula,
+  });
+
+  @override
+  int get hashCode =>
+      page.hashCode ^
+      text.hashCode ^
+      pinId.hashCode ^
+      wholePage.hashCode ^
+      maybeFormula.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperPassage &&
+          runtimeType == other.runtimeType &&
+          page == other.page &&
+          text == other.text &&
+          pinId == other.pinId &&
+          wholePage == other.wholePage &&
+          maybeFormula == other.maybeFormula;
 }
 
 class PaperPin {
@@ -2653,6 +2823,45 @@ class PaperSection {
           done == other.done;
 }
 
+/// What a paper turn would send, for the privacy sheet and **What is sent?**.
+class PaperSent {
+  /// Where it goes, in the words of UX 8.7.
+  final String providerLine;
+  final String? aboutYou;
+  final String? pagesAndNotes;
+  final String passage;
+
+  /// The learner has not yet said whether pages and notes may go to this provider.
+  final bool needsConsent;
+
+  const PaperSent({
+    required this.providerLine,
+    this.aboutYou,
+    this.pagesAndNotes,
+    required this.passage,
+    required this.needsConsent,
+  });
+
+  @override
+  int get hashCode =>
+      providerLine.hashCode ^
+      aboutYou.hashCode ^
+      pagesAndNotes.hashCode ^
+      passage.hashCode ^
+      needsConsent.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperSent &&
+          runtimeType == other.runtimeType &&
+          providerLine == other.providerLine &&
+          aboutYou == other.aboutYou &&
+          pagesAndNotes == other.pagesAndNotes &&
+          passage == other.passage &&
+          needsConsent == other.needsConsent;
+}
+
 class PaperSummary {
   final String paperId;
   final String title;
@@ -2714,6 +2923,64 @@ class PaperSummary {
           pdfBytes == other.pdfBytes &&
           updatedAt == other.updatedAt &&
           unreadable == other.unreadable;
+}
+
+class PaperTurnRequest {
+  /// Chosen by the shell; `stop_turn` takes the same id.
+  final String turnId;
+  final String paperId;
+  final PaperFocus focus;
+  final String message;
+  final PaperPassage? passage;
+
+  /// The page on screen.
+  final int page;
+  final String? sectionId;
+
+  /// Said aloud, and to be answered for listening.
+  final bool spoken;
+
+  /// The learner agreed to go past the reply limit of this paper's conversation.
+  final bool pastLimit;
+
+  const PaperTurnRequest({
+    required this.turnId,
+    required this.paperId,
+    required this.focus,
+    required this.message,
+    this.passage,
+    required this.page,
+    this.sectionId,
+    required this.spoken,
+    this.pastLimit = false,
+  });
+
+  @override
+  int get hashCode =>
+      turnId.hashCode ^
+      paperId.hashCode ^
+      focus.hashCode ^
+      message.hashCode ^
+      passage.hashCode ^
+      page.hashCode ^
+      sectionId.hashCode ^
+      spoken.hashCode ^
+      pastLimit.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperTurnRequest &&
+          runtimeType == other.runtimeType &&
+          turnId == other.turnId &&
+          paperId == other.paperId &&
+          focus == other.focus &&
+          message == other.message &&
+          passage == other.passage &&
+          page == other.page &&
+          sectionId == other.sectionId &&
+          spoken == other.spoken &&
+          pastLimit == other.pastLimit;
 }
 
 /// A place in a course that opened this paper.
@@ -4177,6 +4444,42 @@ class TeacherSharing {
           choice == other.choice;
 }
 
+/// A run of a page's words and where it is, for the reading order.
+class TextBlock {
+  final String text;
+  final double x;
+  final double y;
+  final double width;
+  final double height;
+
+  const TextBlock({
+    required this.text,
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+  });
+
+  @override
+  int get hashCode =>
+      text.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      width.hashCode ^
+      height.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TextBlock &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          x == other.x &&
+          y == other.y &&
+          width == other.width &&
+          height == other.height;
+}
+
 enum ThemeChoice { system, light, dark }
 
 /// One message of a page's conversation.
@@ -4217,6 +4520,18 @@ class ThreadMessage {
   /// What the learner might say next, as a model offered it; at most 3.
   final List<String> suggestions;
 
+  /// In a paper's thread: the page the message was said on, where `page_id` is empty.
+  final int? page;
+
+  /// The pin of the passage the message is about.
+  final String? pinId;
+
+  /// The passage the message is about.
+  final String? quote;
+
+  /// A reply to **Quiz me**: practice, not graded.
+  final bool practice;
+
   const ThreadMessage({
     required this.msgId,
     required this.at,
@@ -4234,6 +4549,10 @@ class ThreadMessage {
     this.cards = const [],
     this.whyConceptId,
     this.suggestions = const [],
+    this.page,
+    this.pinId,
+    this.quote,
+    this.practice = false,
   });
 
   @override
@@ -4253,7 +4572,11 @@ class ThreadMessage {
       retryQuestionId.hashCode ^
       cards.hashCode ^
       whyConceptId.hashCode ^
-      suggestions.hashCode;
+      suggestions.hashCode ^
+      page.hashCode ^
+      pinId.hashCode ^
+      quote.hashCode ^
+      practice.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -4275,7 +4598,11 @@ class ThreadMessage {
           retryQuestionId == other.retryQuestionId &&
           cards == other.cards &&
           whyConceptId == other.whyConceptId &&
-          suggestions == other.suggestions;
+          suggestions == other.suggestions &&
+          page == other.page &&
+          pinId == other.pinId &&
+          quote == other.quote &&
+          practice == other.practice;
 }
 
 /// A page of a lesson's whole conversation, read from the newest backwards (R24.2).

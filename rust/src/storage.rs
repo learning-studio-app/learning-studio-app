@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 
 use serde_json::{json, Value};
 
-use crate::course::is_lecture_id;
+use crate::course::{is_lecture_id, PAPERS_DIR};
 use crate::error::{corrupt, io, Result};
 use crate::util::{list, pretty, random_bytes, s};
 
@@ -45,6 +45,12 @@ impl Layout {
     pub fn notes_file(&self, series: &str) -> PathBuf {
         self.repo().join("notes").join(format!("{series}.jsonl"))
     }
+    /// R29.12: a paper's thread. No course can be called `papers`.
+    pub fn paper_thread_file(&self, paper_id: &str) -> PathBuf {
+        self.conversations_dir(PAPERS_DIR)
+            .join(format!("{paper_id}.jsonl"))
+    }
+
     pub fn conversations_dir(&self, series: &str) -> PathBuf {
         self.repo().join("conversations").join(series)
     }

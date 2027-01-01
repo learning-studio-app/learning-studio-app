@@ -132,6 +132,22 @@ void main() {
       await h.settle();
     });
 
+    testWidgets('an unanswered question keeps its button during the next '
+        'reply', (tester) async {
+      final h = await model(tester, size: laptop);
+      h.studio.turnFails = FailureKind.rateLimited;
+      await ask(h, 'asdf qwer');
+      expect(find.text('Choose a concept'), findsOneWidget);
+      h.studio
+        ..turnFails = null
+        ..holdTurns = true;
+      await h.reply('zxcv tyui');
+      expect(find.text('Choose a concept'), findsOneWidget);
+      h.studio.releaseTurn();
+      await h.settle();
+      expect(containing(words), findsOneWidget);
+    });
+
     testWidgets('a question that matched nothing shows only the answer', (
       tester,
     ) async {

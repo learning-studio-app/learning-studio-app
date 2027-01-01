@@ -49,7 +49,17 @@ class ThreadView extends StatelessWidget {
     if (latest < 0) latest = messages.length - 1;
     final asked = messages.lastIndexWhere((m) => m.role == MessageRole.learner);
     final answered = messages.lastIndexWhere((m) => m.model != null) > asked;
-    final lastResult = messages.lastIndexWhere((m) => m.askResult != null);
+    // One that matched nothing shows nothing beside a model's answer, and is
+    // gone once that answer is stored: it takes no buttons from an older one.
+    bool hidden(int i) =>
+        messages[i].planUpdated == null &&
+        resultLine(messages[i].askResult!) == null &&
+        _answerFirst(i);
+    var lastResult = messages.length - 1;
+    while (lastResult >= 0 &&
+        (messages[lastResult].askResult == null || hidden(lastResult))) {
+      lastResult--;
+    }
     // A later question that added nothing leaves the way to the review.
     final toReview = messages.lastIndexWhere(
       (m) => m.askResult != null && leadsToReview(m.askResult!),

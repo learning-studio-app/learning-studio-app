@@ -2,8 +2,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
+import 'package:learning_studio/lesson/conversation_drawer.dart';
 import 'package:learning_studio/lesson/reply_field.dart';
+import 'package:learning_studio/lesson/turn_view.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
+import 'package:learning_studio/widgets/teacher_line.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake/fake_studio.dart';
@@ -60,7 +63,10 @@ void main() {
     final h = await pumpApp(tester, size: laptop);
     await commit(h);
     await missSurely(h, reasoning: 'Because each output needs a pass.');
-    expect(find.text('Ask about my reasoning'), findsOneWidget);
+    // Nothing offers words the course cannot read.
+    expect(find.text('Ask about my reasoning'), findsNothing);
+    expect(find.text('Ask about my prediction'), findsNothing);
+    expect(containing('Compare your reasoning'), findsOneWidget);
     expect(find.text('Tell me your reasoning'), findsNothing);
     await h.arrive(Screen.course, 9);
     await h.app.study!.openLost();
@@ -109,10 +115,13 @@ void main() {
     h.app.study!.setDraft('and a vjp?');
     await h.app.study!.send();
     await h.settle();
-    expect(h.studio.questions, hasLength(1));
-    expect(find.text('and a vjp?'), findsOneWidget);
+    // Saved at once; only the model's answer to it waits.
+    expect(h.studio.questions, hasLength(2));
+    expect(h.studio.turnRequests, hasLength(1));
+    expect(find.bySemanticsLabel('Queued: and a vjp?'), findsOneWidget);
     await h.tapLabel('Withdraw queued message');
-    expect(find.text('and a vjp?'), findsNothing);
+    expect(find.bySemanticsLabel('Queued: and a vjp?'), findsNothing);
+    expect(find.text('and a vjp?'), findsOneWidget, reason: 'still saved');
     h.app.study!.setDraft('why reverse mode vjp');
     await h.app.study!.send();
     await h.settle();
@@ -122,7 +131,8 @@ void main() {
     expect(h.studio.calls, contains('stopTurn'));
     expect(find.text('stopped'), findsOneWidget);
     expect(containing(answer), findsOneWidget, reason: 'the queued one ran');
-    expect(h.studio.questions, hasLength(2));
+    expect(h.studio.questions, hasLength(3));
+    expect(h.studio.turnRequests, hasLength(2), reason: 'none withdrawn');
     expect(h.app.study!.turns.queued, isEmpty);
     expect(h.studio.threads['L01.S09']!.any((m) => m.stopped), isTrue);
   });
@@ -431,5 +441,118 @@ void main() {
     h.app.study!.previous();
     await h.settle();
     expect(kinds(h), [TurnKind.lessonOpen]);
+  });
+
+  testWidgets('a waiting message survives leaving the lesson', (tester) async {
+    final h = await withModel(tester);
+    h.studio.holdTurns = true;
+    await h.arrive(Screen.course, 9);
+    await ask(h, 'what is a jacobian');
+    h.app.study!.setDraft('why reverse mode vjp');
+    await h.app.study!.send();
+    await h.settle();
+    final saved = h.studio.threads['L01.S09']!.map((m) => m.textMd);
+    expect(saved, contains('why reverse mode vjp'));
+    h.studio.releaseTurn();
+    await h.settle();
+  });
+
+  testWidgets('an answer sits under its question, not under a later one', (
+    tester,
+  ) async {
+    final h = await withModel(tester);
+    h.studio.holdTurns = true;
+    await h.arrive(Screen.course, 9);
+    await ask(h, 'what is a jacobian');
+    h.app.study!.setDraft('why reverse mode vjp');
+    await h.app.study!.send();
+    await h.settle();
+    final second = find.descendant(
+      of: find.byType(ConversationDrawer),
+      matching: find.text('why reverse mode vjp'),
+    );
+    double y(Finder f) => tester.getTopLeft(f.first).dy;
+    final streaming = containing('A Jacobian collects');
+    expect(y(streaming), lessThan(y(second)), reason: 'while it streams');
+    h.studio
+      ..holdTurns = false
+      ..releaseTurn();
+    await h.settle();
+    final thread = h.app.study!.thread;
+    final asked = thread.indexWhere((m) => m.textMd == 'why reverse mode vjp');
+    expect(thread.indexWhere((m) => m.model != null), lessThan(asked));
+  });
+
+  testWidgets('Stop shows only on the page that owns the reply', (
+    tester,
+  ) async {
+    final h = await withModel(tester, size: phone);
+    h.studio.holdTurns = true;
+    await h.arrive(Screen.course, 9);
+    await ask(h, 'what is a jacobian');
+    expect(find.bySemanticsLabel('Stop'), findsWidgets);
+    h.app.study!.closeAsk();
+    await h.app.study!.goTo(h.app.study!.index + 1);
+    await h.settle();
+    expect(find.bySemanticsLabel('Stop'), findsNothing);
+    expect(find.text('Stop'), findsNothing);
+    h.studio.releaseTurn();
+    await h.settle();
+    expect(h.studio.calls, isNot(contains('stopTurn')));
+    expect(h.studio.threads['L01.S09']!.any((m) => m.model != null), isTrue);
+  });
+
+  testWidgets('Explain it differently answers below the open picker', (
+    tester,
+  ) async {
+    final h = await withModel(tester, size: phone);
+    await h.arrive(Screen.course, 9);
+    await h.app.study!.openLost();
+    await h.settle();
+    await h.tap('Explain it differently');
+    final reply = containing('Take one weight first');
+    expect(reply.hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(reply).dy,
+      greaterThan(tester.getTopLeft(find.text('None of these')).dy),
+    );
+  });
+
+  testWidgets('with a model a prediction can be asked about', (tester) async {
+    final h = await withModel(tester);
+    await commit(h);
+    await h.tap('Ask about my prediction');
+    expect(
+      find.widgetWithText(TextField, 'My prediction: One pass each way.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the close sits under the facts, above the authored recap', (
+    tester,
+  ) async {
+    final h = await withModel(tester, size: phone);
+    await h.arrive(Screen.course, FakeStudio().segments.length);
+    double y(String text) => tester.getTopLeft(containing(text).first).dy;
+    expect(y('You worked through'), lessThan(y('it returns in L04')));
+    expect(y('it returns in L04'), lessThan(y('What you can now do')));
+    expect(y('What you can now do'), lessThan(y('Next time')));
+  });
+
+  testWidgets('a greeting with no line above it keeps off the text', (
+    tester,
+  ) async {
+    final h = await withModel(tester, size: phone);
+    await h.tap('Start L01');
+    expect(h.app.study!.anchorStep.opening, isNull);
+    final turn = find.ancestor(
+      of: containing('Good to see you'),
+      matching: find.byType(PageTurn),
+    );
+    final words = find.descendant(
+      of: turn,
+      matching: find.byType(TeacherVoice),
+    );
+    expect(tester.getBottomLeft(turn).dy - tester.getBottomLeft(words).dy, 20);
   });
 }

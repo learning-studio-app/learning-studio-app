@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../app/keys.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import 'provider_draft.dart';
@@ -106,6 +107,8 @@ class _Choice extends StatelessWidget {
     onTap: onTap,
     checked: chosen,
     inGroup: true,
+    // Read as one phrase, not two words run together.
+    label: inUse ? '$label, in use' : null,
     child: Row(
       children: [
         Icon(
@@ -148,17 +151,19 @@ class _ProviderFormState extends State<_ProviderForm> {
     app = AppScope.of(context);
     if (!_read) {
       _read = true;
-      _readKey();
+      _readKey(draft.url.text);
     }
   }
 
-  /// The saved key, or null. A store that cannot be read is said so.
-  Future<String?> _readKey() async {
-    String? value;
+  /// The saved key, if it was entered for [url]'s server. A store that cannot
+  /// be read is said so.
+  Future<String?> _readKey(String url) async {
+    StoredKey? stored;
     try {
-      value = await app.services.secrets.read(secretName(kind));
+      stored = await app.services.secrets.readKey(kind);
       draft
-        ..last4 = value == null ? null : _last4(value)
+        ..last4 = stored == null ? null : _last4(stored.key)
+        ..keyOrigin = stored?.origin
         ..keyError = null;
     } catch (_) {
       draft
@@ -166,7 +171,13 @@ class _ProviderFormState extends State<_ProviderForm> {
         ..keyError = _storeUnavailable;
     }
     draft.changed();
-    return value;
+    return stored?.keyFor(url);
+  }
+
+  /// What a call to [url] carries: the key being typed, else the saved one.
+  Future<String?> _keyFor(String url) async {
+    final typed = draft.typedKey;
+    return typed.isNotEmpty ? typed : await _readKey(url);
   }
 
   static String _last4(String key) =>
@@ -177,11 +188,9 @@ class _ProviderFormState extends State<_ProviderForm> {
       if (p.kind != kind) p,
   ];
 
-  /// A saved model passed its test with the key of the time, so a new or
-  /// removed key forgets it unless it is the one in use.
-  Future<void> _forgetSaved({bool evenActive = false}) async {
+  /// Drops this kind's profile, and stops using it if it is the one in use.
+  Future<void> _forgetSaved() async {
     final active = app.settings.activeProvider == kind;
-    if (active && !evenActive) return;
     if (!active && app.settings.providers.every((p) => p.kind != kind)) return;
     await app.saveSettings(
       providers: _others,
@@ -189,25 +198,57 @@ class _ProviderFormState extends State<_ProviderForm> {
     );
   }
 
-  Future<void> _saveKey() async {
-    final value = draft.key.text.trim();
-    if (value.isEmpty) return;
+  /// Stores [value] bound to [url]'s server. False when it could not be.
+  Future<bool> _storeKey(String value, String url) async {
     try {
-      await app.services.secrets.write(secretName(kind), value);
+      app.studio.hostClass(baseUrl: url);
+    } on StudioError catch (e) {
+      draft
+        ..keyError = e.message
+        ..changed();
+      return false;
+    }
+    try {
+      await app.services.secrets.writeKey(kind, value, url);
     } catch (_) {
       draft
         ..keyError = 'The key could not be stored securely on this device.'
         ..changed();
-      return;
+      return false;
     }
     draft
       ..key.clear()
       ..last4 = _last4(value)
+      ..keyOrigin = originOf(url)
       ..keyError = null
       ..replacingKey = false
       ..keyRevision += 1
       ..changed();
-    await _forgetSaved();
+    return true;
+  }
+
+  /// Keeps the address with its key, as a profile with no model and not in
+  /// use, so that a relaunch shows where the key belongs. A model saved before
+  /// was tested with another key and goes; the one in use stays while the
+  /// server is the same.
+  Future<void> _saveKey() async {
+    final value = draft.key.text.trim();
+    final url = draft.url.text.trim();
+    if (value.isEmpty || !await _storeKey(value, url)) return;
+    final active = app.settings.activeProvider == kind;
+    final saved = app.settings.providers
+        .where((p) => p.kind == kind)
+        .firstOrNull;
+    if (active && saved != null && originOf(saved.baseUrl) == originOf(url)) {
+      return;
+    }
+    await app.saveSettings(
+      providers: [
+        ..._others,
+        ProviderProfile(kind: kind, baseUrl: url, model: ''),
+      ],
+      activeProvider: active ? () => null : null,
+    );
   }
 
   /// False when the store would not give it up.
@@ -222,6 +263,7 @@ class _ProviderFormState extends State<_ProviderForm> {
     }
     draft
       ..last4 = null
+      ..keyOrigin = null
       ..replacingKey = false
       ..keyRevision += 1
       ..changed();
@@ -236,7 +278,7 @@ class _ProviderFormState extends State<_ProviderForm> {
     );
     // A local server works without a key, so its model stays.
     if (!yes || !await _deleteKey()) return;
-    if (!local) await _forgetSaved(evenActive: true);
+    if (!local) await _forgetSaved();
   }
 
   Future<void> _removeSaved() async {
@@ -249,7 +291,7 @@ class _ProviderFormState extends State<_ProviderForm> {
     );
     if (!yes) return;
     if (draft.last4 != null && !await _deleteKey()) return;
-    await _forgetSaved(evenActive: true);
+    await _forgetSaved();
   }
 
   Future<void> _loadModels() async {
@@ -259,7 +301,7 @@ class _ProviderFormState extends State<_ProviderForm> {
       ..listError = null
       ..models = null
       ..changed();
-    final key = await _readKey();
+    final key = await _keyFor(url);
     try {
       final models = await app.studio.listModels(
         kind: kind,
@@ -292,7 +334,7 @@ class _ProviderFormState extends State<_ProviderForm> {
   Future<void> _test() async {
     draft.startTest();
     final profile = draft.profile;
-    final key = await _readKey();
+    final key = await _keyFor(profile.baseUrl);
     try {
       draft.result = await app.studio.testProvider(
         profile: profile,
@@ -306,10 +348,19 @@ class _ProviderFormState extends State<_ProviderForm> {
       ..changed();
   }
 
-  Future<void> _use(ProviderProfile profile) => app.saveSettings(
-    providers: [..._others, profile],
-    activeProvider: () => kind,
-  );
+  Future<void> _use(ProviderProfile profile) async {
+    // A key that was only tried is kept once its model is taken into use.
+    final typed = draft.typedKey;
+    if (typed.isNotEmpty &&
+        profile == draft.profile &&
+        !await _storeKey(typed, profile.baseUrl)) {
+      return;
+    }
+    await app.saveSettings(
+      providers: [..._others, profile],
+      activeProvider: () => kind,
+    );
+  }
 
   Future<void> _pick() async {
     final id = await showDialog<String>(
@@ -346,10 +397,17 @@ class _ProviderFormState extends State<_ProviderForm> {
     } on StudioError catch (e) {
       refused = e.message;
     }
-    final keyed = local || draft.last4 != null;
+    final typed = draft.typedKey;
+    final keyed = local || draft.keySaved || typed.isNotEmpty;
     final reachable = refused == null && keyed;
     // Edits to the one in use are tested and taken over like a new model.
     final unchanged = inUse && saved == profile;
+    // The saved model, unless a newly typed key has just passed in its place.
+    final offerSaved =
+        saved != null &&
+        !inUse &&
+        saved.model.isNotEmpty &&
+        !(typed.isNotEmpty && draft.passed);
     final line = privacyLine(app.studio, profile);
 
     final address = [
@@ -380,8 +438,9 @@ class _ProviderFormState extends State<_ProviderForm> {
       ),
     ];
 
+    final elsewhere = draft.last4 != null && !draft.keySaved;
     final key = [
-      if (draft.last4 != null && !draft.replacingKey) ...[
+      if (draft.keySaved && !draft.replacingKey) ...[
         Text('Key saved, ending ${draft.last4}', style: context.text.meta),
         Wrap(
           spacing: 8,
@@ -396,6 +455,21 @@ class _ProviderFormState extends State<_ProviderForm> {
           ],
         ),
       ] else ...[
+        if (elsewhere) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              draft.keyOrigin == null
+                  ? 'A key is saved, but not the address it was entered for. '
+                        'Enter it again.'
+                  : 'The saved key was entered for '
+                        '${hostAndPort(draft.keyOrigin!)}. Enter a key for '
+                        'this address.',
+              style: context.text.label.copyWith(color: c.ink2),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         TextField(
           controller: draft.key,
           obscureText: true,
@@ -404,7 +478,11 @@ class _ProviderFormState extends State<_ProviderForm> {
           style: context.text.label,
           // A field's label does not wrap, so "optional" has its own line.
           decoration: const InputDecoration(labelText: 'Key'),
-          onChanged: (_) => draft.changed(),
+          // An outcome speaks for the key it was run with.
+          onChanged: (_) => draft
+            ..keyRevision += 1
+            ..listError = null
+            ..changed(),
           onSubmitted: (_) => _saveKey(),
         ),
         const SizedBox(height: 8),
@@ -430,6 +508,7 @@ class _ProviderFormState extends State<_ProviderForm> {
                   ..replacingKey = false
                   ..changed(),
               ),
+            if (elsewhere) AppButton('Remove key', onPressed: _removeKey),
           ],
         ),
       ],
@@ -521,7 +600,7 @@ class _ProviderFormState extends State<_ProviderForm> {
       ),
       if (!keyed && draft.keyError == null)
         Text(
-          'Save your key to load models and test.',
+          'Enter your key to load models and test.',
           style: context.text.label.copyWith(color: c.ink2),
         ),
       if (draft.models case final models? when models.isEmpty)
@@ -553,24 +632,28 @@ class _ProviderFormState extends State<_ProviderForm> {
             ),
           ],
         ),
+      if (inUse) const SizedBox(height: 8),
       Wrap(
         spacing: 8,
         runSpacing: 8,
         children: [
-          if (!unchanged)
+          // One button per model: the saved one needs no second name.
+          if (!unchanged && !(offerSaved && saved == profile))
             AppButton(
               'Use this model',
               kind: ButtonKind.filled,
               onPressed: draft.passed ? () => _use(draft.profile) : null,
             ),
-          if (saved != null && !inUse) ...[
+          if (offerSaved)
             AppButton(
               'Use ${saved.model}',
               kind: ButtonKind.outlined,
-              onPressed: keyed ? () => _use(saved) : null,
+              onPressed: local || draft.keyOpens(saved.baseUrl)
+                  ? () => _use(saved)
+                  : null,
             ),
+          if (saved != null && !inUse && saved.model.isNotEmpty)
             AppButton('Remove', onPressed: _removeSaved),
-          ],
         ],
       ),
       if (line != null) ...[

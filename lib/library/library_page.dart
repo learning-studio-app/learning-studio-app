@@ -6,9 +6,6 @@ import '../app/shell.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 
-/// Course text is about 2.4 MB in 27 files (R2.5); the catalog carries no size.
-const _textSize = '2.4 MB';
-
 String installError(ErrorKind kind) => switch (kind) {
   ErrorKind.offline => "You're offline. Connect to download this course.",
   ErrorKind.needsNewerApp => 'This course needs a newer version of the app.',
@@ -77,6 +74,10 @@ class _Course extends StatelessWidget {
     final key = 'install:$id';
     final download = app.downloads[key];
     final progress = download?.progress;
+    final bytes = app.courseBytes[id];
+    final size = bytes == null
+        ? ''
+        : ' · ${(bytes / 1e6).toStringAsFixed(1)} MB';
     void install() => app.download(
       key,
       app.studio.installCourse(seriesId: id),
@@ -134,7 +135,7 @@ class _Course extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           AppButton(
-            download?.error != null ? 'Try again' : 'Get course · $_textSize',
+            download?.error != null ? 'Try again' : 'Get course$size',
             kind: ButtonKind.filled,
             onPressed: install,
           ),

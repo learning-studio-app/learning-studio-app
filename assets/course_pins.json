@@ -1,6 +1,7 @@
 {
   "llm-research-engineer-2027": {
     "git_url": "https://github.com/learning-studio-app/course-llm-research-engineer.git",
-    "commit": "2dc6a8d1b02239246aa709c15c527b8e0bf45f7b"
+    "commit": "2dc6a8d1b02239246aa709c15c527b8e0bf45f7b",
+    "text_bytes": 2379403
   }
 }

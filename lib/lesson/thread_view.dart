@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
@@ -8,7 +10,9 @@ import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/teacher_line.dart';
 import 'ask_result.dart';
+import 'ask_text.dart';
 import 'turn_text.dart';
+import 'turns.dart';
 
 /// One page's conversation, oldest first (UX §6.2).
 class ThreadView extends StatelessWidget {
@@ -18,7 +22,13 @@ class ThreadView extends StatelessWidget {
     required this.messages,
     this.latestKey,
     this.offers = false,
+    this.live,
+    this.liveAt,
   });
+
+  /// A reply still coming, placed before message [liveAt] (else at the end).
+  final Widget? live;
+  final int? liveAt;
 
   /// Offer **Explain it differently** after the model's newest answer.
   final bool offers;
@@ -38,35 +48,112 @@ class ThreadView extends StatelessWidget {
     if (latest < 0) latest = messages.length - 1;
     final asked = messages.lastIndexWhere((m) => m.role == MessageRole.learner);
     final answered = messages.lastIndexWhere((m) => m.model != null) > asked;
+    final lastResult = messages.lastIndexWhere((m) => m.askResult != null);
+    // A later question that added nothing leaves the way to the review.
+    final toReview = messages.lastIndexWhere(
+      (m) => m.askResult != null && leadsToReview(m.askResult!),
+    );
+    bool acts(int i) => i == lastResult || i == toReview;
+
+    final children = <Widget>[];
+    void add(Widget child, {Key? key, double gap = 16}) => children.add(
+      Padding(
+        key: key,
+        padding: EdgeInsets.only(top: children.isEmpty ? 0 : gap),
+        child: child,
+      ),
+    );
+    // Results held back to go under the model's answer (R23.10).
+    final held = <Widget>[];
+    void flush() {
+      for (final line in held) {
+        add(line, gap: 4);
+      }
+      held.clear();
+    }
+
+    final liveIndex = live == null
+        ? -1
+        : math.min(liveAt ?? messages.length, messages.length);
+    for (var i = 0; i < messages.length; i++) {
+      final m = messages[i];
+      if (i == liveIndex) add(live!);
+      if (m.role == MessageRole.learner) flush();
+      final result = m.askResult;
+      if (result != null && m.planUpdated == null && _answerFirst(i)) {
+        if (resultLine(result) != null) {
+          held.add(
+            CollapsedResult(
+              study: study,
+              result: result,
+              msgId: m.msgId,
+              newest: acts(i),
+            ),
+          );
+        }
+        continue;
+      }
+      add(
+        _turn(context, i, i == lastTeacher, acts(i)),
+        key: i == latest ? latestKey : null,
+      );
+      final retry = m.retryQuestionId;
+      if (retry != null &&
+          study.turns.reading &&
+          !study.turns.busy &&
+          study.turns.at(study.id, TurnPlace.drawer) == null) {
+        add(
+          Align(
+            alignment: Alignment.centerRight,
+            child: AppButton(
+              'Try again',
+              onPressed: () =>
+                  study.turns.answerAgain(m.pageId, retry, m.textMd),
+            ),
+          ),
+          gap: 4,
+        );
+      }
+      // Under the model's own words, once they are all here.
+      if (m.model != null) flush();
+      if (study.turns.afterMiss.contains(m.msgId)) {
+        add(const TeacherVoice(tag: fromCourse, child: Text(answerKeyLine)));
+      }
+    }
+    if (liveIndex == messages.length) add(live!);
+    flush();
+    if (offers && answered && study.turns.reading && !study.turns.busy) {
+      add(
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AppButton(
+            'Explain it differently',
+            kind: ButtonKind.outlined,
+            onPressed: study.reexplain,
+          ),
+        ),
+        gap: 12,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < messages.length; i++) ...[
-          Padding(
-            key: i == latest ? latestKey : null,
-            padding: EdgeInsets.only(top: i == 0 ? 0 : 16),
-            child: _turn(context, i, i == lastTeacher),
-          ),
-          if (study.turns.afterMiss.contains(messages[i].msgId))
-            const Padding(
-              padding: EdgeInsets.only(top: 16),
-              child: TeacherVoice(tag: fromCourse, child: Text(answerKeyLine)),
-            ),
-        ],
-        if (offers && answered && study.turns.reading && !study.turns.busy)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppButton(
-              'Explain it differently',
-              kind: ButtonKind.outlined,
-              onPressed: study.reexplain,
-            ),
-          ),
-      ],
+      children: children,
     );
   }
 
-  Widget _turn(BuildContext context, int i, bool newest) {
+  /// A model has answered, or is answering, the result at [i].
+  bool _answerFirst(int i) {
+    final question = messages[i].askResult!.questionId;
+    final answered = messages
+        .skip(i + 1)
+        .takeWhile((m) => m.role != MessageRole.learner)
+        .any((m) => m.model != null);
+    return answered ||
+        study.turns.answers.containsValue(question) ||
+        study.turns.answering(question);
+  }
+
+  Widget _turn(BuildContext context, int i, bool newest, bool actions) {
     final m = messages[i];
     if (m.role == MessageRole.learner) {
       return Semantics(
@@ -97,7 +184,7 @@ class ThreadView extends StatelessWidget {
               typed:
                   before?.role == MessageRole.learner &&
                   before!.textMd != result.classification?.concept.title,
-              newest: newest,
+              newest: actions,
               announce: newest,
             ),
           ],

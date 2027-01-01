@@ -97,7 +97,11 @@ class _AppShellState extends State<AppShell> {
         Screen.recovery => const RecoveryPage(),
         Screen.today => const TodayPage(),
         Screen.course || Screen.lecture => const CoursePage(),
-        Screen.study => StudyPage(controller: app.study!, recapBuilder: _recap),
+        // A lesson let go while still in the stack shows Today in its place.
+        Screen.study => switch (app.study) {
+          final study? => StudyPage(controller: study, recapBuilder: _recap),
+          null => const TodayPage(),
+        },
         Screen.review => const ReviewPage(),
         Screen.session => const ReviewSession(),
         Screen.concepts || Screen.concept => const ConceptsPage(),
@@ -132,9 +136,13 @@ class _AppShellState extends State<AppShell> {
           final bar = chrome && !layout.rail && primary;
           return Scaffold(
             body: SafeArea(
-              // Pages scroll under the home indicator and pad their own end;
-              // a lesson has its dock there.
-              bottom: route.screen == Screen.study,
+              // Pages scroll under the home indicator and pad their own end.
+              // A lesson insets itself, so its sheets and scrim reach the
+              // edges of the screen.
+              left: route.screen != Screen.study,
+              right: route.screen != Screen.study,
+              top: route.screen != Screen.study,
+              bottom: false,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

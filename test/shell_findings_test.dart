@@ -388,14 +388,14 @@ void main() {
         .toList();
     expect(labels.map((b) => b.label), [
       'Start L02',
-      'Finish the open steps',
+      'Do the 4 checks · 8 min',
       'Review first · 1 min',
     ]);
     expect(labels.first.kind, ButtonKind.filled);
     expect(labels.skip(1).map((b) => b.kind).toSet(), {ButtonKind.text});
-    await h.tap('Finish the open steps');
+    await h.tap('Do the 4 checks · 8 min');
     expect(h.app.study!.lectureId, 'L01');
-    expect(h.app.study!.anchorStep.number, 9);
+    expect(h.app.study!.anchorStep.kind, StepKind.quiz);
   });
 
   testWidgets('lesson details lead to the conversation', (tester) async {
@@ -438,7 +438,8 @@ void main() {
     expect(
       find.text(
         'This deletes your progress, questions, conversations and reviews for '
-        'this course on this device. Type the course title to confirm.',
+        'this course on this device. Your notes are kept. Type the course '
+        'title to confirm.',
       ),
       findsOneWidget,
     );

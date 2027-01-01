@@ -286,8 +286,7 @@ class _Data extends StatelessWidget {
       builder: (context) => _ResetDialog(title: overview.title),
     );
     if (typed != true) return;
-    app.study?.dispose();
-    app.study = null;
+    app.dropStudy();
     await app.mutate(
       () => app.studio.resetProgress(seriesId: overview.seriesId),
     );
@@ -351,8 +350,8 @@ class _ResetDialogState extends State<_ResetDialog> {
           children: [
             Text(
               'This deletes your progress, questions, conversations and '
-              'reviews for this course on this device. Type the course title to '
-              'confirm.',
+              'reviews for this course on this device. Your notes are kept. Type '
+              'the course title to confirm.',
               style: context.text.body,
             ),
             const SizedBox(height: 12),

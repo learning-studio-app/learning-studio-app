@@ -3190,6 +3190,7 @@ impl SseDecode for crate::api::types::AskResult {
         let mut var_alreadyInPlace = <bool>::sse_decode(deserializer);
         let mut var_stopId = <Option<String>>::sse_decode(deserializer);
         let mut var_stopMin = <Option<f64>>::sse_decode(deserializer);
+        let mut var_addedMin = <Option<f64>>::sse_decode(deserializer);
         return crate::api::types::AskResult {
             question_id: var_questionId,
             classification: var_classification,
@@ -3199,6 +3200,7 @@ impl SseDecode for crate::api::types::AskResult {
             already_in_place: var_alreadyInPlace,
             stop_id: var_stopId,
             stop_min: var_stopMin,
+            added_min: var_addedMin,
         };
     }
 }
@@ -3468,18 +3470,19 @@ impl SseDecode for crate::api::types::ErrorKind {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <i32>::sse_decode(deserializer);
         return match inner {
-            0 => crate::api::types::ErrorKind::Offline,
-            1 => crate::api::types::ErrorKind::Server,
-            2 => crate::api::types::ErrorKind::NotFound,
-            3 => crate::api::types::ErrorKind::Integrity,
-            4 => crate::api::types::ErrorKind::NeedsNewerApp,
-            5 => crate::api::types::ErrorKind::Cancelled,
-            6 => crate::api::types::ErrorKind::CorruptState,
-            7 => crate::api::types::ErrorKind::Invalid,
-            8 => crate::api::types::ErrorKind::CapReached,
-            9 => crate::api::types::ErrorKind::KeyRejected,
-            10 => crate::api::types::ErrorKind::RateLimited,
-            11 => crate::api::types::ErrorKind::Io,
+            0 => crate::api::types::ErrorKind::AlreadyOpen,
+            1 => crate::api::types::ErrorKind::Offline,
+            2 => crate::api::types::ErrorKind::Server,
+            3 => crate::api::types::ErrorKind::NotFound,
+            4 => crate::api::types::ErrorKind::Integrity,
+            5 => crate::api::types::ErrorKind::NeedsNewerApp,
+            6 => crate::api::types::ErrorKind::Cancelled,
+            7 => crate::api::types::ErrorKind::CorruptState,
+            8 => crate::api::types::ErrorKind::Invalid,
+            9 => crate::api::types::ErrorKind::CapReached,
+            10 => crate::api::types::ErrorKind::KeyRejected,
+            11 => crate::api::types::ErrorKind::RateLimited,
+            12 => crate::api::types::ErrorKind::Io,
             _ => unreachable!("Invalid variant for ErrorKind: {}", inner),
         };
     }
@@ -4265,6 +4268,24 @@ impl SseDecode for crate::api::types::OpView {
     }
 }
 
+impl SseDecode for crate::api::types::OpenSteps {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_checks = <u32>::sse_decode(deserializer);
+        let mut var_checkMin = <f64>::sse_decode(deserializer);
+        let mut var_firstCheckSegmentId = <Option<String>>::sse_decode(deserializer);
+        let mut var_labs = <u32>::sse_decode(deserializer);
+        let mut var_otherSteps = <u32>::sse_decode(deserializer);
+        return crate::api::types::OpenSteps {
+            checks: var_checks,
+            check_min: var_checkMin,
+            first_check_segment_id: var_firstCheckSegmentId,
+            labs: var_labs,
+            other_steps: var_otherSteps,
+        };
+    }
+}
+
 impl SseDecode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4415,6 +4436,17 @@ impl SseDecode for Option<crate::api::types::ModelTag> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::types::ModelTag>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::types::OpenSteps> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::types::OpenSteps>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -4794,9 +4826,11 @@ impl SseDecode for crate::api::types::RecapFacts {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_sentences = <Vec<String>>::sse_decode(deserializer);
         let mut var_handoffMd = <Option<String>>::sse_decode(deserializer);
+        let mut var_leftOpen = <Option<crate::api::types::OpenSteps>>::sse_decode(deserializer);
         return crate::api::types::RecapFacts {
             sentences: var_sentences,
             handoff_md: var_handoffMd,
+            left_open: var_leftOpen,
         };
     }
 }
@@ -4883,6 +4917,7 @@ impl SseDecode for crate::api::types::ReviewStop {
         let mut var_afterStepNumber = <u32>::sse_decode(deserializer);
         let mut var_estMin = <f64>::sse_decode(deserializer);
         let mut var_concept = <Option<crate::api::types::ConceptRef>>::sse_decode(deserializer);
+        let mut var_conceptTitle = <Option<String>>::sse_decode(deserializer);
         let mut var_complete = <bool>::sse_decode(deserializer);
         let mut var_items = <Vec<crate::api::types::OpView>>::sse_decode(deserializer);
         let mut var_opening = <Option<crate::api::types::TeacherLine>>::sse_decode(deserializer);
@@ -4893,6 +4928,7 @@ impl SseDecode for crate::api::types::ReviewStop {
             after_step_number: var_afterStepNumber,
             est_min: var_estMin,
             concept: var_concept,
+            concept_title: var_conceptTitle,
             complete: var_complete,
             items: var_items,
             opening: var_opening,
@@ -5107,6 +5143,7 @@ impl SseDecode for crate::api::types::ThreadMessage {
         let mut var_stepLink = <Option<crate::api::types::StepLink>>::sse_decode(deserializer);
         let mut var_model = <Option<crate::api::types::ModelTag>>::sse_decode(deserializer);
         let mut var_stopped = <bool>::sse_decode(deserializer);
+        let mut var_retryQuestionId = <Option<String>>::sse_decode(deserializer);
         return crate::api::types::ThreadMessage {
             msg_id: var_msgId,
             at: var_at,
@@ -5120,6 +5157,7 @@ impl SseDecode for crate::api::types::ThreadMessage {
             step_link: var_stepLink,
             model: var_model,
             stopped: var_stopped,
+            retry_question_id: var_retryQuestionId,
         };
     }
 }
@@ -5171,6 +5209,8 @@ impl SseDecode for crate::api::types::TodayView {
         let mut var_dueCount = <u32>::sse_decode(deserializer);
         let mut var_dueMin = <f64>::sse_decode(deserializer);
         let mut var_topGap = <Option<crate::api::types::GapView>>::sse_decode(deserializer);
+        let mut var_reviewTitle = <Option<String>>::sse_decode(deserializer);
+        let mut var_leftOpen = <Option<crate::api::types::OpenSteps>>::sse_decode(deserializer);
         return crate::api::types::TodayView {
             series_id: var_seriesId,
             course_title: var_courseTitle,
@@ -5182,6 +5222,8 @@ impl SseDecode for crate::api::types::TodayView {
             due_count: var_dueCount,
             due_min: var_dueMin,
             top_gap: var_topGap,
+            review_title: var_reviewTitle,
+            left_open: var_leftOpen,
         };
     }
 }
@@ -5577,6 +5619,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::AskResult {
             self.already_in_place.into_into_dart().into_dart(),
             self.stop_id.into_into_dart().into_dart(),
             self.stop_min.into_into_dart().into_dart(),
+            self.added_min.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5907,18 +5950,19 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::DueCard> for crate::ap
 impl flutter_rust_bridge::IntoDart for crate::api::types::ErrorKind {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            Self::Offline => 0.into_dart(),
-            Self::Server => 1.into_dart(),
-            Self::NotFound => 2.into_dart(),
-            Self::Integrity => 3.into_dart(),
-            Self::NeedsNewerApp => 4.into_dart(),
-            Self::Cancelled => 5.into_dart(),
-            Self::CorruptState => 6.into_dart(),
-            Self::Invalid => 7.into_dart(),
-            Self::CapReached => 8.into_dart(),
-            Self::KeyRejected => 9.into_dart(),
-            Self::RateLimited => 10.into_dart(),
-            Self::Io => 11.into_dart(),
+            Self::AlreadyOpen => 0.into_dart(),
+            Self::Offline => 1.into_dart(),
+            Self::Server => 2.into_dart(),
+            Self::NotFound => 3.into_dart(),
+            Self::Integrity => 4.into_dart(),
+            Self::NeedsNewerApp => 5.into_dart(),
+            Self::Cancelled => 6.into_dart(),
+            Self::CorruptState => 7.into_dart(),
+            Self::Invalid => 8.into_dart(),
+            Self::CapReached => 9.into_dart(),
+            Self::KeyRejected => 10.into_dart(),
+            Self::RateLimited => 11.into_dart(),
+            Self::Io => 12.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -6461,6 +6505,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::OpView> for crate::api
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::OpenSteps {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.checks.into_into_dart().into_dart(),
+            self.check_min.into_into_dart().into_dart(),
+            self.first_check_segment_id.into_into_dart().into_dart(),
+            self.labs.into_into_dart().into_dart(),
+            self.other_steps.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::OpenSteps {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::OpenSteps>
+    for crate::api::types::OpenSteps
+{
+    fn into_into_dart(self) -> crate::api::types::OpenSteps {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::Pace {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -6730,6 +6795,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::RecapFacts {
         [
             self.sentences.into_into_dart().into_dart(),
             self.handoff_md.into_into_dart().into_dart(),
+            self.left_open.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -6847,6 +6913,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::ReviewStop {
             self.after_step_number.into_into_dart().into_dart(),
             self.est_min.into_into_dart().into_dart(),
             self.concept.into_into_dart().into_dart(),
+            self.concept_title.into_into_dart().into_dart(),
             self.complete.into_into_dart().into_dart(),
             self.items.into_into_dart().into_dart(),
             self.opening.into_into_dart().into_dart(),
@@ -7122,6 +7189,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::ThreadMessage {
             self.step_link.into_into_dart().into_dart(),
             self.model.into_into_dart().into_dart(),
             self.stopped.into_into_dart().into_dart(),
+            self.retry_question_id.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -7198,6 +7266,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::TodayView {
             self.due_count.into_into_dart().into_dart(),
             self.due_min.into_into_dart().into_dart(),
             self.top_gap.into_into_dart().into_dart(),
+            self.review_title.into_into_dart().into_dart(),
+            self.left_open.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -7437,6 +7507,7 @@ impl SseEncode for crate::api::types::AskResult {
         <bool>::sse_encode(self.already_in_place, serializer);
         <Option<String>>::sse_encode(self.stop_id, serializer);
         <Option<f64>>::sse_encode(self.stop_min, serializer);
+        <Option<f64>>::sse_encode(self.added_min, serializer);
     }
 }
 
@@ -7633,18 +7704,19 @@ impl SseEncode for crate::api::types::ErrorKind {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(
             match self {
-                crate::api::types::ErrorKind::Offline => 0,
-                crate::api::types::ErrorKind::Server => 1,
-                crate::api::types::ErrorKind::NotFound => 2,
-                crate::api::types::ErrorKind::Integrity => 3,
-                crate::api::types::ErrorKind::NeedsNewerApp => 4,
-                crate::api::types::ErrorKind::Cancelled => 5,
-                crate::api::types::ErrorKind::CorruptState => 6,
-                crate::api::types::ErrorKind::Invalid => 7,
-                crate::api::types::ErrorKind::CapReached => 8,
-                crate::api::types::ErrorKind::KeyRejected => 9,
-                crate::api::types::ErrorKind::RateLimited => 10,
-                crate::api::types::ErrorKind::Io => 11,
+                crate::api::types::ErrorKind::AlreadyOpen => 0,
+                crate::api::types::ErrorKind::Offline => 1,
+                crate::api::types::ErrorKind::Server => 2,
+                crate::api::types::ErrorKind::NotFound => 3,
+                crate::api::types::ErrorKind::Integrity => 4,
+                crate::api::types::ErrorKind::NeedsNewerApp => 5,
+                crate::api::types::ErrorKind::Cancelled => 6,
+                crate::api::types::ErrorKind::CorruptState => 7,
+                crate::api::types::ErrorKind::Invalid => 8,
+                crate::api::types::ErrorKind::CapReached => 9,
+                crate::api::types::ErrorKind::KeyRejected => 10,
+                crate::api::types::ErrorKind::RateLimited => 11,
+                crate::api::types::ErrorKind::Io => 12,
                 _ => {
                     unimplemented!("");
                 }
@@ -8269,6 +8341,17 @@ impl SseEncode for crate::api::types::OpView {
     }
 }
 
+impl SseEncode for crate::api::types::OpenSteps {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.checks, serializer);
+        <f64>::sse_encode(self.check_min, serializer);
+        <Option<String>>::sse_encode(self.first_check_segment_id, serializer);
+        <u32>::sse_encode(self.labs, serializer);
+        <u32>::sse_encode(self.other_steps, serializer);
+    }
+}
+
 impl SseEncode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8405,6 +8488,16 @@ impl SseEncode for Option<crate::api::types::ModelTag> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::types::ModelTag>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::types::OpenSteps> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::types::OpenSteps>::sse_encode(value, serializer);
         }
     }
 }
@@ -8723,6 +8816,7 @@ impl SseEncode for crate::api::types::RecapFacts {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<String>>::sse_encode(self.sentences, serializer);
         <Option<String>>::sse_encode(self.handoff_md, serializer);
+        <Option<crate::api::types::OpenSteps>>::sse_encode(self.left_open, serializer);
     }
 }
 
@@ -8789,6 +8883,7 @@ impl SseEncode for crate::api::types::ReviewStop {
         <u32>::sse_encode(self.after_step_number, serializer);
         <f64>::sse_encode(self.est_min, serializer);
         <Option<crate::api::types::ConceptRef>>::sse_encode(self.concept, serializer);
+        <Option<String>>::sse_encode(self.concept_title, serializer);
         <bool>::sse_encode(self.complete, serializer);
         <Vec<crate::api::types::OpView>>::sse_encode(self.items, serializer);
         <Option<crate::api::types::TeacherLine>>::sse_encode(self.opening, serializer);
@@ -8975,6 +9070,7 @@ impl SseEncode for crate::api::types::ThreadMessage {
         <Option<crate::api::types::StepLink>>::sse_encode(self.step_link, serializer);
         <Option<crate::api::types::ModelTag>>::sse_encode(self.model, serializer);
         <bool>::sse_encode(self.stopped, serializer);
+        <Option<String>>::sse_encode(self.retry_question_id, serializer);
     }
 }
 
@@ -9028,6 +9124,8 @@ impl SseEncode for crate::api::types::TodayView {
         <u32>::sse_encode(self.due_count, serializer);
         <f64>::sse_encode(self.due_min, serializer);
         <Option<crate::api::types::GapView>>::sse_encode(self.top_gap, serializer);
+        <Option<String>>::sse_encode(self.review_title, serializer);
+        <Option<crate::api::types::OpenSteps>>::sse_encode(self.left_open, serializer);
     }
 }
 

@@ -7,6 +7,9 @@ use super::types::*;
 use crate::app::Core;
 use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, Weak};
 
 #[frb(init)]
 pub fn init_app() {
@@ -17,16 +20,31 @@ type Result<T> = std::result::Result<T, StudioError>;
 
 #[frb(opaque)]
 pub struct Studio {
-    core: Core,
+    core: Arc<Core>,
 }
+
+/// The cores open in this process, by data directory. A hot restart, or Android recreating the
+/// activity, opens again while the last `Studio` is still alive: it gets the same core, so the
+/// directory lock refuses only another process.
+static OPEN: Mutex<BTreeMap<PathBuf, Weak<Core>>> = Mutex::new(BTreeMap::new());
 
 impl Studio {
     /// Opens the data directory, finishing or rolling back any interrupted write. A learner
     /// file that cannot be read does not fail here: `CorruptState` comes from the course calls.
+    /// `AlreadyOpen` when another running copy of the app has the directory. Opening it again in
+    /// this process shares the first core and its configuration.
     pub fn open(config: CoreConfig) -> Result<Studio> {
-        Ok(Studio {
-            core: Core::open(config)?,
-        })
+        let dir = PathBuf::from(&config.data_dir);
+        let key = || std::fs::canonicalize(&dir).unwrap_or_else(|_| dir.clone());
+        let mut open = OPEN
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(core) = open.get(&key()).and_then(Weak::upgrade) {
+            return Ok(Studio { core });
+        }
+        let core = Arc::new(Core::open(config)?);
+        open.insert(key(), Arc::downgrade(&core));
+        Ok(Studio { core })
     }
 
     // ------------------------------------------------------------ library
@@ -400,7 +418,8 @@ impl Studio {
             let _ = sink.add(event);
         })
     }
-    /// Ends a running turn, keeping the text so far. Unknown ids are ignored.
+    /// Ends a running turn, keeping the text so far. A stop that arrives before its turn has
+    /// started is remembered: that turn ends with `Done` and no messages, and sends nothing.
     pub fn stop_turn(&self, turn_id: String) {
         self.core.stop_turn(&turn_id)
     }

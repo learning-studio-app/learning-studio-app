@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
@@ -34,6 +36,7 @@ DockModel dockModel(StudyController study) {
         right: verdicts.where((v) => v.correct).length,
         upcoming: upcoming,
         isLast: last,
+        recap: study.recapSuggestion,
       );
     }(),
     TimelineItem_Stop(:final field0) => DockInput(
@@ -55,6 +58,8 @@ void _reply(BuildContext context, StudyController study, DockReplyKind kind) {
       study.openLost();
     case DockReplyKind.notNow:
       study.skipReview();
+    case DockReplyKind.doChecks:
+      study.goToId(study.recapSuggestion!.checksSegmentId!);
     case DockReplyKind.notNeeded:
       if (study.item case TimelineItem_Stop(:final field0)) {
         dismissStop(context, study, field0);
@@ -63,19 +68,69 @@ void _reply(BuildContext context, StudyController study, DockReplyKind kind) {
 }
 
 /// The teacher's question and the quick replies other than moving on.
-class DockPrompt extends StatelessWidget {
-  const DockPrompt({super.key, required this.study, required this.model});
+/// The teacher's question in the dock: the one text there that may be cut.
+const dockQuestionKey = ValueKey('dock question');
+
+class DockPrompt extends StatefulWidget {
+  const DockPrompt({
+    super.key,
+    required this.study,
+    required this.model,
+    this.lines,
+  });
   final StudyController study;
   final DockModel model;
 
+  /// The most lines the question takes before it is cut; whole on a tap or
+  /// with focus. `null` never cuts.
+  final int? lines;
+
+  @override
+  State<DockPrompt> createState() => _DockPromptState();
+}
+
+class _DockPromptState extends State<DockPrompt> {
+  bool _whole = false;
+
+  bool _cut(BuildContext context, String text, int lines, BoxConstraints room) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: voiceStyle(context)),
+      maxLines: lines,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: math.max(0, room.maxWidth - 14));
+    final cut = painter.didExceedMaxLines;
+    painter.dispose();
+    return cut;
+  }
+
+  @override
+  void didUpdateWidget(DockPrompt old) {
+    super.didUpdateWidget(old);
+    if (old.model.prompt != widget.model.prompt) _whole = false;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final prompt = model.prompt;
+    final study = widget.study;
+    // Coming back partway down a page, the teacher first says where that is.
+    final reentry = study.reentryLine;
+    final prompt = reentry ?? widget.model.prompt;
     final replies = [
-      for (final kind in model.replies)
-        AppButton(kind.label, onPressed: () => _reply(context, study, kind)),
+      for (final kind in widget.model.replies)
+        AppButton(
+          kind.label,
+          maxLines: 1,
+          onPressed: () => _reply(context, study, kind),
+        ),
     ];
-    final question = prompt == null
+    final large = context.layout.largeText;
+    final lines = _whole || large || widget.lines == null
+        ? null
+        : reentry != null
+        ? 2
+        : widget.lines;
+    final text = prompt == null
         ? null
         : Container(
             padding: const EdgeInsets.only(left: 12),
@@ -86,39 +141,63 @@ class DockPrompt extends StatelessWidget {
             ),
             child: Semantics(
               liveRegion: true,
-              child: Text(prompt, style: voiceStyle(context)),
+              child: Text(
+                prompt,
+                key: dockQuestionKey,
+                maxLines: lines,
+                overflow: lines == null ? null : TextOverflow.ellipsis,
+                style: voiceStyle(context),
+              ),
             ),
           );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final narrow = constraints.maxWidth < 560 || context.layout.largeText;
-        final actions = Wrap(
-          alignment: WrapAlignment.end,
-          spacing: 8,
-          children: replies,
-        );
-        if (narrow || question == null) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [?question, if (replies.isNotEmpty) actions],
+    // Only a question that was cut, or opened, is something to press.
+    final question = text == null
+        ? null
+        : LayoutBuilder(
+            builder: (context, room) {
+              final cut =
+                  _whole ||
+                  (lines != null && _cut(context, prompt!, lines, room));
+              return cut
+                  ? Tappable(
+                      onTap: () => setState(() => _whole = !_whole),
+                      label: prompt,
+                      child: text,
+                    )
+                  : text;
+            },
           );
-        }
-        return Row(
-          children: [
-            Expanded(child: question),
-            if (replies.isNotEmpty) ...[const SizedBox(width: 12), actions],
-          ],
-        );
-      },
+    final actions = Wrap(
+      alignment: WrapAlignment.end,
+      spacing: 8,
+      children: replies,
+    );
+    if (large || question == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [?question, if (replies.isNotEmpty) actions],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: question),
+        if (replies.isNotEmpty) ...[const SizedBox(width: 4), actions],
+      ],
     );
   }
 }
 
 class _Move extends StatelessWidget {
-  const _Move({required this.study, required this.move, this.expand = false});
+  const _Move({
+    required this.study,
+    required this.move,
+    this.expand = false,
+    this.icon = true,
+  });
   final StudyController study;
   final DockMove move;
   final bool expand;
+  final bool icon;
 
   @override
   Widget build(BuildContext context) => AppButton(
@@ -128,9 +207,8 @@ class _Move extends StatelessWidget {
       MoveStyle.outlined => ButtonKind.outlined,
       MoveStyle.mark => ButtonKind.mark,
     },
-    maxLines: context.layout.largeText ? 3 : 2,
-    trailingIcon:
-        move.label == 'Finish lesson' || context.layout.size.width < 360
+    maxLines: context.layout.largeText ? 3 : 1,
+    trailingIcon: move.label == 'Finish lesson' || !icon
         ? null
         : Icons.chevron_right,
     expand: expand,
@@ -195,25 +273,35 @@ class DockRow extends StatelessWidget {
         ],
       );
     }
-    // The move-on reply gives way, wrapping its label, before the field's
-    // own words are cut.
+    // The move-on reply keeps its name on one line; the field's hint gives way.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final widest = layout.compact ? 164.0 : 240.0;
-        final room = own
-            ? widest
-            : constraints.maxWidth - 60 - _hintWidth(context);
+        final widest = layout.compact ? 180.0 : 240.0;
+        var short = false;
+        var icon = layout.size.width >= 360;
+        if (!own && move != null) {
+          final label = _textWidth(context, move.label, context.text.button);
+          final full = _fieldWidth(context, replyHint);
+          double field() =>
+              constraints.maxWidth - 60 - (label + 36 + (icon ? 20 : 0));
+          short = study.turns.speaking || field() < full;
+          if (field() < _fieldWidth(context, shortReplyHint)) icon = false;
+        }
         return Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             back,
             const SizedBox(width: 4),
-            Expanded(child: middle),
+            Expanded(
+              child: own
+                  ? middle
+                  : ReplyField(study: study, maxLines: 5, shortHint: short),
+            ),
             if (move != null) ...[
               const SizedBox(width: 8),
               ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: room.clamp(104, widest)),
-                child: _Move(study: study, move: move),
+                constraints: BoxConstraints(maxWidth: widest),
+                child: _Move(study: study, move: move, icon: icon),
               ),
             ],
           ],
@@ -222,21 +310,23 @@ class DockRow extends StatelessWidget {
     );
   }
 
-  /// What the field needs to show its hint whole.
-  double _hintWidth(BuildContext context) {
+  double _textWidth(BuildContext context, String text, TextStyle style) {
     final painter = TextPainter(
-      text: TextSpan(
-        text: study.turns.speaking ? 'Reply…' : replyHint,
-        style: voiceStyle(context),
-      ),
+      text: TextSpan(text: text, style: style),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
     final width = painter.width;
     painter.dispose();
-    // Its padding, and **Stop** while the teacher is speaking.
-    return width + 30 + (study.turns.speaking ? 48 : 0);
+    return width;
   }
+
+  /// What the field needs to show [hint] whole, with **Stop** while the teacher
+  /// is speaking.
+  double _fieldWidth(BuildContext context, String hint) =>
+      _textWidth(context, hint, voiceStyle(context)) +
+      30 +
+      (study.turns.speaking ? 48 : 0);
 }
 
 /// Short windows: the dock stands on the trailing edge (UX §5.1).
@@ -258,41 +348,46 @@ class DockStrip extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(left: BorderSide(color: c.rule)),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            AppIconButton(
-              Icons.chevron_left,
-              label: 'Previous step',
-              size: 56,
-              onPressed: study.index == 0 ? null : study.previous,
-            ),
-            AppIconButton(
-              Icons.chat_bubble_outline,
-              label: 'Reply or ask',
-              size: 56,
-              onPressed: study.openAsk,
-            ),
-            if (move != null)
-              Tappable(
-                onTap: study.next,
-                label: move.label,
-                minHeight: 56,
-                minWidth: 56,
-                alignment: Alignment.center,
-                background: filled
-                    ? c.accent
-                    : move.style == MoveStyle.mark
-                    ? c.markTint
-                    : null,
-                child: Icon(
-                  move.label == 'Finish lesson'
-                      ? Icons.check
-                      : Icons.chevron_right,
-                  color: filled ? c.onAccent : c.mark,
-                ),
+        alignment: Alignment.bottomCenter,
+        // Under the keyboard there can be less room than three buttons.
+        child: SingleChildScrollView(
+          reverse: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppIconButton(
+                Icons.chevron_left,
+                label: 'Previous step',
+                size: 56,
+                onPressed: study.index == 0 ? null : study.previous,
               ),
-          ],
+              AppIconButton(
+                Icons.chat_bubble_outline,
+                label: 'Reply or ask',
+                size: 56,
+                onPressed: study.openAsk,
+              ),
+              if (move != null)
+                Tappable(
+                  onTap: study.next,
+                  label: move.label,
+                  minHeight: 56,
+                  minWidth: 56,
+                  alignment: Alignment.center,
+                  background: filled
+                      ? c.accent
+                      : move.style == MoveStyle.mark
+                      ? c.markTint
+                      : null,
+                  child: Icon(
+                    move.label == 'Finish lesson'
+                        ? Icons.check
+                        : Icons.chevron_right,
+                    color: filled ? c.onAccent : c.mark,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

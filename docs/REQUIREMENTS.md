@@ -314,14 +314,17 @@ The teacher can use one language model at a time. None is required.
 
 ### R22. The teacher, scripted (P0)
 Always available; the only teacher when no model is active, when offline, when a model call fails, and for every line not listed in R23. It speaks only from authored course fields and engine state, and never states or implies that it understood, graded or agreed with free text.
-- R22.1 **Opening line** per page, first matching rule for the base, with R22.1a–c prepended when they apply (at most 3 sentences in total; no line at all is allowed):
+- R22.1 **Opening line** per page: a spoken sentence that places the page, never a label. First matching rule for the base, with R22.1a–e prepended when they apply (at most 3 sentences in total, dropping from the end of the base first; no line at all is allowed):
   - a. Re-entry (first page shown after launch, or ≥ 30 min since the last activity in this lesson): names step and title and, when the journal has one, the last thing the learner did here (a check answered, a question asked, a prediction committed).
   - b. A concept of this step has an `open` or `remediating` gap: names the concept and that its review is open.
   - c. First step of an objective group (UX §5.3 grouping): that objective's text.
-  - `video`, `manim`, `diagram`: the step's `notes_md` verbatim (then not repeated under the media).
-  - `break`: `body_md` verbatim. `recap`: R22.6.
+  - d. First page of a lesson on its first visit: lesson number, `short_title`, `duration_min`, number of objective groups, whether there is a break.
+  - e. The previous page was a `quiz` whose visible checks were all answered since the lesson was opened, and rule a does not apply: the score on it.
+  - `video`, `manim`, `diagram`: the step's `notes_md` (then not repeated under the media).
+  - `break`: `body_md`. `recap`: R22.6.
+  - Authored text spoken as the teacher's line is verbatim except that `ask the tutor` (any case) becomes `ask me`: the teacher does not refer to itself in the third person. Authored material on the page is never altered.
   - `quiz`: count of visible checks. `exercise`: title and `est_min`. `paper`: resource title.
-  - `reading`: concepts this step is first to teach (`concept_ids ∩ lecture.teaches`, not in earlier steps; max 3 titles); else `concept_ids ∩ lecture.reviews` (max 2); else nothing.
+  - `reading`: concepts this step is first to teach (`concept_ids ∩ lecture.teaches`, not in earlier steps; max 3 titles), plus where they will be checked: the next base step if it is a `quiz`, else the first later `quiz` step in this lesson with a question on any of them, else nothing; else `concept_ids ∩ lecture.reviews` (max 2); else nothing.
   - review stop: the originating question and concept.
   - a step with an uncommitted prediction: the prediction prompt (R7.1) instead of all of the above.
   Exact sentences: UX §8.8.
@@ -336,14 +339,16 @@ Always available; the only teacher when no model is active, when offline, when a
 | Exercise | Continue | – |
 | Next page is a review stop | Review · n min | Not now (moves past it) |
 | Review stop | Continue | Not needed |
-| Recap | Finish lesson | – |
+| Recap | Finish lesson | Do the checks (only when visible checks in this lesson have no attempt; jumps to the first such step) |
+
+  The prompt is visible on every page at all times, not only at the page end (UX §5.4).
 
 - R22.3 **That lost me.** The core returns up to 4 concepts the step leans on: direct prerequisites of the step's `concept_ids` plus those of `lecture.assumes ∪ lecture.reviews` that are ancestors of them; excluding `mastered`; ordered open gap first, then lowest mastery (no evidence = prior), then lower tier, then id. The teacher asks which one is shaky; choosing one calls `lost_on` (R9.7) and shows the on-device result; **None of these** focuses the reply field. With no candidates the teacher asks for the learner's own words.
 - R22.4 **Free text without a model.** The on-device result (R9.5) is presented as: matched → "I matched your question to **X**" + short explanation + what changed; not matched → a plain statement that free text cannot be read without a model, that no course concept was found in it, and that it is saved; with **Choose a concept** and **Set up a model**.
 - R22.5 **Checks.** Verdict lines stay with the question (R6). When an answer closes a gap the teacher says so once, in place.
-- R22.6 **Recap.** Before the authored recap the teacher states facts from this lesson's records: steps done of total, checks right on the first try of total, gaps opened and closed, reviews now scheduled and when the first is due. After it: `feeds_into.handoff_md` under "Next time".
+- R22.6 **Recap.** Before the authored recap the teacher states facts from this lesson's records: steps done of total; checks attempted of those visible, and how many of the attempted were right on the first try (with none attempted it says so and gives no score); gaps opened and closed; reviews now scheduled and when the first is due. After it: `feeds_into.handoff_md` under "Next time". The closing prompt names what was skipped and what the teacher suggests (R25.5).
 - R22.7 **Provenance.** Every teacher line carries its source, visible: `from the course` (R22), `on-device check` (R9.5), or the model's name (R23).
-*Accept:* core unit tests for each R22.1 rule over L01 (expected line source for all 27 steps is a fixture), R22.3 ordering, R22.6 numbers after a scripted session; widget test: with no model, sending "asdf qwer" yields the not-matched copy and no claim of understanding; all of J1–J3 pass with the network disabled.
+*Accept:* core unit tests for each R22.1 rule over L01 (expected line source for all 27 steps is a fixture), R22.3 ordering, R22.6 numbers after a scripted session and after a session with no check attempted (no "0 of" score appears); no teacher line in the course contains "the tutor"; widget test: with no model, sending "asdf qwer" yields the not-matched copy and no claim of understanding; all of J1–J3 pass with the network disabled.
 
 ### R23. The teacher with a model (P0)
 - R23.1 **The model speaks only in reply to something the learner wrote or tapped for.** It is never called when a page opens, on Continue between pages, or in the background. Two moments of a lesson count as tapped for: starting or continuing the lesson from Today (turn f) and arriving at the recap (turn g).
@@ -367,6 +372,7 @@ Always available; the only teacher when no model is active, when offline, when a
 - R23.5 **The core decides what a directive does.** Ids not in the offered lists are dropped silently. `@@concept`: if it differs from the on-device primary concept, apply R9.6 with it and show the new on-device result under the reply ("Plan updated" / "No change"). `@@check`: present that authored question in the conversation; it is graded by the core and recorded exactly as if answered on its step (R6.3, R6.5). `@@step`: show a link to that step. No directive can set mastery, severity, minutes, ids or status.
 - R23.6 **Degradation.** Missing, malformed or unknown directives → the text is shown and the on-device result stands. Empty text, LaTeX-only or over-length output is shown as is. Three consecutive calls with an error → the teacher says the model is not responding and continues scripted until the learner taps **Try the model again**. A weak model therefore costs quality of wording only, never correctness of state.
 - R23.7 **Learner control.** **Stop** while streaming (R17.6). Any new message interrupts nothing; it queues until the current reply ends or is stopped. Disagreeing is just another `answer` turn with the thread as context; a graded check stays graded and the teacher says the answer key is the course's. **Just show me** and **On my own** (R4.9) remove the teacher's questions without penalty.
+- R23.10 **Answer first.** When a model is active, a reply to free text shows the model's answer first; the on-device result is one collapsed line under it (UX §6.3), and a no-match result is not shown at all. Until the first token arrives the collapsed line alone is shown. If the model fails, the full on-device result is shown as without a model.
 - R23.8 **Cost.** Each model reply shows its model, token counts (or "tokens unknown") and, for a `this device` host, "on this device". The lesson menu shows replies and tokens used in this lesson. After 40 model replies in one lesson the teacher asks before making more ("Keep using the model in this lesson?"); the number is a setting (10–200, or off). Input is bounded by R23.3, output by R23.4.
 - R23.9 **Failures** never lose the learner's message or the on-device result: offline, key rejected, rate-limited, timeout each produce one line naming the cause and **Try again**; the scripted teacher carries on.
 *Accept:* core tests with a mock provider: context pack snapshot per turn kind (asserting the never-sent items are absent), directive parsing table (valid, unknown id, malformed, mid-text `@@`, none), `@@concept` changes the plan only through R9.6, `@@check` records evidence once, three-error fallback, reply limit; widget tests for stop, queue, failure lines; manual run of J4 on one cloud provider and one local model.
@@ -383,7 +389,8 @@ Always available; the only teacher when no model is active, when offline, when a
 - R25.2 Up to 3 replies, the first filled: **Continue L<nn>** (or **Start L01**, or **Start L<next>** after a finished lesson); **Review first · n min** when cards are due; **Do the <concept> review · n min** for the most severe open gap.
 - R25.3 Shows which teacher is active (from the course only / model name and where it runs) with a link to its setup.
 - R25.4 States: first run (course introduction from `course.json` counts and first lesson), mid-lesson, between lessons, course complete.
-*Accept:* core test of the greeting facts for the four states; widget tests at three size classes.
+- R25.5 **End of a lesson with steps left open.** Reaching the recap ends the lesson for Today whether or not every step is done. The teacher then makes one suggestion instead of listing titles: the next lesson is always the filled reply; open steps are summarised by kind as counts (checks with minutes from `duration_min`, labs, other steps). Skipped checks get a reply **Do the n checks · m min** that opens the first of them; labs never block and get no reply. The same counts and suggestion form the recap page's closing prompt.
+*Accept:* core test of the greeting facts for the four states and for R25.5 (L01 with 4 checks and 4 labs open yields the UX §8.8 example, no step titles); widget tests at three size classes.
 
 ### R26. Seams for a future backend (P0, no UI)
 Named interfaces in the core, each with exactly one implementation today, so a backend can replace them without touching the engine or the shell:

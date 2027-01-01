@@ -75,67 +75,71 @@ class _NoteEditorOverlayState extends State<NoteEditorOverlay> {
       child: Material(
         color: c.surface,
         shape: Border.all(color: c.rule),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      note == null ? 'Add note' : 'Edit note',
-                      style: context.text.button,
+        child: SafeArea(
+          left: false,
+          top: !layout.compact,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        note == null ? 'Add note' : 'Edit note',
+                        style: context.text.button,
+                      ),
                     ),
-                  ),
-                  AppIconButton(
-                    Icons.close,
-                    label: 'Close note',
-                    onPressed: study.closeNote,
-                  ),
-                ],
-              ),
-              TextField(
-                controller: _title,
-                maxLength: 200,
-                style: context.text.label,
-                decoration: const InputDecoration(
-                  hintText: 'Title (optional)',
-                  counterText: '',
+                    AppIconButton(
+                      Icons.close,
+                      label: 'Close note',
+                      onPressed: study.closeNote,
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _body,
-                autofocus: true,
-                minLines: 4,
-                maxLines: 10,
-                maxLength: 24000,
-                style: context.text.bodySmall,
-                decoration: const InputDecoration(
-                  hintText: 'Your note',
-                  counterText: '',
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  AppButton(
-                    'Save',
-                    kind: ButtonKind.mark,
-                    onPressed: _body.text.trim().isEmpty ? null : _save,
+                TextField(
+                  controller: _title,
+                  maxLength: 200,
+                  style: context.text.label,
+                  decoration: const InputDecoration(
+                    hintText: 'Title (optional)',
+                    counterText: '',
                   ),
-                  if (note != null)
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _body,
+                  autofocus: true,
+                  minLines: 4,
+                  maxLines: 10,
+                  maxLength: 24000,
+                  style: context.text.bodySmall,
+                  decoration: const InputDecoration(
+                    hintText: 'Your note',
+                    counterText: '',
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
                     AppButton(
-                      'Delete',
-                      kind: ButtonKind.danger,
-                      onPressed: () => study.deleteNote(note),
+                      'Save',
+                      kind: ButtonKind.mark,
+                      onPressed: _body.text.trim().isEmpty ? null : _save,
                     ),
-                ],
-              ),
-            ],
+                    if (note != null)
+                      AppButton(
+                        'Delete',
+                        kind: ButtonKind.danger,
+                        onPressed: () => study.deleteNote(note),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -164,7 +168,13 @@ class _NoteEditorOverlayState extends State<NoteEditorOverlay> {
               ),
             )
           else
-            Positioned(top: 0, bottom: 0, right: 0, width: 320, child: panel),
+            Positioned(
+              top: 0,
+              bottom: 0,
+              right: 0,
+              width: 320 + MediaQuery.paddingOf(context).right,
+              child: panel,
+            ),
         ],
       ),
     );

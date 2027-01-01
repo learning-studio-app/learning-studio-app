@@ -7,6 +7,7 @@ import 'package:learning_studio/lesson/ask_text.dart';
 import 'package:learning_studio/lesson/conversation_drawer.dart';
 import 'package:learning_studio/lesson/dock_state.dart';
 import 'package:learning_studio/lesson/lost_me.dart';
+import 'package:learning_studio/lesson/reply_dock.dart';
 import 'package:learning_studio/lesson/reply_field.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/study/study_page.dart';
@@ -17,7 +18,8 @@ import 'lesson_helpers.dart';
 
 Finder containing(String text) => find.textContaining(text, findRichText: true);
 
-const passive = 'Ready to go on, or is something unclear?';
+const passive =
+    "Take your time. Tell me when you're ready, or if this loses you.";
 const guess = 'A guess is fine. Being wrong here is useful.';
 
 void main() {
@@ -153,7 +155,7 @@ void main() {
   ) async {
     final h = await pumpApp(tester);
     await h.study(4);
-    expect(containing('New here: '), findsOneWidget);
+    expect(containing('This is where you meet '), findsOneWidget);
     expect(find.text('from the course'), findsOneWidget);
 
     // A diagram's notes are the teacher's line, and only that.
@@ -169,29 +171,34 @@ void main() {
     expect(find.text('from the course'), findsNothing);
   });
 
-  testWidgets('the prompt waits for the end and never covers the page', (
-    tester,
-  ) async {
+  for (final size in [phone, laptop]) {
+    testWidgets('the next move shows from the start at ${size.width.round()} '
+        'and never covers the page', (tester) async {
+      final h = await pumpApp(tester, size: size);
+      await h.study(9);
+      expect(h.page.pixels, 0);
+      final prompt = find.byKey(const ValueKey('prompt'));
+      expect(find.text(passive).hitTestable(), findsOneWidget);
+      expect(find.text('That lost me').hitTestable(), findsOneWidget);
+      await h.toEnd();
+      expect(find.text('That lost me').hitTestable(), findsOneWidget);
+      // The last line of the page ends above the prompt.
+      final last = find.textContaining('JAX Autodiff Cookbook');
+      expect(
+        tester.getBottomLeft(last).dy,
+        lessThan(tester.getTopLeft(prompt).dy),
+      );
+    });
+  }
+
+  testWidgets('a cut question is read whole on a tap', (tester) async {
     final h = await pumpApp(tester);
     await h.study(9);
-    final prompt = find.text(passive).hitTestable();
-    expect(prompt, findsNothing);
-    await h.toEnd();
-    expect(prompt, findsOneWidget);
-    // The last line of the page ends above the prompt.
-    final last = find.textContaining('JAX Autodiff Cookbook');
-    expect(
-      tester.getBottomLeft(last).dy,
-      lessThan(tester.getTopLeft(prompt).dy),
-    );
-
-    // In the dock, the prompt stays in view wherever the page is.
-    h.page.jumpTo(0);
+    final question = find.byKey(dockQuestionKey);
+    final one = tester.getSize(question).height;
+    await tester.tap(question);
     await h.settle();
-    expect(prompt, findsNothing);
-    await tester.tap(find.byKey(replyFieldKey));
-    await h.settle();
-    expect(prompt, findsOneWidget);
+    expect(tester.getSize(question).height, greaterThan(one));
   });
 
   testWidgets('a page that fits shows its prompt at once', (tester) async {
@@ -218,7 +225,7 @@ void main() {
     );
     expect(find.text(lostQuestion), findsNothing);
     expect(find.text('Review · 6 min'), findsOneWidget);
-    expect(containing('· 2 replies'), findsOneWidget);
+    expect(containing('2 replies'), findsOneWidget);
 
     await h.tapLabel('Close conversation');
     await h.quick('Not now');

@@ -51,11 +51,14 @@ class StepContent extends StatelessWidget {
   );
 
   /// The model's words under a scripted one; nothing without a turn.
-  Widget _model(TurnPlace place) => PageTurn(
-    study: study,
-    place: place,
-    stored: (messages) => ThreadView(study: study, messages: messages),
-  );
+  Widget _model(TurnPlace place, {double top = 16, double bottom = 0}) =>
+      PageTurn(
+        study: study,
+        place: place,
+        top: top,
+        bottom: bottom,
+        stored: (messages) => ThreadView(study: study, messages: messages),
+      );
 
   Widget _md(BuildContext context, String source, {TextStyle? style}) =>
       MarkdownView(source, inset: inset, bleed: bleed, style: style);
@@ -116,10 +119,17 @@ class StepContent extends StatelessWidget {
         }
         // On a predicted step the greeting stays under the question above.
         if (study.withTeacher && prediction == null) {
-          children.add(_pad(_model(TurnPlace.opening)));
+          // Without a scripted line to follow, the greeting needs the gap
+          // under it that the line would have had.
+          children.add(
+            _pad(_model(TurnPlace.opening, bottom: line == null ? 20 : 0)),
+          );
         }
         if (line != null && line.textMd != prediction?.promptMd) {
           children.add(const SizedBox(height: 20));
+        }
+        if (step.kind == StepKind.recap && study.withTeacher) {
+          children.add(_pad(_model(TurnPlace.closing, top: 0, bottom: 20)));
         }
       }
       if (facts == null) {
@@ -134,6 +144,8 @@ class StepContent extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // The model's close, right under the facts it speaks to.
+                  _model(TurnPlace.closing, top: 0, bottom: 24),
                   if (step.bodyMd.trim().isNotEmpty) MarkdownView(step.bodyMd),
                   if (step.sources.isNotEmpty) ...[
                     const SectionTitle('Sources', top: 24),
@@ -144,10 +156,6 @@ class StepContent extends StatelessWidget {
             ),
           ),
         );
-      }
-      // The model's close comes after all of it.
-      if (step.kind == StepKind.recap && study.withTeacher) {
-        children.add(_pad(_model(TurnPlace.closing)));
       }
     }
 

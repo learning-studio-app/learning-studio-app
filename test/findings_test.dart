@@ -2,6 +2,7 @@
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:learning_studio/lesson/reply_dock.dart';
 import 'package:learning_studio/lesson/reply_field.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/study/review_stop.dart';
@@ -70,12 +71,21 @@ class _ClosingStudio extends FakeStudio {
   }
 }
 
-/// Every text under [root] fits the lines it was given.
+/// Every text under [root] fits the lines it was given. The teacher's
+/// question alone may end in an ellipsis on one line (UX §5.4).
 void expectNothingCut(Finder root) {
+  final question = find
+      .descendant(
+        of: find.byKey(dockQuestionKey),
+        matching: find.byType(RichText),
+      )
+      .evaluate()
+      .toSet();
   for (final element
       in find
           .descendant(of: root, matching: find.byType(RichText))
           .evaluate()) {
+    if (question.contains(element)) continue;
     final paragraph = element.renderObject! as RenderParagraph;
     expect(
       paragraph.didExceedMaxLines,

@@ -11,7 +11,8 @@ enum DockReplyKind {
   justShowMe('Just show me'),
   lostMe('That lost me'),
   notNow('Not now'),
-  notNeeded('Not needed');
+  notNeeded('Not needed'),
+  doChecks('Do the checks');
 
   const DockReplyKind(this.label);
   final String label;
@@ -39,6 +40,41 @@ class UpcomingReview {
   final String? concept;
 }
 
+/// What the recap dock offers when something in the lesson was left open: the
+/// line, and the first step whose checks have no attempt (R22.2, UX §8.8).
+class RecapSuggestion {
+  const RecapSuggestion({required this.prompt, this.checksSegmentId});
+  final String prompt;
+  final String? checksSegmentId;
+}
+
+/// The closing prompt (UX §8.8): checks first, since they have a reply; labs
+/// and other steps never block.
+RecapSuggestion recapSuggestionFor(OpenSteps open) {
+  String n(int count, String one) => '$count ${count == 1 ? one : '${one}s'}';
+  if (open.checks > 0) {
+    final minutes = open.checkMin.round();
+    return RecapSuggestion(
+      prompt:
+          'That is the lesson. You skipped ${n(open.checks, 'check')}; '
+          '${open.checks == 1 ? 'it takes' : 'they take'} about '
+          '$minutes ${minutes == 1 ? 'minute' : 'minutes'} and '
+          '${open.checks == 1 ? 'tells' : 'tell'} me what to bring back.',
+      checksSegmentId: open.firstCheckSegmentId,
+    );
+  }
+  final labs = open.labs > 0;
+  final count = labs ? open.labs : open.otherSteps;
+  if (count == 0) return const RecapSuggestion(prompt: 'That is the lesson.');
+  return RecapSuggestion(
+    prompt:
+        'That is the lesson. ${n(count, labs ? 'lab' : 'step')} '
+        '${count == 1 ? 'is' : 'are'} still open; do '
+        '${count == 1 ? 'it' : 'them'} '
+        '${labs ? 'at a computer ' : ''}when you can.',
+  );
+}
+
 class DockInput {
   const DockInput({
     this.pace = Pace.withTeacher,
@@ -51,6 +87,7 @@ class DockInput {
     this.right = 0,
     this.upcoming,
     this.isLast = false,
+    this.recap,
   });
 
   final Pace pace;
@@ -67,9 +104,11 @@ class DockInput {
   final int checks, answered, right;
   final UpcomingReview? upcoming;
   final bool isLast;
+  final RecapSuggestion? recap;
 }
 
-const _passivePrompt = 'Ready to go on, or is something unclear?';
+const _passivePrompt =
+    "Take your time. Tell me when you're ready, or if this loses you.";
 
 DockModel dockFor(DockInput i) {
   final finish = i.isLast ? const DockMove('Finish lesson') : null;
@@ -121,8 +160,9 @@ DockModel dockFor(DockInput i) {
   final move = finish ?? const DockMove('Continue');
   return switch (i.kind!) {
     StepKind.recap => DockModel(
-      prompt: 'That is the lesson.',
+      prompt: i.recap?.prompt ?? 'That is the lesson.',
       move: const DockMove('Finish lesson'),
+      replies: [if (i.recap?.checksSegmentId != null) DockReplyKind.doChecks],
     ),
     StepKind.exercise => DockModel(
       prompt:

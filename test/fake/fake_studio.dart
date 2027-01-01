@@ -242,7 +242,26 @@ class FakeStudio implements Studio {
       dueCount: due,
       dueMin: due.toDouble(),
       next: reachedEnd ? _row('L02') : null,
+      leftOpen: reachedEnd ? _leftOpen('L01') : null,
       topGap: gap,
+    );
+  }
+
+  /// R25.5: what is left, by kind.
+  OpenSteps? _leftOpen(String lecture) {
+    final left = [
+      for (final s in _spine(lecture))
+        if (!s.done && s.kind != StepKind.break_ && s.kind != StepKind.recap) s,
+    ];
+    if (left.isEmpty) return null;
+    final checks = left.where((s) => s.kind == StepKind.quiz);
+    final labs = left.where((s) => s.kind == StepKind.exercise).length;
+    return OpenSteps(
+      checks: checks.length,
+      checkMin: checks.fold(0, (a, s) => a + s.durationMin),
+      firstCheckSegmentId: checks.firstOrNull?.segmentId,
+      labs: labs,
+      otherSteps: left.length - checks.length - labs,
     );
   }
 
@@ -270,6 +289,7 @@ class FakeStudio implements Studio {
               'tomorrow.',
       ],
       handoffMd: (_l01['feeds_into'] as Map?)?['handoff_md'] as String?,
+      leftOpen: _leftOpen(lectureId),
     );
   }
 
@@ -1340,14 +1360,18 @@ class FakeStudio implements Studio {
         final teaches = _list<String>(_l01['teaches']);
         final fresh = [
           for (final c in _list<String>(s['concept_ids']))
-            if (teaches.contains(c) && !earlier.contains(c)) _ref(c).title,
+            if (teaches.contains(c) && !earlier.contains(c))
+              '**${_ref(c).title}**',
         ].take(3).toList();
         if (fresh.isEmpty) return null;
         final list = fresh.length == 1
             ? fresh.single
             : '${fresh.sublist(0, fresh.length - 1).join(', ')} and '
                   '${fresh.last}';
-        return line('New here: $list.');
+        return line(
+          'This is where you meet $list. The check right after this covers '
+          'what is new here.',
+        );
       case StepKind.recap:
         return null;
     }

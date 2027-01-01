@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/media_player.dart';
+import '../lesson/dock_state.dart';
 import '../lesson/turns.dart';
 import '../src/rust/api/studio.dart';
 import '../src/rust/api/types.dart';
@@ -64,8 +66,12 @@ class AskState {
 
 /// **That lost me** on one page.
 class LostState {
-  LostState(this.rows);
+  LostState(this.rows, this.at);
   final List<ConceptRow> rows;
+
+  /// Messages the page held when the picker opened: what came later is shown
+  /// under it.
+  final int at;
   bool none = false;
 }
 
@@ -154,8 +160,29 @@ class StudyController extends ChangeNotifier {
   Pace get pace => app.settings.pace;
   bool get withTeacher => pace == Pace.withTeacher;
 
-  /// The conversation of the page on screen, oldest first.
-  List<ThreadMessage> get thread => [...?_threads[id]];
+  /// The conversation of the page on screen, oldest first, each model answer
+  /// under the question it answers: a question saved while the teacher was
+  /// speaking is stored before that reply.
+  List<ThreadMessage> get thread {
+    final messages = [...?_threads[id]];
+    for (final m in [...messages]) {
+      final question = turns.answers[m.msgId];
+      if (question == null) continue;
+      messages.remove(m);
+      messages.insert(questionEnd(messages, question), m);
+    }
+    return messages;
+  }
+
+  /// The index after the last message about [question], else the end.
+  int questionEnd(List<ThreadMessage> messages, String question) {
+    final at = messages.lastIndexWhere(
+      (m) =>
+          m.askResult?.questionId == question ||
+          turns.answers[m.msgId] == question,
+    );
+    return at < 0 ? messages.length : at + 1;
+  }
 
   int get replyCount => switch (item) {
     TimelineItem_Step(:final field0) => field0.replyCount,
@@ -233,19 +260,63 @@ class StudyController extends ChangeNotifier {
 
   final Set<String> _reentered = {};
 
+  /// The core's "Picking up" sentence, shown by the dock when the learner comes
+  /// back partway down a page, until they scroll or move on.
+  String? get reentryLine => _reentry?.$1 == id ? _reentry!.$2 : null;
+
+  /// The page it belongs to, and the sentence.
+  (String, String)? _reentry;
+
+  void dismissReentry() {
+    if (_reentry == null) return;
+    _reentry = null;
+    notify();
+  }
+
+  OpenSteps? _leftOpen;
+
+  /// What the recap dock suggests next (R22.2, R25.5). Null when nothing was
+  /// left open.
+  RecapSuggestion? get recapSuggestion => switch (_leftOpen) {
+    null => null,
+    final open => recapSuggestionFor(open),
+  };
+
+  Future<void> _loadLeftOpen() async {
+    if (item case TimelineItem_Step(:final field0)
+        when field0.kind == StepKind.recap) {
+      final facts = await studio.recapFacts(
+        seriesId: seriesId,
+        lectureId: lectureId,
+      );
+      _leftOpen = facts.leftOpen;
+    }
+  }
+
+  /// When the last move on happened; a second one right after it is the same
+  /// double tap, which would skip a page nobody saw.
+  DateTime? _movedOn;
+  bool _moving = false;
+
   /// Set once the model's close has been asked for (R23.2g).
   bool _closed = false;
 
   /// Re-reads the view, staying on the same item.
   Future<void> reload() async {
+    final fresh = await studio.lectureView(
+      seriesId: seriesId,
+      lectureId: lectureId,
+    );
+    // The page may have been turned meanwhile: stay on the one shown now.
     final current = id;
     final anchor = anchorStep.segmentId;
-    view = await studio.lectureView(seriesId: seriesId, lectureId: lectureId);
+    view = fresh;
     var at = items.indexWhere((i) => itemId(i) == current);
     if (at < 0) at = items.indexWhere((i) => itemId(i) == anchor);
     index = (at < 0 ? index : at).clamp(0, items.length - 1);
     await _loadNotes();
     await _loadThread();
+    await _loadLeftOpen();
     notify();
   }
 
@@ -283,13 +354,20 @@ class StudyController extends ChangeNotifier {
     );
     await _loadNotes();
     await _loadThread();
+    await _loadLeftOpen();
+    // Turned past while loading: the later arrival does the rest.
+    if (id != key) return;
     if (item case TimelineItem_Step(:final field0)) {
-      // The re-entry line heads the page: a learner coming back starts there,
-      // not partway down where they would never see it.
+      // Near the top the line is on the page itself.
       if (withTeacher &&
           (field0.opening?.textMd.startsWith('Picking up at step') ?? false) &&
-          _reentered.add(key)) {
-        scroll[key] = 0;
+          _reentered.add(key) &&
+          scroll[key]! > 80) {
+        _reentry = (
+          key,
+          'Picking up at step ${field0.number} of ${steps.length}: '
+              '${field0.title}.',
+        );
       }
       await studio.setPosition(
         seriesId: seriesId,
@@ -343,6 +421,7 @@ class StudyController extends ChangeNotifier {
     leave();
     _lost.remove(id);
     index = target;
+    _reentry = null;
     outlineSheet = false;
     noteOpen = false;
     askOpen = false;
@@ -369,6 +448,21 @@ class StudyController extends ChangeNotifier {
   Future<void> skipReview() => _advance(2);
 
   Future<void> _advance(int by) async {
+    final now = clock.now();
+    if (_moving ||
+        (_movedOn != null &&
+            now.difference(_movedOn!) < const Duration(milliseconds: 400))) {
+      return;
+    }
+    _moving = true;
+    try {
+      await _moveOn(by);
+    } finally {
+      _moving = false;
+    }
+  }
+
+  Future<void> _moveOn(int by) async {
     if (item case TimelineItem_Step(:final field0)) {
       final gated = field0.prediction?.status == PredictionStatus.open;
       if (!field0.done && _passive(field0.kind) && !gated) {
@@ -386,6 +480,9 @@ class StudyController extends ChangeNotifier {
       app.finishLecture(nextId);
       return;
     }
+    _movedOn = clock.now();
+    // The page is on screen from here; what is left is reading it in.
+    _moving = false;
     await goTo(index + by);
   }
 
@@ -663,15 +760,6 @@ class StudyController extends ChangeNotifier {
       mediaTimeS: state.mediaTimeS,
       text: question,
     );
-    // While the teacher is speaking the message waits its turn (R23.7).
-    if (turns.busy) {
-      state
-        ..draft = ''
-        ..requestId = uuidV4();
-      turns.queue(message);
-      openDrawer();
-      return;
-    }
     state.sending = true;
     notify();
     final ok = await _deliver(message);
@@ -686,7 +774,8 @@ class StudyController extends ChangeNotifier {
     notify();
   }
 
-  /// The on-device check first, then the model's answer.
+  /// The question is saved with its on-device check at once; the model's
+  /// answer waits its turn if the teacher is speaking (R23.7).
   Future<bool> _deliver(Outgoing message) async {
     AskResult? result;
     final ok = await act(
@@ -710,18 +799,11 @@ class StudyController extends ChangeNotifier {
           TurnKind.answer,
           pageId: message.pageId,
           questionId: result!.questionId,
+          asked: message.text,
         ),
       );
     }
     return ok;
-  }
-
-  Future<void> deliverQueued(Outgoing message) async {
-    if (await _deliver(message)) return;
-    // Refused: back into the box of the step it was written on.
-    final state = asks[message.segmentId];
-    if (state != null && state.draft.isEmpty) state.draft = message.text;
-    notify();
   }
 
   Future<void> chooseConcept(String questionId, String conceptId) => act(
@@ -743,6 +825,7 @@ class StudyController extends ChangeNotifier {
           lectureId: lectureId,
           segmentId: anchorStep.segmentId,
         ),
+        thread.length,
       );
     } on StudioError catch (e) {
       app.handle(e);

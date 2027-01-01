@@ -348,7 +348,7 @@ impl<'a> LectureData<'a> {
     fn active_minutes(&self) -> f64 {
         list(self.overlay(), "ops")
             .iter()
-            .filter(|o| s(o, "status") == Some("active"))
+            .filter(|o| owed(self.state, o))
             .map(|o| f(o, "est_min").unwrap_or(0.0))
             .sum()
     }
@@ -493,6 +493,33 @@ impl<'a> LectureData<'a> {
         })
     }
 
+    /// One review stop of this lesson by its id.
+    pub(crate) fn review_stop(&self, id: &str) -> Option<ReviewStop> {
+        let timeline = engine::compose(self.lecture, self.overlay());
+        let ops = match id {
+            "start" => &timeline.start,
+            "end" => &timeline.end,
+            _ => {
+                let (place, segment) = id.split_once(':')?;
+                let at = self
+                    .lecture
+                    .segments
+                    .iter()
+                    .position(|s| s.segment_id == segment)?;
+                let (before, after) = &timeline.segments[at];
+                if place == "before" {
+                    before
+                } else {
+                    after
+                }
+            }
+        };
+        match self.stop(id.to_string(), ops)? {
+            TimelineItem::Stop(stop) => Some(stop),
+            TimelineItem::Step(_) => None,
+        }
+    }
+
     fn stop(&self, stop: String, ops: &[&Value]) -> Option<TimelineItem> {
         let items: Vec<OpView> = ops.iter().filter_map(|op| self.op_view(op)).collect();
         if items.is_empty() {
@@ -503,25 +530,45 @@ impl<'a> LectureData<'a> {
             "end" => StopPlace::End,
             _ => StopPlace::AfterStep,
         };
-        // What the review is for: the concept of the gap behind it, not of its first item,
+        // What the review is for: the concepts of the gaps behind it, not of its first item,
         // which may be a warm-up check on a prerequisite.
-        let concept = items
-            .iter()
-            .find_map(|i| {
-                let gap = &self.state["gaps"][i.gap_id.as_deref()?];
+        let mut concepts: Vec<ConceptRef> = Vec::new();
+        for item in &items {
+            let concept = item.gap_id.as_deref().and_then(|id| {
+                let gap = &self.state["gaps"][id];
                 concept_ref(self.course, s(gap, "concept_id")?)
-            })
-            .or_else(|| items.iter().find_map(|i| i.concept.clone()));
+            });
+            if let Some(c) = concept {
+                if !concepts.iter().any(|k| k.concept_id == c.concept_id) {
+                    concepts.push(c);
+                }
+            }
+        }
+        if concepts.is_empty() {
+            concepts.extend(items.iter().find_map(|i| i.concept.clone()));
+        }
+        let titles: Vec<&str> = concepts.iter().map(|c| c.title.as_str()).collect();
+        let concept_title = (!titles.is_empty()).then(|| up_to_two(&titles));
+        let owing: Vec<&str> = ops
+            .iter()
+            .filter(|op| owed(self.state, op))
+            .filter_map(|op| s(op, "op_id"))
+            .collect();
+        let done = |i: &OpView| {
+            i.status == OpStatus::Completed
+                || (i.status == OpStatus::Active && !owing.contains(&i.op_id.as_str()))
+        };
         Some(TimelineItem::Stop(ReviewStop {
-            concept,
+            concept: concepts.into_iter().next(),
+            concept_title,
             place,
             after_step_number: after_step_number(self.lecture, &stop),
             est_min: items
                 .iter()
-                .filter(|i| i.status == OpStatus::Active)
+                .filter(|i| owing.contains(&i.op_id.as_str()))
                 .map(|i| i.est_min)
                 .sum(),
-            complete: items.iter().all(|i| i.status == OpStatus::Completed),
+            complete: items.iter().all(done),
             stop_id: stop,
             items,
             opening: None,
@@ -1053,7 +1100,7 @@ impl Core {
             .and_then(|c| course.graph.get(&c.concept.concept_id))
             .map(|c| c.summary.clone())
             .filter(|s| !s.is_empty());
-        Ok(AskResult {
+        let mut result = AskResult {
             question_id: question_id.to_string(),
             low_confidence: classified.is_some() && q["local"]["clear"] != Value::Bool(true),
             classification: classified,
@@ -1072,17 +1119,20 @@ impl Core {
                 })
                 .collect(),
             already_in_place,
+            added_min: None,
             stop_min: stop.as_deref().map(|id| {
                 let overlay = data.overlays.get(&lecture.lecture_id);
                 list(overlay.unwrap_or(&Value::Null), "ops")
                     .iter()
-                    .filter(|o| s(o, "status") == Some("active"))
+                    .filter(|o| owed(state, o))
                     .filter(|o| stop_id(lecture, &o["anchor"]) == id)
                     .map(|o| f(o, "est_min").unwrap_or(0.0))
                     .sum()
             }),
             stop_id: stop,
-        })
+        };
+        result.added_min = Some(new_minutes(&result.added, &lecture.lecture_id, None));
+        Ok(result)
     }
 
     pub(crate) fn gap_view(
@@ -1111,9 +1161,7 @@ impl Core {
             })
             .collect();
         ops.sort_by_key(|(index, _, op)| (*index, int(op, "seq")));
-        let active = ops
-            .iter()
-            .filter(|(_, _, op)| s(op, "status") == Some("active"));
+        let active = ops.iter().filter(|(_, _, op)| owed(state, op));
         let named = active.clone().next().map(|(_, lecture, _)| lecture);
         let minutes_left = active
             .clone()
@@ -1374,4 +1422,54 @@ fn dir_bytes(dir: &std::path::Path) -> u64 {
             Err(_) => 0,
         })
         .sum()
+}
+
+/// An active op still to do. A lesson's own bridge and question stop being owed once every
+/// gap they were added for is resolved, by whatever evidence: the plugin's `maybeResolveGap`
+/// closes the gap and leaves the ops, so the files keep them and only the totals drop them.
+/// Warm-ups and gates stay owed; they are the course's later retention checks.
+pub(crate) fn owed(state: &Value, op: &Value) -> bool {
+    if s(op, "status") != Some("active") {
+        return false;
+    }
+    if !matches!(
+        s(op, "type"),
+        Some("insert_bridge_card" | "insert_pop_question")
+    ) {
+        return true;
+    }
+    let op_id = s(op, "op_id").unwrap_or_default();
+    let origin = s(&op["origin"], "gap_id");
+    let mut statuses = entries(state, "gaps")
+        .filter(|(id, g)| {
+            Some(id.as_str()) == origin || strs(g, "op_ids").iter().any(|o| o == op_id)
+        })
+        .map(|(_, g)| s(g, "status"))
+        .peekable();
+    statuses.peek().is_none() || !statuses.all(|status| status == Some("resolved"))
+}
+
+/// "A", "A and B", "A, B and 1 more".
+fn up_to_two(titles: &[&str]) -> String {
+    match titles {
+        [] => String::new(),
+        [a] => a.to_string(),
+        [a, b] => format!("{a} and {b}"),
+        [a, b, rest @ ..] => format!("{a}, {b} and {} more", rest.len()),
+    }
+}
+
+/// Minutes of the ops scheduled in `lecture` that `before` did not already have.
+pub(crate) fn new_minutes(added: &[AddedOp], lecture: &str, before: Option<&AskResult>) -> f64 {
+    added
+        .iter()
+        .filter(|a| !a.overflow && a.lecture_id == lecture)
+        .filter(|a| {
+            !before.is_some_and(|b| {
+                b.added
+                    .iter()
+                    .any(|o| o.op_id == a.op_id && o.lecture_id == a.lecture_id)
+            })
+        })
+        .fold(0.0, |sum, a| sum + a.est_min)
 }

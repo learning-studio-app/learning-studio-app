@@ -125,6 +125,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ModelTag dco_decode_box_autoadd_model_tag(dynamic raw);
 
   @protected
+  OpenSteps dco_decode_box_autoadd_open_steps(dynamic raw);
+
+  @protected
   PredictionView dco_decode_box_autoadd_prediction_view(dynamic raw);
 
   @protected
@@ -371,6 +374,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OpView dco_decode_op_view(dynamic raw);
 
   @protected
+  OpenSteps dco_decode_open_steps(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
@@ -411,6 +417,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ModelTag? dco_decode_opt_box_autoadd_model_tag(dynamic raw);
+
+  @protected
+  OpenSteps? dco_decode_opt_box_autoadd_open_steps(dynamic raw);
 
   @protected
   PredictionView? dco_decode_opt_box_autoadd_prediction_view(dynamic raw);
@@ -694,6 +703,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ModelTag sse_decode_box_autoadd_model_tag(SseDeserializer deserializer);
 
   @protected
+  OpenSteps sse_decode_box_autoadd_open_steps(SseDeserializer deserializer);
+
+  @protected
   PredictionView sse_decode_box_autoadd_prediction_view(
     SseDeserializer deserializer,
   );
@@ -962,6 +974,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OpView sse_decode_op_view(SseDeserializer deserializer);
 
   @protected
+  OpenSteps sse_decode_open_steps(SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
@@ -1016,6 +1031,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ModelTag? sse_decode_opt_box_autoadd_model_tag(SseDeserializer deserializer);
+
+  @protected
+  OpenSteps? sse_decode_opt_box_autoadd_open_steps(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PredictionView? sse_decode_opt_box_autoadd_prediction_view(
@@ -1353,6 +1373,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_model_tag(
     ModelTag self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_open_steps(
+    OpenSteps self,
     SseSerializer serializer,
   );
 
@@ -1705,6 +1731,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_op_view(OpView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_open_steps(OpenSteps self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
@@ -1773,6 +1802,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_model_tag(
     ModelTag? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_open_steps(
+    OpenSteps? self,
     SseSerializer serializer,
   );
 

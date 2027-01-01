@@ -28,6 +28,7 @@ class Turn {
     this.quizId,
     this.opId,
     this.reasoning,
+    this.asked,
   });
 
   final TurnKind kind;
@@ -38,6 +39,9 @@ class Turn {
   final String? quizId;
   final String? opId;
   final String? reasoning;
+
+  /// The learner's words this turn answers.
+  final String? asked;
 
   String id = uuidV4();
   String text = '';
@@ -90,7 +94,15 @@ class TeacherTurns {
 
   Turn? active;
   final List<Turn> _waiting = [];
-  final List<Outgoing> queued = [];
+
+  /// Saved messages of this page still waiting for the model's answer.
+  List<Turn> get queued => [
+    for (final t in _waiting)
+      if (t.asked != null && t.pageId == study.id) t,
+  ];
+
+  /// Which question each model answer of this visit belongs to.
+  final Map<String, String> answers = {};
 
   /// The newest turn for each (page, place) in this visit of the lesson.
   final Map<(String, TurnPlace), Turn> _slots = {};
@@ -119,8 +131,10 @@ class TeacherTurns {
 
   bool get busy => active != null;
 
-  /// A turn the learner can see is streaming, so **Stop** is offered.
-  bool get speaking => active != null && !active!.silent;
+  /// A turn of the page on screen is streaming, so **Stop** is offered. One
+  /// left behind finishes on its own.
+  bool get speaking =>
+      active != null && !active!.silent && active!.pageId == study.id;
 
   ProviderProfile? get profile {
     final kind = study.app.settings.activeProvider;
@@ -137,6 +151,18 @@ class TeacherTurns {
   }
 
   Turn? at(String pageId, TurnPlace place) => _slots[(pageId, place)];
+
+  /// The model's answer to [questionId] is on its way.
+  bool answering(String questionId) =>
+      (active?.questionId == questionId &&
+          active!.failure == null &&
+          active!.limit == null) ||
+      _waiting.any((t) => t.questionId == questionId);
+
+  /// **Try again** on a saved question whose answer never came (R23.9).
+  void answerAgain(String pageId, String questionId, String asked) => request(
+    Turn(TurnKind.answer, pageId: pageId, questionId: questionId, asked: asked),
+  );
 
   void request(Turn turn) {
     if (!on) return;
@@ -213,6 +239,12 @@ class TeacherTurns {
     if (turn.kind == TurnKind.reasoningFollowup && turn.messages.isNotEmpty) {
       afterMiss.add(turn.messages.first.msgId);
     }
+    final question = turn.questionId;
+    if (turn.kind == TurnKind.answer && question != null) {
+      for (final m in turn.messages) {
+        if (m.model != null) answers[m.msgId] = question;
+      }
+    }
     // Re-read before the stream is replaced, so nothing flickers away.
     await study.afterTurn();
     if (_disposed) return;
@@ -231,13 +263,7 @@ class TeacherTurns {
 
   Future<void> _next() async {
     if (busy || _disposed) return;
-    if (_waiting.isNotEmpty) return _run(_waiting.removeAt(0));
-    if (queued.isNotEmpty) {
-      final message = queued.removeAt(0);
-      study.notify();
-      await study.deliverQueued(message);
-      return _next();
-    }
+    if (_waiting.isNotEmpty) await _run(_waiting.removeAt(0));
   }
 
   /// Ends the stream; the turn keeps what arrived.
@@ -249,13 +275,9 @@ class TeacherTurns {
     await study.studio.stopTurn(turnId: turn.id);
   }
 
-  void queue(Outgoing message) {
-    queued.add(message);
-    study.notify();
-  }
-
-  void withdraw(Outgoing message) {
-    queued.remove(message);
+  /// The message stays saved; only the model's answer to it is dropped.
+  void withdraw(Turn turn) {
+    _waiting.remove(turn);
     study.notify();
   }
 

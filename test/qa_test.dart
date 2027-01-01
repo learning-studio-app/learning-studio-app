@@ -1,8 +1,10 @@
 // Faults found by hand on iPhone and iPad, one test or more each.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:learning_studio/app/app_controller.dart';
 import 'package:learning_studio/lesson/conversation_drawer.dart';
+import 'package:learning_studio/lesson/reply_dock.dart';
 import 'package:learning_studio/lesson/reply_field.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,8 +22,9 @@ Finder get back => find.bySemanticsLabel('Back').hitTestable();
 Finder containing(String text) => find.textContaining(text, findRichText: true);
 
 /// The teacher's question under a page that is simply read.
-Finder get prompt =>
-    find.text('Ready to go on, or is something unclear?').hitTestable();
+Finder get prompt => find
+    .text("Take your time. Tell me when you're ready, or if this loses you.")
+    .hitTestable();
 Finder get gatePrompt =>
     find.text('A guess is fine. Being wrong here is useful.').hitTestable();
 
@@ -97,7 +100,7 @@ void main() {
     expect(gatePrompt, findsOneWidget);
   }, variant: ios);
 
-  testWidgets('c: the prompt does not follow onto the top of the next page', (
+  testWidgets('c: the next page opens at its top with its own next move', (
     tester,
   ) async {
     final h = await pumpApp(tester, size: iphone);
@@ -108,7 +111,8 @@ void main() {
     await h.settle();
     expect(h.page.pixels, 0);
     expect(h.page.extentAfter, greaterThan(20));
-    expect(prompt, findsNothing);
+    // Shown from the start (UX §5.4).
+    expect(prompt, findsOneWidget);
   }, variant: ios);
 
   for (final pace in Pace.values) {
@@ -220,24 +224,44 @@ void main() {
     expect(containing('review of Dot product'), findsNothing);
   });
 
-  testWidgets('h: coming back mid-page starts at the re-entry line', (
+  testWidgets('h: Continue restores the place, with the re-entry line', (
     tester,
   ) async {
     final studio = FakeStudio()
       ..position = 'L01.S09'
       ..reentry = true;
-    await studio.setScrollOffset(seriesId: 's', itemId: 'L01.S09', offset: 400);
+    await studio.setScrollOffset(seriesId: 's', itemId: 'L01.S09', offset: 265);
     final h = await pumpApp(tester, size: iphone, studio: studio);
-    await h.arrive(Screen.today, 9);
-    expect(h.page.pixels, 0);
-    expect(containing('Picking up at step 9').hitTestable(), findsOneWidget);
-    // Once seen, the place is kept like any other.
-    h.page.jumpTo(250);
+    await h.tap('Continue L01');
+    expect(h.page.pixels, 265);
+    final line = find
+        .textContaining('Picking up at step 9 of 27')
+        .hitTestable();
+    expect(line, findsOneWidget);
+    // Under the page, not over it.
+    final page = find.byType(SingleChildScrollView).first;
+    expect(
+      tester.getTopLeft(line).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(page).dy),
+    );
+    await tester.drag(page, const Offset(0, -100));
     await h.settle();
-    await h.app.study!.next();
-    h.app.study!.previous();
-    await h.settle();
-    expect(h.page.pixels, 250);
+    expect(line, findsNothing);
+    expect(h.page.pixels, greaterThan(265));
+  }, variant: ios);
+
+  testWidgets('h: the re-entry line does not follow to another page', (
+    tester,
+  ) async {
+    final studio = FakeStudio()
+      ..position = 'L01.S09'
+      ..reentry = true;
+    await studio.setScrollOffset(seriesId: 's', itemId: 'L01.S09', offset: 265);
+    final h = await pumpApp(tester, size: iphone, studio: studio);
+    await h.tap('Continue L01');
+    expect(h.app.study!.reentryLine, isNotNull);
+    await h.study(3);
+    expect(h.app.study!.reentryLine, isNull);
   });
 
   testWidgets('i: the short explanation is cut to four lines', (tester) async {
@@ -255,4 +279,74 @@ void main() {
     await h.tap('More');
     expect(find.text('More'), findsNothing);
   });
+
+  testWidgets('a double tap on Next moves one page', (tester) async {
+    final h = await pumpApp(tester, size: iphone);
+    await h.study(9);
+    final study = h.app.study!;
+    final at = study.index;
+    final spot = tester.getCenter(find.text(dockModel(study).move!.label));
+    await tester.tapAt(spot);
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tapAt(spot);
+    await h.settle();
+    expect(study.index, at + 1);
+    await tester.pump(const Duration(milliseconds: 400));
+    await study.next();
+    await h.settle();
+    expect(study.index, at + 2);
+  });
+
+  testWidgets('a double click on Review does not pass the review', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester, size: laptop);
+    await h.study(9);
+    final study = h.app.study!;
+    await study.openLost();
+    await study.chooseLost('math.jacobian');
+    study.closeAsk();
+    await h.settle();
+    final spot = tester.getCenter(find.text('Review · 6 min'));
+    await tester.tapAt(spot);
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tapAt(spot);
+    await h.settle();
+    expect(study.item, isA<TimelineItem_Stop>());
+  });
+
+  testWidgets('a page turn during a re-read is not undone', (tester) async {
+    final studio = _SlowView();
+    final h = await pumpApp(tester, size: iphone, studio: studio);
+    await h.study(9);
+    final study = h.app.study!;
+    final at = study.index;
+    final gate = studio.hold = Completer<void>();
+    final reading = study.reload();
+    studio.hold = null;
+    await study.goTo(at + 1);
+    gate.complete();
+    await reading;
+    await h.settle();
+    expect(study.index, at + 1);
+  });
+}
+
+/// Keeps one read of the lecture waiting.
+class _SlowView extends FakeStudio {
+  Completer<void>? hold;
+
+  @override
+  Future<LectureView> lectureView({
+    required String seriesId,
+    required String lectureId,
+  }) async {
+    final wait = hold;
+    final view = await super.lectureView(
+      seriesId: seriesId,
+      lectureId: lectureId,
+    );
+    await wait?.future;
+    return view;
+  }
 }

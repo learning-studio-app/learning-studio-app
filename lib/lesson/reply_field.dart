@@ -10,11 +10,20 @@ import 'turns.dart';
 const replyFieldKey = ValueKey('reply field');
 const replyHint = 'Reply or ask…';
 
+/// Where the whole hint would be cut.
+const shortReplyHint = 'Reply…';
+
 /// "Reply or ask…" (UX §5.4). The draft belongs to the page, not the widget.
 class ReplyField extends StatefulWidget {
-  const ReplyField({super.key, required this.study, this.maxLines = 5});
+  const ReplyField({
+    super.key,
+    required this.study,
+    this.maxLines = 5,
+    this.shortHint = false,
+  });
   final StudyController study;
   final int maxLines;
+  final bool shortHint;
 
   @override
   State<ReplyField> createState() => _ReplyFieldState();
@@ -65,8 +74,8 @@ class _ReplyFieldState extends State<ReplyField> {
                   reverse: true,
                   child: Column(
                     children: [
-                      for (final message in study.turns.queued)
-                        _Queued(study: study, message: message),
+                      for (final turn in study.turns.queued)
+                        _Queued(study: study, turn: turn),
                     ],
                   ),
                 ),
@@ -78,12 +87,18 @@ class _ReplyFieldState extends State<ReplyField> {
               minLines: 1,
               maxLines: widget.maxLines,
               maxLength: 4000,
+              autocorrect: false,
+              enableSuggestions: false,
+              smartDashesType: SmartDashesType.disabled,
+              smartQuotesType: SmartQuotesType.disabled,
               textInputAction: TextInputAction.send,
               style: voiceStyle(context),
               decoration: InputDecoration(
                 isDense: true,
                 // **Stop** takes room of its own, so the hint is shorter.
-                hintText: study.turns.speaking ? 'Reply…' : replyHint,
+                hintText: study.turns.speaking || widget.shortHint
+                    ? shortReplyHint
+                    : replyHint,
                 hintMaxLines: 1,
                 counterText: '',
                 constraints: const BoxConstraints(minHeight: 48),
@@ -124,26 +139,26 @@ class _ReplyFieldState extends State<ReplyField> {
 
 /// A message waiting for the teacher to finish (UX §5.4).
 class _Queued extends StatelessWidget {
-  const _Queued({required this.study, required this.message});
+  const _Queued({required this.study, required this.turn});
   final StudyController study;
-  final Outgoing message;
+  final Turn turn;
 
   @override
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
         child: Text(
-          message.text,
+          turn.asked!,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          semanticsLabel: 'Queued: ${message.text}',
+          semanticsLabel: 'Queued: ${turn.asked!}',
           style: voiceStyle(context).copyWith(color: context.colors.ink3),
         ),
       ),
       AppIconButton(
         Icons.close,
         label: 'Withdraw queued message',
-        onPressed: () => study.turns.withdraw(message),
+        onPressed: () => study.turns.withdraw(turn),
       ),
     ],
   );

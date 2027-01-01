@@ -133,6 +133,8 @@ class _TranscriptPageState extends State<TranscriptPage> {
     final groups = _groups;
     return Scaffold(
       body: SafeArea(
+        // The words scroll under the home indicator and end above it.
+        bottom: false,
         child: Column(
           children: [
             Row(
@@ -159,7 +161,12 @@ class _TranscriptPageState extends State<TranscriptPage> {
                   ? const SizedBox.shrink()
                   : SelectionArea(
                       child: ListView(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          16,
+                          16,
+                          16 + MediaQuery.paddingOf(context).bottom,
+                        ),
                         children: [
                           for (final group in groups) _section(context, group),
                           Center(

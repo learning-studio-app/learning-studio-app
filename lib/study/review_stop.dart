@@ -16,7 +16,7 @@ import 'study_controller.dart';
 /// warm-up's, else the one the learner asked about. The first item may be only
 /// the warm-up that leads up to it.
 String? stopConcept(ReviewStop stop) {
-  if (stop.concept case final concept?) return concept.title;
+  if (stop.conceptTitle ?? stop.concept?.title case final title?) return title;
   OpView? first(bool Function(OpView) test) =>
       stop.items.where(test).firstOrNull;
   final named =
@@ -82,7 +82,7 @@ class ReviewStopView extends StatelessWidget {
   ];
 
   String get _heading {
-    final time = mins(stop.estMin);
+    final time = stop.complete ? 'done' : mins(stop.estMin);
     if (_all(OpKind.warmup)) return 'Warm-up · $time';
     if (stop.items.any((i) => i.kind == OpKind.gate)) {
       return 'Before you start · $time';
@@ -186,9 +186,8 @@ class ReviewStopView extends StatelessWidget {
                 '${gate.gatePassed! ? "You're set." : 'A short bridge is below.'}',
                 style: context.text.heading,
               ),
-          // With the teacher this reply is in the dock, which short windows
-          // do not have room to show.
-          if ((!study.withTeacher || context.layout.short) && !stop.complete)
+          // With the teacher this reply is in the dock.
+          if (!study.withTeacher && !stop.complete)
             Align(
               alignment: Alignment.centerLeft,
               child: AppButton(

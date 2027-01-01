@@ -85,14 +85,6 @@ class QuizQuestion extends StatelessWidget {
                 study.notify();
               },
             ),
-      onAskReasoning: () {
-        final choice = state.selected ?? 0;
-        study.openAsk(
-          'I was sure the answer to "${quiz.prompt}" was '
-                  '"${quiz.choices[choice]}". ${state.reasoning}'
-              .trim(),
-        );
-      },
     );
     if (closed.isEmpty) return card;
     return Column(
@@ -117,7 +109,6 @@ class QuizCard extends StatelessWidget {
     required this.changed,
     required this.onCheck,
     this.onRetry,
-    this.onAskReasoning,
     this.reasoning,
     this.confidenceNeeded = false,
   });
@@ -128,9 +119,8 @@ class QuizCard extends StatelessWidget {
   final VoidCallback changed;
   final VoidCallback onCheck;
   final VoidCallback? onRetry;
-  final VoidCallback? onAskReasoning;
 
-  /// What the sure-but-wrong callout offers in place of that button.
+  /// What the sure-but-wrong callout offers, when a model can read it.
   final Widget? reasoning;
   final bool confidenceNeeded;
 
@@ -195,16 +185,11 @@ class QuizCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'You were sure of this one. That is worth a closer look.',
+                    'You were sure of this one. Compare your reasoning with the '
+                    'explanation, line by line.',
                     style: context.text.label,
                   ),
-                  if (reasoning != null)
-                    reasoning!
-                  else if (onAskReasoning != null)
-                    AppButton(
-                      'Ask about my reasoning',
-                      onPressed: onAskReasoning,
-                    ),
+                  ?reasoning,
                 ],
               ),
             ),
@@ -340,6 +325,10 @@ class _ReasoningState extends State<_Reasoning> {
     minLines: 3,
     maxLines: 6,
     maxLength: 600,
+    autocorrect: false,
+    enableSuggestions: false,
+    smartDashesType: SmartDashesType.disabled,
+    smartQuotesType: SmartQuotesType.disabled,
     style: context.text.bodySmall,
     decoration: const InputDecoration(hintText: 'Your reasoning'),
     buildCounter:
@@ -396,6 +385,10 @@ class _TellingState extends State<_Telling> {
           minLines: 2,
           maxLines: 6,
           maxLength: 600,
+          autocorrect: false,
+          enableSuggestions: false,
+          smartDashesType: SmartDashesType.disabled,
+          smartQuotesType: SmartQuotesType.disabled,
           style: context.text.bodySmall,
           decoration: const InputDecoration(hintText: 'Your reasoning'),
           onChanged: (v) {

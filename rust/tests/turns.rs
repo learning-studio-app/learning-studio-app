@@ -519,7 +519,7 @@ fn stop_keeps_the_partial_reply_marked_stopped() {
     let messages = done(&events);
     assert_eq!(messages[0].text_md, "Half an");
     assert!(messages[0].stopped && messages[0].check.is_none());
-    assert!(core.thread(SERIES, "L01", "L01.S10").unwrap()[0].stopped);
+    assert!(core.thread(SERIES, "L01", "L01.S10").unwrap()[1].stopped);
     assert_eq!(state_bytes(&env), before);
 }
 
@@ -601,11 +601,12 @@ fn lesson_turns_speak_once_a_day_and_fail_silently() {
     model.set(Script::Status(500));
     assert!(done(&run(&core, &close)).is_empty());
     assert!(done(&run(&core, &close)).is_empty());
-    assert_eq!(model.count(), 2, "a failed try is the day's try");
+    assert_eq!(model.count(), 3, "a failed try leaves the day open");
 
-    env.advance(DAY);
     model.says("See you.");
     assert_eq!(done(&run(&core, &close)).len(), 1);
+    assert!(done(&run(&core, &close)).is_empty());
+    assert_eq!(model.count(), 4, "a delivered one closes it");
     let sent = model.sent();
     assert!(sent.contains("You worked through"));
     assert!(sent.contains("Next time: L02"));
@@ -619,7 +620,24 @@ fn lesson_turns_speak_once_a_day_and_fail_silently() {
     assert!(done(&run(&core, &open)).is_empty());
     let turn = request(TurnKind::Reexplain, "L01.S09");
     assert!(core.teacher_turn(&turn, None, &mut |_| {}).is_err());
+    assert_eq!(model.count(), 4);
+}
+
+#[test]
+fn a_lesson_greeting_gets_three_tries_a_day() {
+    let (env, core, model) = setup();
+    go(&core, 9);
+    let open = request(TurnKind::LessonOpen, "L01.S09");
+    model.set(Script::Status(500));
+    for _ in 0..5 {
+        core.retry_model();
+        assert!(done(&run(&core, &open)).is_empty());
+    }
     assert_eq!(model.count(), 3);
+    env.advance(DAY);
+    core.retry_model();
+    model.says("Welcome.");
+    assert_eq!(done(&run(&core, &open)).len(), 1);
 }
 
 #[test]
@@ -694,4 +712,193 @@ fn a_review_stops_conversation_is_kept_under_the_stop() {
         core.thread(SERIES, "L01", "after:L01.S09").unwrap().len(),
         7
     );
+}
+
+/// Runs the turn, calling `during` when its first text arrives.
+fn run_with(core: &Core, turn: &TurnRequest, during: impl FnOnce()) -> Vec<TurnEvent> {
+    let mut during = Some(during);
+    let mut events = Vec::new();
+    core.teacher_turn(turn, Some(KEY.into()), &mut |e| {
+        if matches!(e, TurnEvent::Text(_)) {
+            if let Some(f) = during.take() {
+                f();
+            }
+        }
+        events.push(e);
+    })
+    .unwrap();
+    events
+}
+
+fn concept_of(env: &Env, question_id: &str) -> Value {
+    env.state()["questions"][question_id]["local"]["record"]["concept_id"].clone()
+}
+
+#[test]
+fn the_learners_concept_outranks_a_later_directive() {
+    let (env, core, model) = setup();
+    go(&core, 9);
+    let asked = ask(&core, 1, "L01", "L01.S09", "what is a thingamajig?");
+    model.says("Gradients.\n\n@@concept math.partial_derivatives\n");
+    // Picked while the reply streams.
+    let events = run_with(&core, &answer("L01.S09", &asked), || {
+        core.choose_concept(SERIES, &asked.question_id, "math.gradient", None)
+            .unwrap();
+    });
+    let messages = done(&events);
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert_eq!(concept_of(&env, &asked.question_id), json!("math.gradient"));
+    // And before "Try again".
+    let before = state_bytes(&env);
+    assert_eq!(done(&run(&core, &answer("L01.S09", &asked))).len(), 1);
+    assert_eq!(state_bytes(&env), before);
+
+    // The concept picked from the "I'm lost" list is the learner's too.
+    let lost = core
+        .lost_on(
+            "22222222-2222-4222-8222-000000000009",
+            SERIES,
+            "L01",
+            "L01.S09",
+            "math.jacobian",
+            None,
+        )
+        .unwrap();
+    assert_eq!(done(&run(&core, &answer("L01.S09", &lost))).len(), 1);
+    assert_eq!(concept_of(&env, &lost.question_id), json!("math.jacobian"));
+    env.assert_schema_valid();
+}
+
+#[test]
+fn a_plan_update_says_how_many_minutes_it_added() {
+    let (_env, core, model) = setup();
+    go(&core, 9);
+    let first = ask(&core, 1, "L01", "L01.S09", "what is a Jacobian?");
+    let here = |r: &AskResult| -> f64 {
+        let ops = r.added.iter().filter(|a| a.lecture_id == "L01");
+        ops.map(|a| a.est_min).sum()
+    };
+    let new = here(&first);
+    assert!(new > 0.0);
+    assert_eq!(first.added_min, Some(new));
+
+    let asked = ask(&core, 2, "L01", "L01.S09", "what is a thingamajig?");
+    assert_eq!(asked.added_min, Some(0.0));
+    model.says("Gradients.\n\n@@concept math.gradient\n");
+    let messages = done(&run(&core, &answer("L01.S09", &asked)));
+    let result = messages[1].ask_result.clone().unwrap();
+    let added = here(&result);
+    assert_eq!(result.added_min, Some(added));
+    // The stop also holds what the first question put there.
+    assert!(result.stop_min.unwrap() > added, "{result:?}");
+    // The stored message says the same.
+    let thread = core.thread(SERIES, "L01", "L01.S09").unwrap();
+    let stored = thread.last().unwrap().ask_result.as_ref().unwrap();
+    assert_eq!(stored.added_min, Some(added));
+
+    // A choice that schedules nothing new adds no minutes, whatever the stop holds.
+    let third = ask(&core, 3, "L01", "L01.S09", "what is a whatsit?");
+    let same = core
+        .choose_concept(SERIES, &third.question_id, "math.jacobian", None)
+        .unwrap();
+    assert_eq!(same.added_min, Some(0.0), "{same:?}");
+}
+
+#[test]
+fn a_stop_that_comes_before_the_turn_sends_nothing() {
+    let (_env, core, model) = setup();
+    go(&core, 9);
+    model.says("Hello.");
+    core.stop_turn("turn-1");
+    let turn = request(TurnKind::Reexplain, "L01.S10");
+    assert!(done(&run(&core, &turn)).is_empty());
+    assert_eq!(model.count(), 0);
+    assert!(core.thread(SERIES, "L01", "L01.S10").unwrap().is_empty());
+    // It is spent on that turn.
+    assert_eq!(done(&run(&core, &turn)).len(), 1);
+}
+
+#[test]
+fn a_question_without_a_model_answer_can_be_retried_after_a_restart() {
+    let (env, core, model) = setup();
+    go(&core, 9);
+    let asked = ask(&core, 1, "L01", "L01.S09", "what is a Jacobian?");
+    model.set(Script::Status(500));
+    failed(&run(&core, &answer("L01.S09", &asked)));
+    drop(core);
+
+    let core = env.core();
+    let retry = |core: &Core| -> Vec<Option<String>> {
+        let thread = core.thread(SERIES, "L01", "L01.S09").unwrap();
+        thread.into_iter().map(|m| m.retry_question_id).collect()
+    };
+    assert_eq!(retry(&core), [Some(asked.question_id.clone()), None]);
+    model.says("A matrix of partials.");
+    done(&run(&core, &answer("L01.S09", &asked)));
+    assert_eq!(retry(&core), [None, None, None]);
+}
+
+#[test]
+fn a_question_asked_while_a_reply_streams_stays_below_it() {
+    let (_env, core, model) = setup();
+    go(&core, 9);
+    let first = ask(&core, 1, "L01", "L01.S09", "what is a Jacobian?");
+    model.says("First answer.");
+    done(&run_with(&core, &answer("L01.S09", &first), || {
+        ask(&core, 2, "L01", "L01.S09", "what is a gradient?");
+    }));
+    let thread = core.thread(SERIES, "L01", "L01.S09").unwrap();
+    let texts: Vec<&str> = thread.iter().map(|m| m.text_md.as_str()).collect();
+    assert_eq!(texts.len(), 5, "{texts:?}");
+    assert_eq!(texts[0], "what is a Jacobian?");
+    assert_eq!(texts[2], "First answer.");
+    assert_eq!(texts[3], "what is a gradient?");
+    assert!(thread[3].retry_question_id.is_some());
+}
+
+#[test]
+fn a_buttons_turn_shows_what_was_tapped_and_its_reply_stays_under_it() {
+    let (_env, core, model) = setup();
+    go(&core, 9);
+    model.says("Another way.");
+    let turn = request(TurnKind::Reexplain, "L01.S09");
+    done(&run_with(&core, &turn, || {
+        ask(&core, 1, "L01", "L01.S09", "what is a Jacobian?");
+    }));
+    let texts = || -> Vec<String> {
+        let thread = core.thread(SERIES, "L01", "L01.S09").unwrap();
+        thread.into_iter().map(|m| m.text_md).collect()
+    };
+    let now = texts();
+    assert_eq!(
+        now[..3],
+        [
+            "Explain it differently",
+            "Another way.",
+            "what is a Jacobian?"
+        ]
+    );
+    // Tapped again after its reply, it is said again.
+    done(&run(&core, &turn));
+    assert_eq!(texts()[4..], ["Explain it differently", "Another way."]);
+}
+
+#[test]
+fn an_unmatched_result_is_no_turn_once_a_model_answers_and_is_never_sent() {
+    let (_env, core, model) = setup();
+    go(&core, 9);
+    let asked = ask(&core, 1, "L01", "L01.S09", "asdf qwer");
+    let len = |core: &Core| core.thread(SERIES, "L01", "L01.S09").unwrap().len();
+    model.set(Script::Status(500));
+    failed(&run(&core, &answer("L01.S09", &asked)));
+    assert_eq!(len(&core), 2, "a failed reply leaves the full result");
+    model.says("Did you mean something else?");
+    done(&run(&core, &answer("L01.S09", &asked)));
+    let thread = core.thread(SERIES, "L01", "L01.S09").unwrap();
+    assert_eq!(thread.len(), 2);
+    assert!(thread.iter().all(|m| m.ask_result.is_none()));
+
+    let next = ask(&core, 2, "L01", "L01.S09", "qwer zxcv");
+    done(&run(&core, &answer("L01.S09", &next)));
+    assert!(!model.sent().contains("read free text"));
 }

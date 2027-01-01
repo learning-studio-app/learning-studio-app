@@ -5,7 +5,9 @@ mod common;
 use std::io::Write;
 
 use common::*;
+use rust_lib_learning_studio::api::studio::Studio;
 use rust_lib_learning_studio::api::types::*;
+use rust_lib_learning_studio::app::Core;
 use serde_json::{json, Value};
 
 const QUESTION: &str = "Wait, what is a Jacobian?";
@@ -203,4 +205,78 @@ fn an_interrupted_import_is_finished_on_the_next_launch() {
     env.core();
     assert_eq!(std::fs::read(env.state_path()).unwrap(), state);
     assert!(!env.path(".import").exists());
+}
+
+fn kind_of<T>(opened: Result<T, StudioError>) -> Option<ErrorKind> {
+    opened.err().map(|e| e.kind)
+}
+
+#[test]
+fn a_second_core_is_refused_before_it_can_touch_anything() {
+    let (env, core) = Env::installed();
+    let half_written = env.path("local/settings.json.tmp");
+    std::fs::write(&half_written, "{").unwrap();
+    let error = Core::open(env.config()).err().expect("refused");
+    assert_eq!(error.kind, ErrorKind::AlreadyOpen);
+    assert!(error.message.contains("already open"));
+    assert!(half_written.exists(), "the refused open swept");
+    drop(core);
+    env.core();
+}
+
+#[test]
+fn opening_again_in_one_process_shares_the_core() {
+    let env = Env::new();
+    let first = Studio::open(env.config()).unwrap();
+    let second = Studio::open(env.config()).unwrap();
+    assert_eq!(
+        kind_of(Core::open(env.config())),
+        Some(ErrorKind::AlreadyOpen)
+    );
+    drop(first);
+    assert_eq!(
+        kind_of(Core::open(env.config())),
+        Some(ErrorKind::AlreadyOpen)
+    );
+    drop(second);
+    Core::open(env.config()).unwrap();
+}
+
+/// The other process of the test below; does nothing in an ordinary run.
+#[test]
+fn child_holds_the_data_directory() {
+    let Ok(dir) = std::env::var("LS_HOLD_DIR") else {
+        return;
+    };
+    let _core = Core::open(CoreConfig {
+        data_dir: dir.clone(),
+        catalog_json: asset("catalog.json"),
+        pins_json: asset("course_pins.json"),
+        raw_base_url: None,
+    })
+    .unwrap();
+    std::fs::write(std::path::Path::new(&dir).join("held"), "").unwrap();
+    std::thread::sleep(std::time::Duration::from_secs(60));
+}
+
+#[test]
+fn the_lock_keeps_another_process_out_and_dies_with_it() {
+    let env = Env::new();
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "child_holds_the_data_directory"])
+        .env("LS_HOLD_DIR", env.dir.path())
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    for _ in 0..600 {
+        if env.path("held").exists() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let refused = kind_of(Studio::open(env.config()));
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert_eq!(refused, Some(ErrorKind::AlreadyOpen));
+    Studio::open(env.config()).unwrap();
 }

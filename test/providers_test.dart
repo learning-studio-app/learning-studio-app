@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
+import 'package:learning_studio/app/keys.dart';
+import 'package:learning_studio/settings/providers.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +12,10 @@ import 'a11y_test.dart' show check;
 import 'fake/fake_services.dart';
 import 'fake/fake_studio.dart';
 import 'helpers.dart';
+
+/// A stored key and the provider's own server it was saved for.
+String bound(String key, ProviderKind kind) =>
+    jsonEncode({'key': key, 'origin': originOf(defaultBaseUrl(kind))});
 
 const claude = 'Claude';
 const local = 'Local server (Ollama, MLX, any OpenAI-compatible)';
@@ -81,7 +88,9 @@ void main() {
     await h.tap('Save key');
     expect(find.text('Key saved, ending 1234'), findsOneWidget);
     expect(find.textContaining('sk-ant'), findsNothing);
-    expect(h.secrets.values, {'teacher.anthropic': 'sk-ant-secret-1234'});
+    expect(h.secrets.values, {
+      'teacher.anthropic': bound('sk-ant-secret-1234', ProviderKind.claude),
+    });
 
     await h.tap('Load models');
     expect(find.text('claude-opus-5-6'), findsOneWidget);
@@ -107,7 +116,7 @@ void main() {
       findsOneWidget,
     );
     await h.tap('What is sent?');
-    expect(find.textContaining('Not sent: answers to checks'), findsOneWidget);
+    expect(find.textContaining('Never sent: answer keys'), findsOneWidget);
     await h.tap('Close');
 
     h.app.go(Screen.today);
@@ -152,7 +161,10 @@ void main() {
       find.descendant(of: find.byType(Dialog), matching: find.text('Cancel')),
     );
     await h.settle();
-    expect(h.secrets.values['teacher.openai'], 'sk-openai-9876');
+    expect(
+      h.secrets.values['teacher.openai'],
+      bound('sk-openai-9876', ProviderKind.openAi),
+    );
     await h.tap('Remove key');
     await tester.tap(
       find.descendant(of: find.byType(Dialog), matching: find.text('Remove')),
@@ -209,9 +221,7 @@ void main() {
     await h.tap(local);
     expect(find.text('this device'), findsOneWidget);
     expect(
-      find.text(
-        'Stays on this device. Nothing you write leaves this computer.',
-      ),
+      find.text('Stays on this device. Nothing you write leaves this device.'),
       findsOneWidget,
     );
     await h.tap('MLX');
@@ -330,7 +340,9 @@ void main() {
   ) async {
     final store = FakeSecrets()..values['claude_api_key'] = 'sk-ant-old-4321';
     final h = await openSettings(tester, store: store);
-    expect(h.secrets.values, {'teacher.anthropic': 'sk-ant-old-4321'});
+    expect(h.secrets.values, {
+      'teacher.anthropic': bound('sk-ant-old-4321', ProviderKind.claude),
+    });
     expect(h.app.settings.activeProvider, isNull);
     await h.tap(claude);
     expect(find.text('Key saved, ending 4321'), findsOneWidget);

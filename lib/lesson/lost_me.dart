@@ -39,7 +39,8 @@ class LostMePicker extends StatelessWidget {
                 spacing: 8,
                 children: [
                   AppButton('None of these', onPressed: study.noneOfThese),
-                  if (study.turns.reading)
+                  // Once something is answered below, the button moves there.
+                  if (study.turns.reading && study.thread.length <= state.at)
                     AppButton(
                       'Explain it differently',
                       onPressed: study.reexplain,

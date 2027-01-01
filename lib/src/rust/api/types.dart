@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -177,6 +177,11 @@ class AskResult {
   /// checks and anything already waiting there, so it can exceed what `added` sums to.
   final double? stopMin;
 
+  /// Minutes the ops this question or concept choice newly scheduled add to the plan, 0
+  /// when nothing is new. Show this beside `added`, not `stop_min`, which is the whole
+  /// stop. `None` only on results stored before this was recorded.
+  final double? addedMin;
+
   const AskResult({
     required this.questionId,
     this.classification,
@@ -186,6 +191,7 @@ class AskResult {
     required this.alreadyInPlace,
     this.stopId,
     this.stopMin,
+    this.addedMin,
   });
 
   @override
@@ -197,7 +203,8 @@ class AskResult {
       added.hashCode ^
       alreadyInPlace.hashCode ^
       stopId.hashCode ^
-      stopMin.hashCode;
+      stopMin.hashCode ^
+      addedMin.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -211,7 +218,8 @@ class AskResult {
           added == other.added &&
           alreadyInPlace == other.alreadyInPlace &&
           stopId == other.stopId &&
-          stopMin == other.stopMin;
+          stopMin == other.stopMin &&
+          addedMin == other.addedMin;
 }
 
 enum Availability { installed, available, inDevelopment }
@@ -635,6 +643,8 @@ class DueCard {
 }
 
 enum ErrorKind {
+  /// Another running copy of the app holds the data directory.
+  alreadyOpen,
   offline,
   server,
   notFound,
@@ -1408,6 +1418,47 @@ class OpView {
           taughtIn == other.taughtIn;
 }
 
+/// The steps of a lesson still to do, by kind (R25.5).
+class OpenSteps {
+  /// Check steps with a visible check never attempted, and their planned minutes.
+  final int checks;
+  final double checkMin;
+
+  /// Where "Do the checks" goes.
+  final String? firstCheckSegmentId;
+  final int labs;
+
+  /// Other steps not done. Breaks and the recap do not count.
+  final int otherSteps;
+
+  const OpenSteps({
+    required this.checks,
+    required this.checkMin,
+    this.firstCheckSegmentId,
+    required this.labs,
+    required this.otherSteps,
+  });
+
+  @override
+  int get hashCode =>
+      checks.hashCode ^
+      checkMin.hashCode ^
+      firstCheckSegmentId.hashCode ^
+      labs.hashCode ^
+      otherSteps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OpenSteps &&
+          runtimeType == other.runtimeType &&
+          checks == other.checks &&
+          checkMin == other.checkMin &&
+          firstCheckSegmentId == other.firstCheckSegmentId &&
+          labs == other.labs &&
+          otherSteps == other.otherSteps;
+}
+
 enum Pace { withTeacher, onMyOwn }
 
 class PhaseView {
@@ -1721,10 +1772,14 @@ class RecapFacts {
   final List<String> sentences;
   final String? handoffMd;
 
-  const RecapFacts({required this.sentences, this.handoffMd});
+  /// For the closing prompt (R22.2, R25.5); `None` when nothing is left open.
+  final OpenSteps? leftOpen;
+
+  const RecapFacts({required this.sentences, this.handoffMd, this.leftOpen});
 
   @override
-  int get hashCode => sentences.hashCode ^ handoffMd.hashCode;
+  int get hashCode =>
+      sentences.hashCode ^ handoffMd.hashCode ^ leftOpen.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1732,7 +1787,8 @@ class RecapFacts {
       other is RecapFacts &&
           runtimeType == other.runtimeType &&
           sentences == other.sentences &&
-          handoffMd == other.handoffMd;
+          handoffMd == other.handoffMd &&
+          leftOpen == other.leftOpen;
 }
 
 enum Relation { taught, reviewed, assumed, ancestor, future, unrelated }
@@ -1871,6 +1927,12 @@ class ReviewStop {
   /// The concept the review is for, as the learner asked or picked it. Name the stop
   /// after this, not after its first item, which may check a prerequisite.
   final ConceptRef? concept;
+
+  /// The stop's title: every concept it reviews, as "A", "A and B" or "A, B and 1 more".
+  final String? conceptTitle;
+
+  /// Nothing here is owed any more: each item is done, or belongs to a gap that other
+  /// checks have since closed. Show "done", not "0 min".
   final bool complete;
   final List<OpView> items;
   final TeacherLine? opening;
@@ -1884,6 +1946,7 @@ class ReviewStop {
     required this.afterStepNumber,
     required this.estMin,
     this.concept,
+    this.conceptTitle,
     required this.complete,
     required this.items,
     this.opening,
@@ -1897,6 +1960,7 @@ class ReviewStop {
       afterStepNumber.hashCode ^
       estMin.hashCode ^
       concept.hashCode ^
+      conceptTitle.hashCode ^
       complete.hashCode ^
       items.hashCode ^
       opening.hashCode ^
@@ -1912,6 +1976,7 @@ class ReviewStop {
           afterStepNumber == other.afterStepNumber &&
           estMin == other.estMin &&
           concept == other.concept &&
+          conceptTitle == other.conceptTitle &&
           complete == other.complete &&
           items == other.items &&
           opening == other.opening &&
@@ -2187,6 +2252,10 @@ class ThreadMessage {
   final ModelTag? model;
   final bool stopped;
 
+  /// Set on a learner's question that no model reply has answered: the `question_id` of the
+  /// `Answer` turn to send for "Try again". It is also set while that turn is running.
+  final String? retryQuestionId;
+
   const ThreadMessage({
     required this.msgId,
     required this.at,
@@ -2200,6 +2269,7 @@ class ThreadMessage {
     this.stepLink,
     this.model,
     required this.stopped,
+    this.retryQuestionId,
   });
 
   @override
@@ -2215,7 +2285,8 @@ class ThreadMessage {
       check.hashCode ^
       stepLink.hashCode ^
       model.hashCode ^
-      stopped.hashCode;
+      stopped.hashCode ^
+      retryQuestionId.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2233,7 +2304,8 @@ class ThreadMessage {
           check == other.check &&
           stepLink == other.stepLink &&
           model == other.model &&
-          stopped == other.stopped;
+          stopped == other.stopped &&
+          retryQuestionId == other.retryQuestionId;
 }
 
 @freezed
@@ -2266,7 +2338,16 @@ class TodayView {
   final double dueMin;
 
   /// The most severe open gap with something left to do.
+  /// The most severe open gap with something left to do. Its `minutes_left` is what the
+  /// stop it opens still holds, which other gaps may share.
   final GapView? topGap;
+
+  /// What to call that review: the stop's `concept_title`. Use it in place of
+  /// `top_gap.classification.concept.title`.
+  final String? reviewTitle;
+
+  /// Set with `next`: what `lesson` still has open (R25.5).
+  final OpenSteps? leftOpen;
 
   const TodayView({
     required this.seriesId,
@@ -2279,6 +2360,8 @@ class TodayView {
     required this.dueCount,
     required this.dueMin,
     this.topGap,
+    this.reviewTitle,
+    this.leftOpen,
   });
 
   @override
@@ -2292,7 +2375,9 @@ class TodayView {
       next.hashCode ^
       dueCount.hashCode ^
       dueMin.hashCode ^
-      topGap.hashCode;
+      topGap.hashCode ^
+      reviewTitle.hashCode ^
+      leftOpen.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2308,7 +2393,9 @@ class TodayView {
           next == other.next &&
           dueCount == other.dueCount &&
           dueMin == other.dueMin &&
-          topGap == other.topGap;
+          topGap == other.topGap &&
+          reviewTitle == other.reviewTitle &&
+          leftOpen == other.leftOpen;
 }
 
 @freezed

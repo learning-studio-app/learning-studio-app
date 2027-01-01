@@ -195,4 +195,43 @@ Future<void> main() async {
       });
     }
   }
+
+  for (final (name, size) in const [('phone', phone), ('laptop', laptop)]) {
+    for (final theme in [ThemeChoice.light, ThemeChoice.dark]) {
+      final tag = 'round_${name}_${theme.name}';
+      testWidgets('lesson shots $tag', (tester) async {
+        debugDisableShadows = false;
+        final studio = FakeStudio()
+          ..useModel()
+          ..position = 'L01.S09'
+          ..reentry = true;
+        await studio.setScrollOffset(
+          seriesId: 's',
+          itemId: 'L01.S09',
+          offset: 265,
+        );
+        final h = await pumpApp(tester, size: size, studio: studio);
+        await h.app.saveSettings(theme: theme);
+        await h.tap('Continue L01');
+        await _shot(h, '${tag}_01_reentry');
+        studio.holdTurns = true;
+        await h.app.study!.openLost();
+        await h.settle();
+        await h.tap('Explain it differently');
+        await _shot(h, '${tag}_02_explain_streaming');
+        h.app.study!.setDraft('why reverse mode vjp');
+        await h.app.study!.send();
+        await _shot(h, '${tag}_03_saved_and_queued');
+        studio
+          ..holdTurns = false
+          ..releaseTurn();
+        await h.settle();
+        h.app.study!.closeAsk();
+        await h.study(1);
+        h.app.study!.greet();
+        await _shot(h, '${tag}_04_greeting_s01');
+        debugDisableShadows = true;
+      });
+    }
+  }
 }

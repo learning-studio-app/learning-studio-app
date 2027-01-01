@@ -90,6 +90,8 @@ List<OutlineGroup> groupOutline(
   return groups;
 }
 
+String _plain(String title) => title.replaceAll('`', '');
+
 class OutlineList extends StatefulWidget {
   const OutlineList({super.key, required this.study});
   final StudyController study;
@@ -229,6 +231,9 @@ class _OutlineListState extends State<OutlineList> {
           study.notify();
         },
         expandedState: open,
+        label:
+            '${_plain(group.title)}, $done of ${steps.length} done, '
+            '${mins(minutes)}',
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           child: Row(
@@ -239,19 +244,23 @@ class _OutlineListState extends State<OutlineList> {
                 color: context.colors.ink2,
               ),
               const SizedBox(width: 4),
+              // At large text the count goes under, leaving the title the
+              // width it needs to break between words.
               Expanded(
-                child: Text(
-                  group.title.replaceAll('`', ''),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  semanticsLabel: group.title,
-                  style: weighted(context.text.label, FontWeight.w600),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '$done/${steps.length} · ${mins(minutes)}',
-                style: context.text.meta,
+                child: _sideBySide(context, [
+                  Text(
+                    _plain(group.title),
+                    maxLines: context.layout.largeText ? null : 2,
+                    overflow: context.layout.largeText
+                        ? null
+                        : TextOverflow.ellipsis,
+                    style: weighted(context.text.label, FontWeight.w600),
+                  ),
+                  Text(
+                    '$done/${steps.length} · ${mins(minutes)}',
+                    style: context.text.meta,
+                  ),
+                ]),
               ),
             ],
           ),
@@ -274,6 +283,18 @@ class _OutlineListState extends State<OutlineList> {
       const Rule(),
     ];
   }
+
+  /// A title and its figures: side by side, stacked at large text.
+  Widget _sideBySide(BuildContext context, List<Widget> parts) =>
+      context.layout.largeText
+      ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: parts)
+      : Row(
+          children: [
+            Expanded(child: parts.first),
+            const SizedBox(width: 8),
+            parts.last,
+          ],
+        );
 
   /// Wide enough for the largest step number at this text size.
   double _numberWidth(BuildContext context) {
@@ -303,7 +324,7 @@ class _OutlineListState extends State<OutlineList> {
               minHeight: 56,
               background: current ? c.accentTint : null,
               label:
-                  'Step ${step.number}, ${step.title}, '
+                  'Step ${step.number}, ${_plain(step.title)}, '
                   '${kindName(step.kind)}, ${mins(step.durationMin)}, '
                   '${current
                       ? 'current'
@@ -336,19 +357,27 @@ class _OutlineListState extends State<OutlineList> {
                       ),
                     ),
                     Expanded(
-                      child: Text(
-                        step.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.label,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(kindIcon(step.kind), size: 16, color: c.ink3),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${step.durationMin.round()}m',
-                      style: context.text.meta,
+                      child: _sideBySide(context, [
+                        Text(
+                          _plain(step.title),
+                          maxLines: context.layout.largeText ? null : 2,
+                          overflow: context.layout.largeText
+                              ? null
+                              : TextOverflow.ellipsis,
+                          style: context.text.label,
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(kindIcon(step.kind), size: 16, color: c.ink3),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${step.durationMin.round()}m',
+                              style: context.text.meta,
+                            ),
+                          ],
+                        ),
+                      ]),
                     ),
                   ],
                 ),
@@ -373,7 +402,8 @@ class _OutlineListState extends State<OutlineList> {
     final concept = stopConcept(stop);
     final text =
         '${stop.complete ? '◆ ✓' : '◇'} Review'
-        '${concept == null ? '' : ': $concept'} · ${mins(stop.estMin)}';
+        '${concept == null ? '' : ': $concept'} · '
+        '${stop.complete ? 'done' : mins(stop.estMin)}';
     return Tappable(
       key: current ? _current : null,
       onTap: () => study.goToId(stop.stopId),
@@ -413,39 +443,43 @@ class OutlineSheet extends StatelessWidget {
       borderRadius: bottom
           ? const BorderRadius.vertical(top: Radius.circular(12))
           : null,
-      child: Column(
-        children: [
-          if (bottom)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              onVerticalDragEnd: (d) {
-                if ((d.primaryVelocity ?? 0) > 0) _close();
-              },
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Container(width: 32, height: 4, color: c.ruleStrong),
-              ),
-            ),
-          Row(
-            children: [
-              const SizedBox(width: 16),
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text('Outline', style: context.text.button),
+      child: SafeArea(
+        top: !bottom,
+        right: bottom,
+        child: Column(
+          children: [
+            if (bottom)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onVerticalDragEnd: (d) {
+                  if ((d.primaryVelocity ?? 0) > 0) _close();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Container(width: 32, height: 4, color: c.ruleStrong),
                 ),
               ),
-              AppIconButton(
-                Icons.close,
-                label: 'Close outline',
-                onPressed: _close,
-              ),
-            ],
-          ),
-          const Rule(),
-          Expanded(child: OutlineList(study: study)),
-        ],
+            Row(
+              children: [
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text('Outline', style: context.text.button),
+                  ),
+                ),
+                AppIconButton(
+                  Icons.close,
+                  label: 'Close outline',
+                  onPressed: _close,
+                ),
+              ],
+            ),
+            const Rule(),
+            Expanded(child: OutlineList(study: study)),
+          ],
+        ),
       ),
     );
     return FocusScope(
@@ -470,7 +504,13 @@ class OutlineSheet extends StatelessWidget {
               ),
             )
           else
-            Positioned(top: 0, bottom: 0, left: 0, width: 320, child: panel),
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: 0,
+              width: 320 + MediaQuery.paddingOf(context).left,
+              child: panel,
+            ),
         ],
       ),
     );

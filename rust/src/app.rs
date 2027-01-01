@@ -2,7 +2,7 @@
 //! every mutation as one durable transaction. Read models are in `views`.
 
 use std::collections::{BTreeSet, HashMap};
-use std::fs;
+use std::fs::{self, File, OpenOptions, TryLockError};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -67,6 +67,8 @@ pub struct Core {
     downloads: Mutex<Downloads>,
     /// Model turns running now and the failures seen in a row.
     pub(crate) turns: Mutex<crate::teacher_model::Turns>,
+    /// Held as long as the core lives, so that no second one writes the same files.
+    _lock: Option<File>,
 }
 
 /// When the learner was last active in a lecture, and which step opens with "Picking up".
@@ -74,6 +76,8 @@ pub struct Core {
 pub(crate) struct Presence {
     pub last_ms: i64,
     pub reentry: Option<String>,
+    /// When this visit to the lesson began.
+    pub opened_ms: i64,
 }
 
 pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -155,6 +159,27 @@ fn clean_question(raw: &str) -> Result<String> {
     Ok(text.to_string())
 }
 
+/// The OS lock on the data directory. The system releases it when the process ends, however it
+/// ends. `None` where the platform or file system has no locks.
+fn hold(path: &std::path::Path) -> Result<Option<File>> {
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)
+        .map_err(io)?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(file)),
+        Err(TryLockError::WouldBlock) => Err(err(
+            ErrorKind::AlreadyOpen,
+            "Learning Studio is already open. Close the other window, then try again.",
+        )),
+        Err(TryLockError::Error(e)) if e.kind() == std::io::ErrorKind::Unsupported => Ok(None),
+        Err(TryLockError::Error(e)) => Err(io(e)),
+    }
+}
+
 fn clean_text(raw: Option<&str>) -> Result<Option<String>> {
     let Some(text) = raw.map(str::trim).filter(|t| !t.is_empty()) else {
         return Ok(None);
@@ -187,6 +212,8 @@ impl Core {
             root: PathBuf::from(&config.data_dir),
         };
         fs::create_dir_all(layout.local()).map_err(io)?;
+        // Before the sweep, which would remove another instance's files in progress.
+        let held = hold(&layout.local().join("instance.lock"))?;
         let core = Core {
             catalog: list(&catalog, "courses").to_vec(),
             pins,
@@ -200,6 +227,7 @@ impl Core {
             downloads: Mutex::default(),
             turns: Mutex::default(),
             layout,
+            _lock: held,
         };
         core.sweep();
         Ok(core)
@@ -1182,21 +1210,29 @@ impl Core {
             let lecture = string(&state["questions"][question_id], "lecture_id");
             self.check_page(series, &lecture, Some(page))?;
         }
-        let changed = self.apply_concept(series, &installed, question_id, concept_id)?;
-        let result = self.ask_result(series, &installed, question_id)?;
+        let before = self.ask_result(series, &installed, question_id).ok();
+        let changed = self.apply_concept(series, &installed, question_id, concept_id, true)?;
+        let mut result = self.ask_result(series, &installed, question_id)?;
         if changed {
+            let data = self.snapshot(series, &installed)?;
+            let state = data.state.as_ref().unwrap_or(&Value::Null);
+            let lecture = string(&state["questions"][question_id], "lecture_id");
+            let added = crate::views::new_minutes(&result.added, &lecture, before.as_ref());
+            result.added_min = Some(added);
             self.record_choice(series, &installed, &result, concept_id, page_id)?;
         }
         Ok(result)
     }
 
-    /// R9.6 without writing the conversation. `false` when the concept was already chosen.
+    /// R9.6 without writing the conversation. `false` when nothing changed: the concept was
+    /// already chosen, or a suggestion (`by_learner` false) came after the learner's own pick.
     pub(crate) fn apply_concept(
         &self,
         series: &str,
         installed: &Installed,
         question_id: &str,
         concept_id: &str,
+        by_learner: bool,
     ) -> Result<bool> {
         if !installed.course.graph.has(concept_id) {
             return Err(err(ErrorKind::NotFound, "unknown concept"));
@@ -1209,12 +1245,21 @@ impl Core {
             }
             let lecture = string(q, "lecture_id");
             lecture_of(draft.course, &lecture)?;
+            let picked = q["chosen_by_learner"] == json!(true) || s(q, "origin") == Some("lost_me");
+            if !by_learner && picked {
+                return Ok(());
+            }
+            let unmarked = by_learner && q["chosen_by_learner"] != json!(true);
             let chosen = s(&q["local"]["record"], "concept_id") == Some(concept_id)
                 && q["local"]["clear"] == json!(true);
             if !chosen {
                 draft.choose_concept(question_id, concept_id);
                 draft.touch();
                 changed = true;
+            }
+            if unmarked {
+                draft.state["questions"][question_id]["chosen_by_learner"] = json!(true);
+                draft.touch();
             }
             Ok(())
         })?;

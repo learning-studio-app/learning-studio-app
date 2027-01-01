@@ -85,15 +85,16 @@ Top to bottom, every page: spine → step title → **teacher's line** → **the
 ├────────────────────────────────────┤
 │ From the Jacobian to JVP, VJP and  │ step title (serif)
 │ grad: one worked example           │
-│ ▏New here: JVP (forward mode),     │ teacher's line (sans, accent rule)
-│ ▏VJP (reverse mode).               │   from the course
+│ ▏This is where you meet            │ teacher's line (sans, accent rule)
+│ ▏Computational graphs. The check   │   from the course
+│ ▏right after this covers it.       │
 │                                    │
 │ One function, three objects. Take  │ the material (serif), as authored
 │ f(x, y) = …                        │
 │▕ code block, edge to edge         ▏│
 ├────────────────────────────────────┤
-│ ▏Ready to go on, or is something   │ dock: teacher's prompt + quick replies
-│ ▏unclear?            That lost me  │   (shown at end of page or when focused)
+│ ▏Take your time. Tell me when      │ dock: teacher's prompt + quick replies
+│ ▏you're ready.       That lost me  │   (always visible)
 │ ‹  [ Reply or ask…        ] Continue › │ dock row 64 + safe area: previous · field · move-on
 └────────────────────────────────────┘
 ```
@@ -111,7 +112,7 @@ Top bar and spine scroll away with content and return on any upward scroll; the 
 │    │  ● 9 From t… │ Material, column max 680                 ┆ why this   │
 │    │  ◇ review 6m │ …                                        ┆            │
 │    │    10 Check… │──────────────────────────────────────────┘            │
-│    │              │ ▏Ready to go on, or is something unclear?  That lost me│
+│    │              │ ▏Take your time. Tell me when you're ready.  That lost me│
 │    │              │ ‹ Previous  [ Reply or ask…            ]  Continue ›   │ dock, column width
 └────┴──────────────┴──────────────────────────────────────────────────────┘
 ```
@@ -155,7 +156,7 @@ The dock replaces a "Next" bar: the learner moves on by answering the teacher.
 | Move-on reply | The only filled (`accent`) control on the screen, trailing. Labels per R22.2: "Continue", "Skip checks" (outlined, not filled), "Review · 6 min" (outlined in `mark`), "Finish lesson". Absent while a prediction is uncommitted. |
 | Teacher's prompt | One or two lines above the row, teacher voice, with the other quick replies (text buttons, max 2) at its trailing end; wraps under on compact. |
 
-- The prompt line is shown when the end of the page is in view, when the field has focus, or when the page fits without scrolling; otherwise only the 64 row shows, so a long reading is not crowded.
+- The prompt line and its quick replies are always visible above the row, from the moment the page opens: the learner can always see what the teacher expects next and can always say **That lost me** without scrolling. One line on compact (the prompt truncates with an ellipsis before the quick reply does; full text on focus); up to two lines otherwise. Height 36 compact, 44 otherwise.
 - Moving on: 120 ms cross-fade, scroll to top (or the saved offset when returning), focus to the step title, title and teacher's line announced. There is no horizontal swipe between pages.
 - While a model reply is streaming the field stays usable (the message queues, shown greyed above the field with ✕ to withdraw) and the send button is replaced by **Stop**.
 - With touch, tapping the field raises the keyboard and the dock rides on it; at least 35 % of the page stays visible.
@@ -265,8 +266,8 @@ The conversation for the current page is a drawer that rises from the dock, in e
 
 | Detent | Height | When |
 |---|---|---|
-| Closed | Dock only | Default. Meta line shows "· n replies" if the page has a thread; tapping it opens Half. |
-| Half | 46 % of window height (min 280) | Opens automatically when the learner sends a message or taps a quick reply that produces a teacher turn. The page above stays visible and scrollable. |
+| Closed | Dock only | Default. Meta line shows "· n replies" if the page has a thread; tapping it opens the drawer. |
+| Open | As tall as the newest exchange needs (the learner's message, the teacher's reply, its attachments and quick replies), min 120, max 46 % of window height; older turns scroll inside | Opens automatically when the learner sends a message or taps a quick reply that produces a teacher turn, and grows as a reply streams. A two-line answer therefore covers two lines of page, not half of it. The page above stays visible and scrollable. |
 | Full | 92 % | Drag up, or `Shift+Esc`; for long replies and for answering an inline check. |
 
 Header 40: "Step 9 · conversation", ✕ (`Esc`). Non-modal: no scrim, focus is not trapped. The dock row is the drawer's footer. Moving on closes it. Drag handle on touch; resize buttons (▴ ▾) with a pointer.
@@ -308,7 +309,8 @@ Shown as a teacher turn tagged `on-device check` for every free-text message and
 
 Relation words: `taught` "taught in this lesson"; `reviewed` "reviewed in this lesson"; `assumed` "assumed by this lesson"; `ancestor` "a prerequisite further back"; `future` "taught later, in L<nn>"; `unrelated` "not on this lesson's path".
 
-Matched cases open with "I matched your question to **<Concept>**." when no model is active; with a model the verdict line alone is shown and the model's answer follows it.
+**Without a model** the full result is shown as above, and matched cases open with "I matched your question to **<Concept>**."
+**With a model, the answer comes first.** The model's reply is the turn the learner reads; under it the on-device result is one collapsed line in UI small, `ink-2`, with its severity mark: "◑ Jacobian matrix · gap · 6 min review added ▸" (gap cases, with **Go to review** beside it), "✓ Jacobian matrix · on level ▸", "↗ Rotary embeddings · taught in L07 ▸". Tapping ▸ expands the short explanation and what changed. A no-match result is not shown. While waiting for the first token only the collapsed line shows. If the model fails, the full result replaces the line.
 **Short explanation**: the concept's `remedial_bridge_summary`, collapsed to 4 lines with "More". **Actions**: gap cases → **Go to review** (filled inside the drawer) and **Keep reading**; other cases none.
 When a model's `@@concept` changes the plan, a second on-device result follows the model's reply, headed "Plan updated" (or "No change").
 
@@ -345,7 +347,7 @@ One column, max 680, centred; the greeting is the screen.
 ```
 - Greeting sentences are assembled by the core (R25.1) from the templates in §8.8; display style 18/28 sans. Replies per R25.2: first filled, others text buttons; on compact they stack full width.
 - The spine block is the current lesson's full spine (tap → Lesson at the cursor).
-- States: first run (introduction + **Start L01**); between lessons ("You finished L01. Next is L02: <short_title>." + handoff line); course complete; remedial pace adds "We're taking it slower while a deep gap is open."
+- States: first run (introduction + **Start L01**); between lessons ("You finished L01. Next is L02: <short_title>."); end of a lesson with steps open (R25.5, copy §8.8: a suggestion, never a list of step titles; **Start L02** filled, then **Do the 4 checks · 8 min**, then **Review first** if due); course complete; remedial pace adds "We're taking it slower while a deep gap is open."
 
 ### 7.1 Library
 A list, not a grid. Each course is a block separated by a rule: title (display style), subtitle, `level · 24 lectures · 48 h`, three `highlights` as plain lines, then one action. Installed: progress line "3 of 24 lectures" + **Continue** (filled). Available: **Get course · 2.4 MB**. Others: "In development" (`ink-3`), no button. Installing: the action becomes a determinate bar with "Downloading 12 of 27" and **Cancel**. Expanded: blocks stay one column, max width 760, left-aligned at 32.
@@ -400,7 +402,7 @@ Sections as one scrolling page (compact) or section list 240 + pane (medium/expa
  Model    [ llama3.2:3b                            ▾ ]   [ Load models ]
  [ Test ]   Works · 840 ms · llama3.2:3b
  [ Use this model ]
- Stays on this device. Nothing you write leaves this computer.
+ Stays on this device. Nothing you write leaves this device.
  ▸ Using a phone or iPad with a model on your computer
 ```
 - Choosing a kind shows its form: cloud kinds show Key (obscured; after saving only the last 4 characters), Model picker with **Load models**, **Test**, **Use this model**; Address is under ▸ Advanced, prefilled per R17.1. Local shows Preset, Address, optional Key, Model, Test.
@@ -452,7 +454,7 @@ Offline: "I can't reach the model while you're offline. Your message is saved, a
 
 ### 8.7 Privacy
 
-Settings → About: "Your progress, answers, questions, conversations and notes are stored on this device only. There is no account and nothing is uploaded. The app downloads course files from GitHub. If you turn on a teacher model, what you write in a lesson is sent to that model together with the page you are on; the exact destination is shown where you set it up. Video links open in YouTube, outside this app."
+Settings → About: "Your progress, answers, questions, conversations and notes stay on this device and in your own device backups. There is no account, and the app does not upload them. The app downloads course files from GitHub. If you turn on a teacher model, what you write in a lesson is sent to that model together with the page you are on; the exact destination is shown where you set it up. Video links open in YouTube, outside this app."
 
 Line under **Use this model**, and the basis of each reply's tag:
 
@@ -463,15 +465,15 @@ Line under **Use this model**, and the basis of each reply's tag:
 | OpenAI | "What you write in a lesson, with the page you are on, is sent to OpenAI using your key." |
 | Gemini | "What you write in a lesson, with the page you are on, is sent to Google using your key." |
 | OpenRouter | "What you write in a lesson, with the page you are on, is sent to OpenRouter, which passes it to the provider of the model you chose." |
-| Local, this device | "Stays on this device. Nothing you write leaves this computer." |
+| Local, this device | "Stays on this device. Nothing you write leaves this device." |
 | Local, your network | "Sent to <host> on your network and nowhere else. The connection is not encrypted." (omit the last sentence for https) |
 | Local or custom, internet | "Sent to <host>. Learning Studio does not know who runs that server." |
 
-**What is sent?** (link beside each): "Sent: what you wrote, the text of the page you are on, the lesson's concept names, what the on-device check found, and the last few messages on this page. Not sent: answers to checks you have not attempted, your notes, your history, other lessons, or anything identifying you or this device."
+**What is sent?** (link beside each): "Sent to the model: what you wrote; the text of the page you are on; once you have tried its checks, the teacher's notes and worked examples for it; the lesson's concept names, with labels for how well you know them; your open reviews, missed checks and last question in this lesson; what the on-device check found; and this page's recent conversation. Never sent: answer keys or explanations of checks you have not tried; the key idea of a prediction you have not committed; your notes; other pages' conversations; mastery scores; or anything that identifies you or this device."
 
 ### 8.8 The scripted teacher's lines
 
-`{…}` are filled by the core. Lines are joined with a space; R22.1 gives the order and the 3-sentence limit.
+`{…}` are filled by the core. Lines are joined with a space; R22.1 gives the order and the 3-sentence limit. Concept titles are bold. Every line is a sentence the teacher could say aloud; none is a label.
 
 | Rule | Line |
 |---|---|
@@ -479,26 +481,43 @@ Line under **Use this model**, and the basis of each reply's tag:
 | + last activity | "Last time you got the check on {concept} right." · "Last time you missed the check on {concept}." · "Last time you asked "{question, ≤ 80 chars}"." · "Last time you made a prediction here." |
 | Open gap on this step | "This step leans on {concept}, and your review of it is still open." |
 | Media kinds, break | `notes_md` / `body_md` verbatim |
-| First step of an objective group (any kind) | "Next goal: {objective text}" |
-| Reading, new concepts | "New here: {A}, {B} and {C}." (+ " and {n} more" beyond three) |
-| Reading, revisits | "This revisits {A}." / "This revisits {A} and {B}." |
+| First page of a lesson, first visit | "Lesson {n}: {short_title}. About {duration_min} minutes in {g} parts, with a break in the middle. Stop whenever you like; I'll keep your place." (", with a break in the middle" only when the lesson has a break step) |
+| After a fully answered check page | "Both right." / "All {t} right." / "{r} of {t} on that check." (t = 1: "Right." / "That one got away.") |
+| First step of an objective group (any kind) | "The next part has one goal: {objective text}" |
+| Reading, new concepts | "This is where you meet {A}, {B} and {C}." (+ " and {n} more" beyond three) then, by where they are checked: "The check right after this covers what is new here." / "I'll check you on it at step {k}." / nothing |
+| Reading, revisits | "This comes back to {A}, which you have met before." / "This comes back to {A} and {B}, which you have met before." |
+| Authored line spoken by the teacher | verbatim, with "ask the tutor" → "ask me" |
 | Paper | "A short excerpt from {resource title}. Read it for the claim; the details can wait." |
-| Quiz | "One quick check on what you just covered." / "{n} quick checks on what you just covered." |
-| Exercise | "Lab: {title}. About {est_min} minutes in class." |
+| Quiz | "Let's see what stuck: one quick check." / "Let's see what stuck: {n} quick checks." |
+| Exercise | "Now you build it. Lab: {title}, about {est_min} minutes in class." |
 | Review stop | "You asked "{question}". Here is the short way back to {concept}." · (warm-up) "Before we start: a warm-up on {concept}, from your question in {Lnn}." · (gate) "Before we start: a quick check on {concept}." |
-| Recap facts | "You worked through {d} of {N} steps and got {r} of {t} checks right on the first try." + "{o} gap opened, {c} closed." (omitted when both are 0) + "{m} reviews are scheduled; the first is due {when}." (omitted when 0) |
+| Recap facts | "You worked through {d} of {N} steps." + one of: "You tried {a} of {t} checks and got {r} right on the first try." (a ≥ 1) / "You did not try any of the {t} checks." (a = 0) + "{o} gap opened, {c} closed." (omitted when both are 0) + "{m} reviews are scheduled; the first is due {when}." (omitted when 0) |
 | Gap closed (in place) | "That closes your gap on {concept}." |
 
 | Dock state | Prompt |
 |---|---|
 | Prediction not committed | "A guess is fine. Being wrong here is useful." |
-| Passive step | "Ready to go on, or is something unclear?" |
+| Passive step | "Take your time. Tell me when you're ready, or if this loses you." |
 | Quiz, unanswered | "Have a go at the checks above." |
 | Quiz, all answered | "{r} of {t}. On we go." (all right) / "{r} of {t}. The explanations above are worth a second read." |
 | Exercise | "Mark it when you have run the tests. You can carry on meanwhile." |
 | Next page is a review stop | "Next is a short review of {concept}, added from your question." |
 | Review stop | "Do this now, or come back to it?" |
-| Recap | "That is the lesson." |
+| Recap, nothing skipped | "That is the lesson." |
+| Recap, checks skipped | "That is the lesson. You skipped {c} checks; they take about {m} minutes and tell me what to bring back." + quick reply **Do the checks** |
+| Recap, only labs or other steps open | "That is the lesson. {e} labs are still open; do them at a computer when you can." |
+
+L01 examples, no model, first visit:
+
+| Page | The teacher's line |
+|---|---|
+| S01 Orientation | "Lesson 1: JAX, autodiff, tokens and napkin math. About 120 minutes in 4 parts, with a break in the middle. Stop whenever you like; I'll keep your place." |
+| S04 reading | "This is where you meet **Pytrees & tree_map**, **Explicit PRNG keys (split / fold_in)** and **vmap: automatic batching**. The check right after this covers what is new here." |
+| S06 lab, after 2 of 2 on S05 | "Both right. Now you build it. Lab: Pytree parameter surgery and a memory budget, about 10 minutes in class." |
+| S07 video | "The next part has one goal: Define the Jacobian of a vector function, compute J·v with `jax.jvp` … If partial derivatives themselves feel unfamiliar, ask me now: that is the fastest fix." (objective, then `notes_md` with the substitution) |
+| S12 break | "Three minutes away from the screen. When you come back, ask me one thing that is still fuzzy; the earlier you ask, the better the next hour fits you." |
+| S23 reading | "This comes back to **Operation counting for matmuls (FLOPs, Big-O)**, which you have met before." |
+| Today, end reached, 4 checks and 4 labs open | "You reached the end of L01. Next is L02: Transformer forward pass in pure JAX. You skipped 4 checks (about 8 min); doing them tells me what to bring back later. 4 labs are still open; do them at a computer when you can." → **Start L02** · Do the 4 checks · 8 min · Review first · 2 min |
 
 | Today | Line |
 |---|---|
@@ -508,6 +527,7 @@ Line under **Use this model**, and the basis of each reply's tag:
 | Waiting, one | "{d} questions are due (about {m} min)." / "Your review of {concept} is still open ({m2} min)." |
 | Remaining | "After that, {r} minutes of this lesson remain." / "{r} minutes of this lesson remain." |
 | Between lessons | "You finished {Lnn}. Next is {Lmm}: {short_title}." |
+| End of lesson, steps open | "You reached the end of {Lnn}. Next is {Lmm}: {short_title}." + "You skipped {c} checks (about {m} min); doing them tells me what to bring back later." (c ≥ 1) + "{e} labs are still open; do them at a computer when you can." (e ≥ 1) + "{o} other steps are unread." (o ≥ 1) |
 | Complete | "You have finished the course. Reviews will keep what you learned." |
 
 ## 9. Design system

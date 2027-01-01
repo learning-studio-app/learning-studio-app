@@ -4,13 +4,13 @@
 //! unanswered check, the key idea of an uncommitted prediction, or a note. A reply changes the
 //! plan only by naming an offered concept, which the engine then classifies (R23.5).
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 
 use serde_json::{json, Value};
 
 use crate::api::types::*;
 use crate::app::{lecture_of, lock, provider_name, Core, Installed};
-use crate::conversations;
+use crate::conversations::{self, Under};
 use crate::course::{Course, Lecture, PopQuestion, Segment};
 use crate::directives::{self, DisplayFilter};
 use crate::error::{err, invalid, Result};
@@ -32,6 +32,10 @@ const HISTORY_CHARS: usize = 2_000;
 const MAX_REASONING_CHARS: usize = 600;
 /// Errors in a row before the teacher carries on from the course (R23.6).
 const FALL_BACK_AFTER: u32 = 3;
+/// How many early stops are remembered; a finished turn's late stop is one too.
+const STOPS_KEPT: usize = 64;
+/// Calls a day a lesson's opening or close may take before one is delivered.
+const GREETING_TRIES: i64 = 3;
 const ONCE_FILE: &str = "teacher_turns.json";
 
 const SYSTEM: &str = "\
@@ -63,6 +67,8 @@ Add a directive only when it helps. Never mention directives or ids in your text
 #[derive(Debug, Default)]
 pub(crate) struct Turns {
     running: HashMap<String, Cancel>,
+    /// Stops that arrived for turns not yet running.
+    stopped: VecDeque<String>,
     failures: u32,
     last: Option<Failure>,
 }
@@ -346,13 +352,14 @@ fn missed_check(view: &LectureData, request: &TurnRequest) -> Result<Missed> {
 fn history(records: &[Value], page: &str, question: Option<&str>) -> Vec<(Role, String)> {
     let mut out = Vec::new();
     let mut room = HISTORY_CHARS;
+    // "I can't read free text" is about the on-device check, not something to say back.
     let on_page = records.iter().rev().filter(|m| {
         let here = s(m, "segment_id").or_else(|| s(m, "op_stop")) == Some(page);
         // The question being answered is sent on its own.
         let current = question.is_some()
             && s(m, "question_id") == question
             && s(m, "source") != Some("model");
-        here && !current
+        here && !current && !conversations::is_unread(m)
     });
     for m in on_page.take(HISTORY_MESSAGES) {
         if room == 0 {
@@ -389,6 +396,15 @@ fn messages(turns: Vec<(Role, String)>) -> Vec<Message> {
         }
     }
     out
+}
+
+fn greeting_key(request: &TurnRequest) -> String {
+    format!(
+        "{}:{}:{}",
+        request.series_id,
+        request.lecture_id,
+        kind_name(request.kind)
+    )
 }
 
 impl Core {
@@ -658,9 +674,20 @@ impl Core {
         on: &mut dyn FnMut(TurnEvent),
     ) -> Result<()> {
         let cancel = Cancel::default();
-        lock(&self.turns)
-            .running
-            .insert(request.turn_id.clone(), cancel.clone());
+        {
+            let mut turns = lock(&self.turns);
+            if let Some(early) = turns.stopped.iter().position(|id| *id == request.turn_id) {
+                turns.stopped.remove(early);
+                drop(turns);
+                on(TurnEvent::Done {
+                    messages: Vec::new(),
+                });
+                return Ok(());
+            }
+            turns
+                .running
+                .insert(request.turn_id.clone(), cancel.clone());
+        }
         let _running = Running {
             core: self,
             id: &request.turn_id,
@@ -705,13 +732,11 @@ impl Core {
             });
             return Ok(());
         }
-        if silent(request.kind) && !self.first_today(request)? {
+        if silent(request.kind) && !self.claim_greeting(request)? {
             on(nothing());
             return Ok(());
         }
-        if request.kind == TurnKind::ReasoningFollowup {
-            self.record_reasoning(request, page.id)?;
-        }
+        let prompt = self.record_prompt(request, page.id)?;
 
         let chat = ChatRequest {
             system: SYSTEM.to_string(),
@@ -755,8 +780,19 @@ impl Core {
             }
         };
         let messages = self.keep_reply(
-            request, &installed, &page, &provider, profile, &reply, stopped, &pack,
+            request,
+            &installed,
+            &page,
+            &provider,
+            profile,
+            &reply,
+            stopped,
+            &pack,
+            prompt.as_deref(),
         )?;
+        if silent(request.kind) && !messages.is_empty() {
+            self.greeting_delivered(request)?;
+        }
         on(TurnEvent::Done { messages });
         Ok(())
     }
@@ -773,6 +809,7 @@ impl Core {
         reply: &Reply,
         stopped: bool,
         pack: &Pack,
+        prompt: Option<&str>,
     ) -> Result<Vec<ThreadMessage>> {
         let series = request.series_id.as_str();
         let (shown, asked) = directives::parse(&reply.text);
@@ -840,16 +877,20 @@ impl Core {
             let before = self.ask_result(series, installed, question)?;
             let differs = before
                 .classification
+                .as_ref()
                 .is_none_or(|c| &c.concept.concept_id != concept);
             if differs {
                 let plan = self.plan(series, installed)?;
                 // The reply stands even if the engine cannot take the suggestion.
-                if self
-                    .apply_concept(series, installed, question, concept)
-                    .is_ok()
-                {
+                if matches!(
+                    self.apply_concept(series, installed, question, concept, false),
+                    Ok(true)
+                ) {
                     let updated = self.plan(series, installed)? != plan;
-                    let result = self.ask_result(series, installed, question)?;
+                    let mut result = self.ask_result(series, installed, question)?;
+                    let lecture = &request.lecture_id;
+                    let added = crate::views::new_minutes(&result.added, lecture, Some(&before));
+                    result.added_min = Some(added);
                     let mut out = self.result_message(Some(page.id), &result);
                     let head = if updated { "Plan updated" } else { "No change" };
                     set(&mut out, "text_md", head);
@@ -862,7 +903,16 @@ impl Core {
         let path = self.layout.conversation_file(series, &request.lecture_id);
         {
             let _guard = lock(&self.inner);
-            conversations::append(&path, &kept, &self.faults)?;
+            let under = match prompt {
+                Some(id) => {
+                    for message in &mut kept {
+                        set(message, "reply_to", id);
+                    }
+                    Some(Under::Prompt(id))
+                }
+                None => request.question_id.as_deref().map(Under::Question),
+            };
+            conversations::add(&path, under, &kept, &self.faults)?;
         }
         let lecture = lecture_of(&installed.course, &request.lecture_id)?;
         let data = self.snapshot(series, installed)?;
@@ -891,46 +941,91 @@ impl Core {
     }
 
     /// The learner's reasoning joins the thread before it is sent, once.
-    fn record_reasoning(&self, request: &TurnRequest, page: &str) -> Result<()> {
+    /// What the learner tapped or wrote to get a turn that is not a question, so the
+    /// transcript shows why the teacher spoke. A repeated request adds nothing.
+    fn record_prompt(&self, request: &TurnRequest, page: &str) -> Result<Option<String>> {
         let series = request.series_id.as_str();
-        let installed = self.installed(series)?;
-        let lecture = lecture_of(&installed.course, &request.lecture_id)?;
-        let data = self.snapshot(series, &installed)?;
-        let view = LectureData::new(&installed.course, lecture, &data);
-        let reasoning = missed_check(&view, request)?.reasoning;
-        let mut message = self.message(Some(page), "learner", "reasoning", &reasoning);
+        let (kind, text) = match request.kind {
+            TurnKind::Reexplain => ("reexplain", "Explain it differently".to_string()),
+            TurnKind::PredictionFeedback => {
+                let key = format!("{series}:{}:{page}", request.lecture_id);
+                let text = s(&self.predictions()[&key], "text").map(str::to_string);
+                let Some(text) = text else {
+                    return Ok(None);
+                };
+                ("prediction", text)
+            }
+            TurnKind::ReasoningFollowup => {
+                let installed = self.installed(series)?;
+                let lecture = lecture_of(&installed.course, &request.lecture_id)?;
+                let data = self.snapshot(series, &installed)?;
+                let view = LectureData::new(&installed.course, lecture, &data);
+                ("reasoning", missed_check(&view, request)?.reasoning)
+            }
+            _ => return Ok(None),
+        };
+        let mut message = self.message(Some(page), "learner", kind, &text);
         set(&mut message, "source", "learner");
-        set(&mut message, "quiz_id", request.quiz_id.clone());
+        if request.kind == TurnKind::ReasoningFollowup {
+            set(&mut message, "quiz_id", request.quiz_id.clone());
+        }
+        let id = string(&message, "msg_id");
         let path = self.layout.conversation_file(series, &request.lecture_id);
         let _guard = lock(&self.inner);
-        let repeated = conversations::read(&path)?.iter().any(|m| {
-            s(m, "kind") == Some("reasoning")
-                && s(m, "quiz_id") == request.quiz_id.as_deref()
-                && s(m, "text_md") == Some(&reasoning)
+        let records = conversations::read(&path)?;
+        let same = |m: &&Value| {
+            s(m, "kind") == Some(kind)
+                && s(m, "text_md") == Some(&text)
+                && s(m, "segment_id") == s(&message, "segment_id")
+                && s(m, "op_stop") == s(&message, "op_stop")
+                && s(m, "quiz_id") == s(&message, "quiz_id")
+        };
+        // The same reasoning is said once; a button tapped again after its reply is new.
+        let repeated = records.iter().rev().find(same).filter(|m| {
+            kind != "reexplain" || !records.iter().any(|r| s(r, "reply_to") == s(m, "msg_id"))
         });
-        if repeated {
-            return Ok(());
+        if let Some(earlier) = repeated {
+            return Ok(Some(string(earlier, "msg_id")));
         }
-        conversations::append(&path, &[message], &self.faults)
+        conversations::append(&path, &[message], &self.faults)?;
+        Ok(Some(id))
     }
 
-    /// Claims today's one lesson opening or close (UTC days); `false` when it was used.
-    fn first_today(&self, request: &TurnRequest) -> Result<bool> {
-        let key = format!(
-            "{}:{}:{}",
-            request.series_id,
-            request.lecture_id,
-            kind_name(request.kind)
-        );
-        let today: String = crate::util::iso(self.now_ms()).chars().take(10).collect();
+    /// Takes one of today's tries (UTC days) at a lesson's opening or close; `false` once one
+    /// was delivered or the tries are spent.
+    fn claim_greeting(&self, request: &TurnRequest) -> Result<bool> {
+        let (key, today) = (greeting_key(request), self.today_utc());
         let _guard = lock(&self.inner);
         let mut all = self.local_file(ONCE_FILE).unwrap_or_else(|_| json!({}));
-        if s(&all, &key) == Some(&today) {
+        let (mut tries, mut delivered) = (0, false);
+        if s(&all[&key], "day") == Some(&today) {
+            tries = int(&all[&key], "tries");
+            delivered = flag(&all[&key], "delivered");
+        }
+        if delivered || tries >= GREETING_TRIES {
             return Ok(false);
         }
-        set(&mut all, &key, today);
+        let entry = json!({ "day": today, "tries": tries + 1, "delivered": false });
+        set(&mut all, &key, entry);
         self.write_local(ONCE_FILE, &all)?;
         Ok(true)
+    }
+
+    fn greeting_delivered(&self, request: &TurnRequest) -> Result<()> {
+        let key = greeting_key(request);
+        let _guard = lock(&self.inner);
+        let mut all = self.local_file(ONCE_FILE).unwrap_or_else(|_| json!({}));
+        let mut entry = all[&key].clone();
+        if entry.is_object() {
+            set(&mut entry, "delivered", true);
+            set(&mut all, &key, entry);
+            self.write_local(ONCE_FILE, &all)?;
+        }
+        Ok(())
+    }
+
+    fn today_utc(&self) -> String {
+        crate::util::iso(self.now_ms()).chars().take(10).collect()
     }
 
     /// Part of resetting a course. The caller holds the data lock.
@@ -942,8 +1037,15 @@ impl Core {
     }
 
     pub fn stop_turn(&self, turn_id: &str) {
-        if let Some(cancel) = lock(&self.turns).running.get(turn_id) {
-            cancel.cancel();
+        let mut turns = lock(&self.turns);
+        match turns.running.get(turn_id) {
+            Some(cancel) => cancel.cancel(),
+            None => {
+                if turns.stopped.len() == STOPS_KEPT {
+                    turns.stopped.pop_front();
+                }
+                turns.stopped.push_back(turn_id.to_string());
+            }
         }
     }
 

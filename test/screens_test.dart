@@ -183,11 +183,12 @@ void main() {
     await h.study(9);
     h.app.study!.openAsk();
     await h.settle();
-    expect(
-      containing('Nothing you write leaves this computer'),
-      findsOneWidget,
-    );
+    expect(containing('Nothing you write leaves this device'), findsOneWidget);
     await h.reply('what is a jacobian');
+    // The answer comes first; the result is one line under it (UX §6.3).
+    expect(containing('Short explanation'), findsNothing);
+    await tester.tap(containing('Jacobian matrix · gap'));
+    await h.settle();
     expect(containing('Short explanation'), findsOneWidget);
     expect(containing('every partial derivative.'), findsOneWidget);
     h.studio.turnFails = FailureKind.rateLimited;

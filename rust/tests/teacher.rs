@@ -85,7 +85,7 @@ fn every_l01_step_opens_with_the_fixture_line() {
                 .as_ref()
                 .unwrap()
                 .text_md
-                .contains(step.body_md.trim()));
+                .contains(&step.body_md.trim().replace("ask the tutor", "ask me")));
         }
         if source == "prediction" {
             let p = step.prediction.as_ref().unwrap();
@@ -162,10 +162,10 @@ fn lost_on_the_jacobian_adds_a_six_minute_review_after_step_nine() {
     assert_eq!(stop.est_min, 6.0);
     assert_eq!(
         stop.opening.as_ref().unwrap().text_md,
-        "You said Jacobian matrix lost you. Here is the short way back."
+        "You said **Jacobian matrix** lost you. Here is the short way back."
     );
     assert!(line(&core, 9).starts_with(
-        "This step leans on Jacobian matrix, and your review of it is still open. New here:"
+        "This step leans on **Jacobian matrix**, and your review of it is still open. This is where"
     ));
     let first = core.lost_candidates(SERIES, "L01", "L01.S09").unwrap();
     assert_eq!(first[0].concept_id, "math.jacobian");
@@ -273,7 +273,7 @@ fn clearing_exporting_and_resetting_conversations() {
 fn a_return_to_the_lesson_picks_up_where_it_was_left() {
     let (env, core) = Env::installed();
     // A first visit has nothing to pick up.
-    assert_eq!(step(&core, 1).opening.map(|o| o.text_md), None);
+    assert!(line(&core, 1).starts_with("Lesson 1: "));
     go(&core, 1);
     go(&core, 9);
     assert!(!line(&core, 9).contains("Picking up"));
@@ -313,8 +313,10 @@ fn a_return_to_the_lesson_picks_up_where_it_was_left() {
 fn recap_facts_count_the_lessons_records() {
     let (env, core) = Env::installed();
     let none = core.recap_facts(SERIES, "L01").unwrap();
-    assert_eq!(none.sentences.len(), 1);
-    assert!(none.sentences[0].starts_with("You worked through 0 of 27 steps and got 0 of "));
+    assert_eq!(none.sentences.len(), 2);
+    assert_eq!(none.sentences[0], "You worked through 0 of 27 steps.");
+    assert_eq!(none.sentences[1], "You did not try any of the 6 checks.");
+    assert!(!none.sentences.iter().any(|s| s.contains("0 of 6")));
     assert!(none.handoff_md.unwrap().starts_with("L02 builds"));
 
     let course = course();
@@ -338,14 +340,16 @@ fn recap_facts_count_the_lessons_records() {
     ask(&core, 1, "L01", "L01.S09", "what is a Jacobian?");
     let facts = core.recap_facts(SERIES, "L01").unwrap().sentences;
     let cards = env.state()["fsrs_cards"].as_object().unwrap().len();
-    assert!(
-        facts[0].starts_with("You worked through 5 of 27 steps and got 1 of "),
-        "{facts:?}"
+    // Only the checks that were tried are scored.
+    assert_eq!(facts[0], "You worked through 5 of 27 steps.");
+    assert_eq!(
+        facts[1],
+        "You tried 2 of 7 checks and got 1 right on the first try."
     );
-    assert_eq!(facts[1], "1 gap opened, 0 closed.");
+    assert_eq!(facts[2], "1 gap opened, 0 closed.");
     assert_eq!(cards, 2);
     assert!(
-        facts[2].starts_with("2 reviews are scheduled; the first is due "),
+        facts[3].starts_with("2 reviews are scheduled; the first is due "),
         "{facts:?}"
     );
 }
@@ -392,7 +396,7 @@ fn today_greets_each_stage() {
     let gap = waiting.top_gap.unwrap();
     assert_eq!(gap.classification.concept.title, "Jacobian matrix");
     let expected = format!(
-        "Two things are waiting: 1 question is due (about 1 min), and your review of Jacobian matrix is still open ({} min).",
+        "Two things are waiting: 1 question is due (about 1 min), and your review of **Jacobian matrix** is still open ({} min).",
         gap.minutes_left
     );
     assert!(
@@ -657,7 +661,7 @@ fn a_lost_me_review_is_named_for_the_picked_concept_and_quotes_nothing() {
         .as_ref()
         .unwrap()
         .text_md
-        .starts_with("You said Operation counting"));
+        .starts_with("You said **Operation counting"));
     assert_eq!(result.stop_min, Some(stop.est_min));
 
     let later = core.lecture_view(SERIES, "L09").unwrap();
@@ -689,37 +693,36 @@ fn the_end_of_a_lesson_with_open_steps_offers_the_next_one() {
             .unwrap();
         }
     };
-    leave_open(&[11, 17]);
+    // Two check pages and four labs: the UX 8.8 example, with no step titles.
+    leave_open(&[5, 6, 10, 11, 16, 17, 24, 25]);
     go(&core, 27);
     let today = core.today(SERIES).unwrap();
     assert_eq!(
         today.greeting,
         [
-            "You reached the end of L01.".to_string(),
-            format!("2 steps are still open: {} and {}.", titles[10], titles[16]),
+            "You reached the end of L01.",
+            "Next is L02: Transformer forward pass in pure JAX.",
+            "You skipped 5 checks (about 10 min); doing them tells me what to bring back later.",
+            "4 labs are still open; do them at a computer when you can.",
         ]
     );
+    assert!(today
+        .greeting
+        .iter()
+        .all(|g| titles.iter().all(|t| !g.contains(t.as_str()))));
     assert_eq!(today.next.unwrap().lecture_id, "L02");
     assert_eq!(today.lesson.unwrap().lecture_id, "L01");
     let resume = today.resume.unwrap();
-    assert_eq!(resume.step_number, 11);
-    assert_eq!(resume.segment_id.as_deref(), Some("L01.S11"));
+    assert_eq!(resume.segment_id.as_deref(), Some("L01.S05"));
+    let left = today.left_open.unwrap();
+    assert_eq!((left.checks, left.check_min, left.labs), (5, 10.0, 4));
+    assert_eq!(left.first_check_segment_id.as_deref(), Some("L01.S05"));
+    let recap = core.recap_facts(SERIES, "L01").unwrap().left_open.unwrap();
+    assert_eq!((recap.checks, recap.labs), (5, 4));
 
-    leave_open(&[6, 11, 17, 25]);
-    let many = core.today(SERIES).unwrap().greeting[1].clone();
-    assert_eq!(
-        many,
-        format!(
-            "4 steps are still open: {}, {}, {} and 1 more.",
-            titles[5], titles[10], titles[16]
-        )
-    );
-
-    // With only the last step left it is an ordinary stop.
-    leave_open(&[]);
-    let today = core.today(SERIES).unwrap();
-    assert!(today.next.is_none());
-    assert_eq!(today.greeting[0], "Welcome back.");
+    // Having been to the recap is enough, wherever the learner is now in the lesson.
+    go(&core, 9);
+    assert!(core.today(SERIES).unwrap().next.is_some());
 }
 
 #[test]
@@ -732,4 +735,114 @@ fn the_reentry_line_comes_before_an_open_prediction() {
     let text = line(&core, 8);
     assert!(text.starts_with("Picking up at step 8 of 27: "), "{text}");
     assert!(text.ends_with(&prompt));
+}
+
+#[test]
+fn no_line_is_a_label_or_speaks_of_the_tutor() {
+    let (_env, core) = Env::installed();
+    let mut seen = 0;
+    for lecture in ["L01", "L02", "L03", "L05", "L17"] {
+        for s in steps(&core.lecture_view(SERIES, lecture).unwrap()) {
+            let text = s.opening.map(|o| o.text_md).unwrap_or_default();
+            assert!(!text.to_lowercase().contains("the tutor"), "{text}");
+            assert!(!text.starts_with("New here"), "{text}");
+            seen += usize::from(text.contains("ask me"));
+        }
+    }
+    assert!(seen >= 5, "{seen}");
+}
+
+#[test]
+fn the_page_after_a_check_says_how_it_went() {
+    let (_env, core) = Env::installed();
+    go(&core, 5);
+    core.lecture_view(SERIES, "L01").unwrap();
+    answer(&core, "L01.Q01", true);
+    assert!(line(&core, 6).starts_with("Now you build it."));
+    answer(&core, "L01.Q02", true);
+    assert!(
+        line(&core, 6).starts_with("Both right. Now you build it."),
+        "{}",
+        line(&core, 6)
+    );
+}
+
+#[test]
+fn reviews_sharing_one_stop_are_counted_once_and_named_together() {
+    let (_env, core) = Env::installed();
+    go(&core, 9);
+    let mut added = Vec::new();
+    for (n, concept) in ["math.jacobian", "math.flop_counting", "math.floating_point"]
+        .iter()
+        .enumerate()
+    {
+        added.push(lost(&core, n as u32 + 1, concept).added_min.unwrap());
+    }
+    let view = core.lecture_view(SERIES, "L01").unwrap();
+    let stop = stops(&view).remove(0);
+    assert_eq!(stop.est_min, added.iter().sum::<f64>(), "{added:?}");
+    let title = stop.concept_title.clone().unwrap();
+    assert!(title.ends_with(" and 1 more"), "{title}");
+    assert!(title.contains("Jacobian matrix, "), "{title}");
+    let today = core.today(SERIES).unwrap();
+    assert_eq!(today.review_title, stop.concept_title);
+    assert_eq!(today.top_gap.unwrap().minutes_left, view.pending_review_min);
+    let said = format!("review of **{title}** is still open ({} min)", stop.est_min);
+    assert!(today.greeting.iter().any(|g| g.contains(&said)), "{said}");
+}
+
+#[test]
+fn a_gap_closed_elsewhere_leaves_nothing_owed() {
+    let (env, core) = Env::installed();
+    go(&core, 9);
+    lost(&core, 1, "math.jacobian");
+    let owed = core.lecture_view(SERIES, "L01").unwrap().pending_review_min;
+    assert_eq!(owed, 6.0);
+    // The checks are answered and the bridge is never opened.
+    let view = core.lecture_view(SERIES, "L01").unwrap();
+    let course = course();
+    let mut closed = Vec::new();
+    for op in &stops(&view)[0].items {
+        for quiz in &op.quizzes {
+            let key = course.graph.remedial(&quiz.quiz_id).unwrap().1;
+            let result = core
+                .answer_quiz(
+                    SERIES,
+                    "L01",
+                    &quiz.quiz_id,
+                    Some(&op.op_id),
+                    key.answer_index as u32,
+                    Some(Confidence::High),
+                    None,
+                )
+                .unwrap();
+            closed.extend(result.closed_gaps);
+        }
+    }
+    go(&core, 10);
+    for quiz in shown(&core, 10) {
+        let key = &course.lecture("L01").unwrap().quiz(&quiz).unwrap().key;
+        let right = key.answer_index as u32;
+        let result = core
+            .answer_quiz(
+                SERIES,
+                "L01",
+                &quiz,
+                None,
+                right,
+                Some(Confidence::High),
+                None,
+            )
+            .unwrap();
+        closed.extend(result.closed_gaps);
+    }
+    assert_eq!(closed, ["math.jacobian"]);
+    let view = core.lecture_view(SERIES, "L01").unwrap();
+    assert_eq!(view.pending_review_min, 0.0);
+    let stop = stops(&view).remove(0);
+    assert!(stop.complete && stop.est_min == 0.0, "{stop:?}");
+    // The files still hold the ops, as the plugin would leave them.
+    assert!(env.overlay("L01").to_string().contains("\"active\""));
+    let row = core.course_overview(SERIES).unwrap().phases[0].lectures[0].clone();
+    assert_eq!(row.added_min, 0.0);
 }

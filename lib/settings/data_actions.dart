@@ -32,8 +32,7 @@ Future<bool> importData(BuildContext context, AppController app) async {
     app.toast('That file could not be imported. Nothing changed.');
     return false;
   }
-  app.study?.dispose();
-  app.study = null;
+  app.dropStudy();
   await app.refresh();
   app.toast('Data imported.');
   return true;

@@ -54,6 +54,25 @@ class TodayPage extends StatelessWidget {
   }
 }
 
+/// The checks left open in a lesson whose end was reached (R25.5): how many,
+/// how long by their `duration_min`, and the first of them.
+class SkippedChecks {
+  const SkippedChecks(this.count, this.minutes, this.segmentId);
+  final int count;
+  final double minutes;
+  final String segmentId;
+
+  String get label => 'Do the ${plural(count, 'check')} · ${mins(minutes)}';
+
+  /// Null when none are open; labs and other steps get no reply.
+  static SkippedChecks? of(TodayView today) {
+    final open = today.leftOpen;
+    final first = open?.firstCheckSegmentId;
+    if (today.next == null || open == null || first == null) return null;
+    return SkippedChecks(open.checks, open.checkMin, first);
+  }
+}
+
 /// One centred column under the course title.
 class _Page extends StatelessWidget {
   const _Page({required this.title, required this.children});
@@ -170,16 +189,19 @@ class _Today extends StatelessWidget {
     final gap = today.topGap;
     final target = gap?.target;
     final next = today.next;
-    final open = today.resume;
+    final skipped = SkippedChecks.of(today);
     return [
       // The end was reached with steps open: skipped work never holds the
-      // learner back (the open steps stay one tap away).
+      // learner back (the skipped checks stay one tap away).
       if (next != null) ...[
         _Reply('Start ${next.lectureId}', () => app.openStudy(next.lectureId)),
-        if (open != null)
+        if (skipped != null)
           _Reply(
-            'Finish the open steps',
-            () => app.openStudy(open.lectureId, segmentId: open.segmentId),
+            skipped.label,
+            () => app.openStudy(
+              today.lesson!.lectureId,
+              segmentId: skipped.segmentId,
+            ),
           ),
       ] else if (lesson != null)
         _Reply(
@@ -197,7 +219,7 @@ class _Today extends StatelessWidget {
         _Reply('Review first · $minutes min', () => app.push(Screen.session)),
       if (gap != null && target != null)
         _Reply(
-          'Do the ${gap.classification.concept.title} review · '
+          'Do the ${today.reviewTitle ?? gap.classification.concept.title} review · '
           '${mins(gap.minutesLeft)}',
           () => app.openStudy(target.lectureId, stopId: target.stopId),
         ),
@@ -243,6 +265,7 @@ class _Today extends StatelessWidget {
             )
         else
           Wrap(spacing: 8, runSpacing: 8, children: buttons),
+        _OpenReviews(seriesId: today.seriesId),
         const SizedBox(height: 24),
         if (today.lesson case final lesson?) ...[
           const Rule(),
@@ -252,6 +275,37 @@ class _Today extends StatelessWidget {
         const SizedBox(height: 8),
         const _WhoTeaches(),
       ],
+    );
+  }
+}
+
+/// The greeting and the replies name one review. With more open, their number
+/// and their minutes together are said too.
+class _OpenReviews extends StatelessWidget {
+  const _OpenReviews({required this.seriesId});
+  final String seriesId;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return Loader<ReviewOverview>(
+      id: seriesId,
+      version: app.version,
+      load: () => app.studio.reviewOverview(seriesId: seriesId),
+      // The way to the reviews is still in the navigation.
+      errorBuilder: (context) => const SizedBox.shrink(),
+      builder: (context, reviews) {
+        final open = reviews.suggested;
+        if (open.length < 2) return const SizedBox.shrink();
+        final minutes = open.fold(0.0, (sum, g) => sum + g.minutesLeft);
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: LinkText(
+            '${open.length} reviews are open · ${mins(minutes)} in all',
+            onTap: () => app.go(Screen.review),
+          ),
+        );
+      },
     );
   }
 }

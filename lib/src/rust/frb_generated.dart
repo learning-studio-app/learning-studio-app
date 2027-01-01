@@ -2791,8 +2791,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AskResult dco_decode_ask_result(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return AskResult(
       questionId: dco_decode_String(arr[0]),
       classification: dco_decode_opt_box_autoadd_classification(arr[1]),
@@ -2802,6 +2802,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       alreadyInPlace: dco_decode_bool(arr[5]),
       stopId: dco_decode_opt_String(arr[6]),
       stopMin: dco_decode_opt_box_autoadd_f_64(arr[7]),
+      addedMin: dco_decode_opt_box_autoadd_f_64(arr[8]),
     );
   }
 
@@ -2911,6 +2912,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ModelTag dco_decode_box_autoadd_model_tag(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_model_tag(raw);
+  }
+
+  @protected
+  OpenSteps dco_decode_box_autoadd_open_steps(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_open_steps(raw);
   }
 
   @protected
@@ -3684,6 +3691,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  OpenSteps dco_decode_open_steps(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return OpenSteps(
+      checks: dco_decode_u_32(arr[0]),
+      checkMin: dco_decode_f_64(arr[1]),
+      firstCheckSegmentId: dco_decode_opt_String(arr[2]),
+      labs: dco_decode_u_32(arr[3]),
+      otherSteps: dco_decode_u_32(arr[4]),
+    );
+  }
+
+  @protected
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
@@ -3765,6 +3787,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ModelTag? dco_decode_opt_box_autoadd_model_tag(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_model_tag(raw);
+  }
+
+  @protected
+  OpenSteps? dco_decode_opt_box_autoadd_open_steps(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_open_steps(raw);
   }
 
   @protected
@@ -4006,11 +4034,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RecapFacts dco_decode_recap_facts(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return RecapFacts(
       sentences: dco_decode_list_String(arr[0]),
       handoffMd: dco_decode_opt_String(arr[1]),
+      leftOpen: dco_decode_opt_box_autoadd_open_steps(arr[2]),
     );
   }
 
@@ -4071,18 +4100,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ReviewStop dco_decode_review_stop(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return ReviewStop(
       stopId: dco_decode_String(arr[0]),
       place: dco_decode_stop_place(arr[1]),
       afterStepNumber: dco_decode_u_32(arr[2]),
       estMin: dco_decode_f_64(arr[3]),
       concept: dco_decode_opt_box_autoadd_concept_ref(arr[4]),
-      complete: dco_decode_bool(arr[5]),
-      items: dco_decode_list_op_view(arr[6]),
-      opening: dco_decode_opt_box_autoadd_teacher_line(arr[7]),
-      replyCount: dco_decode_u_32(arr[8]),
+      conceptTitle: dco_decode_opt_String(arr[5]),
+      complete: dco_decode_bool(arr[6]),
+      items: dco_decode_list_op_view(arr[7]),
+      opening: dco_decode_opt_box_autoadd_teacher_line(arr[8]),
+      replyCount: dco_decode_u_32(arr[9]),
     );
   }
 
@@ -4214,8 +4244,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ThreadMessage dco_decode_thread_message(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12)
-      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return ThreadMessage(
       msgId: dco_decode_String(arr[0]),
       at: dco_decode_String(arr[1]),
@@ -4229,6 +4259,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       stepLink: dco_decode_opt_box_autoadd_step_link(arr[9]),
       model: dco_decode_opt_box_autoadd_model_tag(arr[10]),
       stopped: dco_decode_bool(arr[11]),
+      retryQuestionId: dco_decode_opt_String(arr[12]),
     );
   }
 
@@ -4255,8 +4286,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TodayView dco_decode_today_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return TodayView(
       seriesId: dco_decode_String(arr[0]),
       courseTitle: dco_decode_String(arr[1]),
@@ -4268,6 +4299,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       dueCount: dco_decode_u_32(arr[7]),
       dueMin: dco_decode_f_64(arr[8]),
       topGap: dco_decode_opt_box_autoadd_gap_view(arr[9]),
+      reviewTitle: dco_decode_opt_String(arr[10]),
+      leftOpen: dco_decode_opt_box_autoadd_open_steps(arr[11]),
     );
   }
 
@@ -4520,6 +4553,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_alreadyInPlace = sse_decode_bool(deserializer);
     var var_stopId = sse_decode_opt_String(deserializer);
     var var_stopMin = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_addedMin = sse_decode_opt_box_autoadd_f_64(deserializer);
     return AskResult(
       questionId: var_questionId,
       classification: var_classification,
@@ -4529,6 +4563,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       alreadyInPlace: var_alreadyInPlace,
       stopId: var_stopId,
       stopMin: var_stopMin,
+      addedMin: var_addedMin,
     );
   }
 
@@ -4645,6 +4680,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ModelTag sse_decode_box_autoadd_model_tag(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_model_tag(deserializer));
+  }
+
+  @protected
+  OpenSteps sse_decode_box_autoadd_open_steps(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_open_steps(deserializer));
   }
 
   @protected
@@ -5694,6 +5735,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  OpenSteps sse_decode_open_steps(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_checks = sse_decode_u_32(deserializer);
+    var var_checkMin = sse_decode_f_64(deserializer);
+    var var_firstCheckSegmentId = sse_decode_opt_String(deserializer);
+    var var_labs = sse_decode_u_32(deserializer);
+    var var_otherSteps = sse_decode_u_32(deserializer);
+    return OpenSteps(
+      checks: var_checks,
+      checkMin: var_checkMin,
+      firstCheckSegmentId: var_firstCheckSegmentId,
+      labs: var_labs,
+      otherSteps: var_otherSteps,
+    );
+  }
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -5856,6 +5914,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_model_tag(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  OpenSteps? sse_decode_opt_box_autoadd_open_steps(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_open_steps(deserializer));
     } else {
       return null;
     }
@@ -6217,7 +6288,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_sentences = sse_decode_list_String(deserializer);
     var var_handoffMd = sse_decode_opt_String(deserializer);
-    return RecapFacts(sentences: var_sentences, handoffMd: var_handoffMd);
+    var var_leftOpen = sse_decode_opt_box_autoadd_open_steps(deserializer);
+    return RecapFacts(
+      sentences: var_sentences,
+      handoffMd: var_handoffMd,
+      leftOpen: var_leftOpen,
+    );
   }
 
   @protected
@@ -6290,6 +6366,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_afterStepNumber = sse_decode_u_32(deserializer);
     var var_estMin = sse_decode_f_64(deserializer);
     var var_concept = sse_decode_opt_box_autoadd_concept_ref(deserializer);
+    var var_conceptTitle = sse_decode_opt_String(deserializer);
     var var_complete = sse_decode_bool(deserializer);
     var var_items = sse_decode_list_op_view(deserializer);
     var var_opening = sse_decode_opt_box_autoadd_teacher_line(deserializer);
@@ -6300,6 +6377,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       afterStepNumber: var_afterStepNumber,
       estMin: var_estMin,
       concept: var_concept,
+      conceptTitle: var_conceptTitle,
       complete: var_complete,
       items: var_items,
       opening: var_opening,
@@ -6463,6 +6541,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_stepLink = sse_decode_opt_box_autoadd_step_link(deserializer);
     var var_model = sse_decode_opt_box_autoadd_model_tag(deserializer);
     var var_stopped = sse_decode_bool(deserializer);
+    var var_retryQuestionId = sse_decode_opt_String(deserializer);
     return ThreadMessage(
       msgId: var_msgId,
       at: var_at,
@@ -6476,6 +6555,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       stepLink: var_stepLink,
       model: var_model,
       stopped: var_stopped,
+      retryQuestionId: var_retryQuestionId,
     );
   }
 
@@ -6516,6 +6596,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_dueCount = sse_decode_u_32(deserializer);
     var var_dueMin = sse_decode_f_64(deserializer);
     var var_topGap = sse_decode_opt_box_autoadd_gap_view(deserializer);
+    var var_reviewTitle = sse_decode_opt_String(deserializer);
+    var var_leftOpen = sse_decode_opt_box_autoadd_open_steps(deserializer);
     return TodayView(
       seriesId: var_seriesId,
       courseTitle: var_courseTitle,
@@ -6527,6 +6609,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       dueCount: var_dueCount,
       dueMin: var_dueMin,
       topGap: var_topGap,
+      reviewTitle: var_reviewTitle,
+      leftOpen: var_leftOpen,
     );
   }
 
@@ -6780,6 +6864,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.alreadyInPlace, serializer);
     sse_encode_opt_String(self.stopId, serializer);
     sse_encode_opt_box_autoadd_f_64(self.stopMin, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.addedMin, serializer);
   }
 
   @protected
@@ -6924,6 +7009,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_model_tag(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_open_steps(
+    OpenSteps self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_open_steps(self, serializer);
   }
 
   @protected
@@ -7759,6 +7853,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_open_steps(OpenSteps self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.checks, serializer);
+    sse_encode_f_64(self.checkMin, serializer);
+    sse_encode_opt_String(self.firstCheckSegmentId, serializer);
+    sse_encode_u_32(self.labs, serializer);
+    sse_encode_u_32(self.otherSteps, serializer);
+  }
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -7925,6 +8029,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_model_tag(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_open_steps(
+    OpenSteps? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_open_steps(self, serializer);
     }
   }
 
@@ -8233,6 +8350,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_String(self.sentences, serializer);
     sse_encode_opt_String(self.handoffMd, serializer);
+    sse_encode_opt_box_autoadd_open_steps(self.leftOpen, serializer);
   }
 
   @protected
@@ -8284,6 +8402,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.afterStepNumber, serializer);
     sse_encode_f_64(self.estMin, serializer);
     sse_encode_opt_box_autoadd_concept_ref(self.concept, serializer);
+    sse_encode_opt_String(self.conceptTitle, serializer);
     sse_encode_bool(self.complete, serializer);
     sse_encode_list_op_view(self.items, serializer);
     sse_encode_opt_box_autoadd_teacher_line(self.opening, serializer);
@@ -8399,6 +8518,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_step_link(self.stepLink, serializer);
     sse_encode_opt_box_autoadd_model_tag(self.model, serializer);
     sse_encode_bool(self.stopped, serializer);
+    sse_encode_opt_String(self.retryQuestionId, serializer);
   }
 
   @protected
@@ -8433,6 +8553,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.dueCount, serializer);
     sse_encode_f_64(self.dueMin, serializer);
     sse_encode_opt_box_autoadd_gap_view(self.topGap, serializer);
+    sse_encode_opt_String(self.reviewTitle, serializer);
+    sse_encode_opt_box_autoadd_open_steps(self.leftOpen, serializer);
   }
 
   @protected
@@ -8965,7 +9087,8 @@ class StudioImpl extends RustOpaque implements Studio {
   Future<void> startFresh() =>
       RustLib.instance.api.crateApiStudioStudioStartFresh(that: this);
 
-  /// Ends a running turn, keeping the text so far. Unknown ids are ignored.
+  /// Ends a running turn, keeping the text so far. A stop that arrives before its turn has
+  /// started is remembered: that turn ends with `Done` and no messages, and sends nothing.
   Future<void> stopTurn({required String turnId}) => RustLib.instance.api
       .crateApiStudioStudioStopTurn(that: this, turnId: turnId);
 

@@ -6,6 +6,7 @@ import '../src/rust/api/types.dart';
 import '../theme/theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
+import '../widgets/loader.dart';
 import '../widgets/spine.dart';
 import 'lecture_detail.dart';
 
@@ -104,7 +105,15 @@ class _CourseList extends StatelessWidget {
                       style: context.text.label.copyWith(color: c.mark),
                     ),
                   const SizedBox(height: 16),
-                  _Continue(overview: overview),
+                  // Today's view says where to go next, so the two agree.
+                  Loader<TodayView>(
+                    id: overview.seriesId,
+                    version: app.version,
+                    load: () => app.studio.today(seriesId: overview.seriesId),
+                    builder: (context, today) =>
+                        _Continue(overview: overview, today: today),
+                    errorBuilder: (context) => _Continue(overview: overview),
+                  ),
                   const SizedBox(height: 16),
                   for (final phase in overview.phases)
                     ..._phase(context, app, phase),
@@ -172,8 +181,9 @@ class _CourseList extends StatelessWidget {
 }
 
 class _Continue extends StatelessWidget {
-  const _Continue({required this.overview});
+  const _Continue({required this.overview, this.today});
   final CourseOverview overview;
+  final TodayView? today;
 
   @override
   Widget build(BuildContext context) {
@@ -184,7 +194,14 @@ class _Continue extends StatelessWidget {
     final String? detail;
     final String action;
     final VoidCallback onPressed;
-    if (point == null) {
+    final next = today?.next;
+    if (next != null) {
+      heading = 'Start ${next.lectureId} · ${next.shortTitle}';
+      detail =
+          '${plural(next.spine.length, 'step')} · ${mins(next.durationMin)}';
+      action = 'Start ${next.lectureId}';
+      onPressed = () => app.openStudy(next.lectureId);
+    } else if (point == null) {
       heading = 'Course complete';
       detail = null;
       action = 'Review';

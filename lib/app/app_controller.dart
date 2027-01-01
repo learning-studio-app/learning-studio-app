@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../settings/provider_draft.dart';
 import '../src/rust/api/studio.dart';
+import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
+import 'keys.dart';
 import 'services.dart';
 
 enum Screen {
@@ -34,16 +38,6 @@ class AppRoute {
   @override
   int get hashCode => Object.hash(screen, id);
 }
-
-/// Where a provider's key lives in the secure store (R17.2).
-String secretName(ProviderKind kind) =>
-    'teacher.${switch (kind) {
-      ProviderKind.claude => 'anthropic',
-      ProviderKind.openAi => 'openai',
-      ProviderKind.gemini => 'gemini',
-      ProviderKind.openRouter => 'openrouter',
-      ProviderKind.local => 'local',
-    }}';
 
 /// The single key of earlier builds, which was always a Claude key.
 const _oldKeyName = 'claude_api_key';
@@ -105,6 +99,7 @@ class AppController extends ChangeNotifier {
 
   Future<void> start() async {
     settings = await studio.settings();
+    await _readCourseSizes();
     await _migrateKey();
     await _reload();
     final last = settings.lastSeriesId;
@@ -119,6 +114,17 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Lets go of the open lesson, for when its data is about to be replaced.
+  /// A lesson left under another screen takes the stack back to Today.
+  void dropStudy() {
+    if (stack.any((r) => r.screen == Screen.study)) {
+      stack = [AppRoute(seriesId == null ? Screen.library : Screen.today)];
+    }
+    study?.dispose();
+    study = null;
+    notifyListeners();
+  }
+
   Future<void> _reload() async {
     library = await studio.library_();
     final id = seriesId;
@@ -128,32 +134,68 @@ class AppController extends ChangeNotifier {
     )) {
       seriesId = null;
       overview = null;
-      study?.dispose();
-      study = null;
+      dropStudy();
       return;
     }
     overview = await studio.courseOverview(seriesId: id);
   }
 
+  /// The text a course install fetches, from `assets/course_pins.json`.
+  final Map<String, int> courseBytes = {};
+
+  Future<void> _readCourseSizes() async {
+    try {
+      // Uncached: a cached future would outlive the zone that made it.
+      final pins = jsonDecode(
+        await rootBundle.loadString('assets/course_pins.json', cache: false),
+      ) as Map<String, dynamic>;
+      for (final MapEntry(:key, :value) in pins.entries) {
+        if (value case {'text_bytes': final int bytes}) {
+          courseBytes[key] = bytes;
+        }
+      }
+    } catch (_) {
+      // The button then names no size.
+    }
+  }
+
+  /// Moves the single Claude key of earlier builds, and binds bare keys to the
+  /// address of the profile they were saved with. A key with no profile stays
+  /// unbound, so it is asked for again: which server it was for is not known.
   Future<void> _migrateKey() async {
     final secrets = services.secrets;
     try {
       final old = await secrets.read(_oldKeyName);
-      if (old == null) return;
-      final name = secretName(ProviderKind.claude);
-      if (await secrets.read(name) == null) await secrets.write(name, old);
-      await secrets.write(_oldKeyName, null);
+      if (old != null) {
+        // That build only ever talked to Anthropic's own address.
+        if (await secrets.readKey(ProviderKind.claude) == null) {
+          await secrets.writeKey(
+            ProviderKind.claude,
+            old,
+            defaultBaseUrl(ProviderKind.claude),
+          );
+        }
+        await secrets.write(_oldKeyName, null);
+      }
+      for (final profile in settings.providers) {
+        final stored = await secrets.readKey(profile.kind);
+        if (stored != null && stored.origin == null) {
+          await secrets.writeKey(profile.kind, stored.key, profile.baseUrl);
+        }
+      }
     } catch (_) {
       // No secure store right now: the next start tries again.
     }
   }
 
-  /// The active teacher's key, for the model calls. Never stored or logged.
+  /// The active teacher's key, for the model calls, and only if it was entered
+  /// for the address in use. Never stored or logged.
   Future<String?> activeKey() async {
-    final kind = settings.activeProvider;
-    if (kind == null) return null;
+    final profile = activeProfile(settings);
+    if (profile == null) return null;
     try {
-      return await services.secrets.read(secretName(kind));
+      final stored = await services.secrets.readKey(profile.kind);
+      return stored?.keyFor(profile.baseUrl);
     } catch (_) {
       return null;
     }
@@ -322,7 +364,9 @@ class AppController extends ChangeNotifier {
     final id = seriesId;
     if (id == null) return;
     var controller = study;
-    if (controller == null || controller.lectureId != lectureId) {
+    if (controller == null ||
+        controller.seriesId != id ||
+        controller.lectureId != lectureId) {
       controller = StudyController(this, id, lectureId);
     } else {
       controller.leave();

@@ -75,6 +75,10 @@ class _PredictionGateState extends State<PredictionGate> {
                 minLines: 3,
                 maxLines: 8,
                 maxLength: 600,
+                autocorrect: false,
+                enableSuggestions: false,
+                smartDashesType: SmartDashesType.disabled,
+                smartQuotesType: SmartQuotesType.disabled,
                 style: voiceStyle(context),
                 decoration: const InputDecoration(hintText: 'Your prediction'),
                 onChanged: (v) => setState(() => _draft.text = v),
@@ -106,9 +110,8 @@ class _PredictionGateState extends State<PredictionGate> {
                         ? null
                         : () => study.resolveGate(widget.step, skip: false),
                   ),
-                  // With the teacher this reply is in the dock, which short
-                  // windows do not have room to show.
-                  if (!study.withTeacher || layout.short)
+                  // With the teacher this reply is in the dock.
+                  if (!study.withTeacher)
                     AppButton(
                       'Just show me',
                       onPressed: () =>
@@ -229,11 +232,13 @@ class PredictionOutcome extends StatelessWidget {
                 'That is what this step is for. Read on, then try the check.',
               ),
             ),
-          AppButton(
-            'Ask about my prediction',
-            onPressed: () =>
-                study.openAsk('My prediction: ${prediction.text ?? ''}'),
-          ),
+          // Only a model can read it.
+          if (study.turns.reading)
+            AppButton(
+              'Ask about my prediction',
+              onPressed: () =>
+                  study.openAsk('My prediction: ${prediction.text ?? ''}'),
+            ),
         ],
       ],
     );

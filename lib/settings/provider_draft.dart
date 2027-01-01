@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app/keys.dart';
 import '../src/rust/api/types.dart';
 import 'providers.dart';
 
@@ -31,6 +32,9 @@ class ProviderDraft extends ChangeNotifier {
 
   /// The end of the saved key; null when none is saved.
   String? last4;
+
+  /// The server the saved key was entered for; null for one never bound.
+  String? keyOrigin;
   String? keyError;
 
   /// Moves when the key does, so that an earlier test no longer counts.
@@ -46,6 +50,15 @@ class ProviderDraft extends ChangeNotifier {
   ProviderProfile? _tested;
   int _testedRevision = 0;
 
+  /// Whether the saved key may be sent to [url].
+  bool keyOpens(String url) => last4 != null && keyOrigin == originOf(url);
+
+  /// Whether the saved key belongs to the address on screen.
+  bool get keySaved => keyOpens(url.text);
+
+  /// A key typed into the field on screen and not yet saved.
+  String get typedKey => !keySaved || replacingKey ? key.text.trim() : '';
+
   ProviderProfile get profile => ProviderProfile(
     kind: kind,
     baseUrl: url.text.trim(),
@@ -60,6 +73,7 @@ class ProviderDraft extends ChangeNotifier {
 
   void startTest() {
     testing = true;
+    listError = null;
     result = null;
     testError = null;
     _tested = profile;

@@ -193,6 +193,7 @@ fn position_done_predictions_and_resume() {
     settings.theme = ThemeChoice::Dark;
     settings.last_series_id = Some(SERIES.into());
     core.save_settings(&settings).unwrap();
+    drop(core);
     assert_eq!(env.core().settings().theme, ThemeChoice::Dark);
     env.assert_schema_valid();
 }

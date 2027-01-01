@@ -155,6 +155,8 @@ abstract class Studio implements RustOpaqueInterface {
 
   /// Opens the data directory, finishing or rolling back any interrupted write. A learner
   /// file that cannot be read does not fail here: `CorruptState` comes from the course calls.
+  /// `AlreadyOpen` when another running copy of the app has the directory. Opening it again in
+  /// this process shares the first core and its configuration.
   static Future<Studio> open({required CoreConfig config}) =>
       RustLib.instance.api.crateApiStudioStudioOpen(config: config);
 
@@ -249,7 +251,8 @@ abstract class Studio implements RustOpaqueInterface {
   /// Recovery from `CorruptState`: moves the unreadable tree aside.
   Future<void> startFresh();
 
-  /// Ends a running turn, keeping the text so far. Unknown ids are ignored.
+  /// Ends a running turn, keeping the text so far. A stop that arrives before its turn has
+  /// started is remembered: that turn ends with `Done` and no messages, and sends nothing.
   Future<void> stopTurn({required String turnId});
 
   Future<List<CourseStorage>> storage();

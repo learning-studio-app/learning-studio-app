@@ -6,10 +6,96 @@ import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
 import '../theme/theme.dart';
 import '../widgets/controls.dart';
+import '../widgets/markdown/inline.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/marks.dart';
 import '../widgets/teacher_line.dart';
 import 'ask_text.dart';
+
+bool _isGap(AskResult result) =>
+    !result.lowConfidence &&
+    const [
+      Severity.minor,
+      Severity.moderate,
+      Severity.severe,
+    ].contains(result.classification?.severity);
+
+/// A result with a review to go to.
+bool leadsToReview(AskResult result) => _isGap(result) && result.stopId != null;
+
+void _toReview(StudyController study, AskResult result) {
+  study.closeAsk();
+  study.goToId(result.stopId!);
+}
+
+/// Under a model's answer the on-device result is one line, which opens (R23.10).
+class CollapsedResult extends StatelessWidget {
+  const CollapsedResult({
+    super.key,
+    required this.study,
+    required this.result,
+    required this.msgId,
+    this.newest = false,
+  });
+
+  final StudyController study;
+  final AskResult result;
+  final String msgId;
+  final bool newest;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final line = resultLine(result)!;
+    final key = 'result:$msgId';
+    final open = study.open.contains(key);
+    final style = context.text.small.copyWith(color: c.ink2);
+    final toggle = Tappable(
+      onTap: () => study.toggle(key),
+      label: line,
+      expandedState: open,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SeverityMark(result.classification!.severity),
+          const SizedBox(width: 8),
+          Flexible(child: Text('$line ${open ? '▾' : '▸'}', style: style)),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            toggle,
+            // The ways on stay when the model's reply folds the result.
+            if (!open && newest && leadsToReview(result)) ...[
+              AppButton(
+                'Go to review',
+                onPressed: () => _toReview(study, result),
+              ),
+              AppButton('Keep reading', onPressed: study.closeAsk),
+            ],
+          ],
+        ),
+        if (open)
+          Padding(
+            padding: const EdgeInsets.only(left: 12, top: 4),
+            child: OnDeviceResult(
+              study: study,
+              result: result,
+              msgId: msgId,
+              newest: newest,
+              verdict: false,
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 /// The on-device result of one message (UX §6.3), as a teacher turn's body.
 class OnDeviceResult extends StatelessWidget {
@@ -21,6 +107,7 @@ class OnDeviceResult extends StatelessWidget {
     this.typed = false,
     this.newest = false,
     this.announce = false,
+    this.verdict = true,
   });
 
   final StudyController study;
@@ -30,7 +117,10 @@ class OnDeviceResult extends StatelessWidget {
   /// It answers words the learner typed, not a concept they picked.
   final bool typed;
 
-  /// Only the newest teacher turn offers actions.
+  /// The verdict line, which an opened collapsed result already shows.
+  final bool verdict;
+
+  /// Only the newest result offers actions.
   final bool newest;
   final bool announce;
 
@@ -59,7 +149,7 @@ class OnDeviceResult extends StatelessWidget {
           Text('I matched your question to ${classification.concept.title}.'),
           const SizedBox(height: 8),
         ],
-        if (matched || !model)
+        if (verdict && (matched || !model))
           Semantics(
             liveRegion: announce,
             child: Row(
@@ -99,11 +189,13 @@ class OnDeviceResult extends StatelessWidget {
           else
             LayoutBuilder(
               builder: (context, constraints) {
+                final span = inlineSpan(
+                  context,
+                  explanation,
+                  context.text.bodySmall,
+                );
                 final painter = TextPainter(
-                  text: TextSpan(
-                    text: explanation,
-                    style: context.text.bodySmall,
-                  ),
+                  text: TextSpan(text: span.toPlainText(), style: span.style),
                   maxLines: 4,
                   textDirection: Directionality.of(context),
                   textScaler: MediaQuery.textScalerOf(context),
@@ -119,11 +211,10 @@ class OnDeviceResult extends StatelessWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      explanation,
+                    Text.rich(
+                      span,
                       maxLines: 4,
                       overflow: TextOverflow.ellipsis,
-                      style: context.text.bodySmall,
                     ),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -161,10 +252,7 @@ class OnDeviceResult extends StatelessWidget {
                 AppButton(
                   'Go to review',
                   kind: ButtonKind.filled,
-                  onPressed: () {
-                    study.closeAsk();
-                    study.goToId(result.stopId!);
-                  },
+                  onPressed: () => _toReview(study, result),
                 ),
                 AppButton('Keep reading', onPressed: study.closeAsk),
               ],

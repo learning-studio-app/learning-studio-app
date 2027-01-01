@@ -44,10 +44,10 @@ class _StudyPageState extends State<StudyPage> {
   bool _headerHidden = false;
   String? _shown;
 
-  /// The end of the page is in view, so the teacher's prompt may show.
-  bool _atEnd = false;
   bool _dockFocused = false;
-  double _promptHeight = 0;
+
+  /// What the open conversation asks for, to show its newest exchange whole.
+  double _wanted = 0;
 
   /// The compact header lies over the page, so that hiding it never resizes
   /// the scroll view in the middle of a gesture.
@@ -61,8 +61,6 @@ class _StudyPageState extends State<StudyPage> {
     if (metrics.maxScrollExtent <= metrics.minScrollExtent && _headerHidden) {
       _after(() => _headerHidden = false);
     }
-    final end = metrics.extentAfter <= 20;
-    if (end != _atEnd) _after(() => _atEnd = end);
     return false;
   }
 
@@ -77,6 +75,12 @@ class _StudyPageState extends State<StudyPage> {
   bool _onScroll(ScrollNotification n) {
     _onMetrics(n.metrics, n.depth);
     final m = n.metrics;
+    // The learner has moved: the re-entry line has been said.
+    if (n is UserScrollNotification &&
+        n.depth == 0 &&
+        n.direction != ScrollDirection.idle) {
+      study.dismissReentry();
+    }
     if (n.depth != 0 ||
         m.axis != Axis.vertical ||
         n is! ScrollUpdateNotification ||
@@ -107,8 +111,9 @@ class _StudyPageState extends State<StudyPage> {
       if (_shown != study.id) {
         _shown = study.id;
         _headerHidden = false;
-        _atEnd = false;
+        _wanted = 0;
       }
+      if (!study.askOpen) _wanted = 0;
       // Pace and model settings live on the app.
       AppScope.of(context);
       return LayoutBuilder(
@@ -126,8 +131,12 @@ class _StudyPageState extends State<StudyPage> {
     final keyboard =
         MediaQueryData.fromView(View.of(context)).viewInsets.bottom > 0;
     final pane = layout.expanded && !short && study.outlinePane && !study.focus;
+    final insets = MediaQuery.paddingOf(context);
     final content =
-        constraints.maxWidth - (pane ? outlineWidth : 0) - (short ? 56 : 0);
+        constraints.maxWidth -
+        insets.horizontal -
+        (pane ? outlineWidth : 0) -
+        (short ? 56 : 0);
     final margin = layout.expanded && !short && content >= 1008;
     final column = layout.compact ? content : math.min(680.0, content - 64);
 
@@ -142,17 +151,16 @@ class _StudyPageState extends State<StudyPage> {
     );
 
     final model = dockModel(study);
+    // The teacher's next move, always above the row (UX §5.4). Not where the
+    // keyboard has left no room for it.
     final hasPrompt =
-        !short &&
-        !study.askOpen &&
-        (model.prompt != null || model.replies.isNotEmpty);
-    // In the column, shrinking the page, while the learner is in the dock; over
-    // the page's bottom space otherwise, so it never covers the last line.
-    final pinned =
-        hasPrompt &&
-        (_dockFocused || MediaQuery.accessibleNavigationOf(context)) &&
+        (study.reentryLine != null ||
+            model.prompt != null ||
+            model.replies.isNotEmpty) &&
         !(keyboard && constraints.maxHeight < 360);
     Widget prompt() => Container(
+      key: const ValueKey('prompt'),
+      width: double.infinity,
       decoration: BoxDecoration(
         color: context.colors.paper,
         border: Border(top: BorderSide(color: context.colors.rule)),
@@ -161,8 +169,15 @@ class _StudyPageState extends State<StudyPage> {
         ConstrainedBox(
           constraints: BoxConstraints(maxHeight: constraints.maxHeight * .4),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: DockPrompt(study: study, model: model),
+            padding: EdgeInsets.fromLTRB(16, layout.compact ? 0 : 4, 8, 0),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: layout.compact ? 36 : 44),
+              child: DockPrompt(
+                study: study,
+                model: model,
+                lines: layout.compact ? 1 : 2,
+              ),
+            ),
           ),
         ),
       ),
@@ -181,7 +196,6 @@ class _StudyPageState extends State<StudyPage> {
         width: content,
         margin: margin,
         top: overlaid && !keyboardHides ? _headerHeight : 0,
-        bottom: hasPrompt && !pinned ? _promptHeight : 0,
         recap: switch (widget.recapBuilder) {
           null => null,
           final build => (body) => build(context, study, body),
@@ -197,17 +211,29 @@ class _StudyPageState extends State<StudyPage> {
       builder: (context, space) {
         final most = space.maxHeight;
         final full = study.drawerFull;
-        final height = keyboard
-            ? (full || most < 360 ? most : most * .65)
-            : math.min(
-                most,
-                full
-                    ? layout.size.height * .92
-                    : math.max(
-                        layout.size.height * (layout.largeText ? .6 : .46),
-                        280.0,
-                      ),
-              );
+        // As tall as the newest exchange needs, from 120 to 46 % (UX §6.1).
+        final share = layout.largeText ? .6 : .46;
+        // On one's own pace the drawer holds the reply field too.
+        final floor = study.withTeacher
+            ? 120.0
+            : layout.largeText
+            ? 192.0
+            : 136.0;
+        // It leaves some of the page in sight, whatever the text size.
+        final sized = math.max(
+          floor,
+          math.min(math.min(_wanted, layout.size.height * share), most - 120),
+        );
+        final height = math.min(
+          most,
+          full
+              ? (keyboard ? most : layout.size.height * .92)
+              : keyboard && most >= 360
+              ? math.min(sized, most * .65)
+              : keyboard
+              ? math.max(_wanted, floor)
+              : sized,
+        );
         return Column(
           children: [
             Expanded(
@@ -239,27 +265,6 @@ class _StudyPageState extends State<StudyPage> {
                         ),
                       ),
                     ),
-                  if (hasPrompt && !pinned)
-                    Positioned(
-                      key: const ValueKey('prompt'),
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: _Measured(
-                        onHeight: (h) {
-                          if (mounted && h != _promptHeight) {
-                            setState(() => _promptHeight = h);
-                          }
-                        },
-                        child: Visibility(
-                          visible: _atEnd,
-                          maintainState: true,
-                          maintainAnimation: true,
-                          maintainSize: true,
-                          child: prompt(),
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -276,6 +281,9 @@ class _StudyPageState extends State<StudyPage> {
                       study: study,
                       footer: !study.withTeacher,
                       tight: keyboard,
+                      onWanted: (h) {
+                        if (mounted) setState(() => _wanted = h);
+                      },
                     ),
                   ),
                 ),
@@ -301,8 +309,7 @@ class _StudyPageState extends State<StudyPage> {
             children: [
               // Keyed: the prompt coming and going must not rebuild the
               // field below it, which would drop the keyboard.
-              if (pinned)
-                KeyedSubtree(key: const ValueKey('prompt'), child: prompt()),
+              if (hasPrompt) prompt(),
               Container(
                 key: const ValueKey('dock row'),
                 constraints: const BoxConstraints(minHeight: 64),
@@ -310,7 +317,9 @@ class _StudyPageState extends State<StudyPage> {
                   color: context.colors.paper,
                   border: Border(
                     top: BorderSide(
-                      color: pinned ? Colors.transparent : context.colors.rule,
+                      color: hasPrompt
+                          ? Colors.transparent
+                          : context.colors.rule,
                     ),
                   ),
                 ),
@@ -334,6 +343,8 @@ class _StudyPageState extends State<StudyPage> {
         else if (layout.expanded)
           _ExpandedHeader(study: study),
         Expanded(key: const ValueKey('body'), child: body),
+        // Short windows have no dock row under the page, only the words.
+        if (short && hasPrompt) prompt(),
         if (!short) KeyedSubtree(key: const ValueKey('dock'), child: dock),
       ],
     );
@@ -341,27 +352,29 @@ class _StudyPageState extends State<StudyPage> {
     return Stack(
       children: [
         Positioned.fill(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (pane)
-                Semantics(
-                  container: true,
-                  explicitChildNodes: true,
-                  label: 'Outline',
-                  child: Container(
-                    width: outlineWidth,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        right: BorderSide(color: context.colors.rule),
+          child: SafeArea(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (pane)
+                  Semantics(
+                    container: true,
+                    explicitChildNodes: true,
+                    label: 'Outline',
+                    child: Container(
+                      width: outlineWidth,
+                      decoration: BoxDecoration(
+                        border: Border(
+                          right: BorderSide(color: context.colors.rule),
+                        ),
                       ),
+                      child: OutlineList(study: study),
                     ),
-                    child: OutlineList(study: study),
                   ),
-                ),
-              Expanded(key: const ValueKey('lesson'), child: main),
-              if (short) DockStrip(study: study, model: model),
-            ],
+                Expanded(key: const ValueKey('lesson'), child: main),
+                if (short) DockStrip(study: study, model: model),
+              ],
+            ),
           ),
         ),
         if (study.askOpen && short)
@@ -369,7 +382,9 @@ class _StudyPageState extends State<StudyPage> {
             top: 0,
             bottom: 0,
             right: 0,
-            width: math.max(constraints.maxWidth / 2, 280),
+            width:
+                math.max(constraints.maxWidth / 2, 280) +
+                MediaQuery.paddingOf(context).right,
             child: ConversationDrawer(
               study: study,
               footer: true,
@@ -424,7 +439,6 @@ class _ItemPage extends StatefulWidget {
     required this.width,
     required this.margin,
     required this.top,
-    required this.bottom,
     required this.onScroll,
     required this.onMetrics,
     this.recap,
@@ -435,10 +449,8 @@ class _ItemPage extends StatefulWidget {
   final double width;
   final bool margin;
 
-  /// Room left over the page for the header and under it for the teacher's
-  /// prompt.
+  /// Room left over the page for the header.
   final double top;
-  final double bottom;
   final bool Function(String, ScrollNotification) onScroll;
   final bool Function(String, ScrollMetrics, int) onMetrics;
   final Widget Function(Widget)? recap;
@@ -454,6 +466,19 @@ class _ItemPageState extends State<_ItemPage> {
   final _titleFocus = FocusNode(debugLabel: 'step title');
   late TimelineItem _item = widget.item;
   Timer? _saver;
+  Size? _window;
+
+  /// Frames left in which to hold the end after the window changed.
+  int _holdEnd = 0;
+
+  void _hold() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      if (--_holdEnd > 0) _hold();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
 
   @override
   void initState() {
@@ -495,6 +520,16 @@ class _ItemPageState extends State<_ItemPage> {
   @override
   Widget build(BuildContext context) {
     final layout = context.layout;
+    // Read before the new size is laid out.
+    if (_window != null && _window != layout.size && _scroll.hasClients) {
+      final at = _scroll.position;
+      if (at.maxScrollExtent > 0 && at.pixels >= at.maxScrollExtent - 1) {
+        // The header is measured again over the next frames.
+        _holdEnd = 3;
+        _hold();
+      }
+    }
+    _window = layout.size;
     final study = widget.study;
     final compact = layout.compact;
     final column = compact ? widget.width : math.min(680.0, widget.width - 64);
@@ -538,7 +573,7 @@ class _ItemPageState extends State<_ItemPage> {
         0,
         16 + widget.top,
         0,
-        math.max(layout.short ? 16 : 32, widget.bottom + 16),
+        layout.short ? 16 : 32,
       ),
       child: Align(
         alignment: widget.margin ? Alignment.topLeft : Alignment.topCenter,
@@ -635,20 +670,40 @@ List<SpineDiamond> _diamonds(StudyController study) => [
       SpineDiamond(i.field0.afterStepNumber, !i.field0.complete),
 ];
 
-String spineMeta(StudyController study) {
+/// The header's line, fullest first: a narrow row takes the first that fits.
+List<String> spineMetas(StudyController study) {
   final step = study.anchorStep;
   if (study.item case TimelineItem_Stop(:final field0)) {
-    return switch (field0.place) {
-      StopPlace.start => 'Before step 1 · ${mins(field0.estMin)}',
-      _ => 'Review after step ${step.number} · ${mins(field0.estMin)}',
-    };
+    final time = field0.complete ? 'done' : mins(field0.estMin);
+    return [
+      if (field0.place == StopPlace.start)
+        'Before step 1 · $time'
+      else
+        'Review after step ${step.number} · $time',
+      'Review · $time',
+    ];
   }
-  var text =
-      '${step.number} of ${study.steps.length} · ${clock(step.startMin)}–'
-      '${clock(step.startMin + step.durationMin)} · ${kindName(step.kind)}';
+  final at = '${step.number} of ${study.steps.length}';
+  final span =
+      '${clock(step.startMin)}–${clock(step.startMin + step.durationMin)}';
+  final kind = kindName(step.kind);
   final pending = study.view.pendingReviewMin;
-  if (pending > 0) text += ' · +${mins(pending)} review';
-  return text;
+  final more = pending > 0 ? ' · +${mins(pending)} review' : '';
+  return ['$at · $span · $kind$more', '$at · $kind$more', '$at$more', at];
+}
+
+String _fitting(BuildContext context, List<String> lines, BoxConstraints room) {
+  for (final line in lines) {
+    final painter = TextPainter(
+      text: TextSpan(text: line, style: context.text.meta),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final fits = painter.width <= room.maxWidth;
+    painter.dispose();
+    if (fits) return line;
+  }
+  return lines.last;
 }
 
 String _spineLabel(StudyController study) {
@@ -749,11 +804,17 @@ class _SpineControlState extends State<_SpineControl> {
               Row(
                 children: [
                   Flexible(
-                    child: Text(
-                      spineMeta(study),
-                      style: context.text.meta,
-                      maxLines: layout.largeText ? null : 2,
-                      overflow: layout.largeText ? null : TextOverflow.ellipsis,
+                    child: LayoutBuilder(
+                      builder: (context, room) => Text(
+                        layout.largeText
+                            ? spineMetas(study).first
+                            : _fitting(context, spineMetas(study), room),
+                        style: context.text.meta,
+                        maxLines: layout.largeText ? null : 1,
+                        overflow: layout.largeText
+                            ? null
+                            : TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                   if (notes > 0 && !layout.expanded)
@@ -774,6 +835,7 @@ class _SpineControlState extends State<_SpineControl> {
       child: Tappable(
         onTap: () => _openOutline(context, study),
         label: _spineLabel(study),
+        minHeight: 48,
         child: inner,
       ),
     );
@@ -785,9 +847,9 @@ class _SpineControlState extends State<_SpineControl> {
       label: '$count, opens conversation',
       alignment: Alignment.bottomRight,
       child: Padding(
-        padding: const EdgeInsets.only(left: 8, bottom: 6),
+        padding: const EdgeInsets.only(left: 8),
         child: Text(
-          '· $count',
+          count,
           style: context.text.meta.copyWith(color: context.colors.accent),
         ),
       ),
@@ -907,6 +969,7 @@ class _CompactHeader extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: context.layout.margin),
         child: _SpineControl(study: study),
       ),
+      const SizedBox(height: 6),
       const Rule(),
     ],
   );

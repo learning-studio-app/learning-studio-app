@@ -95,7 +95,7 @@ String? privacyLine(Studio studio, ProviderProfile p) {
   return switch (_hostClass(studio, p.baseUrl)) {
     null => null,
     HostClass.thisDevice =>
-      'Stays on this device. Nothing you write leaves this computer.',
+      'Stays on this device. Nothing you write leaves this device.',
     HostClass.yourNetwork =>
       'Sent to $host on your network and nowhere else.'
           '${p.baseUrl.toLowerCase().startsWith('https:') ? '' : ' The connection is not encrypted.'}',
@@ -105,15 +105,20 @@ String? privacyLine(Studio studio, ProviderProfile p) {
 }
 
 const whatIsSent =
-    'Sent: what you wrote, the text of the page you are on, the lesson\'s '
-    'concept names, what the on-device check found, and the last few messages '
-    'on this page. Not sent: answers to checks you have not attempted, your '
-    'notes, your history, other lessons, or anything identifying you or this '
-    'device.';
+    'Sent to the model: what you wrote; the text of the page you are on; once '
+    'you have tried its checks, the teacher\'s notes and worked examples for '
+    'it; the lesson\'s concept names, with labels for how well you know them; '
+    'your open reviews, missed checks and last question in this lesson; what '
+    'the on-device check found; and this page\'s recent conversation.\n\n'
+    'Never sent: answer keys or explanations of checks you have not tried; the '
+    'key idea of a prediction you have not committed; your notes; other '
+    'pages\' conversations; mastery scores; or anything that identifies you '
+    'or this device.';
 
 const privacyStatement =
-    'Your progress, answers, questions, conversations and notes are stored on '
-    'this device only. There is no account and nothing is uploaded. The app '
+    'Your progress, answers, questions, conversations and notes stay on this '
+    'device and in your own device backups. There is no account, and the app '
+    'does not upload them. The app '
     'downloads course files from GitHub. If you turn on a teacher model, what '
     'you write in a lesson is sent to that model together with the page you are '
     'on; the exact destination is shown where you set it up. Video links open in '

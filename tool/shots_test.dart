@@ -1,5 +1,8 @@
 // Renders the main screens to build/shots for visual review:
-// flutter test tool/shots_test.dart
+//   flutter test tool/shots_test.dart
+// and the curated set in docs/screenshots, which the README shows:
+//   LS_DOCS_SHOTS=1 flutter test tool/shots_test.dart
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -15,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import '../test/fake/fake_studio.dart';
 import '../test/flutter_test_config.dart';
 import '../test/helpers.dart';
+import '../test/lesson_helpers.dart';
 
 const _names = ['phone', 'tablet', 'laptop'];
 
@@ -36,17 +40,127 @@ Future<void> _preload(WidgetTester tester) async {
   }
 }
 
-Future<void> _shot(Harness h, String name) async {
+Future<void> _shot(Harness h, String name) =>
+    _write(h, 'build/shots/$name.png');
+
+Future<void> _write(Harness h, String path, {double ratio = 1}) async {
   await h.tester.pumpAndSettle();
   await h.tester.runAsync(() async {
     final view = h.tester.binding.renderViews.first;
     final layer = view.debugLayer! as OffsetLayer;
-    final image = await layer.toImage(view.paintBounds);
+    final image = await layer.toImage(view.paintBounds, pixelRatio: ratio);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    File('build/shots/$name.png')
+    File(path)
       ..createSync(recursive: true)
       ..writeAsBytesSync(data!.buffer.asUint8List());
   });
+}
+
+List<Map<String, dynamic>> _quizBank() {
+  final course =
+      Platform.environment['LS_COURSE_DIR'] ??
+      '../course-llm-research-engineer';
+  final lecture =
+      jsonDecode(File('$course/lectures/L01.json').readAsStringSync()) as Map;
+  return (lecture['quizzes'] as List).cast<Map<String, dynamic>>();
+}
+
+/// The README's screenshots: six scenes on a phone and six on a laptop, one of
+/// each in dark, every file under 300 KB.
+void _docs() {
+  const scenes = {
+    'phone': [
+      'today',
+      'prediction_before',
+      'prediction_after',
+      'lost_me_dark',
+      'model_answer',
+      'recap',
+    ],
+    'laptop': [
+      'today',
+      'prediction_after',
+      'lost_me',
+      'model_answer_dark',
+      'provider_setup',
+      'recap',
+    ],
+  };
+  for (final MapEntry(key: device, value: names) in scenes.entries) {
+    for (final name in names) {
+      testWidgets('docs $device $name', (tester) async {
+        debugDisableShadows = false;
+        final studio = FakeStudio()..todayAt(TodayStage.midLesson);
+        if (name.startsWith('model') || name == 'provider_setup') {
+          studio.useModel();
+        }
+        final dark = name.endsWith('_dark');
+        final scene = name.replaceFirst('_dark', '');
+        final h = await pumpApp(
+          tester,
+          size: device == 'phone' ? phone : laptop,
+          studio: studio,
+        );
+        // No video decodes under test: the animation shows its transcript.
+        h.playerFails = true;
+        if (dark) await h.app.saveSettings(theme: ThemeChoice.dark);
+        await h.settle();
+        await _preload(tester);
+        switch (scene) {
+          case 'today':
+            break;
+          case 'prediction_before' || 'prediction_after':
+            await h.arrive(Screen.course, 8);
+            if (scene == 'prediction_after') {
+              await tester.enterText(
+                find.byType(TextField).first,
+                'One pass for each input, so forward mode is the slow one.',
+              );
+              await h.settle();
+              await h.tap('Commit and reveal');
+              h.page.jumpTo(device == 'phone' ? h.page.pixels : 0);
+            }
+          case 'lost_me':
+            await h.arrive(Screen.course, 9);
+            await h.app.study!.openLost();
+          case 'model_answer':
+            await h.arrive(Screen.course, 9);
+            h.app.study!.openAsk();
+            await h.settle();
+            await h.reply('Why does one backward pass give every gradient?');
+          case 'provider_setup':
+            h.app.push(Screen.settings, 'tutor');
+            await h.settle();
+            await h.tap('Test');
+            await tester.ensureVisible(find.text('What is sent?'));
+          case 'recap':
+            await h.arrive(Screen.course, 5);
+            final study = h.app.study!;
+            final key = <String, int>{
+              for (final q in _quizBank())
+                q['quiz_id'] as String: q['answer_index'] as int,
+            };
+            for (final quiz in study.anchorStep.quizzes) {
+              study.quizState(quiz)
+                ..selected = key[quiz.quizId]
+                ..confidence = Confidence.medium;
+              await study.check(quiz);
+            }
+            studio.done.addAll([
+              for (final s in studio.segments) s['segment_id'] as String,
+            ]);
+            await h.app.openStudy(
+              'L01',
+              segmentId: studio.segments.last['segment_id'] as String,
+            );
+        }
+        final path = 'docs/screenshots/${device}_$name.png';
+        await _write(h, path, ratio: device == 'phone' ? 2 : 1);
+        expect(File(path).lengthSync(), lessThan(300 * 1024), reason: path);
+        debugDisableShadows = true;
+      });
+    }
+  }
 }
 
 /// Today in each of its stages, and the recap block. Leaves the fake and the
@@ -122,6 +236,11 @@ Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   EditableText.debugDeterministicCursor = true;
   await loadAppFonts();
+
+  if (Platform.environment['LS_DOCS_SHOTS'] != null) {
+    _docs();
+    return;
+  }
 
   for (var s = 0; s < sizes.length; s++) {
     for (final theme in [ThemeChoice.light, ThemeChoice.dark]) {

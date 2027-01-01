@@ -17,6 +17,8 @@ pub struct CoreConfig {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorKind {
+    /// Another running copy of the app holds the data directory.
+    AlreadyOpen,
     Offline,
     Server,
     NotFound,
@@ -404,6 +406,10 @@ pub struct ReviewStop {
     /// The concept the review is for, as the learner asked or picked it. Name the stop
     /// after this, not after its first item, which may check a prerequisite.
     pub concept: Option<ConceptRef>,
+    /// The stop's title: every concept it reviews, as "A", "A and B" or "A, B and 1 more".
+    pub concept_title: Option<String>,
+    /// Nothing here is owed any more: each item is done, or belongs to a gap that other
+    /// checks have since closed. Show "done", not "0 min".
     pub complete: bool,
     pub items: Vec<OpView>,
     pub opening: Option<TeacherLine>,
@@ -542,6 +548,11 @@ pub struct AskResult {
     /// Minutes left on that stop, the same number as its `est_min`. It counts warm-up
     /// checks and anything already waiting there, so it can exceed what `added` sums to.
     pub stop_min: Option<f64>,
+    /// Minutes this question or concept choice newly scheduled in its own lesson, 0 when
+    /// nothing is new (later lessons' warm-ups and gates are listed in `added` only). Show
+    /// this beside `added`, not `stop_min`, which is the whole stop. `None` only on results
+    /// stored before this was recorded.
+    pub added_min: Option<f64>,
 }
 
 #[derive(Debug, Clone)]
@@ -726,7 +737,27 @@ pub struct TodayView {
     pub due_count: u32,
     pub due_min: f64,
     /// The most severe open gap with something left to do.
+    /// The most severe open gap with something left to do. Its `minutes_left` is what the
+    /// stop it opens still holds, which other gaps may share.
     pub top_gap: Option<GapView>,
+    /// What to call that review: the stop's `concept_title`. Use it in place of
+    /// `top_gap.classification.concept.title`.
+    pub review_title: Option<String>,
+    /// Set with `next`: what `lesson` still has open (R25.5).
+    pub left_open: Option<OpenSteps>,
+}
+
+/// The steps of a lesson still to do, by kind (R25.5).
+#[derive(Debug, Clone)]
+pub struct OpenSteps {
+    /// Check steps with a visible check never attempted, and their planned minutes.
+    pub checks: u32,
+    pub check_min: f64,
+    /// Where "Do the checks" goes.
+    pub first_check_segment_id: Option<String>,
+    pub labs: u32,
+    /// Other steps not done. Breaks and the recap do not count.
+    pub other_steps: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -743,6 +774,8 @@ pub struct RecapFacts {
     /// Ready-to-show sentences (UX 8.8).
     pub sentences: Vec<String>,
     pub handoff_md: Option<String>,
+    /// For the closing prompt (R22.2, R25.5); `None` when nothing is left open.
+    pub left_open: Option<OpenSteps>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -780,6 +813,9 @@ pub struct ThreadMessage {
     pub step_link: Option<StepLink>,
     pub model: Option<ModelTag>,
     pub stopped: bool,
+    /// Set on a learner's question that no model reply has answered: the `question_id` of the
+    /// `Answer` turn to send for "Try again". It is also set while that turn is running.
+    pub retry_question_id: Option<String>,
 }
 
 #[derive(Debug, Clone)]

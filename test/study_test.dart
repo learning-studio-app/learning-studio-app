@@ -32,11 +32,8 @@ void main() {
     expect(containing(keyIdea), findsOneWidget);
     expect(containing('Watch once, then replay'), findsOneWidget);
     expect(find.text('Many passes'), findsOneWidget);
-    await h.tap('Ask about my prediction');
-    expect(
-      find.widgetWithText(TextField, 'My prediction: Many passes'),
-      findsOneWidget,
-    );
+    // No model could read a question about it (turns_test covers one).
+    expect(find.text('Ask about my prediction'), findsNothing);
   });
 
   testWidgets('R7: skipping reveals and stays revealed', (tester) async {
@@ -160,7 +157,10 @@ void main() {
     await h.tap('High');
     await h.tap('Check');
     expect(
-      find.text('You were sure of this one. That is worth a closer look.'),
+      find.text(
+        'You were sure of this one. Compare your reasoning with the '
+        'explanation, line by line.',
+      ),
       findsOneWidget,
     );
     expect(find.text('✕ Not quite'), findsOneWidget);

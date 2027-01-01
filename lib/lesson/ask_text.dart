@@ -32,6 +32,30 @@ const unreadLine =
   };
 }
 
+/// The on-device result as the one line under a model's answer (UX §6.3), or
+/// `null` for a no-match, which is not shown then.
+String? resultLine(AskResult result) {
+  final c = result.classification;
+  if (c == null || result.lowConfidence) return null;
+  final minutes =
+      result.addedMin ??
+      result.added
+          .where((o) => !o.overflow)
+          .fold<double>(0, (a, o) => a + o.estMin);
+  final added = !result.alreadyInPlace && minutes > 0
+      ? ' · ${minutes.round()} min review added'
+      : '';
+  final what = switch (c.severity) {
+    Severity.minor => 'small gap$added',
+    Severity.moderate => 'gap$added',
+    Severity.severe => 'deep gap$added',
+    Severity.onLevel => 'on level',
+    Severity.stretch => 'taught in ${c.taughtIn ?? 'a later lesson'}',
+    Severity.tangent => 'outside this lesson$added',
+  };
+  return '${c.concept.title} · $what';
+}
+
 String _join(List<String> parts) => parts.length < 2
     ? parts.join()
     : '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';
@@ -67,8 +91,10 @@ List<String> changeLines(AskResult result, String lectureId) {
   final diagnostics = scheduled.where((o) => o.diagnostic).length;
   final lines = <String>[];
   if (here.isNotEmpty) {
+    // What this question added, not everything waiting on that stop.
     final total =
-        result.stopMin?.round() ?? here.fold<int>(0, (a, o) => a + o.estMin.round());
+        result.addedMin?.round() ??
+        here.fold<int>(0, (a, o) => a + o.estMin.round());
     final gap = const [
       Severity.minor,
       Severity.moderate,

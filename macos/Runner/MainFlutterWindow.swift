@@ -4,11 +4,11 @@ import FlutterMacOS
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
-    let windowFrame = self.frame
     self.contentViewController = flutterViewController
-    self.setFrame(windowFrame, display: true)
     self.title = "Learning Studio"
-    self.contentMinSize = NSSize(width: 320, height: 480)
+    self.contentMinSize = NSSize(width: 360, height: 560)
+    self.setContentSize(NSSize(width: 1280, height: 800))
+    self.center()
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 

@@ -3,6 +3,7 @@
 //! and the file is replaced atomically, so a crash leaves the previous thread whole.
 //! Scripted opening lines are regenerated from the course, never stored.
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 
@@ -34,6 +35,25 @@ pub fn read(path: &Path) -> Result<Vec<Value>> {
 
 /// Adds messages to the end of a thread file; what is already there is kept byte for byte.
 pub fn append(path: &Path, messages: &[Value], faults: &Faults) -> Result<()> {
+    add(path, None, messages, faults)
+}
+
+/// What a reply is stored under, so that it reads there whatever arrived while it streamed.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Under<'a> {
+    /// A question: its message and what followed at once.
+    Question(&'a str),
+    /// The learner's message that asked for the turn, by `msg_id`.
+    Prompt(&'a str),
+}
+
+/// `append`, but a reply goes right after what it answers.
+pub(crate) fn add(
+    path: &Path,
+    under: Option<Under>,
+    messages: &[Value],
+    faults: &Faults,
+) -> Result<()> {
     if messages.is_empty() {
         return Ok(());
     }
@@ -45,9 +65,33 @@ pub fn append(path: &Path, messages: &[Value], faults: &Faults) -> Result<()> {
     if bytes.last().is_some_and(|&b| b != b'\n') {
         bytes.push(b'\n');
     }
-    for message in messages {
-        bytes.extend_from_slice(format!("{message}\n").as_bytes());
+    let mut at = bytes.len();
+    if let Some(under) = under {
+        let mut end = 0;
+        let mut found = false;
+        for line in bytes.split_inclusive(|&b| b == b'\n') {
+            end += line.len();
+            let record = serde_json::from_slice::<Value>(line).unwrap_or_default();
+            let (head, follows) = match under {
+                Under::Question(id) => {
+                    let same = s(&record, "question_id") == Some(id);
+                    (same, same)
+                }
+                Under::Prompt(id) => (
+                    s(&record, "msg_id") == Some(id),
+                    s(&record, "reply_to") == Some(id),
+                ),
+            };
+            if (!found && head) || (found && follows) {
+                found = true;
+                at = end;
+            } else if found {
+                break;
+            }
+        }
     }
+    let lines: String = messages.iter().map(|m| format!("{m}\n")).collect();
+    bytes.splice(at..at, lines.into_bytes());
     atomic_write(path, &bytes, faults).map_err(io)
 }
 
@@ -58,10 +102,34 @@ fn page_of(record: &Value) -> &str {
         .unwrap_or_default()
 }
 
+/// The questions a model has replied to.
+fn answered(records: &[Value]) -> HashSet<&str> {
+    records
+        .iter()
+        .filter(|m| s(m, "source") == Some("model"))
+        .filter_map(|m| s(m, "question_id"))
+        .collect()
+}
+
+/// R23.10: an on-device result that matched nothing is no turn once a model has answered.
+/// Until then it stands, so that a failed reply leaves the full result.
+fn unmatched(record: &Value, answered: &HashSet<&str>) -> bool {
+    is_unread(record) && s(record, "question_id").is_some_and(|id| answered.contains(id))
+}
+
+/// The on-device line that says it could not read the question.
+pub(crate) fn is_unread(record: &Value) -> bool {
+    s(record, "source") == Some("engine") && s(record, "text_md") == Some(UNREADABLE)
+}
+
 /// Replies per page id: the teacher's messages, not the learner's own.
 pub fn counts(records: &[Value]) -> std::collections::HashMap<String, u32> {
     let mut out = std::collections::HashMap::new();
-    for record in records.iter().filter(|r| s(r, "role") != Some("learner")) {
+    let answered = answered(records);
+    let replies = records
+        .iter()
+        .filter(|r| s(r, "role") != Some("learner") && !unmatched(r, &answered));
+    for record in replies {
         *out.entry(page_of(record).to_string()).or_insert(0) += 1;
     }
     out
@@ -147,7 +215,7 @@ fn result_to_json(r: &AskResult) -> Value {
         "question_id": r.question_id, "classification": classification,
         "low_confidence": r.low_confidence, "short_explanation_md": r.short_explanation_md,
         "added": added, "already_in_place": r.already_in_place, "stop_id": r.stop_id,
-        "stop_min": r.stop_min,
+        "stop_min": r.stop_min, "added_min": r.added_min,
     })
 }
 
@@ -203,6 +271,7 @@ fn result_from_json(v: &Value) -> Option<AskResult> {
         already_in_place: flag(v, "already_in_place"),
         stop_id: owned(v, "stop_id"),
         stop_min: f(v, "stop_min"),
+        added_min: f(v, "added_min"),
     })
 }
 
@@ -256,6 +325,7 @@ pub(crate) fn view(record: &Value, lecture: &Lecture, quizzes: &Value) -> Thread
         step_link,
         model,
         stopped: flag(record, "stopped"),
+        retry_question_id: None,
     }
 }
 
@@ -364,10 +434,20 @@ impl Core {
         let data = self.snapshot(series, &installed)?;
         let state = data.state.as_ref().unwrap_or(&Value::Null);
         let quizzes = &crate::reducer::progress(state, lecture_id)["quizzes"];
-        Ok(self
-            .conversation(series, lecture_id)?
+        let records = self.conversation(series, lecture_id)?;
+        let answered = answered(&records);
+        Ok(records
             .iter()
-            .map(|m| view(m, lecture, quizzes))
+            .filter(|m| !unmatched(m, &answered))
+            .map(|m| {
+                let mut out = view(m, lecture, quizzes);
+                if matches!(s(m, "kind"), Some("question" | "lost_me")) {
+                    out.retry_question_id = s(m, "question_id")
+                        .filter(|id| out.role == MessageRole::Learner && !answered.contains(id))
+                        .map(str::to_string);
+                }
+                out
+            })
             .collect())
     }
 

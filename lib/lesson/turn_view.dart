@@ -142,6 +142,7 @@ class PageTurn extends StatelessWidget {
     required this.place,
     required this.stored,
     this.top = 16,
+    this.bottom = 0,
   });
 
   final StudyController study;
@@ -150,6 +151,9 @@ class PageTurn extends StatelessWidget {
   /// Draws the stored messages once the turn has finished.
   final Widget Function(List<ThreadMessage>) stored;
   final double top;
+
+  /// Room under the words; none is taken when there are none.
+  final double bottom;
 
   @override
   Widget build(BuildContext context) {
@@ -160,7 +164,7 @@ class PageTurn extends StatelessWidget {
     final done = !turn.running && turn.failure == null && turn.limit == null;
     if (done && turn.messages.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: EdgeInsets.only(top: top),
+      padding: EdgeInsets.only(top: top, bottom: bottom),
       child: done ? stored(turn.messages) : LiveTurn(study: study, turn: turn),
     );
   }

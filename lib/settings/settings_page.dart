@@ -3,21 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../app/shell.dart';
-import '../lesson/ask_text.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
 import '../widgets/markdown/inline.dart';
 import 'data_actions.dart';
+import 'provider_setup.dart';
+import 'providers.dart';
 
-const tutorModels = {
-  'claude-opus-5-6': ('Opus 5.6', 'Most capable; highest cost per question.'),
-  'claude-sonnet-5-6': ('Sonnet 5.6', 'Balanced cost and quality.'),
-  'claude-haiku-5-5': ('Haiku 5.5', 'Fastest and cheapest.'),
-};
-
-const _sections = ['Appearance', 'Storage', 'AI tutor', 'Data', 'About'];
+const _sections = ['Teacher model', 'Appearance', 'Storage', 'Data', 'About'];
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -27,28 +22,13 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  /// The teacher's section comes first, so "Set up a model" lands on it.
   int _section = 0;
-  final _tutor = GlobalKey();
-  bool _opened = false;
-
-  /// "Set up a model" on Today arrives at the teacher's section.
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_opened) return;
-    _opened = true;
-    if (AppScope.of(context).route.id != 'tutor') return;
-    _section = 2;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _tutor.currentContext;
-      if (target != null) Scrollable.ensureVisible(target);
-    });
-  }
 
   Widget _build(int index) => switch (index) {
-    0 => const _Appearance(),
-    1 => const _Storage(),
-    2 => const _Tutor(),
+    0 => const TeacherModelSettings(),
+    1 => const _Appearance(),
+    2 => const _Storage(),
     3 => const _Data(),
     _ => const _About(),
   };
@@ -65,14 +45,12 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final layout = context.layout;
+    final end = EdgeInsets.only(bottom: context.bottomInset);
     final page = layout.compact
         ? SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16).add(end),
             child: Column(
-              children: [
-                for (var i = 0; i < _sections.length; i++)
-                  KeyedSubtree(key: i == 2 ? _tutor : null, child: _titled(i)),
-              ],
+              children: [for (var i = 0; i < _sections.length; i++) _titled(i)],
             ),
           )
         : Row(
@@ -102,7 +80,8 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(32),
+                  key: ValueKey(_section),
+                  padding: const EdgeInsets.all(32).add(end),
                   child: Align(
                     alignment: Alignment.topLeft,
                     child: ConstrainedBox(
@@ -169,7 +148,20 @@ class _Appearance extends StatelessWidget {
             'The gradient flows back through `jax.vjp`: ∂f/∂xⱼ ≈ uᵀ·J',
             context.text.body,
           ),
-          maxLines: 2,
+        ),
+        const SizedBox(height: 24),
+        Text('Pace', style: context.text.label),
+        const SizedBox(height: 8),
+        Segmented<Pace>(
+          options: const {
+            Pace.withTeacher: 'With the teacher',
+            Pace.onMyOwn: 'On my own',
+          },
+          value: app.settings.pace,
+          onChanged: (v) {
+            app.saveSettings(pace: v);
+            app.study?.notify();
+          },
         ),
       ],
     );
@@ -283,152 +275,6 @@ class _Storage extends StatelessWidget {
   }
 }
 
-class _Tutor extends StatefulWidget {
-  const _Tutor();
-
-  @override
-  State<_Tutor> createState() => _TutorState();
-}
-
-class _TutorState extends State<_Tutor> {
-  final _key = TextEditingController();
-  bool _testing = false;
-  String? _status;
-
-  @override
-  void dispose() {
-    _key.dispose();
-    super.dispose();
-  }
-
-  Future<void> _test(AppController app, String key) async {
-    setState(() {
-      _testing = true;
-      _status = null;
-    });
-    String status;
-    try {
-      await app.studio.testTutorKey(apiKey: key);
-      status = 'The key works.';
-    } on StudioError catch (e) {
-      status = tutorError(e.kind).$1;
-      if (e.kind == ErrorKind.offline) {
-        status = 'Offline. The key was not tested.';
-      }
-    }
-    if (mounted) {
-      setState(() {
-        _testing = false;
-        _status = status;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final saved = app.apiKey;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Optional. With your own Claude API key, each question also gets a '
-          'written answer. Everything else works without it.',
-          style: context.text.label,
-        ),
-        const SizedBox(height: 12),
-        if (saved == null) ...[
-          TextField(
-            controller: _key,
-            obscureText: true,
-            enableSuggestions: false,
-            autocorrect: false,
-            style: context.text.label,
-            decoration: const InputDecoration(hintText: 'Claude API key'),
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 8),
-          AppButton(
-            'Save key',
-            kind: ButtonKind.outlined,
-            onPressed: _key.text.trim().isEmpty
-                ? null
-                : () async {
-                    final key = _key.text.trim();
-                    try {
-                      await app.setApiKey(key);
-                    } catch (_) {
-                      setState(
-                        () => _status =
-                            'The key could not be stored securely on this '
-                            'device.',
-                      );
-                      return;
-                    }
-                    _key.clear();
-                    setState(() => _status = 'Saved');
-                  },
-          ),
-        ] else ...[
-          Text(
-            'Key saved, ending ${saved.length > 4 ? saved.substring(saved.length - 4) : '••••'}',
-            style: context.text.meta,
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              AppButton(
-                _testing ? 'Testing…' : 'Test key',
-                kind: ButtonKind.outlined,
-                onPressed: _testing ? null : () => _test(app, saved),
-              ),
-              AppButton(
-                'Remove key',
-                onPressed: () async {
-                  await app.setApiKey(null);
-                  setState(() => _status = null);
-                },
-              ),
-            ],
-          ),
-        ],
-        if (_status != null) Text(_status!, style: context.text.label),
-        const SizedBox(height: 16),
-        Text('Model', style: context.text.label),
-        const SizedBox(height: 4),
-        for (final MapEntry(key: id, value: (name, note))
-            in tutorModels.entries)
-          Tappable(
-            onTap: () => app.saveSettings(tutorModel: id),
-            checked: app.settings.tutorModel == id,
-            inGroup: true,
-            child: Row(
-              children: [
-                Icon(
-                  app.settings.tutorModel == id
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  size: 20,
-                  color: context.colors.accent,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name, style: context.text.label),
-                      Text(note, style: context.text.small),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 class _Data extends StatelessWidget {
   const _Data();
 
@@ -504,8 +350,9 @@ class _ResetDialogState extends State<_ResetDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'This deletes your progress, questions and reviews for this '
-              'course on this device. Type the course title to confirm.',
+              'This deletes your progress, questions, conversations and '
+              'reviews for this course on this device. Type the course title to '
+              'confirm.',
               style: context.text.body,
             ),
             const SizedBox(height: 12),

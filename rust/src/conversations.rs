@@ -58,10 +58,10 @@ fn page_of(record: &Value) -> &str {
         .unwrap_or_default()
 }
 
-/// Messages per page id.
+/// Replies per page id: the teacher's messages, not the learner's own.
 pub fn counts(records: &[Value]) -> std::collections::HashMap<String, u32> {
     let mut out = std::collections::HashMap::new();
-    for record in records {
+    for record in records.iter().filter(|r| s(r, "role") != Some("learner")) {
         *out.entry(page_of(record).to_string()).or_insert(0) += 1;
     }
     out
@@ -147,6 +147,7 @@ fn result_to_json(r: &AskResult) -> Value {
         "question_id": r.question_id, "classification": classification,
         "low_confidence": r.low_confidence, "short_explanation_md": r.short_explanation_md,
         "added": added, "already_in_place": r.already_in_place, "stop_id": r.stop_id,
+        "stop_min": r.stop_min,
     })
 }
 
@@ -201,10 +202,12 @@ fn result_from_json(v: &Value) -> Option<AskResult> {
             .collect(),
         already_in_place: flag(v, "already_in_place"),
         stop_id: owned(v, "stop_id"),
+        stop_min: f(v, "stop_min"),
     })
 }
 
-fn view(record: &Value, lecture: &Lecture) -> ThreadMessage {
+/// `quizzes` is the lesson's progress, for the state of a check the model asked.
+pub(crate) fn view(record: &Value, lecture: &Lecture, quizzes: &Value) -> ThreadMessage {
     let role = match s(record, "role") {
         Some("learner") => MessageRole::Learner,
         _ => MessageRole::Teacher,
@@ -246,7 +249,10 @@ fn view(record: &Value, lecture: &Lecture) -> ThreadMessage {
         text_md: string(record, "text_md"),
         ask_result: record.get("ask_result").and_then(result_from_json),
         plan_updated: record["plan_updated"].as_bool(),
-        check: None,
+        check: s(record, "check")
+            .and_then(|id| lecture.quiz(id))
+            .filter(|q| !q.key.numeric)
+            .map(|q| crate::views::quiz_view(&q.quiz_id, None, &q.key, &quizzes[&q.quiz_id])),
         step_link,
         model,
         stopped: flag(record, "stopped"),
@@ -254,7 +260,7 @@ fn view(record: &Value, lecture: &Lecture) -> ThreadMessage {
 }
 
 impl Core {
-    fn message(&self, page: Option<&str>, role: &str, kind: &str, text: &str) -> Value {
+    pub(crate) fn message(&self, page: Option<&str>, role: &str, kind: &str, text: &str) -> Value {
         let mut out = json!({
             "schema_version": 1, "msg_id": uuid_v4(),
             "ts": crate::util::iso(self.now_ms()), "segment_id": null,
@@ -273,7 +279,7 @@ impl Core {
         out
     }
 
-    fn result_message(&self, page: Option<&str>, result: &AskResult) -> Value {
+    pub(crate) fn result_message(&self, page: Option<&str>, result: &AskResult) -> Value {
         let text = match &result.classification {
             Some(c) if !result.low_confidence => {
                 format!("I matched your question to **{}**.", c.concept.title)
@@ -322,6 +328,7 @@ impl Core {
         installed: &Installed,
         result: &AskResult,
         concept_id: &str,
+        page_id: Option<&str>,
     ) -> Result<()> {
         let data = self.snapshot(series, installed)?;
         let state = data.state.as_ref().unwrap_or(&Value::Null);
@@ -330,7 +337,7 @@ impl Core {
         if !is_lecture_id(&lecture) {
             return Ok(());
         }
-        let page = s(&question["context"], "segment_id");
+        let page = page_id.or_else(|| s(&question["context"], "segment_id"));
         let title = installed
             .course
             .graph
@@ -354,10 +361,13 @@ impl Core {
     pub fn lesson_transcript(&self, series: &str, lecture_id: &str) -> Result<Vec<ThreadMessage>> {
         let installed = self.installed(series)?;
         let lecture = lecture_of(&installed.course, lecture_id)?;
+        let data = self.snapshot(series, &installed)?;
+        let state = data.state.as_ref().unwrap_or(&Value::Null);
+        let quizzes = &crate::reducer::progress(state, lecture_id)["quizzes"];
         Ok(self
             .conversation(series, lecture_id)?
             .iter()
-            .map(|m| view(m, lecture))
+            .map(|m| view(m, lecture, quizzes))
             .collect())
     }
 

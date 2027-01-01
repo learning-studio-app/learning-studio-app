@@ -12,6 +12,21 @@ import 'quiz_question.dart';
 import 'step_view.dart';
 import 'study_controller.dart';
 
+/// The concept a stop's opening line names (UX §8.8): the gate's, else the
+/// warm-up's, else the one the learner asked about. The first item may be only
+/// the warm-up that leads up to it.
+String? stopConcept(ReviewStop stop) {
+  if (stop.concept case final concept?) return concept.title;
+  OpView? first(bool Function(OpView) test) =>
+      stop.items.where(test).firstOrNull;
+  final named =
+      first((i) => i.kind == OpKind.gate) ??
+      first((i) => i.kind == OpKind.warmup) ??
+      first((i) => i.questionText != null && i.concept != null) ??
+      first((i) => i.concept != null);
+  return named?.concept?.title;
+}
+
 /// **Not needed**: asks once, then dismisses the stop's active items (R10.3).
 Future<void> dismissStop(
   BuildContext context,

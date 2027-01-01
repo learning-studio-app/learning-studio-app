@@ -21,7 +21,10 @@ const _names = ['phone', 'tablet', 'laptop'];
 /// Decodes the course images before any widget asks for them; a load started
 /// under the fake clock never finishes.
 Future<void> _preload(WidgetTester tester) async {
-  const media = '/home/claude/course-llm-research-engineer/media/lecture_01';
+  final course =
+      Platform.environment['LS_COURSE_DIR'] ??
+      '../course-llm-research-engineer';
+  final media = '$course/media/lecture_01';
   final element = tester.element(find.byType(MaterialApp));
   for (final file
       in Directory(media).existsSync()
@@ -171,7 +174,9 @@ Future<void> main() async {
         await h.study(11);
         await _shot(h, '${tag}_09_exercise');
         await h.study(8);
-        await h.tap('Just show me');
+        if (find.text('Just show me').hitTestable().evaluate().isNotEmpty) {
+          await h.tap('Just show me');
+        }
         await _shot(h, '${tag}_10_animation');
 
         h.app.go(Screen.course);
@@ -198,6 +203,39 @@ Future<void> main() async {
         h.app.push(Screen.settings);
         await h.settle();
         await _shot(h, '${tag}_18_settings');
+        // dev D: the provider forms and the recap page.
+        Future<void> model(String choice, String name) async {
+          await h.tap(choice);
+          await _shot(h, '${tag}_$name');
+        }
+
+        await model(
+          'Local server (Ollama, MLX, any OpenAI-compatible)',
+          '19_setup_local',
+        );
+        await tester.enterText(
+          find.byWidgetPredicate(
+            (w) => w is TextField && w.decoration?.labelText == 'Model',
+          ),
+          'llama3.2:3b',
+        );
+        await h.settle();
+        await h.tap('Test');
+        await h.tap('Use this model');
+        await tester.ensureVisible(find.text('What is sent?'));
+        await _shot(h, '${tag}_20_setup_in_use');
+        await h.tap('Claude');
+        await tester.ensureVisible(find.text('Load models'));
+        await _shot(h, '${tag}_21_setup_claude');
+        h.app.go(Screen.today);
+        await h.settle();
+        await _shot(h, '${tag}_22_today_model');
+        await h.app.openStudy(
+          'L01',
+          segmentId: h.studio.segments.last['segment_id'] as String,
+        );
+        await h.settle();
+        await _shot(h, '${tag}_23_recap');
         debugDisableShadows = true;
       });
     }

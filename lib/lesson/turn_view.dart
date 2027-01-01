@@ -1,0 +1,167 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app/context.dart';
+import '../src/rust/api/types.dart';
+import '../study/study_controller.dart';
+import '../widgets/controls.dart';
+import '../widgets/markdown/markdown_view.dart';
+import '../widgets/teacher_line.dart';
+import 'turn_text.dart';
+import 'turns.dart';
+
+/// A turn that is not yet a stored message: waiting, streaming, failed or held
+/// at the reply limit.
+class LiveTurn extends StatelessWidget {
+  const LiveTurn({super.key, required this.study, required this.turn});
+  final StudyController study;
+  final Turn turn;
+
+  @override
+  Widget build(BuildContext context) {
+    final turns = study.turns;
+    final profile = turns.profile;
+    final failure = turn.failure;
+    final limit = turn.limit;
+    if (limit != null) {
+      return Semantics(
+        liveRegion: true,
+        child: TeacherVoice(
+          child: _withActions(limitLine(limit), [
+            AppButton(
+              'Keep going',
+              kind: ButtonKind.outlined,
+              onPressed: () => turns.keepGoing(turn),
+            ),
+            AppButton('Course only for now', onPressed: turns.stayWithCourse),
+          ]),
+        ),
+      );
+    }
+    if (failure != null) {
+      return Semantics(
+        liveRegion: true,
+        child: TeacherVoice(
+          child: _withActions(failureLine(failure, profile), [
+            failure.fellBack
+                ? AppButton(
+                    'Try the model again',
+                    kind: ButtonKind.outlined,
+                    onPressed: () => turns.tryModelAgain(turn),
+                  )
+                : AppButton(
+                    'Try again',
+                    kind: ButtonKind.outlined,
+                    onPressed: () => turns.retry(turn),
+                  ),
+          ]),
+        ),
+      );
+    }
+    if (turn.silent && turn.text.isEmpty) return const SizedBox.shrink();
+    return TeacherVoice(
+      tag: profile == null ? null : sourceTag(profile.model, turns.hostClass),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (turn.text.isEmpty && turn.running)
+            const _Waiting()
+          else
+            MarkdownView(turn.text, style: voiceStyle(context)),
+          if (turn.running)
+            Align(
+              alignment: Alignment.centerRight,
+              child: turn.stopped
+                  ? Text('stopping…', style: context.text.small)
+                  : AppButton('Stop', icon: Icons.stop, onPressed: turns.stop),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _withActions(String line, List<Widget> actions) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(line),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 8, children: actions),
+    ],
+  );
+}
+
+/// The wait for a first token: three dots, still when motion is reduced.
+class _Waiting extends StatefulWidget {
+  const _Waiting();
+
+  @override
+  State<_Waiting> createState() => _WaitingState();
+}
+
+class _WaitingState extends State<_Waiting>
+    with SingleTickerProviderStateMixin {
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    context.layout.reduceMotion ? _pulse.stop() : _pulse.repeat();
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Waiting for the model',
+    child: ExcludeSemantics(
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, _) {
+          final dots = context.layout.reduceMotion
+              ? 3
+              : (_pulse.value * 3).floor() + 1;
+          return Text('•' * dots.clamp(1, 3));
+        },
+      ),
+    ),
+  );
+}
+
+/// What one slot of a page shows for the model: the stream, the failure or the
+/// stored reply. Nothing at all without a turn.
+class PageTurn extends StatelessWidget {
+  const PageTurn({
+    super.key,
+    required this.study,
+    required this.place,
+    required this.stored,
+    this.top = 16,
+  });
+
+  final StudyController study;
+  final TurnPlace place;
+
+  /// Draws the stored messages once the turn has finished.
+  final Widget Function(List<ThreadMessage>) stored;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) {
+    final turn = study.turns.at(study.id, place);
+    if (turn == null || (turn.silent && turn.running && turn.text.isEmpty)) {
+      return const SizedBox.shrink();
+    }
+    final done = !turn.running && turn.failure == null && turn.limit == null;
+    if (done && turn.messages.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(top: top),
+      child: done ? stored(turn.messages) : LiveTurn(study: study, turn: turn),
+    );
+  }
+}

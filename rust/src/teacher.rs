@@ -74,7 +74,7 @@ fn title_of<'a>(course: &'a Course, concept: &str) -> Option<&'a str> {
 }
 
 /// Concepts with an open or remediating gap, most severe first.
-fn open_gaps(state: &Value) -> Vec<&str> {
+pub(crate) fn open_gaps(state: &Value) -> Vec<&str> {
     let mut gaps: Vec<&Value> = entries(state, "gaps")
         .map(|(_, g)| g)
         .filter(|g| matches!(s(g, "status"), Some("open" | "remediating")))
@@ -87,8 +87,25 @@ fn open_gaps(state: &Value) -> Vec<&str> {
         .collect()
 }
 
+/// Gaps with a review item still to do in this lecture, most severe first: only these
+/// are called "still open" on a page.
+fn reviewable_gaps<'a>(view: &LectureData<'a>) -> Vec<&'a str> {
+    let active: HashSet<&str> = list(view.overlay(), "ops")
+        .iter()
+        .filter(|o| s(o, "status") == Some("active"))
+        .filter_map(|o| s(&o["origin"], "gap_id"))
+        .collect();
+    open_gaps(view.state)
+        .into_iter()
+        .filter(|concept| {
+            entries(view.state, "gaps")
+                .any(|(id, g)| active.contains(id.as_str()) && s(g, "concept_id") == Some(concept))
+        })
+        .collect()
+}
+
 /// The concept of the check behind a stored result key (`quiz` or `op[:quiz][:gN]`).
-fn check_concept<'a>(view: &'a LectureData, key: &'a str) -> Option<&'a str> {
+pub(crate) fn check_concept<'a>(view: &'a LectureData, key: &'a str) -> Option<&'a str> {
     let mut parts = key.split(':');
     let head = parts.next()?;
     let remedial = |id: &str| view.course.graph.remedial(id);
@@ -102,6 +119,14 @@ fn check_concept<'a>(view: &'a LectureData, key: &'a str) -> Option<&'a str> {
         .iter()
         .find(|o| s(o, "op_id") == Some(head))?;
     s(&op["origin"], "concept_id").or_else(|| s(&op["payload"], "concept_id"))
+}
+
+/// The concept a learner picked under "That lost me", who typed no question.
+pub(crate) fn lost_concept<'a>(course: &'a Course, question: &Value) -> Option<&'a str> {
+    (s(question, "origin") == Some("lost_me"))
+        .then(|| s(&question["local"]["record"], "concept_id"))
+        .flatten()
+        .and_then(|id| title_of(course, id))
 }
 
 /// "Last time you ...": the newest check, question or prediction in this lesson.
@@ -122,7 +147,11 @@ fn last_activity(view: &LectureData, series: &str, predictions: &Value) -> Optio
     for (_, q) in entries(view.state, "questions") {
         if s(q, "kind") == Some("question") && s(q, "lecture_id") == Some(lecture) {
             if let (Some(at), Some(text)) = (s(q, "asked_at"), s(q, "question_text")) {
-                found.push((at, format!("Last time you asked \"{}\".", quoted(text))));
+                let line = match lost_concept(view.course, q) {
+                    Some(concept) => format!("Last time you said {concept} lost you."),
+                    None => format!("Last time you asked \"{}\".", quoted(text)),
+                };
+                found.push((at, line));
             }
         }
     }
@@ -249,8 +278,10 @@ fn step_line(
 ) -> Option<TeacherLine> {
     if let Some(p) = &step.prediction {
         if p.status == PredictionStatus::Open {
+            let mut parts = reentry.to_vec();
+            parts.push(p.prompt_md.clone());
             return Some(TeacherLine {
-                text_md: p.prompt_md.clone(),
+                text_md: parts.join(" "),
                 includes_body: false,
             });
         }
@@ -284,23 +315,42 @@ fn step_line(
     })
 }
 
-fn stop_line(course: &Course, stop: &ReviewStop) -> Option<TeacherLine> {
+fn stop_line(view: &LectureData, stop: &ReviewStop) -> Option<TeacherLine> {
+    let course = view.course;
     let find = |kind: OpKind| stop.items.iter().find(|i| i.kind == kind);
     let concept = |item: &OpView| item.concept.as_ref().map(|c| c.title.clone());
+    // The question behind an item, and what the learner picked if it was "That lost me".
+    let question = |item: &OpView| {
+        let op = list(view.overlay(), "ops")
+            .iter()
+            .find(|o| s(o, "op_id") == Some(&item.op_id))?;
+        let id = s(&op["origin"], "question_id")?;
+        view.state["questions"].get(id)
+    };
+    let lost = stop
+        .items
+        .iter()
+        .find_map(|i| lost_concept(course, question(i)?));
+    let from = |item: &OpView| {
+        item.question_lecture_id
+            .clone()
+            .filter(|l| course.index_of(l).is_some())
+    };
     let line = if let Some(gate) = find(OpKind::Gate) {
         format!("Before we start: a quick check on {}.", concept(gate)?)
     } else if let Some(warmup) = find(OpKind::Warmup) {
-        let from = warmup
-            .question_lecture_id
-            .as_deref()
-            .filter(|l| course.index_of(l).is_some());
-        match from {
-            Some(l) => format!(
-                "Before we start: a warm-up on {}, from your question in {l}.",
-                concept(warmup)?
-            ),
-            None => format!("Before we start: a warm-up on {}.", concept(warmup)?),
+        let on = concept(warmup)?;
+        match (from(warmup), lost) {
+            (Some(l), Some(_)) => {
+                format!("Before we start: a warm-up on {on}, since it lost you in {l}.")
+            }
+            (Some(l), None) => {
+                format!("Before we start: a warm-up on {on}, from your question in {l}.")
+            }
+            (None, _) => format!("Before we start: a warm-up on {on}."),
         }
+    } else if let Some(picked) = lost {
+        format!("You said {picked} lost you. Here is the short way back.")
     } else {
         let item = stop
             .items
@@ -309,7 +359,7 @@ fn stop_line(course: &Course, stop: &ReviewStop) -> Option<TeacherLine> {
         format!(
             "You asked \"{}\". Here is the short way back to {}.",
             quoted(item.question_text.as_deref()?),
-            concept(item)?
+            stop.concept.as_ref()?.title
         )
     };
     Some(TeacherLine {
@@ -392,7 +442,7 @@ impl Core {
         let reentry = resume.and_then(|segment| {
             self.present(series, lecture, &segment, visited(view.progress()), false)
         });
-        let gaps = open_gaps(view.state);
+        let gaps = reviewable_gaps(view);
         let counts = crate::conversations::counts(&self.conversation(series, lecture)?);
         for item in items {
             match item {
@@ -412,7 +462,7 @@ impl Core {
                     step.reply_count = counts.get(&step.segment_id).copied().unwrap_or(0);
                 }
                 TimelineItem::Stop(stop) => {
-                    stop.opening = stop_line(view.course, stop);
+                    stop.opening = stop_line(view, stop);
                     stop.reply_count = counts.get(&stop.stop_id).copied().unwrap_or(0);
                 }
             }
@@ -623,6 +673,24 @@ impl Core {
             .filter_map(|g| self.gap_view(course, &data, g))
             .find(|g| g.minutes_left > 0.0);
 
+        // On the last step with others still open: offer the next lesson, never trap.
+        let left_open = target.and_then(|t| {
+            let (last, earlier) = t.lecture.segments.split_last()?;
+            let here = s(&state["current"], "lecture_id") == Some(&t.lecture.lecture_id)
+                && s(&state["current"], "segment_id") == Some(&last.segment_id);
+            let open: Vec<&Segment> = earlier
+                .iter()
+                .filter(|s| !t.done.contains(&s.segment_id))
+                .collect();
+            (here && !open.is_empty()).then_some(open)
+        });
+        let following = left_open.as_ref().and(target).and_then(|t| {
+            let at = playable
+                .iter()
+                .position(|l| l.lecture.lecture_id == t.lecture.lecture_id)?;
+            playable.get(at + 1)
+        });
+
         let mut greeting = Vec::new();
         match (stage, target) {
             (TodayStage::FirstRun, Some(t)) => {
@@ -635,6 +703,25 @@ impl Core {
                     "We start with {}: {}",
                     t.lecture.lecture_id,
                     closed(&t.lecture.short_title)
+                ));
+            }
+            (_, Some(t)) if left_open.is_some() => {
+                let open = left_open.as_deref().unwrap_or_default();
+                let titles: Vec<&str> = open.iter().take(3).map(|s| s.title.as_str()).collect();
+                let named = match open.len() - titles.len() {
+                    0 => joined(&titles),
+                    n => format!("{} and {n} more", titles.join(", ")),
+                };
+                greeting.push(format!("You reached the end of {}.", t.lecture.lecture_id));
+                let many = if open.len() == 1 {
+                    "step is"
+                } else {
+                    "steps are"
+                };
+                greeting.push(format!(
+                    "{} {many} still open: {}",
+                    open.len(),
+                    closed(&named)
                 ));
             }
             (TodayStage::MidLesson, Some(t)) => {
@@ -676,7 +763,10 @@ impl Core {
             .as_ref()
             .map(|g| (&g.classification.concept.title, minutes(g.minutes_left)));
         let waiting = questions.is_some() || review.is_some();
-        match (questions, review) {
+        match (
+            questions.filter(|_| left_open.is_none()),
+            review.filter(|_| left_open.is_none()),
+        ) {
             (Some(q), Some((concept, m))) => greeting.push(format!(
                 "Two things are waiting: {q}, and your review of {concept} is still open ({m} min)."
             )),
@@ -686,7 +776,7 @@ impl Core {
             }
             (None, None) => {}
         }
-        if let (TodayStage::MidLesson, Some(t)) = (stage, target) {
+        if let (TodayStage::MidLesson, Some(t), None) = (stage, target, &left_open) {
             let left = minutes(t.minutes_left());
             greeting.push(if waiting {
                 format!("After that, {left} minutes of this lesson remain.")
@@ -704,15 +794,22 @@ impl Core {
             stage,
             greeting,
             lesson: target.map(|t| t.row(self.media_cached(series, &installed, t.lecture))),
-            resume: target.map(|t| ResumePoint {
-                lecture_id: t.lecture.lecture_id.clone(),
-                lecture_short_title: t.lecture.short_title.clone(),
-                segment_id: t.resume().map(|s| s.segment_id.clone()),
-                step_number: t.resume_number(),
-                step_count: t.lecture.segments.len() as u32,
-                minutes_left: t.minutes_left(),
-                started: t.status() != LectureStatus::NotStarted,
+            resume: target.map(|t| {
+                let open = left_open.as_ref().and_then(|o| o.first().copied());
+                let step = open.or_else(|| t.resume());
+                ResumePoint {
+                    lecture_id: t.lecture.lecture_id.clone(),
+                    lecture_short_title: t.lecture.short_title.clone(),
+                    segment_id: step.map(|s| s.segment_id.clone()),
+                    step_number: step
+                        .and_then(|s| t.lecture.segment_number(&s.segment_id))
+                        .unwrap_or(1),
+                    step_count: t.lecture.segments.len() as u32,
+                    minutes_left: t.minutes_left(),
+                    started: t.status() != LectureStatus::NotStarted,
+                }
             }),
+            next: following.map(|l| l.row(self.media_cached(series, &installed, l.lecture))),
             due_count: due_count as u32,
             due_min,
             top_gap,

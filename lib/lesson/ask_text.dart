@@ -67,7 +67,8 @@ List<String> changeLines(AskResult result, String lectureId) {
   final diagnostics = scheduled.where((o) => o.diagnostic).length;
   final lines = <String>[];
   if (here.isNotEmpty) {
-    final total = here.fold(0, (a, o) => a + o.estMin.round());
+    final total =
+        result.stopMin?.round() ?? here.fold<int>(0, (a, o) => a + o.estMin.round());
     final gap = const [
       Severity.minor,
       Severity.moderate,
@@ -112,38 +113,3 @@ List<String> changeLines(AskResult result, String lectureId) {
   }
   return lines;
 }
-
-String tutorStatus(TutorOutcome outcome, String lectureId) => switch (outcome) {
-  TutorOutcome_PlanUpdated(:final added) =>
-    'Plan updated: ${_join(_phrases(added))}',
-  TutorOutcome_SuggestionWithdrawn() => 'Suggestion withdrawn',
-  TutorOutcome_NoChange() => 'Reviewed, no change',
-  TutorOutcome_ReplyUnusable() =>
-    'Tutor reply could not be used. The plan above stands.',
-};
-
-(String, bool) tutorError(ErrorKind kind) => switch (kind) {
-  ErrorKind.offline => (
-    'Tutor unavailable offline. Your question is saved.',
-    false,
-  ),
-  ErrorKind.keyRejected => (
-    'Claude rejected the key. Check it in Settings.',
-    false,
-  ),
-  ErrorKind.rateLimited => ('The tutor is rate-limited right now.', true),
-  _ => ('The tutor could not answer.', true),
-};
-
-const privacyStatement =
-    'Your progress, answers, questions and notes are stored on this device '
-    'only. There is no account and nothing is uploaded. The app downloads '
-    'course files from GitHub. If you add a Claude API key, each question you '
-    'ask is sent to Anthropic with the step you were on; nothing else is sent. '
-    'Video links open in YouTube, outside this app.';
-
-const tutorDisclosure =
-    "Sent: your question, the step's title and summary, the concepts this "
-    'lecture covers, and what the on-device check found. Not sent: your notes, '
-    'your other questions, your answer history, anything identifying you or '
-    'this device.';

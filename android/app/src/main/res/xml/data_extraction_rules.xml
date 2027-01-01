@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The secure store cannot be decrypted after a restore; leave it out. -->
+<!-- The secure store keeps API keys in SharedPreferences. They must never be
+     backed up, and could not be decrypted after a restore. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="."/>

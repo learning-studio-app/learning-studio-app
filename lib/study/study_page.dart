@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
@@ -9,6 +10,8 @@ import '../app/layout.dart';
 import '../app/shortcuts.dart';
 import '../lesson/conversation_drawer.dart';
 import '../lesson/reply_dock.dart';
+import '../lesson/transcript_page.dart';
+import '../lesson/turn_text.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
@@ -28,8 +31,10 @@ class StudyPage extends StatefulWidget {
   const StudyPage({super.key, required this.controller, this.recapBuilder});
   final StudyController controller;
 
-  /// Builds the lesson facts shown on the recap page (R22.6).
-  final Widget Function(BuildContext, StudyController)? recapBuilder;
+  /// Builds the recap page (R22.6): the lesson's facts around [body], the
+  /// authored recap.
+  final Widget Function(BuildContext, StudyController, Widget body)?
+  recapBuilder;
 
   @override
   State<StudyPage> createState() => _StudyPageState();
@@ -44,30 +49,50 @@ class _StudyPageState extends State<StudyPage> {
   bool _dockFocused = false;
   double _promptHeight = 0;
 
+  /// The compact header lies over the page, so that hiding it never resizes
+  /// the scroll view in the middle of a gesture.
+  double _headerHeight = 0;
+
   StudyController get study => widget.controller;
 
   bool _onMetrics(ScrollMetrics metrics, int depth) {
     if (depth != 0 || metrics.axis != Axis.vertical) return false;
-    final end = metrics.extentAfter <= 20;
-    if (end != _atEnd) {
-      // Metrics can change during layout.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _atEnd = end);
-      });
-      WidgetsBinding.instance.scheduleFrame();
+    // A page too short to scroll always has its header.
+    if (metrics.maxScrollExtent <= metrics.minScrollExtent && _headerHidden) {
+      _after(() => _headerHidden = false);
     }
+    final end = metrics.extentAfter <= 20;
+    if (end != _atEnd) _after(() => _atEnd = end);
     return false;
+  }
+
+  /// Metrics can change during layout.
+  void _after(VoidCallback change) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(change);
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   bool _onScroll(ScrollNotification n) {
     _onMetrics(n.metrics, n.depth);
-    if (n.metrics.axis != Axis.vertical || n is! ScrollUpdateNotification) {
+    final m = n.metrics;
+    if (n.depth != 0 ||
+        m.axis != Axis.vertical ||
+        n is! ScrollUpdateNotification ||
+        context.layout.expanded) {
+      return false;
+    }
+    // The bounce past either end is not the learner changing direction.
+    if (m.pixels >= m.maxScrollExtent || m.pixels < m.minScrollExtent) {
       return false;
     }
     final delta = n.scrollDelta ?? 0;
-    final hide = delta > 0 && n.metrics.pixels > 64
+    // Settling back from the end also drifts backwards; only a finger, or a
+    // move well clear of the end, brings the header back.
+    final hide = delta > 0 && m.pixels > 64
         ? true
-        : delta < 0
+        : delta < 0 && (n.dragDetails != null || m.extentAfter > 48)
         ? false
         : _headerHidden;
     if (hide != _headerHidden) setState(() => _headerHidden = hide);
@@ -143,24 +168,28 @@ class _StudyPageState extends State<StudyPage> {
       ),
     );
 
-    final page = NotificationListener<ScrollMetricsNotification>(
-      onNotification: (n) => _onMetrics(n.metrics, n.depth),
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: AnimatedSwitcher(
-          duration: layout.motion(120),
-          layoutBuilder: (current, previous) =>
-              Stack(fit: StackFit.expand, children: [...previous, ?current]),
-          child: _ItemPage(
-            key: ValueKey(study.id),
-            study: study,
-            item: study.item,
-            width: content,
-            margin: margin,
-            bottom: hasPrompt && !pinned ? _promptHeight : 0,
-            recap: widget.recapBuilder?.call(context, study),
-          ),
-        ),
+    final overlaid = !short && !layout.expanded;
+    final keyboardHides = keyboard && _dockFocused;
+    final page = AnimatedSwitcher(
+      duration: layout.motion(120),
+      layoutBuilder: (current, previous) =>
+          Stack(fit: StackFit.expand, children: [...previous, ?current]),
+      child: _ItemPage(
+        key: ValueKey(study.id),
+        study: study,
+        item: study.item,
+        width: content,
+        margin: margin,
+        top: overlaid && !keyboardHides ? _headerHeight : 0,
+        bottom: hasPrompt && !pinned ? _promptHeight : 0,
+        recap: switch (widget.recapBuilder) {
+          null => null,
+          final build => (body) => build(context, study, body),
+        },
+        // A page on its way out must not move this one's header or prompt.
+        onScroll: (id, n) => id == study.id ? _onScroll(n) : false,
+        onMetrics: (id, metrics, depth) =>
+            id == study.id ? _onMetrics(metrics, depth) : false,
       ),
     );
 
@@ -184,9 +213,35 @@ class _StudyPageState extends State<StudyPage> {
             Expanded(
               child: Stack(
                 children: [
-                  Positioned.fill(child: page),
+                  Positioned.fill(key: const ValueKey('page'), child: page),
+                  if (overlaid)
+                    Positioned(
+                      key: const ValueKey('header'),
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      child: ClipRect(
+                        child: AnimatedAlign(
+                          duration: layout.motion(200),
+                          alignment: Alignment.bottomCenter,
+                          heightFactor: _headerHidden || keyboardHides ? 0 : 1,
+                          child: _Measured(
+                            onHeight: (h) {
+                              if (mounted && h != _headerHeight) {
+                                setState(() => _headerHeight = h);
+                              }
+                            },
+                            child: ColoredBox(
+                              color: context.colors.paper,
+                              child: _CompactHeader(study: study),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   if (hasPrompt && !pinned)
                     Positioned(
+                      key: const ValueKey('prompt'),
                       left: 0,
                       right: 0,
                       bottom: 0,
@@ -244,8 +299,12 @@ class _StudyPageState extends State<StudyPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (pinned) prompt(),
+              // Keyed: the prompt coming and going must not rebuild the
+              // field below it, which would drop the keyboard.
+              if (pinned)
+                KeyedSubtree(key: const ValueKey('prompt'), child: prompt()),
               Container(
+                key: const ValueKey('dock row'),
                 constraints: const BoxConstraints(minHeight: 64),
                 decoration: BoxDecoration(
                   color: context.colors.paper,
@@ -273,18 +332,9 @@ class _StudyPageState extends State<StudyPage> {
         if (short)
           _ShortHeader(study: study)
         else if (layout.expanded)
-          _ExpandedHeader(study: study)
-        else
-          ClipRect(
-            child: AnimatedAlign(
-              duration: layout.motion(200),
-              alignment: Alignment.bottomCenter,
-              heightFactor: _headerHidden || (keyboard && _dockFocused) ? 0 : 1,
-              child: _CompactHeader(study: study),
-            ),
-          ),
-        Expanded(child: body),
-        if (!short) dock,
+          _ExpandedHeader(study: study),
+        Expanded(key: const ValueKey('body'), child: body),
+        if (!short) KeyedSubtree(key: const ValueKey('dock'), child: dock),
       ],
     );
 
@@ -309,7 +359,7 @@ class _StudyPageState extends State<StudyPage> {
                     child: OutlineList(study: study),
                   ),
                 ),
-              Expanded(child: main),
+              Expanded(key: const ValueKey('lesson'), child: main),
               if (short) DockStrip(study: study, model: model),
             ],
           ),
@@ -373,7 +423,10 @@ class _ItemPage extends StatefulWidget {
     required this.item,
     required this.width,
     required this.margin,
+    required this.top,
     required this.bottom,
+    required this.onScroll,
+    required this.onMetrics,
     this.recap,
   });
 
@@ -382,9 +435,13 @@ class _ItemPage extends StatefulWidget {
   final double width;
   final bool margin;
 
-  /// Room left under the page for the teacher's prompt.
+  /// Room left over the page for the header and under it for the teacher's
+  /// prompt.
+  final double top;
   final double bottom;
-  final Widget? recap;
+  final bool Function(String, ScrollNotification) onScroll;
+  final bool Function(String, ScrollMetrics, int) onMetrics;
+  final Widget Function(Widget)? recap;
 
   @override
   State<_ItemPage> createState() => _ItemPageState();
@@ -396,12 +453,20 @@ class _ItemPageState extends State<_ItemPage> {
   );
   final _titleFocus = FocusNode(debugLabel: 'step title');
   late TimelineItem _item = widget.item;
+  Timer? _saver;
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(() {
-      widget.study.scroll[itemId(widget.item)] = _scroll.offset;
+      final id = itemId(widget.item);
+      widget.study.scroll[id] = _scroll.offset;
+      // Saved once scrolling stops, so that it survives being killed.
+      _saver?.cancel();
+      _saver = Timer(
+        const Duration(milliseconds: 500),
+        () => widget.study.saveScroll(id),
+      );
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted &&
@@ -421,6 +486,7 @@ class _ItemPageState extends State<_ItemPage> {
 
   @override
   void dispose() {
+    _saver?.cancel();
     _scroll.dispose();
     _titleFocus.dispose();
     super.dispose();
@@ -447,20 +513,30 @@ class _ItemPageState extends State<_ItemPage> {
         height: layout.size.height,
         recap: widget.recap,
       ),
-      TimelineItem_Stop(:final field0) => ReviewStopView(
-        study: study,
-        stop: field0,
-        titleFocus: _titleFocus,
-        inset: inset,
-        margin: widget.margin,
+      TimelineItem_Stop(:final field0) => Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: column,
+          child: ReviewStopView(
+            study: study,
+            stop: field0,
+            titleFocus: _titleFocus,
+            inset: inset,
+            margin: widget.margin,
+          ),
+        ),
       ),
     };
     final total = widget.margin ? column + 24 + marginWidth : column;
     Widget page = SingleChildScrollView(
       controller: _scroll,
+      // On touch, dragging or tapping the page puts the keyboard away.
+      keyboardDismissBehavior: layout.pointer
+          ? ScrollViewKeyboardDismissBehavior.manual
+          : ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(
         0,
-        16,
+        16 + widget.top,
         0,
         math.max(layout.short ? 16 : 32, widget.bottom + 16),
       ),
@@ -472,24 +548,78 @@ class _ItemPageState extends State<_ItemPage> {
             width: total,
             child: DefaultTextStyle.merge(
               style: context.text.body,
-              child: _ColumnWidth(column: column, child: content),
+              child: _ColumnWidth(
+                column: column,
+                top: widget.top,
+                child: content,
+              ),
             ),
           ),
         ),
       ),
     );
-    if (layout.pointer) page = SelectionArea(child: page);
-    return page;
+    if (layout.pointer) {
+      page = SelectionArea(child: page);
+    } else {
+      // A tap on anything that takes taps itself never arrives here.
+      page = GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        excludeFromSemantics: true,
+        onTap: () {
+          final focused = FocusManager.instance.primaryFocus;
+          if (focused?.context?.findAncestorWidgetOfExactType<EditableText>() !=
+              null) {
+            focused!.unfocus();
+          }
+        },
+        child: page,
+      );
+    }
+    final id = itemId(widget.item);
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => widget.onMetrics(id, n.metrics, n.depth),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) => widget.onScroll(id, n),
+        child: page,
+      ),
+    );
   }
 }
 
 /// The reading column's width, for children that sit beside the margin.
 class _ColumnWidth extends InheritedWidget {
-  const _ColumnWidth({required this.column, required super.child});
+  const _ColumnWidth({
+    required this.column,
+    required this.top,
+    required super.child,
+  });
   final double column;
 
+  /// The height of the header lying over the page.
+  final double top;
+
   @override
-  bool updateShouldNotify(_ColumnWidth old) => old.column != column;
+  bool updateShouldNotify(_ColumnWidth old) =>
+      old.column != column || old.top != top;
+}
+
+/// Scrolls [context]'s widget to the top of the page, clear of the header.
+void revealInPage(BuildContext context) {
+  final box = context.findRenderObject();
+  final position = Scrollable.maybeOf(context)?.position;
+  if (box == null || position == null) return;
+  final top = context.getInheritedWidgetOfExactType<_ColumnWidth>()!.top;
+  final offset =
+      (RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset -
+              top -
+              8)
+          .clamp(position.minScrollExtent, position.maxScrollExtent);
+  final motion = context.layout.motion(200);
+  if (motion == Duration.zero) {
+    position.jumpTo(offset);
+  } else {
+    position.animateTo(offset, duration: motion, curve: Curves.easeOut);
+  }
 }
 
 double columnWidthOf(BuildContext context) =>
@@ -720,8 +850,27 @@ class _Menu extends StatelessWidget {
               () => study.openNote(note),
             ),
         item('Lesson details', () => app.push(Screen.lecture, study.lectureId)),
+        item(
+          'Conversation',
+          () => openTranscript(
+            context,
+            seriesId: study.seriesId,
+            lectureId: study.lectureId,
+            study: study,
+          ),
+        ),
         if (context.layout.keys)
           item('Keyboard shortcuts', () => showShortcuts(context)),
+        if (study.usage case final usage? when usage.replies > 0) ...[
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            enabled: false,
+            child: Text(
+              'This lesson: ${lessonUsageLine(usage)}',
+              style: context.text.small,
+            ),
+          ),
+        ],
       ];
     },
   );

@@ -7,7 +7,7 @@ use serde_json::Value;
 
 use crate::api::types::*;
 use crate::app::{lecture_of, Core, Installed};
-use crate::course::{self, Course, Lecture, MediaKind, PopQuestion, Prediction, Segment};
+use crate::course::{self, Course, Lecture, MediaKind, PopQuestion, Prediction, Quiz, Segment};
 use crate::download;
 use crate::engine;
 use crate::error::{err, Result};
@@ -177,7 +177,7 @@ fn question_record(q: &Value) -> &Value {
     }
 }
 
-fn stop_id(lecture: &Lecture, anchor: &Value) -> String {
+pub(crate) fn stop_id(lecture: &Lecture, anchor: &Value) -> String {
     let segment = s(anchor, "segment_id").filter(|id| lecture.segment(id).is_some());
     match (s(anchor, "position"), segment) {
         (Some("start"), _) => "start".to_string(),
@@ -212,7 +212,12 @@ fn verdict(record: &Value, key: &PopQuestion) -> Option<QuizVerdict> {
     })
 }
 
-fn quiz_view(quiz_id: &str, op_id: Option<&str>, key: &PopQuestion, record: &Value) -> QuizView {
+pub(crate) fn quiz_view(
+    quiz_id: &str,
+    op_id: Option<&str>,
+    key: &PopQuestion,
+    record: &Value,
+) -> QuizView {
     QuizView {
         quiz_id: quiz_id.to_string(),
         op_id: op_id.map(str::to_string),
@@ -356,7 +361,7 @@ impl<'a> LectureData<'a> {
             short_title: l.short_title.clone(),
             duration_min: l.duration_min,
             status: self.status(),
-            added_min: engine::overlay_minutes(self.overlay()),
+            added_min: self.active_minutes(),
             media_cached,
             spine: l
                 .segments
@@ -478,7 +483,10 @@ impl<'a> LectureData<'a> {
             gate_passed,
             diagnostic: flag(payload, "diagnostic"),
             gap_id,
-            question_text: question.map(|q| string(q, "question_text")),
+            // "That lost me" stores a question the learner never typed, so none is quoted.
+            question_text: question
+                .filter(|q| s(q, "origin") != Some("lost_me"))
+                .map(|q| string(q, "question_text")),
             question_lecture_id: question.and_then(|q| s(q, "lecture_id").map(str::to_string)),
             taught_in: concept_id.and_then(|id| self.course.taught_in(id)),
             concept,
@@ -495,10 +503,24 @@ impl<'a> LectureData<'a> {
             "end" => StopPlace::End,
             _ => StopPlace::AfterStep,
         };
+        // What the review is for: the concept of the gap behind it, not of its first item,
+        // which may be a warm-up check on a prerequisite.
+        let concept = items
+            .iter()
+            .find_map(|i| {
+                let gap = &self.state["gaps"][i.gap_id.as_deref()?];
+                concept_ref(self.course, s(gap, "concept_id")?)
+            })
+            .or_else(|| items.iter().find_map(|i| i.concept.clone()));
         Some(TimelineItem::Stop(ReviewStop {
+            concept,
             place,
             after_step_number: after_step_number(self.lecture, &stop),
-            est_min: items.iter().map(|i| i.est_min).sum(),
+            est_min: items
+                .iter()
+                .filter(|i| i.status == OpStatus::Active)
+                .map(|i| i.est_min)
+                .sum(),
             complete: items.iter().all(|i| i.status == OpStatus::Completed),
             stop_id: stop,
             items,
@@ -871,18 +893,8 @@ impl Core {
                 }
             });
         let records = &view.progress()["quizzes"];
-        let quizzes = strs(content, "quiz_ids")
-            .iter()
-            .filter_map(|id| lecture.quiz(id))
-            .filter(|q| {
-                !q.key.numeric
-                    && reducer::show_when(
-                        view.course,
-                        view.state,
-                        &lecture.lecture_id,
-                        q.show_when.as_ref(),
-                    )
-            })
+        let quizzes = step_quizzes(view.course, view.state, lecture, seg)
+            .into_iter()
             .map(|q| quiz_view(&q.quiz_id, None, &q.key, &records[&q.quiz_id]))
             .collect();
         let exercise = s(content, "exercise_id")
@@ -1060,6 +1072,15 @@ impl Core {
                 })
                 .collect(),
             already_in_place,
+            stop_min: stop.as_deref().map(|id| {
+                let overlay = data.overlays.get(&lecture.lecture_id);
+                list(overlay.unwrap_or(&Value::Null), "ops")
+                    .iter()
+                    .filter(|o| s(o, "status") == Some("active"))
+                    .filter(|o| stop_id(lecture, &o["anchor"]) == id)
+                    .map(|o| f(o, "est_min").unwrap_or(0.0))
+                    .sum()
+            }),
             stop_id: stop,
         })
     }
@@ -1093,8 +1114,10 @@ impl Core {
         let active = ops
             .iter()
             .filter(|(_, _, op)| s(op, "status") == Some("active"));
+        let named = active.clone().next().map(|(_, lecture, _)| lecture);
         let minutes_left = active
             .clone()
+            .filter(|(_, lecture, _)| Some(lecture) == named)
             .map(|(_, _, op)| f(op, "est_min").unwrap_or(0.0))
             .sum();
         let target = active.clone().find_map(|(_, lecture_id, op)| {
@@ -1263,6 +1286,26 @@ impl Core {
         };
         Ok(detail)
     }
+}
+
+/// The checks a step shows: those its conditions allow now, and every answered one, so a
+/// verdict never vanishes when the answer itself changes the conditions.
+pub(crate) fn step_quizzes<'a>(
+    course: &Course,
+    state: &Value,
+    lecture: &'a Lecture,
+    seg: &Segment,
+) -> Vec<&'a Quiz> {
+    let records = &reducer::progress(state, &lecture.lecture_id)["quizzes"];
+    strs(&seg.content, "quiz_ids")
+        .iter()
+        .filter_map(|id| lecture.quiz(id))
+        .filter(|q| {
+            !q.key.numeric
+                && (!records[&q.quiz_id].is_null()
+                    || reducer::show_when(course, state, &lecture.lecture_id, q.show_when.as_ref()))
+        })
+        .collect()
 }
 
 pub(crate) fn concept_row(course: &Course, state: &Value, id: &str) -> ConceptRow {

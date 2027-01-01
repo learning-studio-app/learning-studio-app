@@ -174,38 +174,25 @@ void main() {
     expect(find.text('No concept matches "zzz"'), findsOneWidget);
   });
 
-  testWidgets('settings: key, test, remove', (tester) async {
-    final h = await pumpApp(tester, size: tablet);
-    h.app.push(Screen.settings);
-    await h.settle();
-    await h.tap('AI tutor');
-    await tester.enterText(find.byType(TextField), 'sk-ant-bad-1234');
-    await h.settle();
-    await h.tap('Save key');
-    expect(find.text('Key saved, ending 1234'), findsOneWidget);
-    expect(h.secrets.key, 'sk-ant-bad-1234');
-    await h.tap('Test key');
-    expect(
-      find.text('Claude rejected the key. Check it in Settings.'),
-      findsOneWidget,
+  testWidgets('R17: the model answers after the local result', (tester) async {
+    final h = await pumpApp(
+      tester,
+      size: laptop,
+      studio: FakeStudio()..useModel(),
     );
-    await h.tap('Remove key');
-    expect(h.secrets.key, isNull);
-  });
-
-  testWidgets('R17: the tutor answers after the local result', (tester) async {
-    final h = await pumpApp(tester, size: laptop);
-    await h.app.setApiKey('sk-ant-1');
     await h.study(9);
     h.app.study!.openAsk();
     await h.settle();
-    expect(containing('then sent to Claude'), findsOneWidget);
+    expect(
+      containing('Nothing you write leaves this computer'),
+      findsOneWidget,
+    );
     await h.reply('what is a jacobian');
-    expect(containing('one partial derivative per output'), findsOneWidget);
-    expect(find.text('Reviewed, no change'), findsOneWidget);
-    h.studio.tutorFails = ErrorKind.rateLimited;
+    expect(containing('Short explanation'), findsOneWidget);
+    expect(containing('every partial derivative.'), findsOneWidget);
+    h.studio.turnFails = FailureKind.rateLimited;
     await h.reply('why does vjp give a row');
-    expect(find.text('The tutor is rate-limited right now.'), findsOneWidget);
+    expect(find.text('The server is rate-limiting right now.'), findsOneWidget);
     expect(containing('is what this step teaches.'), findsOneWidget);
   });
 

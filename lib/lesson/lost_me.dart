@@ -35,9 +35,16 @@ class LostMePicker extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _Concept(study: study, row: row),
                 ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: AppButton('None of these', onPressed: study.noneOfThese),
+              Wrap(
+                spacing: 8,
+                children: [
+                  AppButton('None of these', onPressed: study.noneOfThese),
+                  if (study.turns.reading)
+                    AppButton(
+                      'Explain it differently',
+                      onPressed: study.reexplain,
+                    ),
+                ],
               ),
             ],
             if (rows.isEmpty || state.none)

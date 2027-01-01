@@ -22,7 +22,9 @@ add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 # libflutter_linux_gtk.so exports its own copy of the C++ unwinder. If it is
 # searched first, an exception thrown inside a plugin (flutter_secure_storage
 # with no keyring) aborts the app instead of reaching the plugin's catch.
-# Listing libgcc_s ahead of it makes the system unwinder win.
+# Listing libgcc_s ahead of it makes the system unwinder win. --no-as-needed is
+# required: nothing before it on the link line refers to it, so it would be
+# dropped.
 target_link_options(${BINARY_NAME} PRIVATE
   "LINKER:--push-state,--no-as-needed" "-lgcc_s" "LINKER:--pop-state")
 

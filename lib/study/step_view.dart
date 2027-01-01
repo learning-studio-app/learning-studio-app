@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../lesson/thread_view.dart';
+import '../lesson/turn_view.dart';
+import '../lesson/turns.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
@@ -30,8 +33,8 @@ class StepContent extends StatelessWidget {
     this.recap,
   });
 
-  /// The lesson facts at the top of the recap page (R22.6).
-  final Widget? recap;
+  /// Wraps the authored recap in the lesson's facts (R22.6).
+  final Widget Function(Widget body)? recap;
 
   final StudyController study;
   final StepView step;
@@ -45,6 +48,13 @@ class StepContent extends StatelessWidget {
   Widget _pad(Widget child) => Padding(
     padding: EdgeInsets.symmetric(horizontal: inset),
     child: child,
+  );
+
+  /// The model's words under a scripted one; nothing without a turn.
+  Widget _model(TurnPlace place) => PageTurn(
+    study: study,
+    place: place,
+    stored: (messages) => ThreadView(study: study, messages: messages),
   );
 
   Widget _md(BuildContext context, String source, {TextStyle? style}) =>
@@ -82,23 +92,63 @@ class StepContent extends StatelessWidget {
       if (prediction != null) {
         if (study.withTeacher) {
           children.add(_pad(TeacherLineView(prediction.promptMd)));
+          children.add(_pad(_model(TurnPlace.opening)));
           children.add(const SizedBox(height: 16));
         }
         children.add(
-          _pad(PredictionOutcome(study: study, step: step, showOwn: !margin)),
+          _pad(
+            _Reveal(
+              study: study,
+              segmentId: step.segmentId,
+              child: PredictionOutcome(
+                study: study,
+                step: step,
+                showOwn: !margin,
+              ),
+            ),
+          ),
         );
         children.add(const SizedBox(height: 24));
       }
-      if (facts != null) {
-        children.add(_pad(facts));
-        children.add(const SizedBox(height: 24));
-      } else if (line != null && line.textMd != prediction?.promptMd) {
-        children.add(_pad(TeacherLineView(line.textMd)));
-        children.add(const SizedBox(height: 20));
+      if (facts == null) {
+        if (line != null && line.textMd != prediction?.promptMd) {
+          children.add(_pad(TeacherLineView(line.textMd)));
+        }
+        // On a predicted step the greeting stays under the question above.
+        if (study.withTeacher && prediction == null) {
+          children.add(_pad(_model(TurnPlace.opening)));
+        }
+        if (line != null && line.textMd != prediction?.promptMd) {
+          children.add(const SizedBox(height: 20));
+        }
       }
-      children.addAll(
-        _content(context, media, said: line?.includesBody ?? false),
-      );
+      if (facts == null) {
+        children.addAll(
+          _content(context, media, said: line?.includesBody ?? false),
+        );
+      } else {
+        // Facts, the authored recap, then the hand-off (UX §5.5).
+        children.add(
+          _pad(
+            facts(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (step.bodyMd.trim().isNotEmpty) MarkdownView(step.bodyMd),
+                  if (step.sources.isNotEmpty) ...[
+                    const SectionTitle('Sources', top: 24),
+                    ResourceList(step.sources),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+      // The model's close comes after all of it.
+      if (step.kind == StepKind.recap && study.withTeacher) {
+        children.add(_pad(_model(TurnPlace.closing)));
+      }
     }
 
     final body = Column(
@@ -261,6 +311,37 @@ class StepContent extends StatelessWidget {
             ),
           ),
         ];
+}
+
+/// Brings the comparison into view after a prediction is revealed: the content
+/// it replaced was taller, so it would otherwise start above the screen.
+class _Reveal extends StatefulWidget {
+  const _Reveal({
+    required this.study,
+    required this.segmentId,
+    required this.child,
+  });
+  final StudyController study;
+  final String segmentId;
+  final Widget child;
+
+  @override
+  State<_Reveal> createState() => _RevealState();
+}
+
+class _RevealState extends State<_Reveal> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.study.reveal != widget.segmentId) return;
+    widget.study.reveal = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) revealInPage(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class ResourceList extends StatelessWidget {

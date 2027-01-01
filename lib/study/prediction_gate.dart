@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
+import '../lesson/thread_view.dart';
+import '../lesson/turn_view.dart';
+import '../lesson/turns.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
@@ -56,6 +59,11 @@ class _PredictionGateState extends State<PredictionGate> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TeacherLineView(prediction.promptMd),
+        PageTurn(
+          study: study,
+          place: TurnPlace.opening,
+          stored: (messages) => ThreadView(study: study, messages: messages),
+        ),
         const SizedBox(height: 16),
         OwnBlock(
           child: Column(
@@ -190,6 +198,16 @@ class PredictionOutcome extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
+          // R23.2b: the model's feedback sits under the comparison.
+          PageTurn(
+            study: study,
+            place: TurnPlace.feedback,
+            top: 0,
+            stored: (messages) => Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: ThreadView(study: study, messages: messages),
+            ),
+          ),
           Semantics(
             container: true,
             explicitChildNodes: true,

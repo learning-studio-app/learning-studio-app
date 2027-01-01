@@ -8,6 +8,7 @@ import '../theme/theme.dart';
 import 'app_controller.dart';
 import 'layout.dart';
 import 'shell.dart';
+import 'window_controls.dart';
 
 class LearningStudioApp extends StatefulWidget {
   const LearningStudioApp({super.key, required this.controller});
@@ -89,7 +90,7 @@ class _LearningStudioAppState extends State<LearningStudioApp> {
               reduceMotion: media.disableAnimations,
               readingStep: app.settings.readingSize,
             ),
-            child: child!,
+            child: WindowControlsInset(child: child!),
           );
         },
         home: const AppShell(),

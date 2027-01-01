@@ -11,6 +11,7 @@ const _shortcuts = [
   ('→ or N, ← or P', 'Next and previous step'),
   ('O', 'Outline'),
   ('/', 'Reply or ask'),
+  ('.', 'Stop a reply'),
   ('Shift + Esc', 'Full-height conversation'),
   ('F', 'Focus'),
   ('Space or K', 'Play or pause an animation'),
@@ -184,6 +185,9 @@ bool _studyKey(
       study.notify();
     case LogicalKeyboardKey.slash:
       study.openAsk();
+    case LogicalKeyboardKey.period:
+      if (!study.turns.speaking) return false;
+      study.turns.stop();
     case LogicalKeyboardKey.keyF:
       if (!context.layout.expanded) return false;
       study

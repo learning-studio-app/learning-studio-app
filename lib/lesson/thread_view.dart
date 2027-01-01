@@ -8,6 +8,7 @@ import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/teacher_line.dart';
 import 'ask_result.dart';
+import 'turn_text.dart';
 
 /// One page's conversation, oldest first (UX §6.2).
 class ThreadView extends StatelessWidget {
@@ -16,7 +17,11 @@ class ThreadView extends StatelessWidget {
     required this.study,
     required this.messages,
     this.latestKey,
+    this.offers = false,
   });
+
+  /// Offer **Explain it differently** after the model's newest answer.
+  final bool offers;
 
   final StudyController study;
   final List<ThreadMessage> messages;
@@ -31,14 +36,31 @@ class ThreadView extends StatelessWidget {
     );
     var latest = messages.lastIndexWhere((m) => m.role == MessageRole.learner);
     if (latest < 0) latest = messages.length - 1;
+    final asked = messages.lastIndexWhere((m) => m.role == MessageRole.learner);
+    final answered = messages.lastIndexWhere((m) => m.model != null) > asked;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < messages.length; i++)
+        for (var i = 0; i < messages.length; i++) ...[
           Padding(
             key: i == latest ? latestKey : null,
             padding: EdgeInsets.only(top: i == 0 ? 0 : 16),
             child: _turn(context, i, i == lastTeacher),
+          ),
+          if (study.turns.afterMiss.contains(messages[i].msgId))
+            const Padding(
+              padding: EdgeInsets.only(top: 16),
+              child: TeacherVoice(tag: fromCourse, child: Text(answerKeyLine)),
+            ),
+        ],
+        if (offers && answered && study.turns.reading && !study.turns.busy)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(
+              'Explain it differently',
+              kind: ButtonKind.outlined,
+              onPressed: study.reexplain,
+            ),
           ),
       ],
     );
@@ -87,7 +109,10 @@ class ThreadView extends StatelessWidget {
     final link = m.stepLink;
     return TeacherVoice(
       tag: switch (m.source) {
-        MessageSource.model => model?.model,
+        MessageSource.model when model != null => sourceTag(
+          model.model,
+          model.host,
+        ),
         MessageSource.onDeviceCheck => onDeviceTag,
         _ => fromCourse,
       },
@@ -112,20 +137,9 @@ class ThreadView extends StatelessWidget {
               ),
             ),
           if (m.stopped) Text('stopped', style: context.text.small),
-          if (model != null) Text(_usage(model), style: context.text.small),
+          if (model != null) Text(usageLine(model), style: context.text.small),
         ],
       ),
     );
-  }
-
-  String _usage(ModelTag tag) {
-    final tokens = tag.inputTokens == null || tag.outputTokens == null
-        ? 'tokens unknown'
-        : '${tag.inputTokens} in · ${tag.outputTokens} out tokens';
-    return [
-      tokens,
-      if (tag.host == HostClass.thisDevice) 'on this device',
-      if (tag.costUsd != null) '\$${tag.costUsd!.toStringAsFixed(4)}',
-    ].join(' · ');
   }
 }

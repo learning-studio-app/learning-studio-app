@@ -63,9 +63,7 @@ class QuizQuestion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = study.quizState(quiz);
-    final closed = state.retrying
-        ? const <String>[]
-        : state.result?.closedGaps ?? const [];
+    final closed = state.retrying ? const <String>[] : state.closed;
     final card = QuizCard(
       quiz: quiz,
       state: state,
@@ -73,6 +71,20 @@ class QuizQuestion extends StatelessWidget {
       changed: study.notify,
       onCheck: () => study.check(quiz),
       onRetry: () => study.retry(quiz),
+      // With a model the reasoning goes to it; without one, to the course.
+      reasoning: !study.turns.on
+          ? null
+          : state.followedUp
+          ? LinkText('In the conversation', onTap: study.openDrawer)
+          : state.telling
+          ? _Telling(study: study, quiz: quiz, state: state)
+          : AppButton(
+              'Tell me your reasoning',
+              onPressed: () {
+                state.telling = true;
+                study.notify();
+              },
+            ),
       onAskReasoning: () {
         final choice = state.selected ?? 0;
         study.openAsk(
@@ -106,6 +118,7 @@ class QuizCard extends StatelessWidget {
     required this.onCheck,
     this.onRetry,
     this.onAskReasoning,
+    this.reasoning,
     this.confidenceNeeded = false,
   });
 
@@ -116,6 +129,9 @@ class QuizCard extends StatelessWidget {
   final VoidCallback onCheck;
   final VoidCallback? onRetry;
   final VoidCallback? onAskReasoning;
+
+  /// What the sure-but-wrong callout offers in place of that button.
+  final Widget? reasoning;
   final bool confidenceNeeded;
 
   @override
@@ -182,7 +198,9 @@ class QuizCard extends StatelessWidget {
                     'You were sure of this one. That is worth a closer look.',
                     style: context.text.label,
                   ),
-                  if (onAskReasoning != null)
+                  if (reasoning != null)
+                    reasoning!
+                  else if (onAskReasoning != null)
                     AppButton(
                       'Ask about my reasoning',
                       onPressed: onAskReasoning,
@@ -230,6 +248,16 @@ class QuizCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Tappable(
+        // One name with the parts kept apart, not "C49,408✓ Correct".
+        label: [
+          _letters[i],
+          inlineSpan(
+            context,
+            quiz.choices[i],
+            context.text.bodySmall,
+          ).toPlainText(),
+          if (tag != null) tag.substring(2),
+        ].join(', '),
         onTap: verdict != null
             ? null
             : () {
@@ -323,5 +351,64 @@ class _ReasoningState extends State<_Reasoning> {
       widget.state.reasoning = v;
       setState(() {});
     },
+  );
+}
+
+/// The field behind **Tell me your reasoning**.
+class _Telling extends StatefulWidget {
+  const _Telling({
+    required this.study,
+    required this.quiz,
+    required this.state,
+  });
+  final StudyController study;
+  final QuizView quiz;
+  final QuizState state;
+
+  @override
+  State<_Telling> createState() => _TellingState();
+}
+
+class _TellingState extends State<_Telling> {
+  late final _text = TextEditingController(text: widget.state.reasoning);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final reasoning = _text.text.trim();
+    if (reasoning.isEmpty) return;
+    widget.study.followUp(widget.quiz, reasoning);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _text,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 6,
+          maxLength: 600,
+          style: context.text.bodySmall,
+          decoration: const InputDecoration(hintText: 'Your reasoning'),
+          onChanged: (v) {
+            widget.state.reasoning = v;
+            setState(() {});
+          },
+        ),
+        AppButton(
+          'Send to the model',
+          kind: ButtonKind.outlined,
+          onPressed: _text.text.trim().isEmpty ? null : _send,
+        ),
+      ],
+    ),
   );
 }

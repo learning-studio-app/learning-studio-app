@@ -6,7 +6,8 @@ import 'package:learning_studio/src/rust/api/studio.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 
 const seriesId = 'llm-research-engineer-2027';
-const _courseDir = '/home/claude/course-llm-research-engineer';
+final _courseDir =
+    Platform.environment['LS_COURSE_DIR'] ?? '../course-llm-research-engineer';
 final _now = DateTime.utc(2027, 1, 12, 9);
 
 Map<String, dynamic> _json(String name) =>
@@ -108,16 +109,17 @@ class FakeStudio implements Studio {
   final Map<String, ConceptStatus> statuses = {};
   final List<String> calls = [];
   String? position;
+
+  /// The resumed step opens with the core's re-entry line (R22.1).
+  bool reentry = false;
   AppSettings appSettings = const AppSettings(
     theme: ThemeChoice.system,
     readingSize: 2,
-    tutorModel: 'claude-opus-5-6',
     pace: Pace.withTeacher,
     providers: [],
     replyLimit: 40,
   );
   final _held = <StreamController<DownloadProgress>>[];
-  ErrorKind? tutorFails;
 
   List<Map<String, dynamic>> get segments => _list(_l01['segments']);
 
@@ -143,6 +145,9 @@ class FakeStudio implements Studio {
   // to each stage; [todayFails] makes `today` throw.
 
   bool todayFails = false;
+
+  /// The end of L01 was reached with steps still open (`TodayView.next`).
+  bool reachedEnd = false;
   bool remedialNote = false;
 
   void todayAt(TodayStage stage) {
@@ -236,6 +241,7 @@ class FakeStudio implements Studio {
       resume: resume,
       dueCount: due,
       dueMin: due.toDouble(),
+      next: reachedEnd ? _row('L02') : null,
       topGap: gap,
     );
   }
@@ -424,12 +430,9 @@ class FakeStudio implements Studio {
     return LectureStatus.notStarted;
   }
 
+  /// `added_min` is what is still to do: finished reviews drop out of it.
   double _added(String id) => ops
-      .where(
-        (o) =>
-            o.lecture == id &&
-            (o.status == OpStatus.active || o.status == OpStatus.completed),
-      )
+      .where((o) => o.lecture == id && o.status == OpStatus.active)
       .fold(0.0, (a, o) => a + o.est);
 
   LectureRow _row(String id) {
@@ -614,7 +617,15 @@ class FakeStudio implements Studio {
           _list<String>(content['resource_ids']).contains(r['resource_id']),
     );
     return StepView(
-      opening: _opening(s, kind),
+      opening: switch (_opening(s, kind)) {
+        final line when reentry && s['segment_id'] == position => TeacherLine(
+          textMd:
+              'Picking up at step ${segments.indexOf(s) + 1} of '
+              '${segments.length}: ${s['title']}. ${line?.textMd ?? ''}',
+          includesBody: line?.includesBody ?? false,
+        ),
+        final line => line,
+      },
       replyCount: _threadOf(id).length,
       segmentId: id,
       number: number,
@@ -1044,7 +1055,7 @@ class FakeStudio implements Studio {
       alreadyInPlace: inPlace,
       stopId: stop,
     );
-    _pageOf[qid] = request.segmentId ?? '';
+    _pageOf[qid] = request.pageId ?? request.segmentId ?? '';
     _say(_pageOf[qid]!, MessageRole.learner, request.questionText);
     _say(_pageOf[qid]!, MessageRole.teacher, '', result: result);
     return _asked[request.requestId] = result;
@@ -1222,6 +1233,7 @@ class FakeStudio implements Studio {
     required String lectureId,
     required String segmentId,
     required String conceptId,
+    String? pageId,
   }) async {
     calls.add('lostOn $segmentId $conceptId');
     final title = _ref(conceptId).title;
@@ -1231,8 +1243,8 @@ class FakeStudio implements Studio {
       segmentId: segmentId,
       questionText: 'What is $title?',
     );
-    _say(segmentId, MessageRole.learner, title);
-    _say(segmentId, MessageRole.teacher, '', result: result);
+    _say(pageId ?? segmentId, MessageRole.learner, title);
+    _say(pageId ?? segmentId, MessageRole.teacher, '', result: result);
     return result;
   }
 
@@ -1241,6 +1253,7 @@ class FakeStudio implements Studio {
     required String seriesId,
     required String questionId,
     required String conceptId,
+    String? pageId,
   }) async {
     final result = AskResult(
       questionId: questionId,
@@ -1249,7 +1262,12 @@ class FakeStudio implements Studio {
       added: const [],
       alreadyInPlace: false,
     );
-    _say(_pageOf[questionId] ?? '', MessageRole.teacher, '', result: result);
+    _say(
+      pageId ?? _pageOf[questionId] ?? '',
+      MessageRole.teacher,
+      '',
+      result: result,
+    );
     return result;
   }
 
@@ -1346,7 +1364,273 @@ class FakeStudio implements Studio {
     );
   }
 
+  // Model turns: a scripted stream with switches for each outcome.
+
+  /// Makes a model active; call before the app starts.
+  void useModel({
+    ProviderKind kind = ProviderKind.local,
+    String model = 'llama3.2',
+    String url = 'http://localhost:11434/v1',
+    int? replyLimit = 40,
+  }) {
+    appSettings = AppSettings(
+      theme: appSettings.theme,
+      readingSize: appSettings.readingSize,
+      pace: appSettings.pace,
+      providers: [ProviderProfile(kind: kind, baseUrl: url, model: model)],
+      activeProvider: kind,
+      replyLimit: replyLimit,
+    );
+  }
+
+  final List<TurnRequest> turnRequests = [];
+  final Map<TurnKind, String> replies = {
+    TurnKind.answer: 'A Jacobian collects every partial derivative.',
+    TurnKind.predictionFeedback:
+        'You had the direction right; you missed the memory it costs.',
+    TurnKind.reasoningFollowup:
+        'The step that fails is counting one pass per output.',
+    TurnKind.reexplain: 'Take one weight first, then all of them.',
+    TurnKind.lessonOpen: 'Good to see you. Keep the Jacobian in mind today.',
+    TurnKind.lessonClose: 'The Jacobian was the hard part; it returns in L04.',
+  };
+
+  /// The next turns fail this way.
+  FailureKind? turnFails;
+
+  /// Failures since the last success or [retryModel]; three fall back.
+  int failures = 0;
+
+  /// Turns stream their first words and then wait for [releaseTurn] or Stop.
+  bool holdTurns = false;
+
+  /// Nothing is sent until the learner agrees to go past this many.
+  int? limitAt;
+
+  /// Directives of the next reply (R23.5).
+  String? offerCheck;
+  String? offerStep;
+  bool? planUpdated;
+
+  Completer<void>? _hold;
+  bool _halted = false;
+
+  /// Lets a held turn finish.
+  void releaseTurn() => _hold?.complete();
+
+  ModelTag _tag() => ModelTag(
+    provider: appSettings.activeProvider!,
+    model: appSettings.providers.first.model,
+    host: hostClass(baseUrl: appSettings.providers.first.baseUrl),
+    inputTokens: BigInt.from(1240),
+    outputTokens: BigInt.from(182),
+  );
+
+  @override
+  Stream<TurnEvent> teacherTurn({
+    required TurnRequest request,
+    String? apiKey,
+  }) async* {
+    turnRequests.add(request);
+    _halted = false;
+    final limit = limitAt;
+    if (limit != null && !request.pastLimit) {
+      yield TurnEvent.limitReached(replies: limit);
+      return;
+    }
+    final fail = turnFails;
+    if (fail != null) {
+      yield TurnEvent.failed(
+        TurnFailure(
+          kind: fail,
+          status: fail == FailureKind.server ? 500 : null,
+          host: 'localhost:11434',
+          fellBack: ++failures >= 3,
+        ),
+      );
+      return;
+    }
+    failures = 0;
+    final words = replies[request.kind]!.split(' ');
+    var text = words.take(3).join(' ');
+    yield TurnEvent.text(text);
+    if (holdTurns) {
+      final hold = _hold = Completer<void>();
+      await hold.future;
+      _hold = null;
+    }
+    if (!_halted) {
+      final rest = ' ${words.skip(3).join(' ')}';
+      text += rest;
+      yield TurnEvent.text(rest);
+    }
+    ThreadMessage message(
+      String body, {
+      QuizView? check,
+      StepLink? link,
+      ModelTag? model,
+      AskResult? result,
+      bool? updated,
+    }) => ThreadMessage(
+      msgId: 'M-${++_messages}',
+      at: _now.toIso8601String(),
+      pageId: request.pageId,
+      role: MessageRole.teacher,
+      source: model == null ? MessageSource.onDeviceCheck : MessageSource.model,
+      textMd: body,
+      model: model,
+      check: check,
+      stepLink: link,
+      askResult: result,
+      planUpdated: updated,
+      stopped: model != null && _halted,
+    );
+    final link = offerStep == null
+        ? null
+        : segments.indexWhere((s) => s['segment_id'] == offerStep);
+    final stored = [
+      message(
+        text,
+        model: _tag(),
+        check: offerCheck == null ? null : _quiz(offerCheck!),
+        link: link == null
+            ? null
+            : StepLink(
+                segmentId: offerStep!,
+                number: link + 1,
+                title: segments[link]['title'] as String,
+              ),
+      ),
+      if (planUpdated != null)
+        message(
+          '',
+          updated: planUpdated,
+          result: _planned(
+            request.questionId ?? 'Q-model',
+            'math.jacobian',
+            segmentId: request.pageId,
+            questionText: 'What is a Jacobian?',
+          ),
+        ),
+    ];
+    offerCheck = offerStep = null;
+    planUpdated = null;
+    (threads[request.pageId] ??= []).addAll(stored);
+    yield TurnEvent.done(messages: stored);
+  }
+
+  @override
+  Future<void> stopTurn({required String turnId}) async {
+    calls.add('stopTurn');
+    _halted = true;
+    if (!(_hold?.isCompleted ?? true)) _hold!.complete();
+  }
+
+  @override
+  Future<void> retryModel() async {
+    calls.add('retryModel');
+    failures = 0;
+  }
+
+  @override
+  Future<LessonUsage> lessonUsage({
+    required String seriesId,
+    required String lectureId,
+  }) async {
+    final tags = [
+      for (final thread in threads.values)
+        for (final m in thread) ?m.model,
+    ];
+    BigInt sum(BigInt? Function(ModelTag) of) =>
+        tags.fold(BigInt.zero, (a, t) => a + (of(t) ?? BigInt.zero));
+    return LessonUsage(
+      replies: tags.length,
+      inputTokens: sum((t) => t.inputTokens),
+      outputTokens: sum((t) => t.outputTokens),
+    );
+  }
+
   // ===================================================== end of dev C section
+
+  // ==========================================================================
+  // Model providers (increment 3, dev D).
+  // ==========================================================================
+
+  /// What `testProvider` ends in; null means the model answered.
+  FailureKind? providerFails;
+  int? providerStatus;
+
+  /// `listModels` throws this kind.
+  ErrorKind? modelListFails;
+  List<ModelInfo> models = const [
+    ModelInfo(id: 'llama3.2:3b'),
+    ModelInfo(id: 'qwen3:8b', name: 'Qwen 3 8B'),
+  ];
+
+  /// Keys the provider calls were given, newest last.
+  final List<String?> keysSent = [];
+
+  /// The core's rules (R17.3), roughly.
+  @override
+  HostClass hostClass({required String baseUrl}) {
+    StudioError invalid(String message) =>
+        StudioError(kind: ErrorKind.invalid, message: message);
+    final uri = Uri.tryParse(baseUrl.trim());
+    if (uri == null || uri.host.isEmpty || !uri.scheme.startsWith('http')) {
+      throw invalid('Enter an address that starts with https:// or http://.');
+    }
+    if (uri.userInfo.isNotEmpty) {
+      throw invalid('The address must not contain a user name or password.');
+    }
+    final host = uri.host;
+    final mine = RegExp(r'^(10|192\.168|169\.254|172\.(1[6-9]|2\d|3[01]))\.');
+    final found =
+        host == 'localhost' || host.startsWith('127.') || host == '::1'
+        ? HostClass.thisDevice
+        : mine.hasMatch(host) || host.endsWith('.local')
+        ? HostClass.yourNetwork
+        : HostClass.internet;
+    if (uri.scheme == 'http' && found == HostClass.internet) {
+      throw invalid('Use https for servers outside your network.');
+    }
+    return found;
+  }
+
+  @override
+  Future<List<ModelInfo>> listModels({
+    required ProviderKind kind,
+    required String baseUrl,
+    String? apiKey,
+  }) async {
+    keysSent.add(apiKey);
+    if (modelListFails case final error?) {
+      throw StudioError(kind: error, message: 'list failed');
+    }
+    return models;
+  }
+
+  @override
+  Future<ProviderTest> testProvider({
+    required ProviderProfile profile,
+    String? apiKey,
+  }) async {
+    keysSent.add(apiKey);
+    final uri = Uri.parse(profile.baseUrl);
+    return ProviderTest(
+      failure: providerFails == null
+          ? null
+          : TurnFailure(
+              kind: providerFails!,
+              status: providerStatus,
+              host: '${uri.host}:${uri.port}',
+              fellBack: false,
+            ),
+      latencyMs: 840,
+      model: profile.model,
+    );
+  }
+
+  // ===================================================== end of dev D section
 
   // ------------------------------------------------------------ review
 
@@ -1565,29 +1849,6 @@ class FakeStudio implements Studio {
   Future<void> startFresh() async {
     calls.add('startFresh');
     corrupt = false;
-  }
-
-  @override
-  Future<void> testTutorKey({required String apiKey}) async {
-    if (offline) {
-      throw const StudioError(kind: ErrorKind.offline, message: 'offline');
-    }
-    if (apiKey.contains('bad')) {
-      throw const StudioError(kind: ErrorKind.keyRejected, message: '401');
-    }
-  }
-
-  @override
-  Stream<TutorEvent> askTutor({
-    required String seriesId,
-    required String questionId,
-    required String apiKey,
-  }) async* {
-    final fail = tutorFails ?? (offline ? ErrorKind.offline : null);
-    if (fail != null) throw StudioError(kind: fail, message: fail.name);
-    yield const TutorEvent.text('The Jacobian holds one partial derivative ');
-    yield const TutorEvent.text('per output and input.');
-    yield const TutorEvent.done(TutorOutcome.noChange());
   }
 }
 

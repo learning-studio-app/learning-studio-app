@@ -56,9 +56,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<TurnEvent> dco_decode_StreamSink_turn_event_Sse(dynamic raw);
 
   @protected
-  RustStreamSink<TutorEvent> dco_decode_StreamSink_tutor_event_Sse(dynamic raw);
-
-  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -174,9 +171,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TurnRequest dco_decode_box_autoadd_turn_request(dynamic raw);
-
-  @protected
-  TutorOutcome dco_decode_box_autoadd_tutor_outcome(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_u_16(dynamic raw);
@@ -575,12 +569,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TurnRequest dco_decode_turn_request(dynamic raw);
 
   @protected
-  TutorEvent dco_decode_tutor_event(dynamic raw);
-
-  @protected
-  TutorOutcome dco_decode_tutor_outcome(dynamic raw);
-
-  @protected
   int dco_decode_u_16(dynamic raw);
 
   @protected
@@ -629,11 +617,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<TurnEvent> sse_decode_StreamSink_turn_event_Sse(
-    SseDeserializer deserializer,
-  );
-
-  @protected
-  RustStreamSink<TutorEvent> sse_decode_StreamSink_tutor_event_Sse(
     SseDeserializer deserializer,
   );
 
@@ -765,11 +748,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TurnRequest sse_decode_box_autoadd_turn_request(SseDeserializer deserializer);
-
-  @protected
-  TutorOutcome sse_decode_box_autoadd_tutor_outcome(
-    SseDeserializer deserializer,
-  );
 
   @protected
   int sse_decode_box_autoadd_u_16(SseDeserializer deserializer);
@@ -1214,12 +1192,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TurnRequest sse_decode_turn_request(SseDeserializer deserializer);
 
   @protected
-  TutorEvent sse_decode_tutor_event(SseDeserializer deserializer);
-
-  @protected
-  TutorOutcome sse_decode_tutor_outcome(SseDeserializer deserializer);
-
-  @protected
   int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
@@ -1276,12 +1248,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_turn_event_Sse(
     RustStreamSink<TurnEvent> self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_StreamSink_tutor_event_Sse(
-    RustStreamSink<TutorEvent> self,
     SseSerializer serializer,
   );
 
@@ -1480,12 +1446,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_turn_request(
     TurnRequest self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_box_autoadd_tutor_outcome(
-    TutorOutcome self,
     SseSerializer serializer,
   );
 
@@ -2019,12 +1979,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_turn_request(TurnRequest self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_tutor_event(TutorEvent self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_tutor_outcome(TutorOutcome self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);

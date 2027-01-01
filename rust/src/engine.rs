@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde_json::{json, Value};
 
-use crate::course::{Course, Lecture};
+use crate::course::{Concept, Course, Lecture};
 use crate::policy::{probe_name, Policy};
 use crate::util::{f, list, num, opt_num, round4, s};
 
@@ -245,8 +245,55 @@ pub fn detect_concepts(course: &Course, question: &str) -> Vec<Hit> {
             .then(a.tier.total_cmp(&b.tier))
             .then_with(|| collate_key(&a.concept_id).cmp(&collate_key(&b.concept_id)))
     });
+    // A question that spells out a concept's own title means that concept, whatever shorter
+    // keyword of another concept it also contains. The plugin's vectors never do this.
+    // Applied only when another concept would otherwise come first.
+    let named = named_title(course, &q)
+        .filter(|(c, _)| best.first().is_none_or(|h| h.concept_id != c.concept_id));
+    if let Some((concept, length)) = named {
+        let hit = Hit {
+            concept_id: concept.concept_id.clone(),
+            matched: concept.title.clone(),
+            length,
+            focus: true,
+            tier: concept.tier,
+            confidence: 1.0,
+        };
+        best.retain(|h| h.concept_id != hit.concept_id);
+        best.insert(0, hit);
+    }
     best.truncate(6);
     best
+}
+
+/// Words of a text for title matching: lower case, without plural or "-ing" endings.
+fn stems(text: &str) -> Vec<String> {
+    lower(text)
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            let w = w.strip_suffix("ing").filter(|s| s.len() >= 4).unwrap_or(w);
+            let w = w.strip_suffix('s').filter(|s| s.len() >= 3).unwrap_or(w);
+            w.to_string()
+        })
+        .collect()
+}
+
+/// The concept whose title, without its parenthesis or subtitle, the question quotes word
+/// for word (two words or more); the longest such title wins.
+fn named_title<'a>(course: &'a Course, question: &str) -> Option<(&'a Concept, usize)> {
+    let words = stems(question);
+    course
+        .graph
+        .list
+        .iter()
+        .filter_map(|c| {
+            let core = c.title.split(['(', ':']).next().unwrap_or_default();
+            let title = stems(core);
+            let quoted = title.len() >= 2 && words.windows(title.len()).any(|w| w == title);
+            quoted.then(|| (c, core.trim().encode_utf16().count()))
+        })
+        .max_by_key(|(_, length)| *length)
 }
 
 pub fn lecture_tier(lecture: Option<&Lecture>, segment_id: Option<&str>) -> f64 {

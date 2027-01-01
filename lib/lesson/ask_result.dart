@@ -11,10 +11,6 @@ import '../widgets/marks.dart';
 import '../widgets/teacher_line.dart';
 import 'ask_text.dart';
 
-/// Whether any model would read the learner's words.
-bool hasModel(AppController app) =>
-    app.apiKey != null || app.settings.activeProvider != null;
-
 /// The on-device result of one message (UX §6.3), as a teacher turn's body.
 class OnDeviceResult extends StatelessWidget {
   const OnDeviceResult({
@@ -42,7 +38,8 @@ class OnDeviceResult extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final app = AppScope.of(context);
-    final model = hasModel(app);
+    // False once the teacher is back to the course, so nothing claims more.
+    final model = study.turns.reading;
     final classification = result.classification;
     final matched = classification != null && !result.lowConfidence;
     final severity = matched ? classification.severity : null;
@@ -54,8 +51,7 @@ class OnDeviceResult extends StatelessWidget {
     ].contains(severity);
     final explanation = result.shortExplanationMd;
     final moreKey = 'more:$msgId';
-    final more = study.open.contains(moreKey) || !context.layout.compact;
-    final tutor = study.tutors[result.questionId];
+    final more = study.open.contains(moreKey);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -100,18 +96,46 @@ class OnDeviceResult extends StatelessWidget {
           const SizedBox(height: 4),
           if (more)
             MarkdownView(explanation, style: context.text.bodySmall)
-          else ...[
-            Text(
-              explanation,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.bodySmall,
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final painter = TextPainter(
+                  text: TextSpan(
+                    text: explanation,
+                    style: context.text.bodySmall,
+                  ),
+                  maxLines: 4,
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                )..layout(maxWidth: constraints.maxWidth);
+                final cut = painter.didExceedMaxLines;
+                painter.dispose();
+                if (!cut) {
+                  return MarkdownView(
+                    explanation,
+                    style: context.text.bodySmall,
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      explanation,
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall,
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: LinkText(
+                        'More',
+                        onTap: () => study.toggle(moreKey),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: LinkText('More', onTap: () => study.toggle(moreKey)),
-            ),
-          ],
         ],
         const SizedBox(height: 12),
         for (final line in changeLines(result, study.lectureId))
@@ -128,7 +152,7 @@ class OnDeviceResult extends StatelessWidget {
                   kind: ButtonKind.outlined,
                   onPressed: () => _choose(context),
                 ),
-                if (!model)
+                if (!study.turns.modelActive)
                   AppButton(
                     'Set up a model',
                     onPressed: () => app.push(Screen.settings),
@@ -146,10 +170,6 @@ class OnDeviceResult extends StatelessWidget {
               ],
             ],
           ),
-        ],
-        if (tutor != null && newest) ...[
-          const Rule(space: 12),
-          _Tutor(study: study, questionId: result.questionId, state: tutor),
         ],
       ],
     );
@@ -217,57 +237,5 @@ class OnDeviceResult extends StatelessWidget {
     if (chosen != null) {
       await study.chooseConcept(result.questionId, chosen);
     }
-  }
-}
-
-class _Tutor extends StatelessWidget {
-  const _Tutor({
-    required this.study,
-    required this.questionId,
-    required this.state,
-  });
-  final StudyController study;
-  final String questionId;
-  final TutorState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final error = state.error == null ? null : tutorError(state.error!);
-    final waiting = state.running && state.text.isEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Tutor', style: context.text.small),
-        const SizedBox(height: 4),
-        if (waiting)
-          Text('Tutor is reading your question…', style: context.text.label),
-        if (state.text.isNotEmpty)
-          MarkdownView(
-            state.running && !context.layout.reduceMotion
-                ? '${state.text}▍'
-                : state.text,
-            style: context.text.bodySmall,
-          ),
-        if (state.outcome != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              tutorStatus(state.outcome!, study.lectureId),
-              style: context.text.small.copyWith(color: context.colors.ink2),
-            ),
-          ),
-        if (error != null) ...[
-          Text(error.$1, style: context.text.label),
-          if (error.$2)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: AppButton(
-                'Try again',
-                onPressed: () => study.askTutor(questionId),
-              ),
-            ),
-        ],
-      ],
-    );
   }
 }

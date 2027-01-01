@@ -431,7 +431,8 @@ void main() {
             home: Scaffold(
               body: StudyPage(
                 controller: h.app.study!,
-                recapBuilder: (context, study) => const Text('the facts'),
+                recapBuilder: (context, study, body) =>
+                    Column(children: [const Text('the facts'), body]),
               ),
             ),
           ),

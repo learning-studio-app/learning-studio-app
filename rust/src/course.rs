@@ -372,6 +372,8 @@ pub struct Segment {
     pub concept_ids: Vec<String>,
     pub content: Value,
     pub prediction: Option<Prediction>,
+    /// Authored notes for a model teacher; never shown.
+    pub tutor_context: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -412,6 +414,14 @@ pub struct Exercise {
     pub raw: Value,
 }
 
+/// A worked example from `tutor_guidance.contrasts`.
+#[derive(Debug, Clone)]
+pub struct Contrast {
+    pub segment_id: String,
+    pub question: String,
+    pub response: String,
+}
+
 #[derive(Debug, Clone)]
 pub struct Lecture {
     pub lecture_id: String,
@@ -435,6 +445,7 @@ pub struct Lecture {
     pub resources: Vec<Resource>,
     pub exercises: Vec<Exercise>,
     pub quizzes: Vec<Quiz>,
+    pub contrasts: Vec<Contrast>,
     pub base_version: String,
     pub base_sha256: String,
 }
@@ -598,6 +609,7 @@ fn lecture(raw: &Value, index: &Value, number: u32, bytes: &[u8], status: &str) 
             concept_ids: safe("concept_ids"),
             content: seg.get("content").cloned().unwrap_or(Value::Null),
             prediction,
+            tutor_context: string(seg, "tutor_context"),
             segment_id,
         });
     }
@@ -711,6 +723,16 @@ fn lecture(raw: &Value, index: &Value, number: u32, bytes: &[u8], status: &str) 
         objectives,
         builds_on_math: builds("math"),
         builds_on_mental_model: builds("mental_model"),
+        contrasts: raw
+            .get("tutor_guidance")
+            .map_or(&[][..], |g| list(g, "contrasts"))
+            .iter()
+            .map(|c| Contrast {
+                segment_id: string(c, "segment_id"),
+                question: string(c, "question"),
+                response: string(c, "response"),
+            })
+            .collect(),
         handoff_md: raw
             .get("feeds_into")
             .and_then(|f| s(f, "handoff_md"))

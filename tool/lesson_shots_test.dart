@@ -1,13 +1,17 @@
 // Renders the lesson states to build/shots for visual review:
 // flutter test tool/lesson_shots_test.dart
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:learning_studio/lesson/transcript_page.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
+import 'package:learning_studio/app/app_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../test/fake/fake_studio.dart';
 import '../test/flutter_test_config.dart';
 import '../test/helpers.dart';
 import '../test/lesson_helpers.dart';
@@ -92,6 +96,101 @@ Future<void> main() async {
         await _shot(h, '${tag}_12_own');
         h.app.study!.openAsk();
         await _shot(h, '${tag}_13_own_ask');
+        h.app.study!.closeAsk();
+        await h.app.saveSettings(pace: Pace.withTeacher);
+        h.app.study!.notify();
+        await h.study(h.studio.segments.length);
+        await _shot(h, '${tag}_14_recap');
+        await h.toEnd();
+        await _shot(h, '${tag}_15_recap_end');
+        if (name == 'short') {
+          await h.study(9);
+          h.app.study!.openAsk();
+          await h.settle();
+          tester.view.viewInsets = const FakeViewPadding(bottom: 180);
+          await _shot(h, '${tag}_16_keyboard');
+          tester.view.resetViewInsets();
+        }
+        debugDisableShadows = true;
+      });
+    }
+  }
+
+  for (final (name, size) in const [('phone', phone), ('laptop', laptop)]) {
+    for (final theme in [ThemeChoice.light, ThemeChoice.dark]) {
+      final tag = 'model_${name}_${theme.name}';
+      testWidgets('lesson shots $tag', (tester) async {
+        debugDisableShadows = false;
+        final studio = FakeStudio()..useModel();
+        final h = await pumpApp(tester, size: size, studio: studio);
+        await h.app.saveSettings(theme: theme);
+        await h.arrive(Screen.course, 8);
+        h.app.study!.greet();
+        await _shot(h, '${tag}_01_greeting');
+        h.app.study!.gate('L01.S08').text = 'One pass per weight.';
+        await h.app.study!.resolveGate(h.app.study!.anchorStep, skip: false);
+        await _shot(h, '${tag}_02_feedback');
+        await h.study(9);
+        studio
+          ..offerCheck = 'L01.Q03'
+          ..offerStep = 'L01.S07';
+        h.app.study!.openAsk();
+        h.app.study!.setDraft('what is a jacobian?');
+        await h.app.study!.send();
+        h.app.study!.setDrawerFull(true);
+        await _shot(h, '${tag}_03_answer');
+        studio.holdTurns = true;
+        h.app.study!.setDraft('why reverse mode?');
+        await h.app.study!.send();
+        await h.settle();
+        h.app.study!.setDraft('and forward mode?');
+        await h.app.study!.send();
+        await _shot(h, '${tag}_04_streaming_queued');
+        studio.holdTurns = false;
+        studio.turnFails = FailureKind.unreachable;
+        await h.app.study!.turns.stop();
+        await _shot(h, '${tag}_05_failed');
+        studio.turnFails = null;
+        studio.limitAt = 40;
+        h.app.study!.setDraft('once more');
+        await h.app.study!.send();
+        await _shot(h, '${tag}_06_limit');
+        h.app.study!.closeAsk();
+        studio.limitAt = null;
+        await h.study(5);
+        final study = h.app.study!;
+        final quiz = study.anchorStep.quizzes.first;
+        study.quizState(quiz)
+          ..selected = 0
+          ..confidence = Confidence.high;
+        await study.check(quiz);
+        await h.settle();
+        await h.tap('Tell me your reasoning');
+        await tester.ensureVisible(find.text('Send to the model'));
+        await _shot(h, '${tag}_07_reasoning');
+        await tester.enterText(
+          find.ancestor(
+            of: find.text('Your reasoning'),
+            matching: find.byType(TextField),
+          ),
+          'I thought Python ran every time.',
+        );
+        await h.settle();
+        await h.tap('Send to the model');
+        await _shot(h, '${tag}_09_disputed');
+        study.closeAsk();
+        await h.study(studio.segments.length);
+        await h.toEnd();
+        await _shot(h, '${tag}_10_recap_end');
+        unawaited(
+          openTranscript(
+            h.app.navigatorKey.currentContext!,
+            seriesId: study.seriesId,
+            lectureId: study.lectureId,
+            study: study,
+          ),
+        );
+        await _shot(h, '${tag}_08_transcript');
         debugDisableShadows = true;
       });
     }

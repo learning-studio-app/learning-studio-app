@@ -72,7 +72,8 @@ class _CourseList extends StatelessWidget {
     );
     return ListView(
       key: const PageStorageKey('course'),
-      padding: EdgeInsets.symmetric(vertical: layout.compact ? 8 : 24),
+      padding: EdgeInsets.symmetric(vertical: layout.compact ? 8 : 24)
+          .add(EdgeInsets.only(bottom: context.bottomInset)),
       children: [
         Align(
           alignment: Alignment.topCenter,
@@ -85,7 +86,7 @@ class _CourseList extends StatelessWidget {
                 children: [
                   title,
                   const SizedBox(height: 4),
-                  Text(
+                  InlineText(
                     overview.subtitle,
                     style: context.text.bodySmall.copyWith(color: c.ink2),
                   ),

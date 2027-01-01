@@ -13,12 +13,28 @@ TextStyle voiceStyle(BuildContext context) => weighted(
 const fromCourse = 'from the course';
 const onDeviceTag = 'on-device check';
 
+/// The greeting on Today: the same voice at 18/28, following the reading size.
+TextStyle greetingStyle(BuildContext context) {
+  // Large text is already large; a bigger voice would push the replies away.
+  if (context.layout.largeText) return voiceStyle(context);
+  final step = context.text.r - (context.layout.compact ? 17 : 18);
+  return voiceStyle(context).copyWith(fontSize: 18 + step, height: 28 / 18);
+}
+
 /// The teacher's voice (UX §1): a 2 px accent rule and, below, where the words
 /// came from.
 class TeacherVoice extends StatelessWidget {
-  const TeacherVoice({super.key, required this.child, this.tag = fromCourse});
+  const TeacherVoice({
+    super.key,
+    required this.child,
+    this.tag = fromCourse,
+    this.style,
+  });
   final Widget child;
   final String? tag;
+
+  /// Replaces [voiceStyle] for plain text children.
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -36,7 +52,10 @@ class TeacherVoice extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DefaultTextStyle.merge(style: voiceStyle(context), child: child),
+          DefaultTextStyle.merge(
+            style: style ?? voiceStyle(context),
+            child: child,
+          ),
           if (tag != null) ...[
             const SizedBox(height: 4),
             Text(tag!, textAlign: TextAlign.end, style: context.text.small),

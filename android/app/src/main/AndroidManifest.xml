@@ -1,9 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Course downloads and the teacher model. While targetSdk is 36 or lower
+         this also grants local network access; at 37 (Android 17) a model
+         server on the network will need ACCESS_LOCAL_NETWORK, declared here
+         and requested at runtime. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Learning Studio"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

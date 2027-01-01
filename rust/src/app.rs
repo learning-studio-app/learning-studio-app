@@ -25,7 +25,6 @@ use crate::util::{
 };
 
 const DEFAULT_RAW: &str = "https://raw.githubusercontent.com";
-const DEFAULT_MODEL: &str = "claude-opus-5-6";
 const DEFAULT_REPLY_LIMIT: u32 = 40;
 const MAX_QUESTION_CHARS: usize = 4000;
 const MAX_REASONING_CHARS: usize = 600;
@@ -66,6 +65,8 @@ pub struct Core {
     ids: IdSource,
     pub(crate) inner: Mutex<Inner>,
     downloads: Mutex<Downloads>,
+    /// Model turns running now and the failures seen in a row.
+    pub(crate) turns: Mutex<crate::teacher_model::Turns>,
 }
 
 /// When the learner was last active in a lecture, and which step opens with "Picking up".
@@ -197,6 +198,7 @@ impl Core {
             ids,
             inner: Mutex::default(),
             downloads: Mutex::default(),
+            turns: Mutex::default(),
             layout,
         };
         core.sweep();
@@ -700,11 +702,11 @@ impl Core {
 
     // ------------------------------------------------------------ predictions, ui, settings
 
-    fn local_file(&self, name: &str) -> Result<Value> {
+    pub(crate) fn local_file(&self, name: &str) -> Result<Value> {
         Ok(read_object(&self.layout.local().join(name))?.unwrap_or_else(|| json!({})))
     }
 
-    fn write_local(&self, name: &str, value: &Value) -> Result<()> {
+    pub(crate) fn write_local(&self, name: &str, value: &Value) -> Result<()> {
         atomic_write(
             &self.layout.local().join(name),
             &pretty(value),
@@ -820,10 +822,6 @@ impl Core {
                 _ => ThemeChoice::System,
             },
             reading_size: v["reading_size"].as_u64().map_or(2, |n| n.min(4) as u32),
-            tutor_model: s(&v, "tutor_model")
-                .filter(|m| !m.is_empty())
-                .unwrap_or(DEFAULT_MODEL)
-                .to_string(),
             pace: match s(&v, "pace") {
                 Some("on_my_own") => Pace::OnMyOwn,
                 _ => Pace::WithTeacher,
@@ -848,6 +846,14 @@ impl Core {
     }
 
     pub fn save_settings(&self, settings: &AppSettings) -> Result<()> {
+        // A key pasted into an address must not reach the settings file.
+        for p in &settings.providers {
+            let url = p.base_url.trim();
+            if url.contains('@') {
+                crate::providers::host_class(url)?;
+            }
+        }
+        let before = self.settings();
         let _guard = lock(&self.inner);
         let mut v = self
             .local_file("settings.json")
@@ -859,7 +865,6 @@ impl Core {
         };
         set(&mut v, "theme", theme);
         set(&mut v, "reading_size", settings.reading_size.min(4));
-        set(&mut v, "tutor_model", settings.tutor_model.trim());
         set(&mut v, "last_series_id", settings.last_series_id.clone());
         let pace = match settings.pace {
             Pace::WithTeacher => "with_teacher",
@@ -888,7 +893,24 @@ impl Core {
             settings.active_provider.map(provider_name),
         );
         set(&mut v, "reply_limit", settings.reply_limit);
-        self.write_local("settings.json", &v)
+        self.write_local("settings.json", &v)?;
+        // Failures of another server say nothing about this one.
+        let profile = |s: &AppSettings| {
+            s.providers
+                .iter()
+                .find(|p| Some(p.kind) == s.active_provider)
+                .map(|p| {
+                    (
+                        p.kind,
+                        p.base_url.trim().to_string(),
+                        p.model.trim().to_string(),
+                    )
+                })
+        };
+        if profile(&before) != profile(settings) {
+            self.retry_model();
+        }
+        Ok(())
     }
 
     // ------------------------------------------------------------ answering
@@ -908,8 +930,9 @@ impl Core {
         lecture_of(&installed.course, lecture_id)?;
         let reasoning = clean_text(reasoning)?;
         let attempt = (self.ids)();
+        let lecture = lecture_of(&installed.course, lecture_id)?;
         let outcome = self.transact(series, &installed, |draft| {
-            draft.answer(&Answer {
+            let outcome = draft.answer(&Answer {
                 lecture_id,
                 quiz_id,
                 op_id,
@@ -917,7 +940,11 @@ impl Core {
                 answer_index,
                 confidence: confidence.map(confidence_name),
                 reasoning: reasoning.as_deref(),
-            })
+            })?;
+            if op_id.is_none() {
+                finish_checks(draft, lecture, quiz_id);
+            }
+            Ok(outcome)
         })?;
         self.touch_presence(series, lecture_id);
         Ok(quiz_result(&installed.course, outcome))
@@ -955,6 +982,11 @@ impl Core {
     // ------------------------------------------------------------ asking
 
     pub fn ask(&self, request: &AskRequest) -> Result<AskResult> {
+        self.check_page(
+            &request.series_id,
+            &request.lecture_id,
+            request.page_id.as_deref(),
+        )?;
         let (question_id, text) = self.record_question(request, None)?;
         let result = self.ask_result(
             &request.series_id,
@@ -964,12 +996,25 @@ impl Core {
         self.record_exchange(
             &request.series_id,
             &request.lecture_id,
-            request.segment_id.as_deref(),
+            request.page_id.as_deref().or(request.segment_id.as_deref()),
             "question",
             &text,
             &result,
         )?;
         Ok(result)
+    }
+
+    /// A conversation page is one of the lecture's segments or a review stop's id.
+    pub(crate) fn check_page(&self, series: &str, lecture: &str, page: Option<&str>) -> Result<()> {
+        let Some(page) = page else {
+            return Ok(());
+        };
+        let installed = self.installed(series)?;
+        let lecture = lecture_of(&installed.course, lecture)?;
+        if page != "start" && page != "end" && !page.contains(':') {
+            segment_of(lecture, page)?;
+        }
+        Ok(())
     }
 
     /// R9.7: "What is <concept>?", classified and planned like any question.
@@ -980,7 +1025,9 @@ impl Core {
         lecture_id: &str,
         segment_id: &str,
         concept_id: &str,
+        page_id: Option<&str>,
     ) -> Result<AskResult> {
+        self.check_page(series, lecture_id, page_id)?;
         let installed = self.installed(series)?;
         let title = installed
             .course
@@ -997,13 +1044,14 @@ impl Core {
             media_id: None,
             media_time_s: None,
             question_text: format!("What is {title}?"),
+            page_id: page_id.map(str::to_string),
         };
         let (question_id, _) = self.record_question(&request, Some(concept_id))?;
         let result = self.ask_result(series, &installed, &question_id)?;
         self.record_exchange(
             series,
             lecture_id,
-            Some(segment_id),
+            Some(page_id.unwrap_or(segment_id)),
             "lost_me",
             &title,
             &result,
@@ -1125,13 +1173,36 @@ impl Core {
         series: &str,
         question_id: &str,
         concept_id: &str,
+        page_id: Option<&str>,
     ) -> Result<AskResult> {
         let installed = self.installed(series)?;
+        if let Some(page) = page_id {
+            let data = self.snapshot(series, &installed)?;
+            let state = data.state.as_ref().unwrap_or(&Value::Null);
+            let lecture = string(&state["questions"][question_id], "lecture_id");
+            self.check_page(series, &lecture, Some(page))?;
+        }
+        let changed = self.apply_concept(series, &installed, question_id, concept_id)?;
+        let result = self.ask_result(series, &installed, question_id)?;
+        if changed {
+            self.record_choice(series, &installed, &result, concept_id, page_id)?;
+        }
+        Ok(result)
+    }
+
+    /// R9.6 without writing the conversation. `false` when the concept was already chosen.
+    pub(crate) fn apply_concept(
+        &self,
+        series: &str,
+        installed: &Installed,
+        question_id: &str,
+        concept_id: &str,
+    ) -> Result<bool> {
         if !installed.course.graph.has(concept_id) {
             return Err(err(ErrorKind::NotFound, "unknown concept"));
         }
         let mut changed = false;
-        self.transact(series, &installed, |draft| {
+        self.transact(series, installed, |draft| {
             let q = &draft.state["questions"][question_id];
             if s(q, "kind") != Some("question") {
                 return Err(err(ErrorKind::NotFound, "unknown question"));
@@ -1147,11 +1218,7 @@ impl Core {
             }
             Ok(())
         })?;
-        let result = self.ask_result(series, &installed, question_id)?;
-        if changed {
-            self.record_choice(series, &installed, &result, concept_id)?;
-        }
-        Ok(result)
+        Ok(changed)
     }
 
     // ------------------------------------------------------------ overlays
@@ -1319,6 +1386,7 @@ impl Core {
         remove_dir(self.layout.state_dir(series))?;
         remove_dir(self.layout.overlays_dir(series))?;
         remove_dir(self.layout.conversations_dir(series))?;
+        self.forget_turns(series)?;
         lock(&self.presence).retain(|(s, _), _| s != series);
         let prefix = format!("{series}:");
         let mut predictions = self.predictions();
@@ -1341,6 +1409,26 @@ fn remove_dir(path: PathBuf) -> Result<()> {
     match fs::remove_dir_all(path) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(io(e)),
         _ => Ok(()),
+    }
+}
+
+/// A quiz step is done once every check it now shows has an attempt (R4.4). The answer
+/// may have hidden a conditional check, so the core decides, not the page on screen.
+fn finish_checks(draft: &mut Draft, lecture: &Lecture, quiz_id: &str) {
+    let course = draft.course;
+    for seg in &lecture.segments {
+        if seg.kind != StepKind::Quiz
+            || !strs(&seg.content, "quiz_ids").iter().any(|q| q == quiz_id)
+        {
+            continue;
+        }
+        let records = &reducer::progress(&draft.state, &lecture.lecture_id)["quizzes"];
+        let answered = crate::views::step_quizzes(course, &draft.state, lecture, seg)
+            .iter()
+            .all(|q| !records[&q.quiz_id].is_null());
+        if answered {
+            draft.set_done(lecture, &seg.segment_id, true);
+        }
     }
 }
 

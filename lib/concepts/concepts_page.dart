@@ -254,7 +254,8 @@ class _DetailState extends State<_Detail> {
           );
     return SingleChildScrollView(
       key: ValueKey(row.conceptId),
-      padding: EdgeInsets.all(context.layout.margin),
+      padding: EdgeInsets.all(context.layout.margin)
+          .add(EdgeInsets.only(bottom: context.bottomInset)),
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

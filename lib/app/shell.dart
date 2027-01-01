@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../concepts/concepts_page.dart';
@@ -7,9 +9,13 @@ import '../library/recovery_page.dart';
 import '../review/review_page.dart';
 import '../review/review_session.dart';
 import '../settings/settings_page.dart';
+import '../src/rust/api/types.dart';
+import '../study/study_controller.dart';
 import '../study/study_page.dart';
 import '../today/today_page.dart';
 import '../widgets/controls.dart';
+import '../widgets/loader.dart';
+import '../widgets/recap_facts.dart';
 import 'app_controller.dart';
 import 'context.dart';
 import 'shortcuts.dart';
@@ -47,6 +53,19 @@ class _AppShellState extends State<AppShell> {
         : KeyEventResult.ignored;
   }
 
+  Widget _recap(BuildContext context, StudyController study, Widget body) =>
+      Loader<RecapFacts>(
+        id: study.lectureId,
+        version: _app.version,
+        load: () => _app.studio.recapFacts(
+          seriesId: study.seriesId,
+          lectureId: study.lectureId,
+        ),
+        builder: (context, facts) => RecapFactsBlock(facts: facts, body: body),
+        // The authored recap stands without them.
+        errorBuilder: (context) => body,
+      );
+
   /// Closes the topmost overlay before leaving a screen.
   bool _closeOverlay() {
     final study = _app.study;
@@ -78,7 +97,7 @@ class _AppShellState extends State<AppShell> {
         Screen.recovery => const RecoveryPage(),
         Screen.today => const TodayPage(),
         Screen.course || Screen.lecture => const CoursePage(),
-        Screen.study => StudyPage(controller: app.study!),
+        Screen.study => StudyPage(controller: app.study!, recapBuilder: _recap),
         Screen.review => const ReviewPage(),
         Screen.session => const ReviewSession(),
         Screen.concepts || Screen.concept => const ConceptsPage(),
@@ -113,7 +132,9 @@ class _AppShellState extends State<AppShell> {
           final bar = chrome && !layout.rail && primary;
           return Scaffold(
             body: SafeArea(
-              bottom: !bar,
+              // Pages scroll under the home indicator and pad their own end;
+              // a lesson has its dock there.
+              bottom: route.screen == Screen.study,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -122,10 +143,15 @@ class _AppShellState extends State<AppShell> {
                     child: Column(
                       children: [
                         Expanded(
-                          child: Semantics(
-                            container: true,
-                            explicitChildNodes: true,
-                            child: FocusTraversalGroup(child: content),
+                          child: MediaQuery.removePadding(
+                            context: context,
+                            // The bar below already clears the indicator.
+                            removeBottom: bar,
+                            child: Semantics(
+                              container: true,
+                              explicitChildNodes: true,
+                              child: FocusTraversalGroup(child: content),
+                            ),
                           ),
                         ),
                         if (bar) _BottomBar(app: app),
@@ -273,6 +299,12 @@ class _Rail extends StatelessWidget {
   Widget build(BuildContext context) {
     final layout = context.layout;
     final labels = layout.expanded && !layout.largeText;
+    // Library and Settings are their own places: no destination stays lit.
+    final elsewhere = const {
+      Screen.study,
+      Screen.library,
+      Screen.settings,
+    }.contains(app.route.screen);
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -283,8 +315,14 @@ class _Rail extends StatelessWidget {
         ),
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
+            padding: EdgeInsets.only(bottom: context.bottomInset),
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              constraints: BoxConstraints(
+                minHeight: math.max(
+                  0,
+                  constraints.maxHeight - context.bottomInset,
+                ),
+              ),
               child: IntrinsicHeight(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -296,10 +334,9 @@ class _Rail extends StatelessWidget {
                         label: label,
                         showLabel:
                             !layout.largeText &&
-                            (layout.expanded || app.destination == screen),
-                        selected:
-                            app.route.screen != Screen.study &&
-                            app.destination == screen,
+                            (layout.expanded ||
+                                (!elsewhere && app.destination == screen)),
+                        selected: !elsewhere && app.destination == screen,
                         badge: screen == Screen.review
                             ? app.overview?.reviewBadge ?? 0
                             : 0,

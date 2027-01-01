@@ -86,24 +86,29 @@ class _Message extends StatelessWidget {
   final Widget? extra;
 
   @override
+  // The frame can be shorter than the message, in a 16:9 box or a short window
+  // at large text, so the message scrolls inside it.
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     color: context.colors.sunken,
-    padding: const EdgeInsets.all(24),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: context.colors.ink3, size: 32),
-        const SizedBox(height: 8),
-        Text(title, textAlign: TextAlign.center, style: context.text.label),
-        const SizedBox(height: 4),
-        Text(
-          text,
-          textAlign: TextAlign.center,
-          style: context.text.small.copyWith(color: context.colors.ink2),
-        ),
-        ?extra,
-      ],
+    child: SingleChildScrollView(
+      primary: false,
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: context.colors.ink3, size: 32),
+          const SizedBox(height: 8),
+          Text(title, textAlign: TextAlign.center, style: context.text.label),
+          const SizedBox(height: 4),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: context.text.small.copyWith(color: context.colors.ink2),
+          ),
+          ?extra,
+        ],
+      ),
     ),
   );
 }
@@ -419,10 +424,35 @@ class _ZoomState extends State<_Zoom> {
     child: Focus(
       autofocus: true,
       child: Scaffold(
+        // The buttons have their own row: over the picture they would cover
+        // its title, which diagrams carry at the top.
         body: SafeArea(
-          child: Stack(
+          child: Column(
             children: [
-              Positioned.fill(
+              ColoredBox(
+                color: context.colors.surface,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    AppIconButton(
+                      Icons.remove,
+                      label: 'Zoom out',
+                      onPressed: () => _scaleTo(_scale / 1.5),
+                    ),
+                    AppIconButton(
+                      Icons.add,
+                      label: 'Zoom in',
+                      onPressed: () => _scaleTo(_scale * 1.5),
+                    ),
+                    AppIconButton(
+                      Icons.close,
+                      label: 'Close zoom view',
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     _size = constraints.biggest;
@@ -442,32 +472,6 @@ class _ZoomState extends State<_Zoom> {
                       ),
                     );
                   },
-                ),
-              ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: ColoredBox(
-                  color: context.colors.surface,
-                  child: Row(
-                    children: [
-                      AppIconButton(
-                        Icons.remove,
-                        label: 'Zoom out',
-                        onPressed: () => _scaleTo(_scale / 1.5),
-                      ),
-                      AppIconButton(
-                        Icons.add,
-                        label: 'Zoom in',
-                        onPressed: () => _scaleTo(_scale * 1.5),
-                      ),
-                      AppIconButton(
-                        Icons.close,
-                        label: 'Close zoom view',
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ],

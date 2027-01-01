@@ -3,9 +3,6 @@
 //! Every call except `open` runs on a worker thread. Mutations are serialised inside the core
 //! and are on disk when the call returns; the shell re-reads the views it shows afterwards.
 
-// The provider calls are still stubs; remove once they are implemented.
-#![allow(unused_variables)]
-
 use super::types::*;
 use crate::app::Core;
 use crate::frb_generated::StreamSink;
@@ -194,9 +191,10 @@ impl Studio {
         series_id: String,
         question_id: String,
         concept_id: String,
+        page_id: Option<String>,
     ) -> Result<AskResult> {
         self.core
-            .choose_concept(&series_id, &question_id, &concept_id)
+            .choose_concept(&series_id, &question_id, &concept_id, page_id.as_deref())
     }
     /// Marks a bridge, warm-up, stretch card, annotation or resource as read.
     pub fn complete_op(&self, series_id: String, lecture_id: String, op_id: String) -> Result<()> {
@@ -334,6 +332,7 @@ impl Studio {
         lecture_id: String,
         segment_id: String,
         concept_id: String,
+        page_id: Option<String>,
     ) -> Result<AskResult> {
         self.core.lost_on(
             &request_id,
@@ -341,6 +340,7 @@ impl Studio {
             &lecture_id,
             &segment_id,
             &concept_id,
+            page_id.as_deref(),
         )
     }
     /// A page's conversation, oldest first. `ask`, `lost_on`, `choose_concept` and model turns
@@ -387,56 +387,29 @@ impl Studio {
         crate::providers::test_provider(&profile, api_key)
     }
     /// Runs one model turn with the active provider. Closes the stream after the final event;
-    /// failures arrive as `TurnEvent::Failed`, never as a stream error.
+    /// model failures arrive as `TurnEvent::Failed`, never as a stream error. A request that
+    /// cannot be made (no active provider, unknown question or check) is an error. The two
+    /// lesson turns never fail: they end with `Done` and no messages.
     pub fn teacher_turn(
         &self,
         request: TurnRequest,
         api_key: Option<String>,
         sink: StreamSink<TurnEvent>,
     ) -> Result<()> {
-        todo!()
+        self.core.teacher_turn(&request, api_key, &mut |event| {
+            let _ = sink.add(event);
+        })
     }
     /// Ends a running turn, keeping the text so far. Unknown ids are ignored.
     pub fn stop_turn(&self, turn_id: String) {
-        todo!()
+        self.core.stop_turn(&turn_id)
     }
     /// Forgets earlier failures, after "Try the model again".
     pub fn retry_model(&self) {
-        todo!()
+        self.core.retry_model()
     }
-    /// Nothing is counted until model turns exist.
-    #[allow(unused_variables)]
+    /// Model replies and tokens in this lesson's conversation.
     pub fn lesson_usage(&self, series_id: String, lecture_id: String) -> Result<LessonUsage> {
-        Ok(LessonUsage {
-            replies: 0,
-            input_tokens: 0,
-            output_tokens: 0,
-        })
-    }
-
-    // ------------------------------------------------------------ tutor
-
-    /// Checks a Claude API key with one minimal request.
-    #[allow(unused_variables)]
-    pub fn test_tutor_key(&self, api_key: String) -> Result<()> {
-        Err(tutor_unavailable())
-    }
-    /// Sends a saved question to Claude. The local plan stands whatever happens here.
-    #[allow(unused_variables)]
-    pub fn ask_tutor(
-        &self,
-        series_id: String,
-        question_id: String,
-        api_key: String,
-        sink: StreamSink<TutorEvent>,
-    ) -> Result<()> {
-        Err(tutor_unavailable())
-    }
-}
-
-fn tutor_unavailable() -> StudioError {
-    StudioError {
-        kind: ErrorKind::Invalid,
-        message: "the tutor is not available yet".to_string(),
+        self.core.lesson_usage(&series_id, &lecture_id)
     }
 }

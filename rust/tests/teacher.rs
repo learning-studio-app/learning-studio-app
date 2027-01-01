@@ -48,7 +48,7 @@ fn go(core: &Core, n: u32) {
 
 fn lost(core: &Core, n: u32, concept: &str) -> AskResult {
     let request = format!("22222222-2222-4222-8222-{n:012}");
-    core.lost_on(&request, SERIES, "L01", "L01.S09", concept)
+    core.lost_on(&request, SERIES, "L01", "L01.S09", concept, None)
         .unwrap()
 }
 
@@ -162,7 +162,7 @@ fn lost_on_the_jacobian_adds_a_six_minute_review_after_step_nine() {
     assert_eq!(stop.est_min, 6.0);
     assert_eq!(
         stop.opening.as_ref().unwrap().text_md,
-        "You asked \"What is Jacobian matrix?\". Here is the short way back to Jacobian matrix."
+        "You said Jacobian matrix lost you. Here is the short way back."
     );
     assert!(line(&core, 9).starts_with(
         "This step leans on Jacobian matrix, and your review of it is still open. New here:"
@@ -179,7 +179,7 @@ fn lost_on_the_jacobian_adds_a_six_minute_review_after_step_nine() {
     assert_eq!(thread[1].source, MessageSource::OnDeviceCheck);
     let stored = thread[1].ask_result.as_ref().unwrap();
     assert_eq!(format!("{stored:?}"), format!("{result:?}"));
-    assert_eq!(step(&core, 9).reply_count, 2);
+    assert_eq!(step(&core, 9).reply_count, 1);
     assert_eq!(step(&core, 10).reply_count, 0);
     assert!(core.thread(SERIES, "L01", "L01.S10").unwrap().is_empty());
 
@@ -198,9 +198,9 @@ fn typed_questions_are_matched_or_plainly_not_read_and_the_thread_survives() {
     assert!(unread.classification.is_none());
     ask(&core, 2, "L01", "L01.S09", "asdf qwer");
     let chosen = core
-        .choose_concept(SERIES, &unread.question_id, "math.gradient")
+        .choose_concept(SERIES, &unread.question_id, "math.gradient", None)
         .unwrap();
-    core.choose_concept(SERIES, &unread.question_id, "math.gradient")
+    core.choose_concept(SERIES, &unread.question_id, "math.gradient", None)
         .unwrap();
     drop(core);
 
@@ -474,4 +474,262 @@ fn pace_and_provider_settings_persist() {
     assert_eq!(saved.providers[0].model, "llama3.2");
     assert_eq!(saved.active_provider, Some(ProviderKind::Local));
     assert_eq!(saved.reply_limit, None);
+}
+
+/// The right (or a wrong) choice of a lesson's check, answered.
+fn answer(core: &Core, quiz_id: &str, right: bool) -> QuizResult {
+    let course = course();
+    let key = &course.lecture("L01").unwrap().quiz(quiz_id).unwrap().key;
+    let pick = if right {
+        key.answer_index
+    } else {
+        (key.answer_index + 1) % key.choices.len()
+    };
+    core.answer_quiz(SERIES, "L01", quiz_id, None, pick as u32, None, None)
+        .unwrap()
+}
+
+fn shown(core: &Core, n: usize) -> Vec<String> {
+    step(core, n)
+        .quizzes
+        .into_iter()
+        .map(|q| q.quiz_id)
+        .collect()
+}
+
+/// Reads the bridge and passes both checks of the review after step 9.
+fn pass_review(core: &Core, confidence: Option<Confidence>) {
+    let view = core.lecture_view(SERIES, "L01").unwrap();
+    let course = course();
+    for op in &stops(&view)[0].items {
+        if op.kind == OpKind::Bridge {
+            core.complete_op(SERIES, "L01", &op.op_id).unwrap();
+        }
+        for quiz in &op.quizzes {
+            let key = course.graph.remedial(&quiz.quiz_id).unwrap().1;
+            let right = key.answer_index as u32;
+            core.answer_quiz(
+                SERIES,
+                "L01",
+                &quiz.quiz_id,
+                Some(&op.op_id),
+                right,
+                confidence,
+                None,
+            )
+            .unwrap();
+        }
+    }
+}
+
+#[test]
+fn an_answered_check_stays_and_a_finished_review_is_not_called_open() {
+    let (env, core) = Env::installed();
+    go(&core, 9);
+    lost(&core, 1, "math.jacobian");
+    assert!(line(&core, 10).contains("your review of it is still open"));
+    pass_review(&core, Some(Confidence::Low));
+    // The gap is still open by its rule (mastery below 0.6), but nothing is left to do.
+    assert!(env.state()["concept_mastery"]["math.jacobian"]["mastery"].as_f64() < Some(0.6));
+    // Only the warm-up in L04 is left, and it is counted there.
+    let gap = core.today(SERIES).unwrap().top_gap.unwrap();
+    assert_eq!(
+        (gap.target.unwrap().lecture_id.as_str(), gap.minutes_left),
+        ("L04", 3.0)
+    );
+    assert!(
+        !line(&core, 10).contains("still open"),
+        "{}",
+        line(&core, 10)
+    );
+    assert_eq!(shown(&core, 10), ["L01.Q03", "L01.Q04"]);
+
+    let result = answer(&core, "L01.Q04", true);
+    assert_eq!(result.closed_gaps, ["math.jacobian"]);
+    assert_eq!(shown(&core, 10), ["L01.Q03", "L01.Q04"]);
+    assert!(step(&core, 10).quizzes[1].last.as_ref().unwrap().correct);
+    assert!(!step(&core, 10).done);
+    answer(&core, "L01.Q03", true);
+    assert!(step(&core, 10).done);
+}
+
+#[test]
+fn a_quiz_step_is_done_by_the_checks_it_shows() {
+    let (env, core) = Env::installed();
+    // A miss brings in a second check, which then counts.
+    answer(&core, "L01.Q07", false);
+    assert_eq!(shown(&core, 24), ["L01.Q07", "L01.Q08"]);
+    assert!(!step(&core, 24).done);
+    answer(&core, "L01.Q08", true);
+    assert!(step(&core, 24).done);
+
+    // A conditional check that is no longer offered does not hold the step open: here the
+    // gap is closed elsewhere, by due cards, before the learner reaches the step.
+    go(&core, 9);
+    lost(&core, 1, "math.jacobian");
+    pass_review(&core, Some(Confidence::Low));
+    assert_eq!(shown(&core, 10), ["L01.Q03", "L01.Q04"]);
+    env.advance(30 * DAY);
+    let course = course();
+    for card in core.due_cards(SERIES).unwrap() {
+        if let Some((_, key)) = course.graph.remedial(&card.quiz.quiz_id) {
+            core.answer_due_card(SERIES, &card.card_id, key.answer_index as u32, None)
+                .unwrap();
+        }
+    }
+    assert_eq!(shown(&core, 10), ["L01.Q03"]);
+    answer(&core, "L01.Q03", true);
+    assert!(step(&core, 10).done);
+}
+
+#[test]
+fn a_question_naming_a_concept_by_its_title_matches_it() {
+    let (_env, core) = Env::installed();
+    for (n, text) in [
+        "operation counting for matmuls",
+        "How does operation counting for matmuls work?",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let result = ask(&core, n as u32 + 1, "L01", "L01.S24", text);
+        let found = result.classification.unwrap().concept.concept_id;
+        assert_eq!(found, "math.flop_counting", "{text}");
+        assert!(!result.low_confidence);
+    }
+}
+
+#[test]
+fn review_minutes_are_one_number_everywhere() {
+    let (_env, core) = Env::installed();
+    go(&core, 9);
+    let result = lost(&core, 1, "math.jacobian");
+    let check = |want: f64| {
+        let view = core.lecture_view(SERIES, "L01").unwrap();
+        assert_eq!(stops(&view)[0].est_min, want);
+        assert_eq!(view.pending_review_min, want);
+        let today = core.today(SERIES).unwrap();
+        assert_eq!(today.lesson.unwrap().added_min, want);
+        let gap = today.top_gap.unwrap();
+        assert_eq!(gap.minutes_left, want);
+        let said = format!("still open ({want} min)");
+        assert!(today.greeting.iter().any(|g| g.contains(&said)), "{said}");
+        let row = core.course_overview(SERIES).unwrap().phases[0].lectures[0].clone();
+        assert_eq!(row.added_min, want);
+    };
+    assert_eq!(result.stop_min, Some(6.0));
+    check(6.0);
+    let view = core.lecture_view(SERIES, "L01").unwrap();
+    core.complete_op(SERIES, "L01", &stops(&view)[0].items[0].op_id)
+        .unwrap();
+    check(2.0);
+}
+
+#[test]
+fn a_lost_me_review_is_named_for_the_picked_concept_and_quotes_nothing() {
+    let (_env, core) = Env::installed();
+    go(&core, 23);
+    let request = "33333333-3333-4333-8333-000000000001";
+    let result = core
+        .lost_on(
+            request,
+            SERIES,
+            "L01",
+            "L01.S23",
+            "math.flop_counting",
+            None,
+        )
+        .unwrap();
+    let view = core.lecture_view(SERIES, "L01").unwrap();
+    let stop = &stops(&view)[0];
+    // Its first item checks a prerequisite.
+    assert_ne!(
+        stop.items[0].concept.as_ref().unwrap().concept_id,
+        "math.flop_counting"
+    );
+    assert_eq!(
+        stop.concept.as_ref().unwrap().concept_id,
+        "math.flop_counting"
+    );
+    assert!(stop.items.iter().all(|i| i.question_text.is_none()));
+    assert!(stop
+        .opening
+        .as_ref()
+        .unwrap()
+        .text_md
+        .starts_with("You said Operation counting"));
+    assert_eq!(result.stop_min, Some(stop.est_min));
+
+    let later = core.lecture_view(SERIES, "L09").unwrap();
+    assert!(stops(&later).iter().all(|s| !s
+        .opening
+        .as_ref()
+        .unwrap()
+        .text_md
+        .contains("your question")));
+}
+
+#[test]
+fn the_end_of_a_lesson_with_open_steps_offers_the_next_one() {
+    let (_env, core) = Env::installed();
+    go(&core, 9);
+    assert!(core.today(SERIES).unwrap().next.is_none());
+    let titles: Vec<String> = steps(&core.lecture_view(SERIES, "L01").unwrap())
+        .into_iter()
+        .map(|s| s.title)
+        .collect();
+    let leave_open = |open: &[usize]| {
+        for n in 1..=27 {
+            core.set_step_done(
+                SERIES,
+                "L01",
+                &format!("L01.S{n:02}"),
+                !open.contains(&n) && n != 27,
+            )
+            .unwrap();
+        }
+    };
+    leave_open(&[11, 17]);
+    go(&core, 27);
+    let today = core.today(SERIES).unwrap();
+    assert_eq!(
+        today.greeting,
+        [
+            "You reached the end of L01.".to_string(),
+            format!("2 steps are still open: {} and {}.", titles[10], titles[16]),
+        ]
+    );
+    assert_eq!(today.next.unwrap().lecture_id, "L02");
+    assert_eq!(today.lesson.unwrap().lecture_id, "L01");
+    let resume = today.resume.unwrap();
+    assert_eq!(resume.step_number, 11);
+    assert_eq!(resume.segment_id.as_deref(), Some("L01.S11"));
+
+    leave_open(&[6, 11, 17, 25]);
+    let many = core.today(SERIES).unwrap().greeting[1].clone();
+    assert_eq!(
+        many,
+        format!(
+            "4 steps are still open: {}, {}, {} and 1 more.",
+            titles[5], titles[10], titles[16]
+        )
+    );
+
+    // With only the last step left it is an ordinary stop.
+    leave_open(&[]);
+    let today = core.today(SERIES).unwrap();
+    assert!(today.next.is_none());
+    assert_eq!(today.greeting[0], "Welcome back.");
+}
+
+#[test]
+fn the_reentry_line_comes_before_an_open_prediction() {
+    let (env, core) = Env::installed();
+    go(&core, 8);
+    drop(core);
+    let core = env.core();
+    let prompt = step(&core, 8).prediction.unwrap().prompt_md;
+    let text = line(&core, 8);
+    assert!(text.starts_with("Picking up at step 8 of 27: "), "{text}");
+    assert!(text.ends_with(&prompt));
 }

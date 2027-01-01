@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../settings/provider_draft.dart';
 import '../src/rust/api/studio.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
@@ -34,6 +35,27 @@ class AppRoute {
   int get hashCode => Object.hash(screen, id);
 }
 
+/// Where a provider's key lives in the secure store (R17.2).
+String secretName(ProviderKind kind) =>
+    'teacher.${switch (kind) {
+      ProviderKind.claude => 'anthropic',
+      ProviderKind.openAi => 'openai',
+      ProviderKind.gemini => 'gemini',
+      ProviderKind.openRouter => 'openrouter',
+      ProviderKind.local => 'local',
+    }}';
+
+/// The single key of earlier builds, which was always a Claude key.
+const _oldKeyName = 'claude_api_key';
+
+/// A review session, kept while pages are opened on top of it.
+class ReviewRun {
+  List<DueCard>? cards;
+  int index = 0;
+  int correct = 0;
+  QuizState quiz = QuizState();
+}
+
 /// A running download, shown in place wherever it was started.
 class Download {
   DownloadProgress? progress;
@@ -52,7 +74,6 @@ class AppController extends ChangeNotifier {
   AppSettings settings = const AppSettings(
     theme: ThemeChoice.system,
     readingSize: 2,
-    tutorModel: 'claude-opus-5-6',
     pace: Pace.withTeacher,
     providers: [],
     replyLimit: 40,
@@ -60,7 +81,12 @@ class AppController extends ChangeNotifier {
   List<LibraryCourse> library = const [];
   CourseOverview? overview;
   String? seriesId;
-  String? apiKey;
+
+  ReviewRun? reviewRun;
+
+  /// What is typed on the provider setup page, kept across resizes and visits.
+  final Map<ProviderKind, ProviderDraft> providerDrafts = {};
+
   StudyController? study;
   bool ready = false;
 
@@ -79,7 +105,7 @@ class AppController extends ChangeNotifier {
 
   Future<void> start() async {
     settings = await studio.settings();
-    apiKey = await services.secrets.readKey();
+    await _migrateKey();
     await _reload();
     final last = settings.lastSeriesId;
     final installed = library.where(
@@ -107,6 +133,30 @@ class AppController extends ChangeNotifier {
       return;
     }
     overview = await studio.courseOverview(seriesId: id);
+  }
+
+  Future<void> _migrateKey() async {
+    final secrets = services.secrets;
+    try {
+      final old = await secrets.read(_oldKeyName);
+      if (old == null) return;
+      final name = secretName(ProviderKind.claude);
+      if (await secrets.read(name) == null) await secrets.write(name, old);
+      await secrets.write(_oldKeyName, null);
+    } catch (_) {
+      // No secure store right now: the next start tries again.
+    }
+  }
+
+  /// The active teacher's key, for the model calls. Never stored or logged.
+  Future<String?> activeKey() async {
+    final kind = settings.activeProvider;
+    if (kind == null) return null;
+    try {
+      return await services.secrets.read(secretName(kind));
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> refresh() async {
@@ -155,6 +205,7 @@ class AppController extends ChangeNotifier {
     seriesId = id;
     phasesSeeded = false;
     openPhases.clear();
+    reviewRun = null;
     try {
       overview = await studio.courseOverview(seriesId: id);
     } on StudioError catch (e) {
@@ -172,19 +223,23 @@ class AppController extends ChangeNotifier {
   Future<void> saveSettings({
     ThemeChoice? theme,
     int? readingSize,
-    String? tutorModel,
     String? lastSeriesId,
     Pace? pace,
+    List<ProviderProfile>? providers,
+    // Functions, so that "none" and "off" can be told from "unchanged".
+    ProviderKind? Function()? activeProvider,
+    int? Function()? replyLimit,
   }) async {
     settings = AppSettings(
       theme: theme ?? settings.theme,
       readingSize: readingSize ?? settings.readingSize,
-      tutorModel: tutorModel ?? settings.tutorModel,
       lastSeriesId: lastSeriesId ?? settings.lastSeriesId,
       pace: pace ?? settings.pace,
-      providers: settings.providers,
-      activeProvider: settings.activeProvider,
-      replyLimit: settings.replyLimit,
+      providers: providers ?? settings.providers,
+      activeProvider: activeProvider == null
+          ? settings.activeProvider
+          : activeProvider(),
+      replyLimit: replyLimit == null ? settings.replyLimit : replyLimit(),
     );
     notifyListeners();
     try {
@@ -192,12 +247,6 @@ class AppController extends ChangeNotifier {
     } on StudioError catch (e) {
       handle(e, 'Settings could not be saved.');
     }
-  }
-
-  Future<void> setApiKey(String? key) async {
-    await services.secrets.writeKey(key);
-    apiKey = key;
-    notifyListeners();
   }
 
   // ------------------------------------------------------------ navigation
@@ -239,6 +288,11 @@ class AppController extends ChangeNotifier {
   void push(Screen screen, [String? id]) {
     final next = AppRoute(screen, id);
     if (route == next) return;
+    // A session entered afresh starts again; one under the top is resumed.
+    if (screen == Screen.session &&
+        !stack.any((r) => r.screen == Screen.session)) {
+      reviewRun = null;
+    }
     // One lecture detail and one Settings at a time; concepts keep their
     // history (R13.4).
     const single = {Screen.lecture, Screen.settings};
@@ -344,6 +398,9 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     study?.dispose();
+    for (final draft in providerDrafts.values) {
+      draft.dispose();
+    }
     super.dispose();
   }
 }

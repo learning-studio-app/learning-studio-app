@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -55,7 +55,6 @@ class AppSettings {
 
   /// Index into the five reading sizes; 2 is the default.
   final int readingSize;
-  final String tutorModel;
   final Pace pace;
 
   /// Saved model providers, at most one per kind. Keys are never here.
@@ -73,7 +72,6 @@ class AppSettings {
   const AppSettings({
     required this.theme,
     required this.readingSize,
-    required this.tutorModel,
     required this.pace,
     required this.providers,
     this.activeProvider,
@@ -85,7 +83,6 @@ class AppSettings {
   int get hashCode =>
       theme.hashCode ^
       readingSize.hashCode ^
-      tutorModel.hashCode ^
       pace.hashCode ^
       providers.hashCode ^
       activeProvider.hashCode ^
@@ -99,7 +96,6 @@ class AppSettings {
           runtimeType == other.runtimeType &&
           theme == other.theme &&
           readingSize == other.readingSize &&
-          tutorModel == other.tutorModel &&
           pace == other.pace &&
           providers == other.providers &&
           activeProvider == other.activeProvider &&
@@ -119,6 +115,10 @@ class AskRequest {
   final double? mediaTimeS;
   final String questionText;
 
+  /// The page whose conversation records the exchange: a segment id or stop id.
+  /// `None` is the segment.
+  final String? pageId;
+
   const AskRequest({
     required this.requestId,
     required this.seriesId,
@@ -127,6 +127,7 @@ class AskRequest {
     this.mediaId,
     this.mediaTimeS,
     required this.questionText,
+    this.pageId,
   });
 
   @override
@@ -137,7 +138,8 @@ class AskRequest {
       segmentId.hashCode ^
       mediaId.hashCode ^
       mediaTimeS.hashCode ^
-      questionText.hashCode;
+      questionText.hashCode ^
+      pageId.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -150,7 +152,8 @@ class AskRequest {
           segmentId == other.segmentId &&
           mediaId == other.mediaId &&
           mediaTimeS == other.mediaTimeS &&
-          questionText == other.questionText;
+          questionText == other.questionText &&
+          pageId == other.pageId;
 }
 
 class AskResult {
@@ -170,6 +173,10 @@ class AskResult {
   /// Review stop to open for "Go to review", when it is in this lecture.
   final String? stopId;
 
+  /// Minutes left on that stop, the same number as its `est_min`. It counts warm-up
+  /// checks and anything already waiting there, so it can exceed what `added` sums to.
+  final double? stopMin;
+
   const AskResult({
     required this.questionId,
     this.classification,
@@ -178,6 +185,7 @@ class AskResult {
     required this.added,
     required this.alreadyInPlace,
     this.stopId,
+    this.stopMin,
   });
 
   @override
@@ -188,7 +196,8 @@ class AskResult {
       shortExplanationMd.hashCode ^
       added.hashCode ^
       alreadyInPlace.hashCode ^
-      stopId.hashCode;
+      stopId.hashCode ^
+      stopMin.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -201,7 +210,8 @@ class AskResult {
           shortExplanationMd == other.shortExplanationMd &&
           added == other.added &&
           alreadyInPlace == other.alreadyInPlace &&
-          stopId == other.stopId;
+          stopId == other.stopId &&
+          stopMin == other.stopMin;
 }
 
 enum Availability { installed, available, inDevelopment }
@@ -774,6 +784,8 @@ class GapOp {
 class GapView {
   final String gapId;
   final Classification classification;
+
+  /// Active items' minutes in the lesson `target` names; other lessons are not counted.
   final double minutesLeft;
 
   /// Where **Start** goes; `None` when nothing is scheduled.
@@ -901,6 +913,8 @@ class LectureRow {
   final String shortTitle;
   final double durationMin;
   final LectureStatus status;
+
+  /// Review minutes left in this lesson: its active items, none that are done.
   final double addedMin;
   final bool mediaCached;
   final List<SpineStep> spine;
@@ -960,9 +974,11 @@ class LectureView {
   final String shortTitle;
   final double durationMin;
   final LectureStatus status;
+
+  /// All review minutes added to this lesson, done or not.
   final double addedMin;
 
-  /// Review minutes still to do.
+  /// Review minutes left in this lesson: its active items. Equals `LectureRow.added_min`.
   final double pendingReviewMin;
   final List<Objective> objectives;
 
@@ -1324,7 +1340,7 @@ class OpView {
   final bool diagnostic;
   final String? gapId;
 
-  /// The learner question that led here, when there was one.
+  /// The question the learner typed that led here; `None` after "That lost me".
   final String? questionText;
   final String? questionLectureId;
 
@@ -1582,10 +1598,10 @@ class QuestionView {
 class QuizResult {
   final QuizVerdict verdict;
 
-  /// Titles of concepts whose gap this answer closed.
+  /// Ids of concepts whose gap this answer closed.
   final List<String> closedGaps;
 
-  /// Titles of concepts whose gap this answer opened.
+  /// Ids of concepts whose gap this answer opened.
   final List<String> openedGaps;
   final String? nextDueAt;
 
@@ -1848,10 +1864,18 @@ class ReviewStop {
   final String stopId;
   final StopPlace place;
   final int afterStepNumber;
+
+  /// Minutes left on this page: its active items. Zero once all are done.
   final double estMin;
+
+  /// The concept the review is for, as the learner asked or picked it. Name the stop
+  /// after this, not after its first item, which may check a prerequisite.
+  final ConceptRef? concept;
   final bool complete;
   final List<OpView> items;
   final TeacherLine? opening;
+
+  /// Teacher messages in this page's conversation; the learner's own are not replies.
   final int replyCount;
 
   const ReviewStop({
@@ -1859,6 +1883,7 @@ class ReviewStop {
     required this.place,
     required this.afterStepNumber,
     required this.estMin,
+    this.concept,
     required this.complete,
     required this.items,
     this.opening,
@@ -1871,6 +1896,7 @@ class ReviewStop {
       place.hashCode ^
       afterStepNumber.hashCode ^
       estMin.hashCode ^
+      concept.hashCode ^
       complete.hashCode ^
       items.hashCode ^
       opening.hashCode ^
@@ -1885,6 +1911,7 @@ class ReviewStop {
           place == other.place &&
           afterStepNumber == other.afterStepNumber &&
           estMin == other.estMin &&
+          concept == other.concept &&
           complete == other.complete &&
           items == other.items &&
           opening == other.opening &&
@@ -1989,7 +2016,7 @@ class StepView {
   /// What the teacher says as the page opens (R22.1); `None` when no rule applies.
   final TeacherLine? opening;
 
-  /// Messages in this page's conversation.
+  /// Teacher messages in this page's conversation; the learner's own are not replies.
   final int replyCount;
 
   const StepView({
@@ -2225,12 +2252,16 @@ class TodayView {
   final String courseTitle;
   final TodayStage stage;
 
-  /// Greeting sentences in order.
+  /// Greeting sentences in order. Markdown: the hand-off sentence has inline code.
   final List<String> greeting;
 
   /// The lesson to start or continue; `None` when the course is complete.
   final LectureRow? lesson;
   final ResumePoint? resume;
+
+  /// Set when the learner reached the end of `lesson` and left steps open: the lesson to
+  /// offer first. `resume` then points at the first open step.
+  final LectureRow? next;
   final int dueCount;
   final double dueMin;
 
@@ -2244,6 +2275,7 @@ class TodayView {
     required this.greeting,
     this.lesson,
     this.resume,
+    this.next,
     required this.dueCount,
     required this.dueMin,
     this.topGap,
@@ -2257,6 +2289,7 @@ class TodayView {
       greeting.hashCode ^
       lesson.hashCode ^
       resume.hashCode ^
+      next.hashCode ^
       dueCount.hashCode ^
       dueMin.hashCode ^
       topGap.hashCode;
@@ -2272,6 +2305,7 @@ class TodayView {
           greeting == other.greeting &&
           lesson == other.lesson &&
           resume == other.resume &&
+          next == other.next &&
           dueCount == other.dueCount &&
           dueMin == other.dueMin &&
           topGap == other.topGap;
@@ -2396,26 +2430,6 @@ class TurnRequest {
           opId == other.opId &&
           reasoning == other.reasoning &&
           pastLimit == other.pastLimit;
-}
-
-@freezed
-sealed class TutorEvent with _$TutorEvent {
-  const TutorEvent._();
-
-  const factory TutorEvent.text(String field0) = TutorEvent_Text;
-  const factory TutorEvent.done(TutorOutcome field0) = TutorEvent_Done;
-}
-
-@freezed
-sealed class TutorOutcome with _$TutorOutcome {
-  const TutorOutcome._();
-
-  const factory TutorOutcome.planUpdated({required List<AddedOp> added}) =
-      TutorOutcome_PlanUpdated;
-  const factory TutorOutcome.suggestionWithdrawn() =
-      TutorOutcome_SuggestionWithdrawn;
-  const factory TutorOutcome.noChange() = TutorOutcome_NoChange;
-  const factory TutorOutcome.replyUnusable() = TutorOutcome_ReplyUnusable;
 }
 
 class UpcomingDue {

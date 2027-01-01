@@ -10,9 +10,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'media_player.dart';
 
+/// The OS secure store. Both calls throw when it is not available.
 abstract class SecretStore {
-  Future<String?> readKey();
-  Future<void> writeKey(String? key);
+  Future<String?> read(String name);
+
+  /// A null [value] deletes the entry.
+  Future<void> write(String name, String? value);
 }
 
 abstract class DataFiles {
@@ -49,22 +52,19 @@ class Services {
 }
 
 class _SecureStore implements SecretStore {
-  static const _name = 'claude_api_key';
-  final _storage = const FlutterSecureStorage();
+  // On macOS the data protection keychain needs a signed provisioning profile;
+  // the login keychain works in any build.
+  final _storage = const FlutterSecureStorage(
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
 
   @override
-  Future<String?> readKey() async {
-    try {
-      return await _storage.read(key: _name);
-    } catch (_) {
-      return null;
-    }
-  }
+  Future<String?> read(String name) => _storage.read(key: name);
 
   @override
-  Future<void> writeKey(String? key) => key == null
-      ? _storage.delete(key: _name)
-      : _storage.write(key: _name, value: key);
+  Future<void> write(String name, String? value) => value == null
+      ? _storage.delete(key: name)
+      : _storage.write(key: name, value: value);
 }
 
 class _PlatformFiles implements DataFiles {

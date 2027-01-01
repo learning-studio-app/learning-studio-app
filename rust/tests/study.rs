@@ -189,10 +189,7 @@ fn position_done_predictions_and_resume() {
     assert_eq!(core.scroll_offset(SERIES, "L01.S04"), 120.5);
     assert_eq!(core.scroll_offset(SERIES, "L01.S05"), 0.0);
     let mut settings = core.settings();
-    assert_eq!(
-        (settings.reading_size, settings.tutor_model.as_str()),
-        (2, "claude-opus-5-6")
-    );
+    assert_eq!(settings.reading_size, 2);
     settings.theme = ThemeChoice::Dark;
     settings.last_series_id = Some(SERIES.into());
     core.save_settings(&settings).unwrap();
@@ -386,7 +383,7 @@ fn the_learner_can_correct_the_concept() {
     let (env, core) = Env::installed();
     let first = ask(&core, 1, "L01", "L01.S09", "Wait, what is a Jacobian?");
     let changed = core
-        .choose_concept(SERIES, &first.question_id, "math.gradient")
+        .choose_concept(SERIES, &first.question_id, "math.gradient", None)
         .unwrap();
     let class = changed.classification.unwrap();
     assert_eq!(class.concept.concept_id, "math.gradient");
@@ -406,7 +403,7 @@ fn the_learner_can_correct_the_concept() {
 
     // Choosing the first concept again revives what this question had.
     let back = core
-        .choose_concept(SERIES, &first.question_id, "math.jacobian")
+        .choose_concept(SERIES, &first.question_id, "math.jacobian", None)
         .unwrap();
     assert!(!back.added.is_empty());
     env.assert_schema_valid();
@@ -423,6 +420,7 @@ fn questions_are_cleaned_bounded_and_listed() {
         media_id: Some("L01.M1".into()),
         media_time_s: Some(12.34),
         question_text: text,
+        page_id: None,
     };
     for bad in [" \u{1} ".to_string(), "x".repeat(4001)] {
         assert_eq!(

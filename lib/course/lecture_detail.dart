@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../app/shell.dart';
+import '../lesson/transcript_page.dart';
 import '../review/outcome.dart';
 import '../src/rust/api/types.dart';
 import '../study/step_view.dart';
@@ -58,7 +59,8 @@ class _Detail extends StatelessWidget {
       _ => ('Start', null),
     };
     return SingleChildScrollView(
-      padding: EdgeInsets.all(context.layout.compact ? 16 : 24),
+      padding: EdgeInsets.all(context.layout.compact ? 16 : 24)
+          .add(EdgeInsets.only(bottom: context.bottomInset)),
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -71,7 +73,7 @@ class _Detail extends StatelessWidget {
                 child: Text(detail.title, style: context.text.stepTitle),
               ),
               const SizedBox(height: 12),
-              Text(detail.summary, style: context.text.body),
+              MarkdownView(detail.summary, style: context.text.body),
               const SizedBox(height: 16),
               if (row.status == LectureStatus.completed)
                 Text('Completed', style: context.text.label),
@@ -135,6 +137,8 @@ class _Detail extends StatelessWidget {
                 const SectionTitle('Your questions', top: 24),
                 for (final q in detail.questions) QuestionTile(q),
               ],
+              const SectionTitle('Conversation', top: 24),
+              _Conversation(lectureId: row.lectureId),
               if (detail.notes.isNotEmpty) ...[
                 const SectionTitle('Notes', top: 24),
                 for (final note in detail.notes)
@@ -163,6 +167,59 @@ class _Detail extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The way to the lesson's transcript (UX §7.8).
+class _Conversation extends StatelessWidget {
+  const _Conversation({required this.lectureId});
+  final String lectureId;
+
+  Future<void> _open(BuildContext context, AppController app) async {
+    // A lesson open underneath: its headings can go back into it.
+    final study =
+        app.study?.lectureId == lectureId &&
+            app.stack.any((r) => r.screen == Screen.study)
+        ? app.study
+        : null;
+    final page = study?.id;
+    await openTranscript(
+      context,
+      seriesId: app.seriesId!,
+      lectureId: lectureId,
+      study: study,
+    );
+    if (study != null && study.id != page) {
+      app.back();
+    } else {
+      await app.refresh();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return Loader<List<ThreadMessage>>(
+      id: '${app.seriesId}/$lectureId',
+      version: app.version,
+      load: () => app.studio.lessonTranscript(
+        seriesId: app.seriesId!,
+        lectureId: lectureId,
+      ),
+      builder: (context, messages) {
+        final replies = messages
+            .where((m) => m.role == MessageRole.teacher)
+            .length;
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: LinkText(switch (replies) {
+            0 => 'No replies yet',
+            1 => '1 reply',
+            _ => '$replies replies',
+          }, onTap: () => _open(context, app)),
+        );
+      },
     );
   }
 }

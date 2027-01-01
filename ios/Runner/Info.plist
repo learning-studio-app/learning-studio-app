@@ -26,6 +26,17 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- R17.8. A learner may point the teacher at a model server on this device
+	     or the local network over plain http (Ollama, MLX). The Rust core rejects
+	     http to any other host (rust/src/providers/url.rs). ATS stays on for
+	     everything else. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Learning Studio connects to a model server on your computer or local network, only if you set one up.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

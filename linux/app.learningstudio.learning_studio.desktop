@@ -1,0 +1,11 @@
+[Desktop Entry]
+# For packagers. Install the icon (linux/runner/resources/app_icon.png) as
+# app.learningstudio.learning_studio.png and put the binary on PATH.
+Type=Application
+Name=Learning Studio
+Comment=Reading and practice for long technical courses
+Exec=learning_studio
+Icon=app.learningstudio.learning_studio
+Categories=Education;
+Terminal=false
+StartupWMClass=app.learningstudio.learning_studio

@@ -21,8 +21,8 @@ Future<bool> importData(BuildContext context, AppController app) async {
   final yes = await confirm(
     context,
     message:
-        'Replace your progress, questions and notes with this file? The '
-        'current data is kept aside.',
+        'Replace your progress, questions, conversations and notes with this '
+        'file? The current data is kept aside.',
     action: 'Import',
   );
   if (!yes) return false;

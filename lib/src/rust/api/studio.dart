@@ -9,8 +9,6 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'types.dart';
 
-// These functions are ignored because they are not marked as `pub`: `tutor_unavailable`
-
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>>
 abstract class Studio implements RustOpaqueInterface {
   Future<QuizResult> answerDueCard({
@@ -33,13 +31,6 @@ abstract class Studio implements RustOpaqueInterface {
   /// Classifies the question on this device and schedules any review it calls for.
   Future<AskResult> ask({required AskRequest request});
 
-  /// Sends a saved question to Claude. The local plan stands whatever happens here.
-  Stream<TutorEvent> askTutor({
-    required String seriesId,
-    required String questionId,
-    required String apiKey,
-  });
-
   /// Stops every running download of the course; each ends with `Cancelled`.
   Future<void> cancelDownloads({required String seriesId});
 
@@ -48,6 +39,7 @@ abstract class Studio implements RustOpaqueInterface {
     required String seriesId,
     required String questionId,
     required String conceptId,
+    String? pageId,
   });
 
   Future<void> clearConversation({
@@ -125,6 +117,7 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
   });
 
+  /// Model replies and tokens in this lesson's conversation.
   Future<LessonUsage> lessonUsage({
     required String seriesId,
     required String lectureId,
@@ -152,6 +145,7 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
     required String segmentId,
     required String conceptId,
+    String? pageId,
   });
 
   Future<List<NoteView>> notes({
@@ -261,16 +255,15 @@ abstract class Studio implements RustOpaqueInterface {
   Future<List<CourseStorage>> storage();
 
   /// Runs one model turn with the active provider. Closes the stream after the final event;
-  /// failures arrive as `TurnEvent::Failed`, never as a stream error.
+  /// model failures arrive as `TurnEvent::Failed`, never as a stream error. A request that
+  /// cannot be made (no active provider, unknown question or check) is an error. The two
+  /// lesson turns never fail: they end with `Done` and no messages.
   Stream<TurnEvent> teacherTurn({required TurnRequest request, String? apiKey});
 
   Future<ProviderTest> testProvider({
     required ProviderProfile profile,
     String? apiKey,
   });
-
-  /// Checks a Claude API key with one minimal request.
-  Future<void> testTutorKey({required String apiKey});
 
   /// A page's conversation, oldest first. `ask`, `lost_on`, `choose_concept` and model turns
   /// append to it themselves. `page_id` is a segment id or stop id.

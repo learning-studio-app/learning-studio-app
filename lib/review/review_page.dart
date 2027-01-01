@@ -55,7 +55,8 @@ class _ReviewState extends State<_Review> {
         .map((u) => '${dueIn(u.dueAt, DateTime.now())} (${u.count})')
         .join(', ');
     return ListView(
-      padding: EdgeInsets.all(layout.margin),
+      padding: EdgeInsets.all(layout.margin)
+          .add(EdgeInsets.only(bottom: context.bottomInset)),
       children: [
         Center(
           child: ConstrainedBox(
@@ -105,8 +106,10 @@ class _ReviewState extends State<_Review> {
                         onPressed: () => app.push(Screen.session),
                       ),
                     ),
-                    if (next.isNotEmpty)
+                    if (next.isNotEmpty) ...[
+                      const SizedBox(height: 8),
                       Text('Next: $next', style: context.text.small),
+                    ],
                   ] else
                     Text(
                       review.upcoming.isEmpty
@@ -197,6 +200,7 @@ class _ReviewState extends State<_Review> {
               overflow: TextOverflow.ellipsis,
               style: context.text.bodySmall,
             ),
+          const SizedBox(height: 8),
           if (overflow)
             Text(
               'Not scheduled: this lecture already has 30 extra minutes.',

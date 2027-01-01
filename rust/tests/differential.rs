@@ -33,6 +33,7 @@ fn replay(env: &Env, core: &Core, action: &Value) {
                 media_id: None,
                 media_time_s: None,
                 question_text: text("text").into(),
+                page_id: None,
             })
             .map(drop),
         "answer" => core

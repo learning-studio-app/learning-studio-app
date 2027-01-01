@@ -16,59 +16,69 @@ class ReviewSession extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final id = app.seriesId!;
+    final run = app.reviewRun ??= ReviewRun();
     // The deck is fixed when the session starts.
+    if (run.cards != null) return _Session(run: run);
     return Loader<List<DueCard>>(
       id: id,
       version: 0,
       load: () => app.studio.dueCards(seriesId: id),
-      builder: (context, cards) => _Session(cards: cards),
+      builder: (context, cards) {
+        run.cards ??= cards;
+        return _Session(run: run);
+      },
     );
   }
 }
 
 class _Session extends StatefulWidget {
-  const _Session({required this.cards});
-  final List<DueCard> cards;
+  const _Session({required this.run});
+  final ReviewRun run;
 
   @override
   State<_Session> createState() => _SessionState();
 }
 
 class _SessionState extends State<_Session> {
-  int _index = 0;
-  int _correct = 0;
-  var _state = QuizState();
+  ReviewRun get run => widget.run;
 
   Future<void> _check(AppController app) async {
-    final card = widget.cards[_index];
-    final choice = _state.selected;
-    if (choice == null || _state.busy) return;
-    setState(() => _state.busy = true);
+    final card = run.cards![run.index];
+    final state = run.quiz;
+    final choice = state.selected;
+    if (choice == null || state.busy) return;
+    setState(() => state.busy = true);
     try {
       final result = await app.studio.answerDueCard(
         seriesId: app.seriesId!,
         cardId: card.cardId,
         answerIndex: choice,
-        confidence: _state.confidence,
+        confidence: state.confidence,
       );
-      _state.result = result;
-      if (result.verdict.correct) _correct++;
-      for (final title in result.closedGaps) {
+      state.result = result;
+      if (result.verdict.correct) run.correct++;
+      for (final title in await conceptTitles(
+        app.studio,
+        app.seriesId!,
+        result.closedGaps,
+      )) {
         app.toast('Gap closed: $title.');
       }
     } on StudioError catch (e) {
       app.handle(e, 'Your answer could not be saved.');
     }
     await app.refresh();
-    if (mounted) setState(() => _state.busy = false);
+    state.busy = false;
+    if (mounted) setState(() {});
   }
 
+  /// The core names closed gaps by concept id.
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final cards = widget.cards;
-    final done = _index >= cards.length;
-    final result = done ? null : _state.result;
+    final cards = run.cards!;
+    final done = run.index >= cards.length;
+    final result = done ? null : run.quiz.result;
     return Column(
       children: [
         Row(
@@ -76,7 +86,7 @@ class _SessionState extends State<_Session> {
             const SizedBox(width: 16),
             Expanded(
               child: Text(
-                done ? 'Review' : '${_index + 1} of ${cards.length}',
+                done ? 'Review' : '${run.index + 1} of ${cards.length}',
                 style: context.text.meta,
               ),
             ),
@@ -90,13 +100,14 @@ class _SessionState extends State<_Session> {
         LinearProgressIndicator(
           value: cards.isEmpty
               ? 1
-              : (done ? cards.length : _index) / cards.length,
+              : (done ? cards.length : run.index) / cards.length,
           minHeight: 2,
           semanticsLabel: 'Review progress',
         ),
         Expanded(
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(context.layout.margin),
+            padding: EdgeInsets.all(context.layout.margin)
+                .add(EdgeInsets.only(bottom: context.bottomInset)),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 680),
@@ -106,9 +117,9 @@ class _SessionState extends State<_Session> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           QuizCard(
-                            key: ValueKey(cards[_index].cardId),
-                            quiz: cards[_index].quiz,
-                            state: _state,
+                            key: ValueKey(cards[run.index].cardId),
+                            quiz: cards[run.index].quiz,
+                            state: run.quiz,
                             heading: null,
                             changed: () => setState(() {}),
                             onCheck: () => _check(app),
@@ -135,8 +146,8 @@ class _SessionState extends State<_Session> {
                                 'Next',
                                 kind: ButtonKind.filled,
                                 onPressed: () => setState(() {
-                                  _index++;
-                                  _state = QuizState();
+                                  run.index++;
+                                  run.quiz = QuizState();
                                 }),
                               ),
                             ),
@@ -161,7 +172,7 @@ class _SessionState extends State<_Session> {
           version: app.version,
           load: () => app.studio.reviewOverview(seriesId: id),
           builder: (context, review) => Text(
-            '$_index reviewed · $_correct correct.'
+            '${run.index} reviewed · ${run.correct} correct.'
             '${review.upcoming.isEmpty ? '' : ' Next due ${dueIn(review.upcoming.first.dueAt, DateTime.now())}.'}',
             style: context.text.heading,
           ),

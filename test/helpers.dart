@@ -46,6 +46,14 @@ class Harness {
     await settle();
   }
 
+  /// Opens L01 as a learner arriving from [from]: Today starts the lesson with
+  /// the teacher, Course does not.
+  Future<void> arrive(Screen from, [int step = 1, String? stopId]) async {
+    app.go(from);
+    await settle();
+    await study(step, stopId);
+  }
+
   /// Opens L01 at [step] (1-based), optionally at a review stop.
   Future<void> study([int step = 1, String? stopId]) async {
     unawaited(
@@ -64,6 +72,7 @@ Future<Harness> pumpApp(
   Size size = phone,
   FakeStudio? studio,
   double textScale = 1,
+  FakeSecrets? secureStore,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -71,7 +80,7 @@ Future<Harness> pumpApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final fake = studio ?? FakeStudio();
-  final secrets = FakeSecrets();
+  final secrets = secureStore ?? FakeSecrets();
   final opened = <String>[];
   late final Harness harness;
   final app = AppController(

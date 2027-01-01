@@ -20,7 +20,8 @@ class RecoveryPage extends StatelessWidget {
 
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(32)
+            .add(EdgeInsets.only(bottom: context.bottomInset)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Column(

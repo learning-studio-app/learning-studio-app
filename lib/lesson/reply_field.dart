@@ -5,8 +5,10 @@ import '../app/context.dart';
 import '../study/study_controller.dart';
 import '../widgets/controls.dart';
 import '../widgets/teacher_line.dart';
+import 'turns.dart';
 
 const replyFieldKey = ValueKey('reply field');
+const replyHint = 'Reply or ask…';
 
 /// "Reply or ask…" (UX §5.4). The draft belongs to the page, not the widget.
 class ReplyField extends StatefulWidget {
@@ -51,43 +53,98 @@ class _ReplyFieldState extends State<ReplyField> {
         container: true,
         explicitChildNodes: true,
         label: 'Reply',
-        child: TextField(
-          key: replyFieldKey,
-          controller: _text,
-          focusNode: study.replyFocus,
-          minLines: 1,
-          maxLines: widget.maxLines,
-          maxLength: 4000,
-          textInputAction: TextInputAction.send,
-          style: voiceStyle(context),
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: 'Reply or ask…',
-            hintMaxLines: 1,
-            counterText: '',
-            constraints: const BoxConstraints(minHeight: 48),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 13,
-            ),
-            suffixIconConstraints: const BoxConstraints(
-              minWidth: 48,
-              minHeight: 48,
-            ),
-            suffixIcon: state.draft.isEmpty
-                ? null
-                : AppIconButton(
-                    Icons.arrow_upward,
-                    label: 'Send',
-                    color: context.colors.accent,
-                    onPressed: canSend ? study.send : null,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Keyed field below: queued rows come and go above it.
+            if (study.turns.queued.isNotEmpty)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 104),
+                child: SingleChildScrollView(
+                  reverse: true,
+                  child: Column(
+                    children: [
+                      for (final message in study.turns.queued)
+                        _Queued(study: study, message: message),
+                    ],
                   ),
-          ),
-          onEditingComplete: () {},
-          onSubmitted: (_) => study.send(),
-          onChanged: study.setDraft,
+                ),
+              ),
+            TextField(
+              key: replyFieldKey,
+              controller: _text,
+              focusNode: study.replyFocus,
+              minLines: 1,
+              maxLines: widget.maxLines,
+              maxLength: 4000,
+              textInputAction: TextInputAction.send,
+              style: voiceStyle(context),
+              decoration: InputDecoration(
+                isDense: true,
+                // **Stop** takes room of its own, so the hint is shorter.
+                hintText: study.turns.speaking ? 'Reply…' : replyHint,
+                hintMaxLines: 1,
+                counterText: '',
+                constraints: const BoxConstraints(minHeight: 48),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 13,
+                ),
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 48,
+                  minHeight: 48,
+                ),
+                suffixIcon: study.turns.speaking
+                    ? AppIconButton(
+                        Icons.stop,
+                        label: 'Stop',
+                        color: context.colors.accent,
+                        onPressed: study.turns.stop,
+                      )
+                    : state.draft.isEmpty
+                    ? null
+                    : AppIconButton(
+                        Icons.arrow_upward,
+                        label: 'Send',
+                        color: context.colors.accent,
+                        onPressed: canSend ? study.send : null,
+                      ),
+              ),
+              onEditingComplete: () {},
+              onSubmitted: (_) => study.send(),
+              onChanged: study.setDraft,
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// A message waiting for the teacher to finish (UX §5.4).
+class _Queued extends StatelessWidget {
+  const _Queued({required this.study, required this.message});
+  final StudyController study;
+  final Outgoing message;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          message.text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          semanticsLabel: 'Queued: ${message.text}',
+          style: voiceStyle(context).copyWith(color: context.colors.ink3),
+        ),
+      ),
+      AppIconButton(
+        Icons.close,
+        label: 'Withdraw queued message',
+        onPressed: () => study.turns.withdraw(message),
+      ),
+    ],
+  );
 }

@@ -2,12 +2,26 @@ import 'package:learning_studio/app/media_player.dart';
 import 'package:learning_studio/app/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+// dev D: the secure store, by name, and one that is not there.
 class FakeSecrets implements SecretStore {
-  String? key;
+  final Map<String, String> values = {};
+  bool unavailable = false;
+
+  void _check() {
+    if (unavailable) throw StateError('no secure store');
+  }
+
   @override
-  Future<String?> readKey() async => key;
+  Future<String?> read(String name) async {
+    _check();
+    return values[name];
+  }
+
   @override
-  Future<void> writeKey(String? value) async => key = value;
+  Future<void> write(String name, String? value) async {
+    _check();
+    value == null ? values.remove(name) : values[name] = value;
+  }
 }
 
 class FakeFiles implements DataFiles {

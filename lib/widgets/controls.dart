@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
 import '../theme/theme.dart';
+import 'markdown/inline.dart';
 
 /// The one focusable, tappable surface: focus ring, hover tint, no ripple.
 class Tappable extends StatefulWidget {
@@ -233,8 +234,11 @@ class AppButton extends StatelessWidget {
             Flexible(
               child: Text(
                 label,
-                maxLines: maxLines,
-                overflow: TextOverflow.ellipsis,
+                // At large text a button grows rather than cut its name.
+                maxLines: context.layout.largeText ? null : maxLines,
+                overflow: context.layout.largeText
+                    ? null
+                    : TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: context.text.button.copyWith(color: fg),
               ),
@@ -450,6 +454,17 @@ class OwnBlock extends StatelessWidget {
     ),
     child: child,
   );
+}
+
+/// One authored line or paragraph with its inline markdown rendered.
+class InlineText extends StatelessWidget {
+  const InlineText(this.source, {super.key, required this.style});
+  final String source;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text.rich(inlineSpan(context, source, style));
 }
 
 class Rule extends StatelessWidget {

@@ -1,16 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../settings/providers.dart';
 import '../study/study_controller.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
-import 'ask_text.dart';
 import 'dock_state.dart';
 import 'lost_me.dart';
 import 'reply_dock.dart';
 import 'reply_field.dart';
 import 'thread_view.dart';
+import 'turn_view.dart';
+import 'turns.dart';
 
 /// The page's conversation, rising from the dock (UX §6.1). Non-modal.
 class ConversationDrawer extends StatefulWidget {
@@ -42,7 +43,11 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
   final _latest = GlobalKey();
   final _picker = GlobalKey();
   int _shown = -1;
+  int _streamed = 0;
   double _drag = 0;
+
+  /// Follows a streaming reply until the learner scrolls up.
+  bool _follow = true;
 
   StudyController get study => widget.study;
 
@@ -56,6 +61,20 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
     final replies = dockModel(study).replies;
     return replies.contains(DockReplyKind.lostMe) ||
         replies.contains(DockReplyKind.notNow);
+  }
+
+  /// Keeps the end of a streaming reply in view.
+  void _followStream(Turn? live) {
+    final length = live == null || !live.running ? 0 : live.text.length + 1;
+    if (length == _streamed) return;
+    if (_streamed == 0) _follow = true;
+    _streamed = length;
+    if (length <= 1 || !_follow) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
+    });
   }
 
   void _showNewest() {
@@ -93,7 +112,18 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
     final layout = context.layout;
     final lost = study.lost;
     final state = study.askState;
-    final tutor = AppScope.of(context).apiKey != null;
+    final turns = study.turns;
+    final live = turns.at(study.id, TurnPlace.drawer);
+    _followStream(live);
+    // A side sheet under the keyboard gives the thread everything but the
+    // field, which carries ✕ meanwhile.
+    final slim = widget.side && widget.tight;
+    final close = AppIconButton(
+      Icons.close,
+      label: 'Close conversation',
+      shortcut: 'Esc',
+      onPressed: study.closeAsk,
+    );
     final header = Padding(
       padding: const EdgeInsets.only(left: 16, right: 4),
       child: Row(
@@ -107,7 +137,7 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
               ),
             ),
           ),
-          if (layout.pointer && !widget.side)
+          if (!widget.side)
             AppIconButton(
               study.drawerFull ? Icons.expand_more : Icons.expand_less,
               label: study.drawerFull
@@ -116,12 +146,7 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
               shortcut: 'Shift+Esc',
               onPressed: () => study.setDrawerFull(!study.drawerFull),
             ),
-          AppIconButton(
-            Icons.close,
-            label: 'Close conversation',
-            shortcut: 'Esc',
-            onPressed: study.closeAsk,
-          ),
+          close,
         ],
       ),
     );
@@ -165,63 +190,88 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
                           color: c.ruleStrong,
                         ),
                       ),
-                    header,
+                    Visibility(visible: !slim, child: header),
                   ],
                 ),
               ),
-              const Rule(),
+              Visibility(visible: !slim, child: const Rule()),
               Expanded(
-                child: SingleChildScrollView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (study.thread.isEmpty && lost == null)
-                        Text(
-                          'Nothing said on this step yet.',
-                          style: context.text.label.copyWith(color: c.ink3),
-                        ),
-                      ThreadView(
-                        study: study,
-                        messages: study.thread,
-                        latestKey: _latest,
-                      ),
-                      if (lost != null) ...[
-                        const SizedBox(height: 16),
-                        LostMePicker(key: _picker, study: study, state: lost),
-                      ],
-                      if (pin && !widget.tight) ...[
-                        const SizedBox(height: 16),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: _Pin(state),
-                        ),
-                      ],
-                      if (lost == null &&
-                          (study.thread.isEmpty || tutor) &&
-                          !widget.tight)
-                        _Privacy(tutor: tutor),
-                      // Short windows have no dock prompt; these replies
-                      // live here.
-                      if (widget.side && lost == null && _sideReplies)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 16),
-                          child: DockPrompt(
-                            study: study,
-                            model: dockModel(study),
+                child: NotificationListener<UserScrollNotification>(
+                  onNotification: (n) {
+                    _follow = n.metrics.extentAfter < 24;
+                    return false;
+                  },
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    padding: EdgeInsets.all(slim ? 8 : 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (study.thread.isEmpty &&
+                            lost == null &&
+                            live == null)
+                          Text(
+                            'Nothing said on this step yet.',
+                            style: context.text.label.copyWith(color: c.ink3),
                           ),
+                        ThreadView(
+                          study: study,
+                          messages: study.thread,
+                          latestKey: _latest,
+                          offers: lost == null,
                         ),
-                    ],
+                        if (live != null) ...[
+                          const SizedBox(height: 16),
+                          LiveTurn(study: study, turn: live),
+                        ],
+                        if (lost != null) ...[
+                          const SizedBox(height: 16),
+                          LostMePicker(key: _picker, study: study, state: lost),
+                        ],
+                        if (pin && !widget.tight) ...[
+                          const SizedBox(height: 16),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: _Pin(state),
+                          ),
+                        ],
+                        if (lost == null &&
+                            (study.thread.isEmpty || turns.reading) &&
+                            !widget.tight)
+                          _Privacy(study: study),
+                        // Short windows have no dock prompt; these replies
+                        // live here.
+                        if (widget.side && lost == null && _sideReplies)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: DockPrompt(
+                              study: study,
+                              model: dockModel(study),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
               if (widget.footer)
                 Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: ReplyField(
-                    study: study,
-                    maxLines: widget.side || widget.tight ? 2 : 5,
+                  key: const ValueKey('drawer field'),
+                  padding: EdgeInsets.all(slim ? 4 : 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: ReplyField(
+                          study: study,
+                          maxLines: slim
+                              ? 1
+                              : widget.side || widget.tight
+                              ? 2
+                              : 5,
+                        ),
+                      ),
+                      if (slim) close,
+                    ],
                   ),
                 ),
             ],
@@ -254,34 +304,36 @@ class _Pin extends StatelessWidget {
 }
 
 class _Privacy extends StatelessWidget {
-  const _Privacy({required this.tutor});
-  final bool tutor;
+  const _Privacy({required this.study});
+  final StudyController study;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const SizedBox(height: 12),
-      Text(
-        tutor
-            ? "Checked on this device, then sent to Claude with this step's "
-                  'context.'
-            : 'Checked on this device. Nothing is sent.',
-        style: context.text.small,
-      ),
-      if (tutor)
-        LinkText(
-          'What is sent?',
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (context) => AlertDialog(
-              content: Text(tutorDisclosure, style: context.text.body),
-              actions: [
-                AppButton('Close', onPressed: () => Navigator.pop(context)),
-              ],
+  Widget build(BuildContext context) {
+    final turns = study.turns;
+    final profile = turns.profile;
+    final model = turns.reading && profile != null;
+    // Null for an address the rules refuse, which is then never sent to.
+    final line = model ? privacyLine(study.studio, profile) : courseOnlyPrivacy;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        if (line != null) Text(line, style: context.text.small),
+        if (model)
+          LinkText(
+            'What is sent?',
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (context) => AlertDialog(
+                scrollable: true,
+                content: Text(whatIsSent, style: context.text.body),
+                actions: [
+                  AppButton('Close', onPressed: () => Navigator.pop(context)),
+                ],
+              ),
             ),
           ),
-        ),
-    ],
-  );
+      ],
+    );
+  }
 }

@@ -131,6 +131,7 @@ pub struct LectureRow {
     pub short_title: String,
     pub duration_min: f64,
     pub status: LectureStatus,
+    /// Review minutes left in this lesson: its active items, none that are done.
     pub added_min: f64,
     pub media_cached: bool,
     pub spine: Vec<SpineStep>,
@@ -210,8 +211,9 @@ pub struct LectureView {
     pub short_title: String,
     pub duration_min: f64,
     pub status: LectureStatus,
+    /// All review minutes added to this lesson, done or not.
     pub added_min: f64,
-    /// Review minutes still to do.
+    /// Review minutes left in this lesson: its active items. Equals `LectureRow.added_min`.
     pub pending_review_min: f64,
     pub objectives: Vec<Objective>,
     /// Base steps and review stops in play order.
@@ -253,7 +255,7 @@ pub struct StepView {
     pub note_count: u32,
     /// What the teacher says as the page opens (R22.1); `None` when no rule applies.
     pub opening: Option<TeacherLine>,
-    /// Messages in this page's conversation.
+    /// Teacher messages in this page's conversation; the learner's own are not replies.
     pub reply_count: u32,
 }
 
@@ -345,9 +347,9 @@ pub struct QuizVerdict {
 #[derive(Debug, Clone)]
 pub struct QuizResult {
     pub verdict: QuizVerdict,
-    /// Titles of concepts whose gap this answer closed.
+    /// Ids of concepts whose gap this answer closed.
     pub closed_gaps: Vec<String>,
-    /// Titles of concepts whose gap this answer opened.
+    /// Ids of concepts whose gap this answer opened.
     pub opened_gaps: Vec<String>,
     pub next_due_at: Option<String>,
     /// Shown in a review session after grading.
@@ -397,10 +399,15 @@ pub struct ReviewStop {
     pub stop_id: String,
     pub place: StopPlace,
     pub after_step_number: u32,
+    /// Minutes left on this page: its active items. Zero once all are done.
     pub est_min: f64,
+    /// The concept the review is for, as the learner asked or picked it. Name the stop
+    /// after this, not after its first item, which may check a prerequisite.
+    pub concept: Option<ConceptRef>,
     pub complete: bool,
     pub items: Vec<OpView>,
     pub opening: Option<TeacherLine>,
+    /// Teacher messages in this page's conversation; the learner's own are not replies.
     pub reply_count: u32,
 }
 
@@ -442,7 +449,7 @@ pub struct OpView {
     pub gate_passed: Option<bool>,
     pub diagnostic: bool,
     pub gap_id: Option<String>,
-    /// The learner question that led here, when there was one.
+    /// The question the learner typed that led here; `None` after "That lost me".
     pub question_text: Option<String>,
     pub question_lecture_id: Option<String>,
     /// Lecture that teaches the concept, for stretch cards.
@@ -462,6 +469,9 @@ pub struct AskRequest {
     pub media_id: Option<String>,
     pub media_time_s: Option<f64>,
     pub question_text: String,
+    /// The page whose conversation records the exchange: a segment id or stop id.
+    /// `None` is the segment.
+    pub page_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -529,6 +539,9 @@ pub struct AskResult {
     pub already_in_place: bool,
     /// Review stop to open for "Go to review", when it is in this lecture.
     pub stop_id: Option<String>,
+    /// Minutes left on that stop, the same number as its `est_min`. It counts warm-up
+    /// checks and anything already waiting there, so it can exceed what `added` sums to.
+    pub stop_min: Option<f64>,
 }
 
 #[derive(Debug, Clone)]
@@ -566,6 +579,7 @@ pub struct UpcomingDue {
 pub struct GapView {
     pub gap_id: String,
     pub classification: Classification,
+    /// Active items' minutes in the lesson `target` names; other lessons are not counted.
     pub minutes_left: f64,
     /// Where **Start** goes; `None` when nothing is scheduled.
     pub target: Option<StopTarget>,
@@ -659,7 +673,6 @@ pub struct AppSettings {
     pub theme: ThemeChoice,
     /// Index into the five reading sizes; 2 is the default.
     pub reading_size: u32,
-    pub tutor_model: String,
     pub pace: Pace,
     /// Saved model providers, at most one per kind. Keys are never here.
     pub providers: Vec<ProviderProfile>,
@@ -678,21 +691,6 @@ pub struct CourseStorage {
     pub text_bytes: u64,
     pub media_bytes_cached: u64,
     pub media_bytes_total: u64,
-}
-
-/// Events of one tutor request, in order: any number of `Text`, then `Done`.
-#[derive(Debug, Clone)]
-pub enum TutorEvent {
-    Text(String),
-    Done(TutorOutcome),
-}
-
-#[derive(Debug, Clone)]
-pub enum TutorOutcome {
-    PlanUpdated { added: Vec<AddedOp> },
-    SuggestionWithdrawn,
-    NoChange,
-    ReplyUnusable,
 }
 
 // ---------------------------------------------------------------- the teacher
@@ -717,11 +715,14 @@ pub struct TodayView {
     pub series_id: String,
     pub course_title: String,
     pub stage: TodayStage,
-    /// Greeting sentences in order.
+    /// Greeting sentences in order. Markdown: the hand-off sentence has inline code.
     pub greeting: Vec<String>,
     /// The lesson to start or continue; `None` when the course is complete.
     pub lesson: Option<LectureRow>,
     pub resume: Option<ResumePoint>,
+    /// Set when the learner reached the end of `lesson` and left steps open: the lesson to
+    /// offer first. `resume` then points at the first open step.
+    pub next: Option<LectureRow>,
     pub due_count: u32,
     pub due_min: f64,
     /// The most severe open gap with something left to do.

@@ -16,5 +16,6 @@ pub mod providers;
 pub mod reducer;
 pub mod storage;
 pub mod teacher;
+pub mod teacher_model;
 pub mod util;
 pub mod views;

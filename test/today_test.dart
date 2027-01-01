@@ -4,6 +4,7 @@ import 'package:learning_studio/app/app_controller.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/widgets/recap_facts.dart';
 import 'package:learning_studio/widgets/spine.dart';
+import 'package:learning_studio/widgets/teacher_line.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'a11y_test.dart' show check;
@@ -57,7 +58,6 @@ class _LocalModel extends FakeStudio {
     appSettings = const AppSettings(
       theme: ThemeChoice.system,
       readingSize: 2,
-      tutorModel: 'claude-opus-5-6',
       pace: Pace.withTeacher,
       providers: [
         ProviderProfile(
@@ -213,7 +213,7 @@ void main() {
         final h = await open(tester, TodayStage.firstRun, size: size);
         await h.tap('Set up a model');
         expect(h.app.route.screen, Screen.settings);
-        expect(find.byType(TextField).hitTestable(), findsOneWidget);
+        expect(find.text('From the course only').hitTestable(), findsOneWidget);
       });
     }
 
@@ -234,12 +234,17 @@ void main() {
     ) async {
       final semantics = tester.ensureSemantics();
       await open(tester, TodayStage.midLesson);
+      // One turn: the teacher's node holds the words and then their source.
+      final turn = find.bySemanticsLabel('Teacher');
+      expect(turn, findsOneWidget);
       expect(
-        find.bySemanticsLabel(
-          RegExp('^Teacher, from the course: Welcome back.'),
+        find.descendant(
+          of: find.byType(TeacherVoice),
+          matching: containing('Welcome back.'),
         ),
         findsOneWidget,
       );
+      expect(find.text('from the course'), findsOneWidget);
       semantics.dispose();
     });
 
@@ -431,14 +436,8 @@ void main() {
           ),
         );
         await h.settle();
-        expect(
-          find.bySemanticsLabel(
-            RegExp(
-              '^Teacher, from the course: You worked through 8 of 27 steps',
-            ),
-          ),
-          findsOneWidget,
-        );
+        expect(find.bySemanticsLabel('Teacher'), findsOneWidget);
+        expect(containing('You worked through 8 of 27 steps'), findsOneWidget);
         final body = tester.getTopLeft(find.text('The authored recap')).dy;
         expect(
           tester.getTopLeft(find.text('from the course')).dy,

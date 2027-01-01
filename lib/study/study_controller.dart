@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/media_player.dart';
+import '../lesson/turns.dart';
 import '../src/rust/api/studio.dart';
 import '../src/rust/api/types.dart';
 
@@ -15,6 +16,15 @@ class QuizState {
   String reasoning = '';
   bool explain = false;
   QuizResult? result;
+
+  /// Titles of the concepts whose gap the last answer closed.
+  List<String> closed = const [];
+
+  /// The reasoning has gone to the model.
+  bool followedUp = false;
+
+  /// **Tell me your reasoning** is open.
+  bool telling = false;
 
   /// Set after **Try again**, so the stored verdict is hidden.
   bool retrying = false;
@@ -50,13 +60,6 @@ class AskState {
   double? mediaTimeS;
 
   bool sending = false;
-}
-
-class TutorState {
-  String text = '';
-  TutorOutcome? outcome;
-  ErrorKind? error;
-  bool running = false;
 }
 
 /// **That lost me** on one page.
@@ -106,11 +109,14 @@ class StudyController extends ChangeNotifier {
   final replyFocus = FocusNode(debugLabel: 'reply');
   final Map<String, List<ThreadMessage>> _threads = {};
 
-  /// Messages sent from a review stop: the core files them under the step the
-  /// stop follows, so the stop remembers them for this visit.
-  final Map<String, List<ThreadMessage>> _fromStop = {};
   final Map<String, LostState> _lost = {};
-  final Map<String, TutorState> tutors = {};
+  late final TeacherTurns turns = TeacherTurns(this);
+
+  /// Model replies and tokens used in this lesson, for the menu (R23.8).
+  LessonUsage? usage;
+
+  /// The step whose comparison should be scrolled into view.
+  String? reveal;
   bool focus = false;
   bool noteOpen = false;
   NoteView? editingNote;
@@ -149,14 +155,12 @@ class StudyController extends ChangeNotifier {
   bool get withTeacher => pace == Pace.withTeacher;
 
   /// The conversation of the page on screen, oldest first.
-  List<ThreadMessage> get thread => [...?_threads[id], ...?_fromStop[id]];
+  List<ThreadMessage> get thread => [...?_threads[id]];
 
-  int get replyCount =>
-      switch (item) {
-        TimelineItem_Step(:final field0) => field0.replyCount,
-        TimelineItem_Stop(:final field0) => field0.replyCount,
-      } +
-      (_fromStop[id]?.length ?? 0);
+  int get replyCount => switch (item) {
+    TimelineItem_Step(:final field0) => field0.replyCount,
+    TimelineItem_Stop(:final field0) => field0.replyCount,
+  };
 
   LostState? get lost => _lost[id];
 
@@ -169,7 +173,10 @@ class StudyController extends ChangeNotifier {
     notify();
   }
 
-  Future<void> load({String? stopId, String? segmentId}) async {
+  /// [greet] starts the lesson with the model's greeting, which by default is
+  /// what arriving from Today does (R23.1).
+  Future<void> load({String? stopId, String? segmentId, bool? greet}) async {
+    final fromToday = greet ?? app.route.screen.name == 'today';
     final fresh = await studio.lectureView(
       seriesId: seriesId,
       lectureId: lectureId,
@@ -189,7 +196,45 @@ class StudyController extends ChangeNotifier {
       _lost.remove(was);
     }
     await _arrive();
+    await _loadUsage();
+    if (fromToday && stopId == null) this.greet();
   }
+
+  /// The model's greeting under this page's scripted line. Without a model, or
+  /// when it fails, nothing shows.
+  void greet() {
+    if (!withTeacher || item is! TimelineItem_Step) return;
+    if (anchorStep.kind == StepKind.recap) return;
+    turns.request(Turn(TurnKind.lessonOpen, pageId: id));
+  }
+
+  Future<void> _loadUsage() async {
+    if (!turns.modelActive) return;
+    try {
+      usage = await studio.lessonUsage(
+        seriesId: seriesId,
+        lectureId: lectureId,
+      );
+    } on StudioError {
+      usage = null;
+    }
+  }
+
+  /// A turn may have written messages, changed the plan and used tokens.
+  Future<void> afterTurn() async {
+    try {
+      await reload();
+    } on StudioError catch (e) {
+      app.handle(e);
+    }
+    await _loadUsage();
+    await app.refresh();
+  }
+
+  final Set<String> _reentered = {};
+
+  /// Set once the model's close has been asked for (R23.2g).
+  bool _closed = false;
 
   /// Re-reads the view, staying on the same item.
   Future<void> reload() async {
@@ -239,6 +284,13 @@ class StudyController extends ChangeNotifier {
     await _loadNotes();
     await _loadThread();
     if (item case TimelineItem_Step(:final field0)) {
+      // The re-entry line heads the page: a learner coming back starts there,
+      // not partway down where they would never see it.
+      if (withTeacher &&
+          (field0.opening?.textMd.startsWith('Picking up at step') ?? false) &&
+          _reentered.add(key)) {
+        scroll[key] = 0;
+      }
       await studio.setPosition(
         seriesId: seriesId,
         lectureId: lectureId,
@@ -246,6 +298,13 @@ class StudyController extends ChangeNotifier {
         mediaId: field0.media?.mediaId,
       );
       unawaited(_fetchMedia(field0));
+      if (field0.kind == StepKind.recap &&
+          withTeacher &&
+          !_closed &&
+          turns.on) {
+        _closed = true;
+        turns.request(Turn(TurnKind.lessonClose, pageId: key));
+      }
     } else if (item case TimelineItem_Stop(:final field0)) {
       if (field0.complete) {
         collapsedStops.add(field0.stopId);
@@ -258,26 +317,13 @@ class StudyController extends ChangeNotifier {
       ? key
       : '$lectureId/$key';
 
-  void _saveScroll() {
-    final offset = scroll[id];
-    if (offset != null) {
-      studio
-          .setScrollOffset(
-            seriesId: seriesId,
-            itemId: _scrollKey(id),
-            offset: offset,
-          )
-          .catchError((_) {});
-    }
-  }
-
   /// Stops media and writes the position; on leaving Study or backgrounding.
   void leave() {
     if (!_loaded) return;
     for (final player in _players.values) {
       player?.pause();
     }
-    _saveScroll();
+    saveScroll(id);
     if (item case TimelineItem_Step(:final field0)) {
       final time = playerFor(field0)?.position;
       studio
@@ -368,7 +414,9 @@ class StudyController extends ChangeNotifier {
     state.busy = true;
     final step = anchorStep;
     final onStep = item is TimelineItem_Step;
-    await act(() async {
+    final page = id;
+    final reasoning = state.reasoning.trim();
+    final saved = await act(() async {
       state.result = await studio.answerQuiz(
         seriesId: seriesId,
         lectureId: lectureId,
@@ -376,12 +424,23 @@ class StudyController extends ChangeNotifier {
         opId: quiz.opId,
         answerIndex: choice,
         confidence: state.confidence,
-        reasoning: state.reasoning.trim().isEmpty ? null : state.reasoning,
+        reasoning: reasoning.isEmpty ? null : reasoning,
+      );
+      state.closed = await conceptTitles(
+        studio,
+        seriesId,
+        state.result!.closedGaps,
       );
       state.retrying = false;
     }, 'Your answer could not be saved.');
     state.busy = false;
     notify();
+    if (saved &&
+        turns.on &&
+        !state.result!.verdict.correct &&
+        reasoning.isNotEmpty) {
+      followUp(quiz, reasoning, page: page);
+    }
     if (onStep && id == step.segmentId) {
       final now = anchorStep;
       if (!now.done &&
@@ -392,10 +451,36 @@ class StudyController extends ChangeNotifier {
     }
   }
 
+  /// The model looks at why the learner chose what they did (R23.2c).
+  void followUp(QuizView quiz, String reasoning, {String? page}) {
+    quizState(quiz)
+      ..reasoning = reasoning
+      ..followedUp = true;
+    turns.request(
+      Turn(
+        TurnKind.reasoningFollowup,
+        pageId: page ?? id,
+        quizId: quiz.quizId,
+        opId: quiz.opId,
+        reasoning: reasoning,
+      ),
+    );
+    if (page == null || page == id) openDrawer();
+  }
+
+  /// **Explain it differently** (R23.2d).
+  void reexplain() {
+    turns.request(Turn(TurnKind.reexplain, pageId: id));
+    openDrawer();
+  }
+
   void retry(QuizView quiz) {
     final state = quizState(quiz);
     state
       ..retrying = true
+      ..followedUp = false
+      ..telling = false
+      ..closed = const []
       ..result = null
       ..selected = null;
     notify();
@@ -407,17 +492,21 @@ class StudyController extends ChangeNotifier {
   Future<void> resolveGate(StepView step, {required bool skip}) async {
     final draft = gate(step.segmentId);
     if (!skip && draft.text.trim().isEmpty) return;
-    final ok = await act(
-      () => studio.resolvePrediction(
+    final ok = await act(() async {
+      await studio.resolvePrediction(
         seriesId: seriesId,
         lectureId: lectureId,
         segmentId: step.segmentId,
         text: skip ? null : draft.text.trim(),
         confidence: skip ? null : draft.confidence,
-      ),
-      'Your prediction could not be saved.',
-    );
-    if (ok) unawaited(_fetchMedia(anchorStep));
+      );
+      reveal = step.segmentId;
+    }, 'Your prediction could not be saved.');
+    if (!ok) return;
+    unawaited(_fetchMedia(anchorStep));
+    if (!skip && withTeacher) {
+      turns.request(Turn(TurnKind.predictionFeedback, pageId: step.segmentId));
+    }
   }
 
   Future<void> setExercise(StepView step, ExerciseStatus status) async {
@@ -525,9 +614,18 @@ class StudyController extends ChangeNotifier {
     focusReply();
   }
 
+  /// Puts the cursor in the field, and brings the keyboard back if the field
+  /// already had it but the keyboard had been put away.
   void focusReply() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_disposed) replyFocus.requestFocus();
+      if (_disposed) return;
+      if (!replyFocus.hasPrimaryFocus) {
+        replyFocus.requestFocus();
+        return;
+      }
+      replyFocus.context
+          ?.findAncestorStateOfType<EditableTextState>()
+          ?.requestKeyboard();
     });
     WidgetsBinding.instance.scheduleFrame();
   }
@@ -557,60 +655,81 @@ class StudyController extends ChangeNotifier {
     final question = state.draft.trim();
     if (question.isEmpty || state.sending) return;
     pinReply();
+    final message = Outgoing(
+      pageId: id,
+      requestId: state.requestId,
+      segmentId: state.segmentId,
+      mediaId: state.mediaId,
+      mediaTimeS: state.mediaTimeS,
+      text: question,
+    );
+    // While the teacher is speaking the message waits its turn (R23.7).
+    if (turns.busy) {
+      state
+        ..draft = ''
+        ..requestId = uuidV4();
+      turns.queue(message);
+      openDrawer();
+      return;
+    }
     state.sending = true;
     notify();
-    AskResult? result;
-    final ok = await _converse(
-      () async => result = await studio.ask(
-        request: AskRequest(
-          requestId: state.requestId,
-          seriesId: seriesId,
-          lectureId: lectureId,
-          segmentId: state.segmentId,
-          mediaId: state.mediaId,
-          mediaTimeS: state.mediaTimeS,
-          questionText: question,
-        ),
-      ),
-      'Your question could not be saved. It is still in the box.',
-    );
+    final ok = await _deliver(message);
     state.sending = false;
     if (ok) {
       state
         ..draft = ''
         ..requestId = uuidV4();
-      _lost.remove(id);
-      openDrawer();
-      if (app.apiKey != null) unawaited(askTutor(result!.questionId));
+      _lost.remove(message.pageId);
+      if (id == message.pageId) openDrawer();
     }
     notify();
   }
 
-  /// An action that adds to the conversation.
-  Future<bool> _converse(
-    Future<void> Function() action, [
-    String? message,
-  ]) async {
-    if (item is! TimelineItem_Stop) return act(action, message);
-    final page = id;
-    final under = anchorStep.segmentId;
-    Future<List<ThreadMessage>> there() =>
-        studio.thread(seriesId: seriesId, lectureId: lectureId, pageId: under);
-    final before = {for (final m in await there()) m.msgId};
-    return act(() async {
-      await action();
-      (_fromStop[page] ??= []).addAll([
-        for (final m in await there())
-          if (!before.contains(m.msgId)) m,
-      ]);
-    }, message);
+  /// The on-device check first, then the model's answer.
+  Future<bool> _deliver(Outgoing message) async {
+    AskResult? result;
+    final ok = await act(
+      () async => result = await studio.ask(
+        request: AskRequest(
+          requestId: message.requestId,
+          seriesId: seriesId,
+          lectureId: lectureId,
+          segmentId: message.segmentId,
+          pageId: message.pageId,
+          mediaId: message.mediaId,
+          mediaTimeS: message.mediaTimeS,
+          questionText: message.text,
+        ),
+      ),
+      'Your question could not be saved. It is still in the box.',
+    );
+    if (ok) {
+      turns.request(
+        Turn(
+          TurnKind.answer,
+          pageId: message.pageId,
+          questionId: result!.questionId,
+        ),
+      );
+    }
+    return ok;
   }
 
-  Future<void> chooseConcept(String questionId, String conceptId) => _converse(
+  Future<void> deliverQueued(Outgoing message) async {
+    if (await _deliver(message)) return;
+    // Refused: back into the box of the step it was written on.
+    final state = asks[message.segmentId];
+    if (state != null && state.draft.isEmpty) state.draft = message.text;
+    notify();
+  }
+
+  Future<void> chooseConcept(String questionId, String conceptId) => act(
     () => studio.chooseConcept(
       seriesId: seriesId,
       questionId: questionId,
       conceptId: conceptId,
+      pageId: id,
     ),
   );
 
@@ -642,12 +761,13 @@ class StudyController extends ChangeNotifier {
 
   Future<void> chooseLost(String conceptId) async {
     final page = id;
-    final ok = await _converse(
+    final ok = await act(
       () => studio.lostOn(
         requestId: uuidV4(),
         seriesId: seriesId,
         lectureId: lectureId,
         segmentId: anchorStep.segmentId,
+        pageId: page,
         conceptId: conceptId,
       ),
       'That could not be saved.',
@@ -656,38 +776,24 @@ class StudyController extends ChangeNotifier {
     notify();
   }
 
-  Future<void> askTutor(String questionId) async {
-    final key = app.apiKey;
-    final state = tutors.putIfAbsent(questionId, TutorState.new);
-    if (key == null || state.running) return;
-    state
-      ..running = true
-      ..text = ''
-      ..error = null
-      ..outcome = null;
-    notify();
-    try {
-      await for (final event in studio.askTutor(
-        seriesId: seriesId,
-        questionId: questionId,
-        apiKey: key,
-      )) {
-        switch (event) {
-          case TutorEvent_Text(:final field0):
-            state.text += field0;
-          case TutorEvent_Done(:final field0):
-            state.outcome = field0;
-        }
-        notify();
-      }
-    } on StudioError catch (e) {
-      state.error = e.kind;
-    }
-    state.running = false;
-    if (!_disposed) {
-      await reload();
-      await app.refresh();
-    }
+  /// After **Clear this lesson's conversation**.
+  Future<void> forgetConversation() async {
+    _threads.clear();
+    turns.forget();
+    await afterTurn();
+  }
+
+  /// Writes the position of the page [key] once it has come to rest.
+  void saveScroll(String key) {
+    final offset = scroll[key];
+    if (offset == null || _disposed) return;
+    studio
+        .setScrollOffset(
+          seriesId: seriesId,
+          itemId: _scrollKey(key),
+          offset: offset,
+        )
+        .catchError((_) {});
   }
 
   // ------------------------------------------------------------ notes
@@ -759,6 +865,7 @@ class StudyController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    turns.dispose();
     replyFocus.dispose();
     for (final player in _players.values) {
       player?.dispose();
@@ -768,4 +875,16 @@ class StudyController extends ChangeNotifier {
     }
     super.dispose();
   }
+}
+
+/// The core reports closed gaps by concept; a learner reads titles.
+Future<List<String>> conceptTitles(
+  Studio studio,
+  String seriesId,
+  List<String> concepts,
+) async {
+  if (concepts.isEmpty) return const [];
+  final rows = await studio.concepts(seriesId: seriesId);
+  final titles = {for (final r in rows) r.conceptId: r.title};
+  return [for (final c in concepts) titles[c] ?? c];
 }

@@ -4,13 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
 import '../theme/theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
 import '../widgets/spine.dart';
-import '../widgets/teacher_voice.dart';
+import '../widgets/markdown/markdown_view.dart';
+import '../widgets/teacher_line.dart';
 
 /// The screen the app opens on (R25, UX §7.0).
 class TodayPage extends StatelessWidget {
@@ -68,7 +70,7 @@ class _Page extends StatelessWidget {
         layout.margin,
         8,
         layout.margin,
-        layout.margin,
+        layout.margin + context.bottomInset,
       ),
       children: [
         Center(
@@ -79,7 +81,7 @@ class _Page extends StatelessWidget {
               children: [
                 _TopBar(title: title),
                 SizedBox(
-                  height: tall ? math.min(layout.size.height * .08, 96) : 16,
+                  height: tall ? math.min(layout.size.height * .12, 144) : 16,
                 ),
                 ...children,
               ],
@@ -124,8 +126,11 @@ class _TopBar extends StatelessWidget {
                   Flexible(
                     child: Text(
                       title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      // At large text the whole title shows.
+                      maxLines: context.layout.largeText ? null : 2,
+                      overflow: context.layout.largeText
+                          ? null
+                          : TextOverflow.ellipsis,
                       style: style,
                     ),
                   ),
@@ -164,8 +169,19 @@ class _Today extends StatelessWidget {
     final minutes = math.max(1, today.dueMin.round());
     final gap = today.topGap;
     final target = gap?.target;
+    final next = today.next;
+    final open = today.resume;
     return [
-      if (lesson != null)
+      // The end was reached with steps open: skipped work never holds the
+      // learner back (the open steps stay one tap away).
+      if (next != null) ...[
+        _Reply('Start ${next.lectureId}', () => app.openStudy(next.lectureId)),
+        if (open != null)
+          _Reply(
+            'Finish the open steps',
+            () => app.openStudy(open.lectureId, segmentId: open.segmentId),
+          ),
+      ] else if (lesson != null)
         _Reply(
           today.stage == TodayStage.midLesson
               ? 'Continue ${lesson.lectureId}'
@@ -185,7 +201,7 @@ class _Today extends StatelessWidget {
           '${mins(gap.minutesLeft)}',
           () => app.openStudy(target.lectureId, stopId: target.stopId),
         ),
-    ];
+    ].take(3).toList();
   }
 
   @override
@@ -204,10 +220,20 @@ class _Today extends StatelessWidget {
           onPressed: reply.onPressed,
         ),
     ];
+    // Where the learner is, then what comes of it: two thoughts, not one block.
+    final said = today.greeting;
+    final opening = said.length > 2 ? said.take(2).join(' ') : said.join(' ');
+    final rest = said.length > 2 ? said.skip(2).join(' ') : '';
     return _Page(
       title: today.courseTitle,
       children: [
-        TeacherVoice(today.greeting.join(' '), large: true),
+        // May carry a lesson's authored hand-off, which is markdown.
+        TeacherVoice(
+          child: MarkdownView(
+            rest.isEmpty ? opening : '$opening\n\n$rest',
+            style: greetingStyle(context),
+          ),
+        ),
         const SizedBox(height: 24),
         if (stacked)
           for (final (i, button) in buttons.indexed)
@@ -217,7 +243,7 @@ class _Today extends StatelessWidget {
             )
         else
           Wrap(spacing: 8, runSpacing: 8, children: buttons),
-        const SizedBox(height: 32),
+        const SizedBox(height: 24),
         if (today.lesson case final lesson?) ...[
           const Rule(),
           _Lesson(lesson: lesson, today: today),
@@ -263,7 +289,7 @@ class _Lesson extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(heading, style: context.text.label),
+            Text(heading, style: weighted(context.text.label, FontWeight.w600)),
             const SizedBox(height: 12),
             Spine(
               bars: [
@@ -298,12 +324,10 @@ class _WhoTeaches extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final active = app.settings.providers
-        .where((p) => p.kind == app.settings.activeProvider)
-        .firstOrNull;
+    final active = activeProfile(app.settings);
     final line = active == null
         ? 'Teacher: from the course only.'
-        : 'Teacher: ${active.model} · ${_where(app, active)}';
+        : 'Teacher: ${active.model} · ${whereItRuns(app.studio, active)}';
     return Wrap(
       spacing: 12,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -319,16 +343,4 @@ class _WhoTeaches extends StatelessWidget {
       ],
     );
   }
-
-  String _where(AppController app, ProviderProfile p) => switch (p.kind) {
-    ProviderKind.claude => 'run by Anthropic',
-    ProviderKind.openAi => 'run by OpenAI',
-    ProviderKind.gemini => 'run by Google',
-    ProviderKind.openRouter => 'run by OpenRouter',
-    ProviderKind.local => switch (app.studio.hostClass(baseUrl: p.baseUrl)) {
-      HostClass.thisDevice => 'on this device',
-      HostClass.yourNetwork => 'on your network',
-      HostClass.internet => 'on ${Uri.tryParse(p.baseUrl)?.host ?? p.baseUrl}',
-    },
-  };
 }

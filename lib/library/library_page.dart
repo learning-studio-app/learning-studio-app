@@ -30,7 +30,8 @@ class LibraryPage extends StatelessWidget {
         if (app.canBack) const PageBar(title: 'Library'),
         Expanded(
           child: ListView(
-            padding: EdgeInsets.all(layout.margin),
+            padding: EdgeInsets.all(layout.margin)
+                .add(EdgeInsets.only(bottom: context.bottomInset)),
             children: [
               Align(
                 alignment: layout.expanded
@@ -153,7 +154,7 @@ class _Course extends StatelessWidget {
           child: Text(course.title, style: context.text.display),
         ),
         const SizedBox(height: 4),
-        Text(course.subtitle, style: context.text.body),
+        InlineText(course.subtitle, style: context.text.body),
         const SizedBox(height: 8),
         Text(
           '${course.level} · ${course.lectureCount} lectures · '
@@ -163,9 +164,9 @@ class _Course extends StatelessWidget {
         const SizedBox(height: 12),
         for (final line in course.highlights.take(3))
           Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text(
-              line.replaceAll('`', ''),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: InlineText(
+              line,
               style: context.text.label.copyWith(color: c.ink2),
             ),
           ),

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  R17.8. Cleartext http is off except for this device and .local names.
+
+  Android matches domain names only: it cannot express the private ranges
+  10/8, 172.16/12, 192.168/16 and 169.254/16 that R17.3 also allows. Opening
+  cleartext for every host to reach them would be far wider than needed, so
+  they are not listed. The config governs the Java and Kotlin HTTP stacks.
+  The teacher model is called from the Rust core over its own sockets, which
+  this file does not govern; the core enforces R17.3 itself
+  (rust/src/providers/url.rs), private addresses included. Any future Java or
+  Kotlin client will be refused cleartext to a bare private address.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false"/>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="true">local</domain>
+    </domain-config>
+</network-security-config>

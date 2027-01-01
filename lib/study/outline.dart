@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
@@ -7,6 +9,7 @@ import '../theme/theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/marks.dart';
+import 'review_stop.dart';
 import 'study_controller.dart';
 
 class OutlineGroup {
@@ -272,6 +275,18 @@ class _OutlineListState extends State<OutlineList> {
     ];
   }
 
+  /// Wide enough for the largest step number at this text size.
+  double _numberWidth(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(text: '${study.steps.length}', style: context.text.meta),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return math.max(24, width + 6);
+  }
+
   Widget _row(BuildContext context, StepView step, String currentId) {
     final c = context.colors;
     final current = step.segmentId == currentId;
@@ -313,8 +328,12 @@ class _OutlineListState extends State<OutlineList> {
                       ),
                     ),
                     SizedBox(
-                      width: 24,
-                      child: Text('${step.number}', style: context.text.meta),
+                      width: _numberWidth(context),
+                      child: Text(
+                        '${step.number}',
+                        softWrap: false,
+                        style: context.text.meta,
+                      ),
                     ),
                     Expanded(
                       child: Text(
@@ -351,10 +370,7 @@ class _OutlineListState extends State<OutlineList> {
 
   Widget _stop(BuildContext context, ReviewStop stop, String currentId) {
     final current = stop.stopId == currentId;
-    final concept = stop.items
-        .map((i) => i.concept?.title)
-        .whereType<String>()
-        .firstOrNull;
+    final concept = stopConcept(stop);
     final text =
         '${stop.complete ? '◆ ✓' : '◇'} Review'
         '${concept == null ? '' : ': $concept'} · ${mins(stop.estMin)}';

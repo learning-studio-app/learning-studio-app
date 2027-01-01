@@ -17,10 +17,7 @@ DockModel dockModel(StudyController study) {
   if (!last) {
     if (study.items[i + 1] case TimelineItem_Stop(:final field0)
         when !field0.complete) {
-      upcoming = UpcomingReview(
-        field0.estMin,
-        field0.items.map((o) => o.concept?.title).nonNulls.firstOrNull,
-      );
+      upcoming = UpcomingReview(field0.estMin, stopConcept(field0));
     }
   }
   return dockFor(switch (study.item) {
@@ -198,21 +195,47 @@ class DockRow extends StatelessWidget {
         ],
       );
     }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        back,
-        const SizedBox(width: 4),
-        Expanded(child: middle),
-        if (move != null) ...[
-          const SizedBox(width: 8),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: layout.compact ? 164 : 240),
-            child: _Move(study: study, move: move),
-          ),
-        ],
-      ],
+    // The move-on reply gives way, wrapping its label, before the field's
+    // own words are cut.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final widest = layout.compact ? 164.0 : 240.0;
+        final room = own
+            ? widest
+            : constraints.maxWidth - 60 - _hintWidth(context);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            back,
+            const SizedBox(width: 4),
+            Expanded(child: middle),
+            if (move != null) ...[
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: room.clamp(104, widest)),
+                child: _Move(study: study, move: move),
+              ),
+            ],
+          ],
+        );
+      },
     );
+  }
+
+  /// What the field needs to show its hint whole.
+  double _hintWidth(BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: study.turns.speaking ? 'Reply…' : replyHint,
+        style: voiceStyle(context),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    // Its padding, and **Stop** while the teacher is speaking.
+    return width + 30 + (study.turns.speaking ? 48 : 0);
   }
 }
 

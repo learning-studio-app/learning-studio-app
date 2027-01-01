@@ -531,8 +531,33 @@ class FakeStudio implements Studio {
         authors: r['authors'] as String?,
         year: r['year'] as int?,
         url: r['url'] as String?,
+        paper: _paperRef(r),
       ),
   ];
+
+  /// Which paper a course resource has been saved as.
+  final Map<String, String> savedResources = {};
+
+  /// `Some` for a row that passes the paper test (R29.4), as the core says.
+  PaperRef? _paperRef(Map<String, dynamic> r, {String? section}) {
+    final links = [r['url'], r['pdf_url']].whereType<String>();
+    final passes =
+        r['kind'] == 'paper' ||
+        r['arxiv_id'] != null ||
+        links.any(
+          (u) =>
+              u.contains('arxiv.org/') ||
+              u.split('?').first.toLowerCase().endsWith('.pdf'),
+        );
+    if (!passes) return null;
+    return PaperRef(
+      resourceId: r['resource_id'] as String?,
+      title: r['title'] as String,
+      url: links.firstOrNull,
+      section: section,
+      savedPaperId: savedResources[r['resource_id']],
+    );
+  }
 
   ConceptRef _ref(String id) => ConceptRef(
     conceptId: id,
@@ -663,6 +688,14 @@ class FakeStudio implements Studio {
               as String,
       attribution: content['attribution'] as String?,
       paperSection: content['section'] as String?,
+      paper: kind == StepKind.paper
+          ? _list<Map<String, dynamic>>(_l01['resources'])
+                .where((r) => r['resource_id'] == content['resource_id'])
+                .map(
+                  (r) => _paperRef(r, section: content['section'] as String?),
+                )
+                .firstOrNull
+          : null,
       sources: _resources(sources),
       media: media == null ? null : _mediaView(media, content),
       prediction: prediction == null
@@ -1083,6 +1116,7 @@ class FakeStudio implements Studio {
       alreadyInPlace: inPlace,
       stopId: stop,
     );
+    if (appSettings.activeProvider != null) _forModel.add(qid);
     _pageOf[qid] = request.pageId ?? request.segmentId ?? '';
     _say(
       _pageOf[qid]!,
@@ -1132,10 +1166,14 @@ class FakeStudio implements Studio {
   /// The question each stored message belongs to, as the core records it.
   final Map<String, String> _questionOf = {};
 
+  /// Questions asked while a model was set up to answer them.
+  final Set<String> _forModel = {};
+
   /// The core's `retry_question_id`: a learner's message no model answered.
   ThreadMessage _asStored(ThreadMessage m, List<ThreadMessage> all) {
     final question = _questionOf[m.msgId];
     if (question == null ||
+        !_forModel.contains(question) ||
         m.role != MessageRole.learner ||
         all.any((n) => n.model != null && _questionOf[n.msgId] == question)) {
       return m;
@@ -1640,6 +1678,9 @@ class FakeStudio implements Studio {
   /// The next turns fail this way.
   FailureKind? turnFails;
 
+  /// [turnFails] comes after the first words, which are kept.
+  bool dropsMidReply = false;
+
   /// Failures since the last success or [retryModel]; three fall back.
   int failures = 0;
 
@@ -1692,6 +1733,25 @@ class FakeStudio implements Studio {
     if (fail != null) {
       // The core keeps what was asked, once, when the model fails.
       if (request.kind == TurnKind.reexplain) _sayExplain(request.pageId);
+      if (dropsMidReply) {
+        final id = 'M-${++_messages}';
+        yield TurnEvent.started(msgId: id);
+        final part = replies[request.kind]!.split(' ').take(3).join(' ');
+        yield TurnEvent.text(part);
+        // As the core keeps it: a stopped reply that says why, and no answer.
+        (threads[request.pageId] ??= []).add(
+          ThreadMessage(
+            msgId: id,
+            at: _now.toIso8601String(),
+            pageId: request.pageId,
+            role: MessageRole.teacher,
+            source: MessageSource.model,
+            textMd: '$part\n\n*Interrupted: the reply was cut off.*',
+            model: _tag(),
+            stopped: false,
+          ),
+        );
+      }
       yield TurnEvent.failed(
         TurnFailure(
           kind: fail,
@@ -2164,6 +2224,284 @@ class FakeStudio implements Studio {
   Future<void> startFresh() async {
     calls.add('startFresh');
     corrupt = false;
+  }
+
+  // Paper reader (R29), kept in memory. Script an add with [addProblem] (nothing is
+  // saved) or [addPdfProblem] (saved without a PDF); [holdAdd] stops mid-download
+  // until [releaseAdd] or a cancel.
+
+  final Map<String, PaperView> paperRecords = {};
+  PaperProblem? addProblem;
+  PaperProblem? addPdfProblem;
+  bool holdAdd = false;
+
+  /// The PDF an added paper gets.
+  String pdfFixture = 'test/fixtures/papers/two_column.pdf';
+  Completer<void>? _addHold;
+  bool _addCancelled = false;
+  var _pins = 0;
+
+  void releaseAdd() => _addHold?.complete();
+
+  /// A paper as the library would hold it.
+  PaperView addTestPaper({
+    String paperId = 'arxiv-1706.03762',
+    String title = 'Attention Is All You Need',
+    bool withPdf = true,
+    ReadingStatus status = ReadingStatus.queued,
+    List<PaperUse> usedIn = const [],
+  }) => paperRecords[paperId] = PaperView(
+    summary: PaperSummary(
+      paperId: paperId,
+      title: title,
+      authors: const ['Ashish Vaswani', 'Noam Shazeer'],
+      year: 2017,
+      status: status,
+      currentPage: 1,
+      hasPdf: withPdf,
+      pdfBytes: withPdf ? 2200000 : 0,
+      updatedAt: _now.toIso8601String(),
+      unreadable: false,
+    ),
+    arxivId: paperId.startsWith('arxiv-') ? paperId.substring(6) : null,
+    abstractMd: 'The dominant sequence transduction models are based on …',
+    sourceUrl: 'https://arxiv.org/abs/1706.03762',
+    pdfUrl: 'https://arxiv.org/pdf/1706.03762.pdf',
+    pdfPath: withPdf ? File(pdfFixture).absolute.path : null,
+    sections: const [],
+    pins: const [],
+    usedIn: usedIn,
+    askedInPlugin: const [],
+  );
+
+  PaperView _change(
+    String paperId, {
+    ReadingStatus? status,
+    int? currentPage,
+    int? totalPages,
+    double? zoom,
+    bool? hasPdf,
+    List<PaperSection>? sections,
+    List<PaperPin>? pins,
+  }) {
+    final p = paperRecords[paperId]!;
+    final s = p.summary;
+    final pdf = hasPdf ?? s.hasPdf;
+    return paperRecords[paperId] = PaperView(
+      summary: PaperSummary(
+        paperId: s.paperId,
+        title: s.title,
+        authors: s.authors,
+        year: s.year,
+        status: status ?? s.status,
+        currentPage: currentPage ?? s.currentPage,
+        totalPages: totalPages ?? s.totalPages,
+        hasPdf: pdf,
+        pdfBytes: pdf ? 2200000 : 0,
+        updatedAt: _now.toIso8601String(),
+        unreadable: s.unreadable,
+      ),
+      venue: p.venue,
+      arxivId: p.arxivId,
+      abstractMd: p.abstractMd,
+      sourceUrl: p.sourceUrl,
+      pdfUrl: p.pdfUrl,
+      pdfPath: pdf ? File(pdfFixture).absolute.path : null,
+      zoom: zoom ?? p.zoom,
+      sections: sections ?? p.sections,
+      pins: pins ?? p.pins,
+      usedIn: p.usedIn,
+      askedInPlugin: p.askedInPlugin,
+    );
+  }
+
+  @override
+  Future<List<PaperSummary>> papers() async => [
+    for (final p in paperRecords.values) p.summary,
+  ];
+
+  @override
+  Future<PaperView> paper({required String paperId}) async =>
+      paperRecords[paperId] ?? (throw StateError('unknown paper'));
+
+  @override
+  Future<PaperView> openPaper({required String paperId}) async {
+    calls.add('openPaper $paperId');
+    final p = await paper(paperId: paperId);
+    return p.summary.status == ReadingStatus.queued
+        ? _change(paperId, status: ReadingStatus.reading)
+        : p;
+  }
+
+  @override
+  Stream<PaperAddEvent> addPaper({
+    required String addId,
+    required PaperInput input,
+  }) async* {
+    calls.add('addPaper ${input.runtimeType}');
+    _addCancelled = false;
+    final id = switch (input) {
+      PaperInput_Attach(:final paperId) ||
+      PaperInput_Download(:final paperId) => paperId,
+      PaperInput_Course(:final paper) =>
+        paper.savedPaperId ?? 'arxiv-1706.03762',
+      PaperInput_Link() => 'arxiv-1706.03762',
+      PaperInput_File() => 'paper-local-1a2b3c',
+    };
+    final saved = paperRecords[id];
+    if (saved != null && saved.summary.hasPdf) {
+      _cite(id, input);
+      yield PaperAddEvent.done(paperId: id, alreadySaved: true);
+      return;
+    }
+    if (addProblem case final problem?) {
+      yield PaperAddEvent.failed(problem: problem);
+      return;
+    }
+    if (input is PaperInput_Link) yield const PaperAddEvent.details();
+    yield const PaperAddEvent.downloading(received: 1200000, total: 2200000);
+    if (holdAdd) {
+      final hold = _addHold = Completer<void>();
+      await hold.future;
+      _addHold = null;
+    }
+    if (_addCancelled) {
+      yield const PaperAddEvent.failed(
+        problem: PaperProblem(kind: PaperProblemKind.cancelled),
+      );
+      return;
+    }
+    final pdf = addPdfProblem == null;
+    if (saved == null) {
+      addTestPaper(paperId: id, withPdf: pdf);
+    } else {
+      _change(id, hasPdf: pdf);
+    }
+    _cite(id, input);
+    yield PaperAddEvent.done(
+      paperId: id,
+      alreadySaved: false,
+      pdfProblem: addPdfProblem,
+    );
+  }
+
+  /// Records where a course add came from (`usedIn`).
+  void _cite(String id, PaperInput input) {
+    if (input is! PaperInput_Course) return;
+    final resource = input.paper.resourceId;
+    if (resource != null) savedResources[resource] = id;
+    final p = paperRecords[id]!;
+    final segments = _list<Map<String, dynamic>>(_l01['segments']);
+    final step = segments.indexWhere((s) => s['segment_id'] == input.segmentId);
+    final use = PaperUse(
+      seriesId: input.seriesId,
+      lectureId: input.lectureId,
+      segmentId: input.segmentId,
+      stepNumber: step < 0 ? null : step + 1,
+      recommendedSection: input.paper.section,
+    );
+    if (p.usedIn.contains(use)) return;
+    paperRecords[id] = PaperView(
+      summary: p.summary,
+      venue: p.venue,
+      arxivId: p.arxivId,
+      abstractMd: p.abstractMd,
+      sourceUrl: p.sourceUrl,
+      pdfUrl: p.pdfUrl,
+      pdfPath: p.pdfPath,
+      zoom: p.zoom,
+      sections: p.sections,
+      pins: p.pins,
+      usedIn: [...p.usedIn, use],
+      askedInPlugin: p.askedInPlugin,
+    );
+  }
+
+  @override
+  Future<void> cancelPaperAdd({required String addId}) async {
+    calls.add('cancelPaperAdd');
+    _addCancelled = true;
+    if (!(_addHold?.isCompleted ?? true)) _addHold!.complete();
+  }
+
+  @override
+  Future<void> savePaperPosition({
+    required String paperId,
+    required int page,
+    required int totalPages,
+    double? zoom,
+  }) async {
+    _change(paperId, currentPage: page, totalPages: totalPages, zoom: zoom);
+  }
+
+  @override
+  Future<void> setPaperStatus({
+    required String paperId,
+    required ReadingStatus status,
+  }) async {
+    _change(paperId, status: status);
+  }
+
+  @override
+  Future<void> savePaperOutline({
+    required String paperId,
+    required List<OutlineEntry> entries,
+  }) async {
+    if (paperRecords[paperId]!.sections.isNotEmpty) return;
+    _change(
+      paperId,
+      sections: [
+        for (final (i, e) in entries.indexed)
+          PaperSection(
+            sectionId: 'sec-${i + 1}',
+            title: e.title,
+            page: e.page,
+            done: false,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<PaperPin> pinPassage({
+    required String paperId,
+    required int page,
+    required String quote,
+    required List<PageRect> rects,
+  }) async {
+    final pin = PaperPin(
+      pinId: 'PIN-test-${(++_pins).toString().padLeft(8, '0')}',
+      page: page,
+      quote: quote,
+      rects: rects,
+      createdAt: _now.toIso8601String(),
+    );
+    _change(paperId, pins: [pin, ...paperRecords[paperId]!.pins]);
+    return pin;
+  }
+
+  @override
+  Future<void> removePin({
+    required String paperId,
+    required String pinId,
+  }) async {
+    _change(
+      paperId,
+      pins: [
+        for (final p in paperRecords[paperId]!.pins)
+          if (p.pinId != pinId) p,
+      ],
+    );
+  }
+
+  @override
+  Future<void> removePaperPdf({required String paperId}) async {
+    _change(paperId, hasPdf: false);
+  }
+
+  @override
+  Future<void> deletePaper({required String paperId}) async {
+    paperRecords.remove(paperId);
   }
 }
 

@@ -76,6 +76,7 @@ Future<Harness> pumpApp(
   double textScale = 1,
   FakeSecrets? secureStore,
   SpeechIo speech = const NoSpeechIo(),
+  FakeFiles? files,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -94,7 +95,7 @@ Future<Harness> pumpApp(
         return true;
       },
       secrets: secrets,
-      files: FakeFiles(),
+      files: files ?? FakeFiles(),
       speech: speech,
       players: (path) {
         if (harness.playerFails) return null;

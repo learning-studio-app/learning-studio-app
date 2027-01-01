@@ -326,6 +326,13 @@ Future<void> main() async {
           study.collapsePanel();
           await _shot(h, '${tag}_6_collapsed');
         }
+        // A plain reply, so that its actions are on screen.
+        study.openPanel();
+        await h.settle();
+        study.setDraft('why reverse mode?');
+        await study.send();
+        await h.settle();
+        await _shot(h, '${tag}_7_actions');
         debugDisableShadows = true;
       });
     }

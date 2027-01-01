@@ -11,6 +11,12 @@ import 'types.dart';
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>>
 abstract class Studio implements RustOpaqueInterface {
+  /// Adds a paper, or a PDF to one. `add_id` names this run for `cancel_paper_add`.
+  Stream<PaperAddEvent> addPaper({
+    required String addId,
+    required PaperInput input,
+  });
+
   Future<QuizResult> answerDueCard({
     required String seriesId,
     required String cardId,
@@ -33,6 +39,8 @@ abstract class Studio implements RustOpaqueInterface {
 
   /// Stops every running download of the course; each ends with `Cancelled`.
   Future<void> cancelDownloads({required String seriesId});
+
+  Future<void> cancelPaperAdd({required String addId});
 
   /// Re-runs a question's classification with the concept the learner picked.
   Future<AskResult> chooseConcept({
@@ -64,6 +72,9 @@ abstract class Studio implements RustOpaqueInterface {
   Future<CourseOverview> courseOverview({required String seriesId});
 
   Future<void> deleteNote({required String seriesId, required String noteId});
+
+  /// Deletes the paper's folder and its PDF.
+  Future<void> deletePaper({required String paperId});
 
   /// Dismisses the gap and every active op it owns.
   Future<void> dismissGap({required String seriesId, required String gapId});
@@ -177,6 +188,22 @@ abstract class Studio implements RustOpaqueInterface {
   static Future<Studio> open({required CoreConfig config}) =>
       RustLib.instance.api.crateApiStudioStudioOpen(config: config);
 
+  /// `paper`, for the reader: a queued paper becomes `Reading`.
+  Future<PaperView> openPaper({required String paperId});
+
+  Future<PaperView> paper({required String paperId});
+
+  /// Saved papers, most recently changed first.
+  Future<List<PaperSummary>> papers();
+
+  /// `quote` is empty to pin the page.
+  Future<PaperPin> pinPassage({
+    required String paperId,
+    required int page,
+    required String quote,
+    required List<PageRect> rects,
+  });
+
   Future<PredictionView> ratePrediction({
     required String seriesId,
     required String lectureId,
@@ -193,6 +220,11 @@ abstract class Studio implements RustOpaqueInterface {
   Future<void> removeCourse({required String seriesId});
 
   Future<void> removeMedia({required String seriesId});
+
+  /// Deletes the saved PDF; the record, pins and notes stay.
+  Future<void> removePaperPdf({required String paperId});
+
+  Future<void> removePin({required String paperId, required String pinId});
 
   Future<void> resetProgress({required String seriesId});
 
@@ -226,6 +258,20 @@ abstract class Studio implements RustOpaqueInterface {
     required String bodyMd,
   });
 
+  /// Fills the sections from the PDF's outline, only while the paper has none.
+  Future<void> savePaperOutline({
+    required String paperId,
+    required List<OutlineEntry> entries,
+  });
+
+  /// Saves where the learner is; the zoom stays on this device.
+  Future<void> savePaperPosition({
+    required String paperId,
+    required int page,
+    required int totalPages,
+    double? zoom,
+  });
+
   Future<void> saveSettings({required AppSettings settings});
 
   Future<double> scrollOffset({
@@ -238,6 +284,11 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
     required String exerciseId,
     required ExerciseStatus status,
+  });
+
+  Future<void> setPaperStatus({
+    required String paperId,
+    required ReadingStatus status,
   });
 
   /// Saves where the learner is. Opening a lecture's first step starts the lecture.

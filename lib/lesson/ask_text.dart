@@ -6,6 +6,10 @@ const unreadLine =
     "I can't read free text without a model. I looked for course concepts in "
     'your question and found none.';
 
+/// An unmatched question where a model is set up: nothing is claimed about
+/// whether it was read.
+const noMatchLine = 'No course concept matched your question.';
+
 /// The verdict line of UX §6.3, as (bold concept, rest).
 (String?, String) verdictLine(AskResult result) {
   final c = result.classification;

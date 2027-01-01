@@ -1132,7 +1132,9 @@ class VoiceSession extends ChangeNotifier {
       // A model answers free text; the line folded under it is not read.
       if (study.turns.reading && !picked) continue;
       if (found == null || result.lowConfidence) {
-        lines.addAll(spokenForm(unreadLine));
+        lines.addAll(
+          spokenForm(study.turns.modelActive ? noMatchLine : unreadLine),
+        );
       } else {
         lines.add('I matched that to ${found.concept.title}.');
         lines.addAll(spokenForm(result.shortExplanationMd ?? ''));

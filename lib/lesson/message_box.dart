@@ -100,7 +100,8 @@ class _MessageBoxState extends State<MessageBox> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (voice) VoiceRow(study: study),
+                if (voice)
+                  VoiceRow(study: study, wordsBelow: state.draft.isNotEmpty),
                 // Keyed: the rows above come and go.
                 Row(
                   key: const ValueKey('box row'),
@@ -118,39 +119,46 @@ class _MessageBoxState extends State<MessageBox> {
                               'About the clip · ${timecode(time)}',
                               style: context.text.small,
                             ),
-                          TextField(
-                            key: replyFieldKey,
-                            controller: _text,
-                            focusNode: study.replyFocus,
-                            minLines: 1,
-                            maxLines: widget.maxLines,
-                            maxLength: _limit,
-                            autocorrect: false,
-                            enableSuggestions: false,
-                            smartDashesType: SmartDashesType.disabled,
-                            smartQuotesType: SmartQuotesType.disabled,
-                            textInputAction: TextInputAction.send,
+                          _Heard(
+                            study: study,
+                            show: voice && state.draft.isEmpty,
                             style: style,
-                            // A full target on its own, inside the
-                            // box's border.
-                            decoration: InputDecoration(
-                              isDense: true,
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 13,
+                            builder: (heard) => TextField(
+                              key: replyFieldKey,
+                              controller: _text,
+                              focusNode: study.replyFocus,
+                              minLines: 1,
+                              maxLines: widget.maxLines,
+                              maxLength: _limit,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              smartDashesType: SmartDashesType.disabled,
+                              smartQuotesType: SmartQuotesType.disabled,
+                              textInputAction: TextInputAction.send,
+                              style: style,
+                              // A full target on its own, inside the
+                              // box's border.
+                              decoration: InputDecoration(
+                                isDense: true,
+                                filled: false,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 13,
+                                ),
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
+                                ),
+                                hintText: heard ? '' : replyHint,
+                                hintStyle: style.copyWith(color: c.ink3),
+                                hintMaxLines: 1,
+                                counterText: '',
                               ),
-                              constraints: const BoxConstraints(minHeight: 48),
-                              hintText: replyHint,
-                              hintStyle: style.copyWith(color: c.ink3),
-                              hintMaxLines: 1,
-                              counterText: '',
+                              onEditingComplete: () {},
+                              onSubmitted: (_) => study.send(),
+                              onChanged: study.setDraft,
                             ),
-                            onEditingComplete: () {},
-                            onSubmitted: (_) => study.send(),
-                            onChanged: study.setDraft,
                           ),
                           if (state.draft.length >= 3800)
                             Text(
@@ -180,6 +188,46 @@ class _MessageBoxState extends State<MessageBox> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The field, with what is being heard written in it while it is empty.
+class _Heard extends StatelessWidget {
+  const _Heard({
+    required this.study,
+    required this.show,
+    required this.style,
+    required this.builder,
+  });
+
+  final StudyController study;
+  final bool show;
+  final TextStyle style;
+  final Widget Function(bool heard) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!show) return builder(false);
+    return ListenableBuilder(
+      listenable: study.voice,
+      builder: (context, _) {
+        final words = heardWords(study.voice);
+        return Stack(
+          children: [
+            builder(words.isNotEmpty),
+            if (words.isNotEmpty)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: HeardWords(words, style: style),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

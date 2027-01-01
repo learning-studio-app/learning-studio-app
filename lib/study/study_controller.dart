@@ -559,6 +559,7 @@ class StudyController extends ChangeNotifier {
     noteOpen = false;
     askOpen = false;
     panelFull = false;
+    if (!docked) threadAt = null;
     replyFocus.unfocus();
     notify();
     await _arrive();
@@ -917,6 +918,8 @@ class StudyController extends ChangeNotifier {
   void closeAsk() {
     askOpen = false;
     panelFull = false;
+    // Opened again, it is at this step, not where it was read to.
+    threadAt = null;
     replyFocus.unfocus();
     notify();
   }

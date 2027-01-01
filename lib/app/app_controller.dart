@@ -8,6 +8,7 @@ import '../settings/provider_draft.dart';
 import '../src/rust/api/studio.dart';
 import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
+import '../papers/paper_controller.dart';
 import '../study/study_controller.dart';
 import 'keys.dart';
 import 'services.dart';
@@ -23,6 +24,7 @@ enum Screen {
   concepts,
   concept,
   settings,
+  paper,
   recovery,
 }
 
@@ -82,6 +84,9 @@ class AppController extends ChangeNotifier {
   final Map<ProviderKind, ProviderDraft> providerDrafts = {};
 
   StudyController? study;
+
+  /// The paper being read, while its reader is in the stack or was last.
+  PaperController? paper;
   bool ready = false;
 
   /// Bumped after every mutation; views re-read the core when it changes.
@@ -374,7 +379,7 @@ class AppController extends ChangeNotifier {
     }
     // One lecture detail and one Settings at a time; concepts keep their
     // history (R13.4).
-    const single = {Screen.lecture, Screen.settings};
+    const single = {Screen.lecture, Screen.settings, Screen.paper};
     stack = [
       for (final r in stack)
         if (!single.contains(screen) || r.screen != screen) r,
@@ -423,6 +428,26 @@ class AppController extends ChangeNotifier {
     version++;
     notifyListeners();
     await refresh();
+  }
+
+  Future<void> openPaper(String paperId) async {
+    final controller = PaperController(this, paperId);
+    try {
+      await controller.load();
+    } on StudioError catch (e) {
+      controller.dispose();
+      handle(e, 'That paper could not be opened.');
+      return;
+    }
+    study?.leave();
+    final old = paper;
+    paper = controller;
+    push(Screen.paper, paperId);
+    notifyListeners();
+    if (old != null) {
+      // The tree may still hold it until the next frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
   }
 
   void resume() {

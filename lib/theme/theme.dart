@@ -122,7 +122,7 @@ class AppText {
     this.c, {
     required this.compact,
     required int readingStep,
-    bool panel = false,
+    this.panel = false,
   }) : r =
            (panel
                ? 16
@@ -134,6 +134,10 @@ class AppText {
   final AppColors c;
   final bool compact;
   final double r;
+
+  /// In the teacher panel everything is sans, cards included.
+  final bool panel;
+  String get _reading => panel ? uiFamily : serifFamily;
 
   TextStyle get display => _style(
     serifFamily,
@@ -150,10 +154,10 @@ class AppText {
     c.ink,
   );
   TextStyle get heading =>
-      _style(serifFamily, r + 2, (r + 2) * 1.35, FontWeight.w600, c.ink);
-  TextStyle get body => _style(serifFamily, r, r * 1.6, FontWeight.w400, c.ink);
+      _style(_reading, r + 2, (r + 2) * 1.35, FontWeight.w600, c.ink);
+  TextStyle get body => _style(_reading, r, r * 1.6, FontWeight.w400, c.ink);
   TextStyle get bodySmall =>
-      _style(serifFamily, r - 1, (r - 1) * 1.5, FontWeight.w400, c.ink);
+      _style(_reading, r - 1, (r - 1) * 1.5, FontWeight.w400, c.ink);
   TextStyle get label => _style(uiFamily, 14, 20, FontWeight.w500, c.ink);
   TextStyle get small => _style(uiFamily, 12, 16, FontWeight.w500, c.ink3);
   TextStyle get button => _style(uiFamily, 15, 20, FontWeight.w600, c.ink);

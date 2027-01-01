@@ -191,6 +191,8 @@ pub struct ResourceView {
     pub year: Option<i32>,
     /// Present only when the URL is listed by the course, so the shell may open it.
     pub url: Option<String>,
+    /// Set when the resource passes the paper test (R29.4): offer **Read**.
+    pub paper: Option<PaperRef>,
 }
 
 // ---------------------------------------------------------------- lecture player
@@ -252,6 +254,8 @@ pub struct StepView {
     pub body_md: String,
     pub attribution: Option<String>,
     pub paper_section: Option<String>,
+    /// On a `paper` step whose resource is a paper: offer **Read the paper**.
+    pub paper: Option<PaperRef>,
     pub sources: Vec<ResourceView>,
     pub media: Option<MediaView>,
     pub prediction: Option<PredictionView>,
@@ -673,6 +677,184 @@ pub struct ConceptDetail {
     pub dependents: Vec<ConceptRow>,
     pub resources: Vec<ResourceView>,
     pub open_gap_id: Option<String>,
+}
+
+// ---------------------------------------------------------------- paper reader (R29)
+
+/// A course resource that is a paper. Pass it back in `PaperInput::Course`.
+#[derive(Debug, Clone)]
+pub struct PaperRef {
+    pub resource_id: Option<String>,
+    pub title: String,
+    pub url: Option<String>,
+    /// The course's section hint (`§3.2 …`).
+    pub section: Option<String>,
+    /// Set when the paper is already in the library.
+    pub saved_paper_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadingStatus {
+    Queued,
+    Reading,
+    Studied,
+    Implemented,
+}
+
+#[derive(Debug, Clone)]
+pub struct PaperSummary {
+    pub paper_id: String,
+    pub title: String,
+    pub authors: Vec<String>,
+    pub year: Option<i32>,
+    pub status: ReadingStatus,
+    pub current_page: u32,
+    pub total_pages: Option<u32>,
+    pub has_pdf: bool,
+    pub pdf_bytes: u32,
+    /// ISO time of the last change, reading included.
+    pub updated_at: String,
+    /// Its `paper.json` cannot be read: only removing it is possible.
+    pub unreadable: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct PaperSection {
+    pub section_id: String,
+    pub title: String,
+    pub page: Option<u32>,
+    pub summary_md: Option<String>,
+    pub done: bool,
+}
+
+/// Fractions (0..1) of the page's width and height, from its top left corner.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PageRect {
+    pub left: f64,
+    pub top: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct PaperPin {
+    pub pin_id: String,
+    pub page: u32,
+    /// Empty when the whole page was pinned.
+    pub quote: String,
+    pub section: Option<String>,
+    pub rects: Vec<PageRect>,
+    pub created_at: String,
+}
+
+/// A place in a course that opened this paper.
+#[derive(Debug, Clone)]
+pub struct PaperUse {
+    pub series_id: String,
+    pub lecture_id: Option<String>,
+    pub segment_id: Option<String>,
+    /// 1-based, when that course is installed.
+    pub step_number: Option<u32>,
+    pub recommended_section: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct PaperView {
+    pub summary: PaperSummary,
+    pub venue: Option<String>,
+    pub arxiv_id: Option<String>,
+    pub abstract_md: String,
+    /// The paper's web page, for **Open in browser**.
+    pub source_url: Option<String>,
+    /// Where the PDF can be fetched again.
+    pub pdf_url: Option<String>,
+    /// The saved PDF on this device; `None` when there is none.
+    pub pdf_path: Option<String>,
+    /// Zoom last saved on this device.
+    pub zoom: Option<f64>,
+    pub sections: Vec<PaperSection>,
+    /// Newest first.
+    pub pins: Vec<PaperPin>,
+    pub used_in: Vec<PaperUse>,
+    /// Questions asked in the plugin, read-only.
+    pub asked_in_plugin: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub enum PaperInput {
+    /// An arXiv id or link, or an `https` link to a PDF.
+    Link { text: String },
+    /// A PDF the learner chose.
+    File { path: String },
+    /// From a course resource (R29.4).
+    Course {
+        series_id: String,
+        lecture_id: Option<String>,
+        segment_id: Option<String>,
+        paper: PaperRef,
+    },
+    /// **Choose a PDF file** for a paper already saved.
+    Attach { paper_id: String, path: String },
+    /// **Download PDF** for a paper already saved.
+    Download { paper_id: String },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PaperProblemKind {
+    /// Neither an arXiv id nor an `https` link.
+    NotAnAddress,
+    /// `http`, a port or credentials, or a private or local address.
+    NotPublic,
+    Offline,
+    NoSuchArxivId,
+    WebPage,
+    /// `status` says how the server answered.
+    Refused,
+    TooManyRedirects,
+    TimedOut,
+    /// `bytes` is the size, when known.
+    TooLarge,
+    NotPdf,
+    NoSpace,
+    Cancelled,
+    /// A saved file could not be read or written.
+    Storage,
+}
+
+#[derive(Debug, Clone)]
+pub struct PaperProblem {
+    pub kind: PaperProblemKind,
+    pub host: Option<String>,
+    pub status: Option<u16>,
+    pub bytes: Option<u32>,
+}
+
+/// Events of `add_paper`: progress, then exactly one of `Done` and `Failed`.
+#[derive(Debug, Clone)]
+pub enum PaperAddEvent {
+    /// Asking arXiv for the details.
+    Details,
+    Downloading {
+        received: u32,
+        total: Option<u32>,
+    },
+    /// The record is saved. `pdf_problem` says why it has no PDF.
+    Done {
+        paper_id: String,
+        already_saved: bool,
+        pdf_problem: Option<PaperProblem>,
+    },
+    /// Nothing was saved.
+    Failed {
+        problem: PaperProblem,
+    },
+}
+
+/// One entry of the PDF's own outline.
+#[derive(Debug, Clone)]
+pub struct OutlineEntry {
+    pub title: String,
+    pub page: u32,
 }
 
 // ---------------------------------------------------------------- notes, settings

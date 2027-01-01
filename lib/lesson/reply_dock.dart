@@ -85,7 +85,7 @@ class DockPrompt extends StatefulWidget {
   final StudyController study;
   final DockModel model;
 
-  /// Beside an open panel the replies are its chips.
+  /// Beside an open panel the replies are its chips, all but **Not now**.
   final bool replies;
 
   /// The most lines the question takes before it is cut; whole on a tap or
@@ -126,7 +126,7 @@ class _DockPromptState extends State<DockPrompt> {
     // The others are chips in the panel.
     final shown = widget.replies
         ? widget.model.replies.take(1)
-        : const <DockReplyKind>[];
+        : widget.model.replies.where((k) => k == DockReplyKind.notNow);
     final replies = [
       for (final DockReplyKind kind in shown)
         AppButton(
@@ -136,11 +136,7 @@ class _DockPromptState extends State<DockPrompt> {
         ),
     ];
     final large = context.layout.largeText;
-    final lines = _whole || large || widget.lines == null
-        ? null
-        : reentry != null
-        ? 2
-        : widget.lines;
+    final lines = _whole || large ? null : widget.lines;
     final text = prompt == null
         ? null
         : Semantics(
@@ -191,42 +187,11 @@ class _DockPromptState extends State<DockPrompt> {
         children: [?question, if (replies.isNotEmpty) actions],
       );
     }
-    // On a phone the replies wrap under a question they would squeeze past
-    // its two lines (UX §5.4).
-    Widget beside() => Row(
+    return Row(
       children: [
         Expanded(child: question),
         if (replies.isNotEmpty) ...[const SizedBox(width: 4), actions],
       ],
-    );
-    if (!context.layout.compact || lines == null || replies.isEmpty) {
-      return beside();
-    }
-    return LayoutBuilder(
-      builder: (context, room) {
-        var taken = 4.0;
-        for (final DockReplyKind kind in shown) {
-          final painter = TextPainter(
-            text: TextSpan(
-              text: kind.labelFor(
-                one: widget.study.recapSuggestion?.oneCheck ?? false,
-              ),
-              style: context.text.button,
-            ),
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-          )..layout();
-          taken += painter.width + 32;
-          painter.dispose();
-        }
-        final left = BoxConstraints(maxWidth: room.maxWidth - taken);
-        return _cut(context, prompt!, lines, left)
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [question, actions],
-              )
-            : beside();
-      },
     );
   }
 }

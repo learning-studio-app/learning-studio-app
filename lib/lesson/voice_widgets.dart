@@ -179,9 +179,18 @@ class SpeakerButton extends StatelessWidget {
 /// What the session is doing and hearing: inside the top of the message box,
 /// or, with [compact], on the one line of the **Ask** bar and the pill.
 class VoiceRow extends StatelessWidget {
-  const VoiceRow({super.key, required this.study, this.compact = false});
+  const VoiceRow({
+    super.key,
+    required this.study,
+    this.compact = false,
+    this.wordsBelow = true,
+  });
   final StudyController study;
   final bool compact;
+
+  /// The learner's words show under the state, where no text field has room
+  /// for them.
+  final bool wordsBelow;
 
   /// Where the learner can allow the microphone again.
   static String? get _settingsUrl => switch (defaultTargetPlatform) {
@@ -211,12 +220,11 @@ class VoiceRow extends StatelessWidget {
             };
       // The teacher's words are the sentence being said; the learner's are
       // what has been heard of them.
-      final own = voice.pending ?? voice.heard;
       final words = state == VoiceState.speaking
           ? voice.caption ?? ''
-          : own.isEmpty
-          ? ''
-          : '"$own"';
+          : compact || wordsBelow
+          ? heardWords(voice)
+          : '';
       final actions = [
         if (state == VoiceState.sending && voice.pending != null)
           AppButton('Cancel', onPressed: voice.cancel),
@@ -249,7 +257,7 @@ class VoiceRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: voiceStyle(context),
             )
-          : _Tail(words, style: voiceStyle(context));
+          : HeardWords(words, style: voiceStyle(context));
       final text = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -292,9 +300,15 @@ class VoiceRow extends StatelessWidget {
   );
 }
 
+/// What the learner has said so far, or nothing while the teacher speaks.
+String heardWords(VoiceSession voice) {
+  final own = voice.pending ?? voice.heard;
+  return voice.state == VoiceState.speaking || own.isEmpty ? '' : '"$own"';
+}
+
 /// One line that keeps its end: the newest words matter.
-class _Tail extends StatelessWidget {
-  const _Tail(this.text, {required this.style});
+class HeardWords extends StatelessWidget {
+  const HeardWords(this.text, {super.key, required this.style});
   final String text;
   final TextStyle style;
 

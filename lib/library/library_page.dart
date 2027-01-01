@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../app/shell.dart';
+import '../papers/library_papers.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 
@@ -21,6 +22,9 @@ class LibraryPage extends StatelessWidget {
     final layout = context.layout;
     final courses = [...app.library]
       ..sort((a, b) => a.availability.index.compareTo(b.availability.index));
+    final installed = courses.any(
+      (c) => c.availability == Availability.installed,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -46,9 +50,19 @@ class LibraryPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
                       ],
+                      // Papers stand first until a course is installed
+                      // (UX §7.9.1).
+                      if (!installed) ...[
+                        const LibraryPapers(),
+                        const Rule(space: 24),
+                      ],
                       for (var i = 0; i < courses.length; i++) ...[
                         if (i > 0) const Rule(space: 24),
                         _Course(courses[i]),
+                      ],
+                      if (installed) ...[
+                        const Rule(space: 24),
+                        const LibraryPapers(),
                       ],
                     ],
                   ),

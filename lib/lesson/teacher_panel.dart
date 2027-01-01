@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
 import '../widgets/controls.dart';
@@ -10,6 +11,7 @@ import '../widgets/teacher_line.dart';
 import '../widgets/teacher_mark.dart';
 import 'message_box.dart';
 import 'panel_thread.dart';
+import 'dock_state.dart';
 import 'reply_dock.dart';
 import 'transcript_page.dart';
 import 'turn_text.dart';
@@ -178,8 +180,11 @@ Widget _close(StudyController study, PanelPlace place) => AppIconButton(
 /// "llama3.2 · on this device"; where that would be cut, only the second
 /// part, which says where the words go. Each reply names its model anyway.
 class _Source extends StatelessWidget {
-  const _Source(this.source);
+  const _Source(this.source, {this.short});
   final String source;
+
+  /// What is left where the whole tag would be cut: who is answering.
+  final String? short;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -194,7 +199,7 @@ class _Source extends StatelessWidget {
       final cut = painter.didExceedMaxLines;
       painter.dispose();
       return Text(
-        cut ? source.split(' · ').last : source,
+        cut ? short ?? source.split(' · ').last : source,
         semanticsLabel: source,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -214,7 +219,8 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final turns = study.turns;
     final profile = turns.profile;
-    final source = turns.reading && profile != null
+    final model = turns.reading && profile != null;
+    final source = model
         ? sourceTag(profile.model, turns.hostClass)
         : fromCourse;
     return ConstrainedBox(
@@ -238,7 +244,15 @@ class _Header extends StatelessWidget {
                     children: [
                       Text('Teacher', style: context.text.button),
                       const SizedBox(width: 8),
-                      Flexible(child: _Source(source)),
+                      Flexible(
+                        child: _Source(
+                          source,
+                          // Enlarged text leaves room for one thing: who answers.
+                          short: model && context.layout.largeText
+                              ? providerName(profile.kind)
+                              : null,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -319,8 +333,10 @@ class _Chips extends StatelessWidget {
         ? last.suggestions
         : const <String>[];
     final chips = <(String, VoidCallback)>[
+      // **Not now** stays with the offer it declines, in the dock.
       for (final kind in dockModel(study).replies)
-        (kind.labelFor(one: one), () => runReply(context, study, kind)),
+        if (kind != DockReplyKind.notNow)
+          (kind.labelFor(one: one), () => runReply(context, study, kind)),
       for (final text in suggested) (text, () => study.sendText(text)),
       if (suggested.isEmpty && study.turns.reading)
         ('Give me an example', () => study.sendText('Give me an example')),

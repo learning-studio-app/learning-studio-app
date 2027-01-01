@@ -2,6 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../lesson/voice_widgets.dart';
+import '../papers/contents_sheet.dart';
+import '../papers/paper_controller.dart';
+import '../papers/reader_page.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
 import '../study/study_page.dart';
@@ -30,6 +33,10 @@ const _shortcuts = [
   ('Ctrl/⌘ + / − 0', 'Reading size'),
   ('M', 'Talk with the teacher'),
   ('?', 'This list'),
+  ('In a paper: ↑ ↓ Space PgUp PgDn', 'Scroll'),
+  ('In a paper: ← →', 'Previous and next page'),
+  ('In a paper: G, O, T, P', 'Go to page, Contents, Text view, Pin'),
+  ('In a paper: Ctrl/⌘ + F, + − 0', 'Find, zoom in, out, fit width'),
 ];
 
 void showShortcuts(BuildContext context) => showDialog<void>(
@@ -44,18 +51,20 @@ void showShortcuts(BuildContext context) => showDialog<void>(
           Text('Keyboard shortcuts', style: context.text.heading),
           const SizedBox(height: 16),
           for (final (keys, action) in _shortcuts)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 140,
-                    child: Text(keys, style: context.text.meta),
-                  ),
-                  Expanded(child: Text(action, style: context.text.label)),
-                ],
+            // No talk key where there is nothing to talk with.
+            if (keys != 'M' || AppScope.of(context).services.speech.canSpeak)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 140,
+                      child: Text(keys, style: context.text.meta),
+                    ),
+                    Expanded(child: Text(action, style: context.text.label)),
+                  ],
+                ),
               ),
-            ),
           AppButton(
             'Close',
             autofocus: true,
@@ -77,6 +86,7 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
   final editing =
       focused?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
   final study = app.route.screen == Screen.study ? app.study : null;
+  final paper = app.route.screen == Screen.paper ? app.paper : null;
 
   if (key == LogicalKeyboardKey.escape &&
       keyboard.isShiftPressed &&
@@ -85,6 +95,8 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
     study.openPanel();
     return true;
   }
+
+  if (paper != null && _paperCommand(paper, key, command)) return true;
 
   if (key == LogicalKeyboardKey.escape) {
     // Whatever else it closes, it first quiets the teacher.
@@ -187,6 +199,11 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
     showShortcuts(context);
     return true;
   }
+  if (paper != null) {
+    final onControl =
+        focused?.context?.findAncestorWidgetOfExactType<Tappable>() != null;
+    return _paperKey(context, paper, key, onControl);
+  }
   if (study == null) return false;
   // Arrows move a focused slider.
   if (focused?.context?.findAncestorWidgetOfExactType<Slider>() != null &&
@@ -236,6 +253,78 @@ bool _studyKey(
     default:
       return _mediaKey(study, key, onControl) ||
           _quizKey(study, key, onControl);
+  }
+  return true;
+}
+
+/// Escape and the Ctrl/⌘ keys that mean something else in a paper.
+bool _paperCommand(
+  PaperController paper,
+  LogicalKeyboardKey key,
+  bool command,
+) {
+  if (key == LogicalKeyboardKey.escape) {
+    if (paper.findOpen) {
+      paper.closeFind();
+    } else if (paper.pdf.selection != null) {
+      paper.pdf.clearSelection();
+    } else if (paper.tappedPin != null) {
+      paper.tapPin(null);
+    } else {
+      return false;
+    }
+    return true;
+  }
+  if (!command || !paper.readable) return false;
+  switch (key) {
+    case LogicalKeyboardKey.keyF:
+      paper.openFind();
+    case LogicalKeyboardKey.equal || LogicalKeyboardKey.add
+        when !paper.textView:
+      paper.pdf.zoomIn();
+    case LogicalKeyboardKey.minus when !paper.textView:
+      paper.pdf.zoomOut();
+    case LogicalKeyboardKey.digit0 when !paper.textView:
+      paper.pdf.fitWidth();
+    // In Text view these change the reading size, as on any page.
+    default:
+      return false;
+  }
+  return true;
+}
+
+bool _paperKey(
+  BuildContext context,
+  PaperController paper,
+  LogicalKeyboardKey key,
+  bool onControl,
+) {
+  final shift = HardwareKeyboard.instance.isShiftPressed;
+  switch (key) {
+    case LogicalKeyboardKey.arrowDown:
+      paper.scrollBy(.1);
+    case LogicalKeyboardKey.arrowUp:
+      paper.scrollBy(-.1);
+    case LogicalKeyboardKey.pageDown:
+      paper.scrollBy(.9);
+    case LogicalKeyboardKey.pageUp:
+      paper.scrollBy(-.9);
+    case LogicalKeyboardKey.space when !onControl:
+      paper.scrollBy(shift ? -.9 : .9);
+    case LogicalKeyboardKey.arrowLeft when paper.readable:
+      paper.goToPage(paper.page - 1);
+    case LogicalKeyboardKey.arrowRight when paper.readable:
+      paper.goToPage(paper.page + 1);
+    case LogicalKeyboardKey.keyG:
+      showGoToPage(context, paper);
+    case LogicalKeyboardKey.keyO:
+      showContents(context, paper);
+    case LogicalKeyboardKey.keyT:
+      paper.toggleText();
+    case LogicalKeyboardKey.keyP:
+      paper.pinHere();
+    default:
+      return false;
   }
   return true;
 }

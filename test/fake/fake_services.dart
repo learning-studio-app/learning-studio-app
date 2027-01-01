@@ -33,6 +33,12 @@ class FakeFiles implements DataFiles {
 
   @override
   Future<String?> pickImport() async => '/tmp/export.zip';
+
+  /// What the file picker returns; null is the learner cancelling.
+  String? pdf = '/tmp/paper.pdf';
+
+  @override
+  Future<String?> pickPdf() async => pdf;
 }
 
 class FakePlayer extends PlayerHandle {

@@ -13,8 +13,11 @@ extension AppContext on BuildContext {
     colors,
     compact: layout.compact,
     readingStep: layout.readingStep,
-    panel: dependOnInheritedWidgetOfExactType<PanelType>() != null,
+    panel: inPanel,
   );
+
+  /// This is a card in the teacher panel.
+  bool get inPanel => dependOnInheritedWidgetOfExactType<PanelType>() != null;
 }
 
 /// Below this, reading type is sized for the teacher panel, which is narrow,

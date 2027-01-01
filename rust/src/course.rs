@@ -119,6 +119,9 @@ pub struct Resource {
     pub authors: Option<String>,
     pub year: Option<i32>,
     pub url: Option<String>,
+    /// For the paper test (R29.4).
+    pub arxiv_id: Option<String>,
+    pub pdf_url: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -668,6 +671,8 @@ fn lecture(raw: &Value, index: &Value, number: u32, bytes: &[u8], status: &str) 
                 authors: s(r, "authors").map(str::to_string),
                 year: f(r, "year").map(|y| y as i32),
                 url: https_url(s(r, "url")),
+                arxiv_id: s(r, "arxiv_id").map(str::to_string),
+                pdf_url: https_url(s(r, "pdf_url")),
             })
         })
         .collect();

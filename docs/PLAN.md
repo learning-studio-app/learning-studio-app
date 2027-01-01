@@ -200,6 +200,59 @@ Read a paper with the teacher beside it (R29; UX §7.9). Ships as: "Open the pap
 
 **Risks.** The PDF package must give, on every platform we ship, text with character boxes, programmatic selection rectangles and link interception; if it cannot on one platform, that platform ships Text view plus page images with paragraph actions (no drag selection) rather than waiting. Text extraction quality varies by PDF: reading order and the formula flag are heuristics, tested on fixtures and always overridable by selecting. arXiv asks clients to be gentle: one metadata request and one PDF request per add, no retries in a loop, no background refresh. Large PDFs on phones: pages render on demand and at most 5 are held; a 50 MB, 300-page file must scroll without the app being killed (manual check).
 
+## Increment 9: the learner model (before paper slices 8b and 8c)
+
+A teacher that knows this learner and teaches differently because of it (R30; UX §7.10, §8.9). Anuj called this the most important feature, so it goes ahead of the rest of the paper reader. Ships as: "Come back after six weeks and the teacher starts with what has faded; say you know a topic and it checks instead of lecturing; be sure and wrong a few times and it slows you down at the right moment." Mastery, gaps and review dates are not touched anywhere in this increment.
+
+**Slice 9a · It already teaches differently (no new questions asked of the learner).** Rust `learner_model.rs`: R30.3 retrievability, R30.4 states, R30.5 sure versus right, R30.7 sticking points, R30.9 the one value, computed from what is already recorded · Today after time away and the warm-up (U1) · lesson opening with fading ideas and sticking points (U2) · one more check (U4), quick one first (U5), "what makes you sure?" and the counted result lines (U6, U7, on the calibration claims only) · **Why this?** opening the page in read-only form with **See the answers** and **Pause** · learner summary in the context pack with the one-time sharing question and the "About you" section of What is sent (R30.14) · `profile/learner.json` (paused, share). Done when personas 3, 4 and 5 pass in full and the calibration steps of 1 and 2 pass.
+
+**Slice 9b · Tell your teacher.** Declared fluency: the question in the lesson opening, the first-run sheet, `state/<series>/learner_model.json` (R30.1, R30.2, R30.15) · declared versus shown, level in use, the two mismatch lines (R30.6) · check first and the folded explanation (U3), "Before this:" (U9), depth rules for a model · what helps (R30.8, U8) · the full page: change a declaration, **That's not right** with **Check me now** (2–3 of the concept's own checks) and **Start fresh on this**, notes to the teacher, **Forget…** (R30.11–R30.13) · `areas.json` in the flagship course and the course template (R30.16). Done when personas 1 and 2 pass in full.
+
+**Slice 9c · Memory and the quick check.** Teacher notes proposed at the recap, validated, capped, expiring, editable (R30.10, UX §7.10.5) · the diagnostic probe ported from the plugin as **Check me quickly** with the plugin's session shape and shared vectors (R30.17). Done when the note validator table passes, a mock model `notes` produces one kept and one rejected note, and a probe session written by the app is readable by the plugin's reader and the reverse.
+
+**Slice 9d · Plugin.** Brief C8 in `learning-studio/docs/specs/05_agent_first_companion.md`: same two files, same formulas as a zero-dependency module, the companion skill reads the model before it speaks, allowlist gains `profile/learner.json`.
+
+**One line per message.** A teacher message carries at most one line from the learner model. If several would fire on the same answer the order is: mismatch (M1, M2) › sure and wrong (C2) › unsure and right (C3) › one more check (S3). The others wait for their next occasion.
+
+| Dev | 9a | 9b | 9c |
+|---|---|---|---|
+| A (Rust core) | `learner_model.rs` + tests for every threshold and worked example; context pack block, consent gate, snapshots; `profile/learner.json` | declared levels, level in use, corrections (`evidence_after`), help tally, `learner_model.json` with unknown fields kept | note validator and store; probe engine with the plugin's vectors |
+| B (Flutter) | Today greeting and warm-up; lesson opening lines; S3, S4, C1–C3; **Why this?**; page read-only + Pause; sharing question | fluency question and sheet; check first and fold; mismatch lines; page actions; notes to the teacher | recap note row; Check me quickly flow |
+| C (fixtures and QA harness) | `persona` fixture builder (writes a `learner_repo` and sets the clock) and the five scripts below as integration tests; screenshots | personas 1 and 2 complete; `areas.json` for course and template | shared vectors with the plugin |
+
+**Acceptance: five learners.** Each is a fixture `learner_repo` plus a fixed clock and a script of taps; learner QA runs them on laptop and phone with no model, then once with the mock model `normal` to read the "About you" block. `<Area>` is the fixture lesson's main area; counts are exact; line ids are those of UX §8.9. In every persona `concept_mastery`, `gaps`, `review_queue` and `fsrs_cards` must equal those of the same answers replayed on the build before this increment.
+
+1. **Says expert, answers as a beginner.** Fresh course. At the opening the teacher asks F1; tap **I could teach it** → F3. First step: S1 is offered; take the check. Answers to the area's first six checks, all marked *sure*: wrong, wrong, right, wrong, right, wrong.
+   - After answer 1 (wrong on a check-first): the explanation opens, the ordinary result, no learner-model line.
+   - After answer 5 the claim exists (3 of 5 sure answers wrong). On check 6, choosing *sure* brings C1 **before** the result; **Just show me** shows it.
+   - After answer 6: exactly M1, "You told me you could teach <Area>. So far 2 of 6 first answers here were right, so I'll explain in full for now. That changes as soon as the answers do." with **Keep what I said** · **Change it**. C2 is not shown in the same message. Tap **Keep what I said**.
+   - From the next step: no S1 offer; a step with an unseen prerequisite opens with "Before this:". The next wrong *sure* answer shows C2 with "5 of your last 7".
+   - Page: *What you told me* still says "I could teach it"; *What I've seen* says "Teaching <Area> in full for now · You said "I could teach it". 2 of 6 first answers were right." and "Sure and right · 4 of your last 6 sure answers were wrong". Nowhere does the word "overconfident", "beginner" or "expert" appear.
+   - Mock model: the About you block has `said "I could teach it"; being taught in full for now` and "sure answers have often been wrong", and no digit.
+2. **Modest expert.** Fresh course. F1 → **I've met it** → F2. Seven first answers, all marked *unsure*: right, right, right, right, wrong, right, right.
+   - Answers 1–5: ordinary results, full explanations, no learner-model line (under 5 unsure answers, then 4 of 5 only becomes a claim after answer 5).
+   - After answer 6: exactly M2, "You told me you'd only met <Area>. 5 of 6 first answers were right, so I'll stop over-explaining and offer checks first." with **Sounds right** · **Keep explaining in full**. Tap **Sounds right**.
+   - After answer 7: C3, "Right. You marked it unsure, and 6 of your last 7 unsure answers in <Area> were right. You know more here than you're marking."
+   - The next step on an unseen concept of the area offers S1; S3 ("one more check") never appears in this area.
+   - Page: the declaration still reads "I've met it" with a **Change** control; level in use reads as taught "with checks first".
+3. **Back after six weeks.** Fixture: L01 and L02 finished; eight concepts with mastery ≥ 0.6 and two or more answers; five have cards with stability 6 days, three with stability 30 days; two of the five are prerequisites of L03's concepts. Clock: 42 days after the last answer.
+   - Retrievability is 0.615 for the five and 0.868 for the three; five are fading, none far.
+   - Today: exactly A1, "Welcome back. It's been 6 weeks. Five ideas you had down have had time to fade, <A> and <B> among them. A 5-minute warm-up will bring them back before L03." The filled button is **Warm up first · 5 min**; **Continue L03** is second. <A> and <B> are the two prerequisites.
+   - Path one, warm up, five right: Today returns to the ordinary greeting with **Continue L03** filled; opening L03 shows no O1.
+   - Path two (reset the fixture), **Continue L03**: the opening carries O1 naming <A> and <B> with **Warm up · 2 min** · **Go straight in**; go straight in; the first step that builds on <A> shows S4 "…which hasn't come up for 6 weeks."
+   - Mastery of the five is the same number before and after the six weeks; only the warm-up answers change it.
+4. **Steady learner.** Twelve first answers over three days, confidence *fairly sure* throughout, nine right: four right on one concept in area X, and eight on eight different concepts in areas Y and Z (four each; three right and two right). **Skip** on F1. No area reaches six first answers, so there is no level in use.
+   - No M, C, O or A line appears anywhere; Today is as before this increment plus the footer link; F1 is not asked again for that area and is asked for a different area in the next lesson.
+   - The concept answered right four times is solid (mastery 0.3 → 0.51 → 0.657 → 0.7599 → 0.8319): its next step offers S1. That and F1 are the only learner-model lines in the whole lesson.
+   - Page: "Solid · 1" and nothing else under *What I've seen*.
+5. **Private learner.** Persona 1's fixture after answer 6, with **Pause** on: every screen and teacher line is identical to the build before this increment (golden comparison), and the page says it is paused. Pause off, cloud provider set, sharing not yet answered: P1 is asked once; **Don't share** → the recorded request contains no "About the learner" block, while C1 still appears on the device. **Share** → the block is present and matches the sheet character for character.
+
+**Screenshots:** Today after six weeks (laptop, phone); lesson opening with the fluency question (phone); folded explanation after a check first; "what makes you sure?" before the reveal; M1 with its three replies; the page with every section (laptop light and dark, phone); Pause on; About you in What is sent; the recap note row.
+
+**Later (not in increment 9).** Propositions as a finer grain · a model proposing which check to ask next · forecasts ("you'll have forgotten this by Friday") · goals and time budgets acted on without a model · per-learner comparison with others (needs the backend; `ProgressSink` will carry the `summary` object, with consent, when recommendations arrive).
+
+**Risks.** First-attempt and confidence fields must be present on every `quiz_answered` event the model reads, including older journals (absent confidence counts as neither sure nor unsure) · early review of a card during a warm-up must go through the same FSRS update as any review · the folded explanation must not hide anything a prediction gate has not released · too many teacher lines: the one-line rule and the once-per-lesson limits are tested, and persona 4 is the guard.
+
 ## 9. If time runs short, cut in this order
 
 1. Say it back (R23.2e). 2. `@@step` links. 3. Lesson usage totals in the menu. 4. Lesson transcript page (keep the file). 5. Reasoning follow-up. 6. R26 refactor beyond the profile root and `ProgressSink`. Never cut: the scripted teacher's honesty rule, the never-send list, the conformance suite, the provider Test flow.

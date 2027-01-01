@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1224185349;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2112504162;
 
 // Section: executor
 
@@ -48,6 +48,66 @@ flutter_rust_bridge::frb_generated_default_handler!();
 
 // Section: wire_funcs
 
+fn wire__crate__api__studio__Studio_add_paper_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_add_paper",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_add_id = <String>::sse_decode(&mut deserializer);
+            let api_input = <crate::api::types::PaperInput>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::types::PaperAddEvent,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::studio::Studio::add_paper(
+                        &*api_that_guard,
+                        api_add_id,
+                        api_input,
+                        api_sink,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__studio__Studio_answer_due_card_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -272,6 +332,58 @@ fn wire__crate__api__studio__Studio_cancel_downloads_impl(
                             &*api_that_guard,
                             api_series_id,
                         );
+                    })?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__studio__Studio_cancel_paper_add_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_cancel_paper_add",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_add_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = Ok::<_, ()>({
+                        crate::api::studio::Studio::cancel_paper_add(&*api_that_guard, api_add_id);
                     })?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -658,6 +770,57 @@ fn wire__crate__api__studio__Studio_delete_note_impl(
                         api_series_id,
                         api_note_id,
                     )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__studio__Studio_delete_paper_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_delete_paper",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_paper_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok =
+                        crate::api::studio::Studio::delete_paper(&*api_that_guard, api_paper_id)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1809,6 +1972,216 @@ fn wire__crate__api__studio__Studio_open_impl(
         },
     )
 }
+fn wire__crate__api__studio__Studio_open_paper_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_open_paper",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_paper_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok =
+                        crate::api::studio::Studio::open_paper(&*api_that_guard, api_paper_id)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__studio__Studio_paper_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_paper",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_paper_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok =
+                        crate::api::studio::Studio::paper(&*api_that_guard, api_paper_id)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__studio__Studio_papers_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_papers",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::studio::Studio::papers(&*api_that_guard)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__studio__Studio_pin_passage_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_pin_passage",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_paper_id = <String>::sse_decode(&mut deserializer);
+            let api_page = <u32>::sse_decode(&mut deserializer);
+            let api_quote = <String>::sse_decode(&mut deserializer);
+            let api_rects = <Vec<crate::api::types::PageRect>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::studio::Studio::pin_passage(
+                        &*api_that_guard,
+                        api_paper_id,
+                        api_page,
+                        api_quote,
+                        api_rects,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__studio__Studio_rate_prediction_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2019,6 +2392,114 @@ fn wire__crate__api__studio__Studio_remove_media_impl(
                     let api_that_guard = api_that_guard.unwrap();
                     let output_ok =
                         crate::api::studio::Studio::remove_media(&*api_that_guard, api_series_id)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__studio__Studio_remove_paper_pdf_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_remove_paper_pdf",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_paper_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::studio::Studio::remove_paper_pdf(
+                        &*api_that_guard,
+                        api_paper_id,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__studio__Studio_remove_pin_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_remove_pin",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_paper_id = <String>::sse_decode(&mut deserializer);
+            let api_pin_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::studio::Studio::remove_pin(
+                        &*api_that_guard,
+                        api_paper_id,
+                        api_pin_id,
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -2364,6 +2845,120 @@ fn wire__crate__api__studio__Studio_save_note_impl(
         },
     )
 }
+fn wire__crate__api__studio__Studio_save_paper_outline_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_save_paper_outline",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_paper_id = <String>::sse_decode(&mut deserializer);
+            let api_entries = <Vec<crate::api::types::OutlineEntry>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::studio::Studio::save_paper_outline(
+                        &*api_that_guard,
+                        api_paper_id,
+                        api_entries,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__studio__Studio_save_paper_position_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_save_paper_position",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_paper_id = <String>::sse_decode(&mut deserializer);
+            let api_page = <u32>::sse_decode(&mut deserializer);
+            let api_total_pages = <u32>::sse_decode(&mut deserializer);
+            let api_zoom = <Option<f64>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::studio::Studio::save_paper_position(
+                        &*api_that_guard,
+                        api_paper_id,
+                        api_page,
+                        api_total_pages,
+                        api_zoom,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__studio__Studio_save_settings_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2521,6 +3116,61 @@ fn wire__crate__api__studio__Studio_set_exercise_status_impl(
                         api_series_id,
                         api_lecture_id,
                         api_exercise_id,
+                        api_status,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__studio__Studio_set_paper_status_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_set_paper_status",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_paper_id = <String>::sse_decode(&mut deserializer);
+            let api_status = <crate::api::types::ReadingStatus>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::StudioError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::studio::Studio::set_paper_status(
+                        &*api_that_guard,
+                        api_paper_id,
                         api_status,
                     )?;
                     std::result::Result::Ok(output_ok)
@@ -3203,6 +3853,16 @@ impl SseDecode
         crate::api::types::DownloadProgress,
         flutter_rust_bridge::for_generated::SseCodec,
     >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<crate::api::types::PaperAddEvent, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4230,6 +4890,78 @@ impl SseDecode for Vec<crate::api::types::OpView> {
     }
 }
 
+impl SseDecode for Vec<crate::api::types::OutlineEntry> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::OutlineEntry>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::PageRect> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::PageRect>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::PaperPin> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::PaperPin>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::PaperSection> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::PaperSection>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::PaperSummary> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::PaperSummary>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::PaperUse> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::PaperUse>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::types::PhaseView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4726,6 +5458,28 @@ impl SseDecode for Option<crate::api::types::OpenSteps> {
     }
 }
 
+impl SseDecode for Option<crate::api::types::PaperProblem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::types::PaperProblem>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::types::PaperRef> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::types::PaperRef>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::types::PredictionView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4893,6 +5647,18 @@ impl SseDecode for Option<u64> {
     }
 }
 
+impl SseDecode for crate::api::types::OutlineEntry {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_page = <u32>::sse_decode(deserializer);
+        return crate::api::types::OutlineEntry {
+            title: var_title,
+            page: var_page,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::Pace {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4901,6 +5667,283 @@ impl SseDecode for crate::api::types::Pace {
             0 => crate::api::types::Pace::WithTeacher,
             1 => crate::api::types::Pace::OnMyOwn,
             _ => unreachable!("Invalid variant for Pace: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::PageRect {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_left = <f64>::sse_decode(deserializer);
+        let mut var_top = <f64>::sse_decode(deserializer);
+        let mut var_width = <f64>::sse_decode(deserializer);
+        let mut var_height = <f64>::sse_decode(deserializer);
+        return crate::api::types::PageRect {
+            left: var_left,
+            top: var_top,
+            width: var_width,
+            height: var_height,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::PaperAddEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return crate::api::types::PaperAddEvent::Details;
+            }
+            1 => {
+                let mut var_received = <u32>::sse_decode(deserializer);
+                let mut var_total = <Option<u32>>::sse_decode(deserializer);
+                return crate::api::types::PaperAddEvent::Downloading {
+                    received: var_received,
+                    total: var_total,
+                };
+            }
+            2 => {
+                let mut var_paperId = <String>::sse_decode(deserializer);
+                let mut var_alreadySaved = <bool>::sse_decode(deserializer);
+                let mut var_pdfProblem =
+                    <Option<crate::api::types::PaperProblem>>::sse_decode(deserializer);
+                return crate::api::types::PaperAddEvent::Done {
+                    paper_id: var_paperId,
+                    already_saved: var_alreadySaved,
+                    pdf_problem: var_pdfProblem,
+                };
+            }
+            3 => {
+                let mut var_problem = <crate::api::types::PaperProblem>::sse_decode(deserializer);
+                return crate::api::types::PaperAddEvent::Failed {
+                    problem: var_problem,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::types::PaperInput {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_text = <String>::sse_decode(deserializer);
+                return crate::api::types::PaperInput::Link { text: var_text };
+            }
+            1 => {
+                let mut var_path = <String>::sse_decode(deserializer);
+                return crate::api::types::PaperInput::File { path: var_path };
+            }
+            2 => {
+                let mut var_seriesId = <String>::sse_decode(deserializer);
+                let mut var_lectureId = <Option<String>>::sse_decode(deserializer);
+                let mut var_segmentId = <Option<String>>::sse_decode(deserializer);
+                let mut var_paper = <crate::api::types::PaperRef>::sse_decode(deserializer);
+                return crate::api::types::PaperInput::Course {
+                    series_id: var_seriesId,
+                    lecture_id: var_lectureId,
+                    segment_id: var_segmentId,
+                    paper: var_paper,
+                };
+            }
+            3 => {
+                let mut var_paperId = <String>::sse_decode(deserializer);
+                let mut var_path = <String>::sse_decode(deserializer);
+                return crate::api::types::PaperInput::Attach {
+                    paper_id: var_paperId,
+                    path: var_path,
+                };
+            }
+            4 => {
+                let mut var_paperId = <String>::sse_decode(deserializer);
+                return crate::api::types::PaperInput::Download {
+                    paper_id: var_paperId,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::types::PaperPin {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_pinId = <String>::sse_decode(deserializer);
+        let mut var_page = <u32>::sse_decode(deserializer);
+        let mut var_quote = <String>::sse_decode(deserializer);
+        let mut var_section = <Option<String>>::sse_decode(deserializer);
+        let mut var_rects = <Vec<crate::api::types::PageRect>>::sse_decode(deserializer);
+        let mut var_createdAt = <String>::sse_decode(deserializer);
+        return crate::api::types::PaperPin {
+            pin_id: var_pinId,
+            page: var_page,
+            quote: var_quote,
+            section: var_section,
+            rects: var_rects,
+            created_at: var_createdAt,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::PaperProblem {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::types::PaperProblemKind>::sse_decode(deserializer);
+        let mut var_host = <Option<String>>::sse_decode(deserializer);
+        let mut var_status = <Option<u16>>::sse_decode(deserializer);
+        let mut var_bytes = <Option<u32>>::sse_decode(deserializer);
+        return crate::api::types::PaperProblem {
+            kind: var_kind,
+            host: var_host,
+            status: var_status,
+            bytes: var_bytes,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::PaperProblemKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::types::PaperProblemKind::NotAnAddress,
+            1 => crate::api::types::PaperProblemKind::NotPublic,
+            2 => crate::api::types::PaperProblemKind::Offline,
+            3 => crate::api::types::PaperProblemKind::NoSuchArxivId,
+            4 => crate::api::types::PaperProblemKind::WebPage,
+            5 => crate::api::types::PaperProblemKind::Refused,
+            6 => crate::api::types::PaperProblemKind::TooManyRedirects,
+            7 => crate::api::types::PaperProblemKind::TimedOut,
+            8 => crate::api::types::PaperProblemKind::TooLarge,
+            9 => crate::api::types::PaperProblemKind::NotPdf,
+            10 => crate::api::types::PaperProblemKind::NoSpace,
+            11 => crate::api::types::PaperProblemKind::Cancelled,
+            12 => crate::api::types::PaperProblemKind::Storage,
+            _ => unreachable!("Invalid variant for PaperProblemKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::PaperRef {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_resourceId = <Option<String>>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_url = <Option<String>>::sse_decode(deserializer);
+        let mut var_section = <Option<String>>::sse_decode(deserializer);
+        let mut var_savedPaperId = <Option<String>>::sse_decode(deserializer);
+        return crate::api::types::PaperRef {
+            resource_id: var_resourceId,
+            title: var_title,
+            url: var_url,
+            section: var_section,
+            saved_paper_id: var_savedPaperId,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::PaperSection {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_sectionId = <String>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_page = <Option<u32>>::sse_decode(deserializer);
+        let mut var_summaryMd = <Option<String>>::sse_decode(deserializer);
+        let mut var_done = <bool>::sse_decode(deserializer);
+        return crate::api::types::PaperSection {
+            section_id: var_sectionId,
+            title: var_title,
+            page: var_page,
+            summary_md: var_summaryMd,
+            done: var_done,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::PaperSummary {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_paperId = <String>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_authors = <Vec<String>>::sse_decode(deserializer);
+        let mut var_year = <Option<i32>>::sse_decode(deserializer);
+        let mut var_status = <crate::api::types::ReadingStatus>::sse_decode(deserializer);
+        let mut var_currentPage = <u32>::sse_decode(deserializer);
+        let mut var_totalPages = <Option<u32>>::sse_decode(deserializer);
+        let mut var_hasPdf = <bool>::sse_decode(deserializer);
+        let mut var_pdfBytes = <u32>::sse_decode(deserializer);
+        let mut var_updatedAt = <String>::sse_decode(deserializer);
+        let mut var_unreadable = <bool>::sse_decode(deserializer);
+        return crate::api::types::PaperSummary {
+            paper_id: var_paperId,
+            title: var_title,
+            authors: var_authors,
+            year: var_year,
+            status: var_status,
+            current_page: var_currentPage,
+            total_pages: var_totalPages,
+            has_pdf: var_hasPdf,
+            pdf_bytes: var_pdfBytes,
+            updated_at: var_updatedAt,
+            unreadable: var_unreadable,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::PaperUse {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_seriesId = <String>::sse_decode(deserializer);
+        let mut var_lectureId = <Option<String>>::sse_decode(deserializer);
+        let mut var_segmentId = <Option<String>>::sse_decode(deserializer);
+        let mut var_stepNumber = <Option<u32>>::sse_decode(deserializer);
+        let mut var_recommendedSection = <Option<String>>::sse_decode(deserializer);
+        return crate::api::types::PaperUse {
+            series_id: var_seriesId,
+            lecture_id: var_lectureId,
+            segment_id: var_segmentId,
+            step_number: var_stepNumber,
+            recommended_section: var_recommendedSection,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::PaperView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_summary = <crate::api::types::PaperSummary>::sse_decode(deserializer);
+        let mut var_venue = <Option<String>>::sse_decode(deserializer);
+        let mut var_arxivId = <Option<String>>::sse_decode(deserializer);
+        let mut var_abstractMd = <String>::sse_decode(deserializer);
+        let mut var_sourceUrl = <Option<String>>::sse_decode(deserializer);
+        let mut var_pdfUrl = <Option<String>>::sse_decode(deserializer);
+        let mut var_pdfPath = <Option<String>>::sse_decode(deserializer);
+        let mut var_zoom = <Option<f64>>::sse_decode(deserializer);
+        let mut var_sections = <Vec<crate::api::types::PaperSection>>::sse_decode(deserializer);
+        let mut var_pins = <Vec<crate::api::types::PaperPin>>::sse_decode(deserializer);
+        let mut var_usedIn = <Vec<crate::api::types::PaperUse>>::sse_decode(deserializer);
+        let mut var_askedInPlugin = <Vec<String>>::sse_decode(deserializer);
+        return crate::api::types::PaperView {
+            summary: var_summary,
+            venue: var_venue,
+            arxiv_id: var_arxivId,
+            abstract_md: var_abstractMd,
+            source_url: var_sourceUrl,
+            pdf_url: var_pdfUrl,
+            pdf_path: var_pdfPath,
+            zoom: var_zoom,
+            sections: var_sections,
+            pins: var_pins,
+            used_in: var_usedIn,
+            asked_in_plugin: var_askedInPlugin,
         };
     }
 }
@@ -5096,6 +6139,20 @@ impl SseDecode for crate::api::types::QuizView {
     }
 }
 
+impl SseDecode for crate::api::types::ReadingStatus {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::types::ReadingStatus::Queued,
+            1 => crate::api::types::ReadingStatus::Reading,
+            2 => crate::api::types::ReadingStatus::Studied,
+            3 => crate::api::types::ReadingStatus::Implemented,
+            _ => unreachable!("Invalid variant for ReadingStatus: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::RecapFacts {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5134,12 +6191,14 @@ impl SseDecode for crate::api::types::ResourceView {
         let mut var_authors = <Option<String>>::sse_decode(deserializer);
         let mut var_year = <Option<i32>>::sse_decode(deserializer);
         let mut var_url = <Option<String>>::sse_decode(deserializer);
+        let mut var_paper = <Option<crate::api::types::PaperRef>>::sse_decode(deserializer);
         return crate::api::types::ResourceView {
             title: var_title,
             kind: var_kind,
             authors: var_authors,
             year: var_year,
             url: var_url,
+            paper: var_paper,
         };
     }
 }
@@ -5304,6 +6363,7 @@ impl SseDecode for crate::api::types::StepView {
         let mut var_bodyMd = <String>::sse_decode(deserializer);
         let mut var_attribution = <Option<String>>::sse_decode(deserializer);
         let mut var_paperSection = <Option<String>>::sse_decode(deserializer);
+        let mut var_paper = <Option<crate::api::types::PaperRef>>::sse_decode(deserializer);
         let mut var_sources = <Vec<crate::api::types::ResourceView>>::sse_decode(deserializer);
         let mut var_media = <Option<crate::api::types::MediaView>>::sse_decode(deserializer);
         let mut var_prediction =
@@ -5326,6 +6386,7 @@ impl SseDecode for crate::api::types::StepView {
             body_md: var_bodyMd,
             attribution: var_attribution,
             paper_section: var_paperSection,
+            paper: var_paper,
             sources: var_sources,
             media: var_media,
             prediction: var_prediction,
@@ -5685,131 +6746,168 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        1 => {
+        1 => wire__crate__api__studio__Studio_add_paper_impl(port, ptr, rust_vec_len, data_len),
+        2 => {
             wire__crate__api__studio__Studio_answer_due_card_impl(port, ptr, rust_vec_len, data_len)
         }
-        2 => wire__crate__api__studio__Studio_answer_quiz_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__studio__Studio_ask_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__studio__Studio_cancel_downloads_impl(
+        3 => wire__crate__api__studio__Studio_answer_quiz_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__studio__Studio_ask_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__studio__Studio_cancel_downloads_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        5 => {
+        6 => wire__crate__api__studio__Studio_cancel_paper_add_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        7 => {
             wire__crate__api__studio__Studio_choose_concept_impl(port, ptr, rust_vec_len, data_len)
         }
-        6 => wire__crate__api__studio__Studio_clear_conversation_impl(
+        8 => wire__crate__api__studio__Studio_clear_conversation_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        7 => wire__crate__api__studio__Studio_complete_op_impl(port, ptr, rust_vec_len, data_len),
-        8 => {
+        9 => wire__crate__api__studio__Studio_complete_op_impl(port, ptr, rust_vec_len, data_len),
+        10 => {
             wire__crate__api__studio__Studio_concept_detail_impl(port, ptr, rust_vec_len, data_len)
         }
-        9 => wire__crate__api__studio__Studio_concepts_impl(port, ptr, rust_vec_len, data_len),
-        10 => {
+        11 => wire__crate__api__studio__Studio_concepts_impl(port, ptr, rust_vec_len, data_len),
+        12 => {
             wire__crate__api__studio__Studio_course_overview_impl(port, ptr, rust_vec_len, data_len)
         }
-        11 => wire__crate__api__studio__Studio_delete_note_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__studio__Studio_dismiss_gap_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__studio__Studio_dismiss_ops_impl(port, ptr, rust_vec_len, data_len),
-        14 => {
+        13 => wire__crate__api__studio__Studio_delete_note_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__studio__Studio_delete_paper_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__studio__Studio_dismiss_gap_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__studio__Studio_dismiss_ops_impl(port, ptr, rust_vec_len, data_len),
+        17 => {
             wire__crate__api__studio__Studio_download_media_impl(port, ptr, rust_vec_len, data_len)
         }
-        15 => wire__crate__api__studio__Studio_download_step_media_impl(
+        18 => wire__crate__api__studio__Studio_download_step_media_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        16 => wire__crate__api__studio__Studio_due_cards_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__studio__Studio_export_data_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__studio__Studio_import_data_impl(port, ptr, rust_vec_len, data_len),
-        20 => {
+        19 => wire__crate__api__studio__Studio_due_cards_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__studio__Studio_export_data_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__studio__Studio_import_data_impl(port, ptr, rust_vec_len, data_len),
+        23 => {
             wire__crate__api__studio__Studio_install_course_impl(port, ptr, rust_vec_len, data_len)
         }
-        21 => {
+        24 => {
             wire__crate__api__studio__Studio_lecture_detail_impl(port, ptr, rust_vec_len, data_len)
         }
-        22 => wire__crate__api__studio__Studio_lecture_view_impl(port, ptr, rust_vec_len, data_len),
-        23 => {
+        25 => wire__crate__api__studio__Studio_lecture_view_impl(port, ptr, rust_vec_len, data_len),
+        26 => {
             wire__crate__api__studio__Studio_lesson_thread_impl(port, ptr, rust_vec_len, data_len)
         }
-        24 => wire__crate__api__studio__Studio_lesson_transcript_impl(
+        27 => wire__crate__api__studio__Studio_lesson_transcript_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        25 => wire__crate__api__studio__Studio_lesson_usage_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__studio__Studio_library_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__studio__Studio_list_models_impl(port, ptr, rust_vec_len, data_len),
-        28 => {
+        28 => wire__crate__api__studio__Studio_lesson_usage_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__studio__Studio_library_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__studio__Studio_list_models_impl(port, ptr, rust_vec_len, data_len),
+        31 => {
             wire__crate__api__studio__Studio_lost_candidates_impl(port, ptr, rust_vec_len, data_len)
         }
-        29 => wire__crate__api__studio__Studio_lost_me_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__studio__Studio_lost_on_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__studio__Studio_notes_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__studio__Studio_open_impl(port, ptr, rust_vec_len, data_len),
-        33 => {
+        32 => wire__crate__api__studio__Studio_lost_me_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__studio__Studio_lost_on_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__studio__Studio_notes_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__studio__Studio_open_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__studio__Studio_open_paper_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__studio__Studio_paper_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__studio__Studio_papers_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__studio__Studio_pin_passage_impl(port, ptr, rust_vec_len, data_len),
+        40 => {
             wire__crate__api__studio__Studio_rate_prediction_impl(port, ptr, rust_vec_len, data_len)
         }
-        34 => wire__crate__api__studio__Studio_recap_facts_impl(port, ptr, rust_vec_len, data_len),
-        35 => {
+        41 => wire__crate__api__studio__Studio_recap_facts_impl(port, ptr, rust_vec_len, data_len),
+        42 => {
             wire__crate__api__studio__Studio_remove_course_impl(port, ptr, rust_vec_len, data_len)
         }
-        36 => wire__crate__api__studio__Studio_remove_media_impl(port, ptr, rust_vec_len, data_len),
-        37 => {
+        43 => wire__crate__api__studio__Studio_remove_media_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__studio__Studio_remove_paper_pdf_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        45 => wire__crate__api__studio__Studio_remove_pin_impl(port, ptr, rust_vec_len, data_len),
+        46 => {
             wire__crate__api__studio__Studio_reset_progress_impl(port, ptr, rust_vec_len, data_len)
         }
-        38 => wire__crate__api__studio__Studio_resolve_prediction_impl(
+        47 => wire__crate__api__studio__Studio_resolve_prediction_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        39 => wire__crate__api__studio__Studio_restore_op_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__studio__Studio_retry_model_impl(port, ptr, rust_vec_len, data_len),
-        41 => {
+        48 => wire__crate__api__studio__Studio_restore_op_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__studio__Studio_retry_model_impl(port, ptr, rust_vec_len, data_len),
+        50 => {
             wire__crate__api__studio__Studio_review_overview_impl(port, ptr, rust_vec_len, data_len)
         }
-        42 => wire__crate__api__studio__Studio_save_note_impl(port, ptr, rust_vec_len, data_len),
-        43 => {
+        51 => wire__crate__api__studio__Studio_save_note_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__studio__Studio_save_paper_outline_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        53 => wire__crate__api__studio__Studio_save_paper_position_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        54 => {
             wire__crate__api__studio__Studio_save_settings_impl(port, ptr, rust_vec_len, data_len)
         }
-        44 => {
+        55 => {
             wire__crate__api__studio__Studio_scroll_offset_impl(port, ptr, rust_vec_len, data_len)
         }
-        45 => wire__crate__api__studio__Studio_set_exercise_status_impl(
+        56 => wire__crate__api__studio__Studio_set_exercise_status_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        46 => wire__crate__api__studio__Studio_set_position_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__studio__Studio_set_scroll_offset_impl(
+        57 => wire__crate__api__studio__Studio_set_paper_status_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        48 => {
+        58 => wire__crate__api__studio__Studio_set_position_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__studio__Studio_set_scroll_offset_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        60 => {
             wire__crate__api__studio__Studio_set_step_done_impl(port, ptr, rust_vec_len, data_len)
         }
-        49 => wire__crate__api__studio__Studio_settings_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__studio__Studio_start_fresh_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__studio__Studio_stop_turn_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__studio__Studio_storage_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__studio__Studio_teacher_turn_impl(port, ptr, rust_vec_len, data_len),
-        54 => {
+        61 => wire__crate__api__studio__Studio_settings_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__studio__Studio_start_fresh_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__studio__Studio_stop_turn_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__studio__Studio_storage_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__studio__Studio_teacher_turn_impl(port, ptr, rust_vec_len, data_len),
+        66 => {
             wire__crate__api__studio__Studio_test_provider_impl(port, ptr, rust_vec_len, data_len)
         }
-        55 => wire__crate__api__studio__Studio_thread_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__studio__Studio_today_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__studio__init_app_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__studio__Studio_thread_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__studio__Studio_today_impl(port, ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__studio__init_app_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5822,7 +6920,7 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        18 => wire__crate__api__studio__Studio_host_class_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__studio__Studio_host_class_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6976,6 +8074,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::OpenSteps>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::OutlineEntry {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.title.into_into_dart().into_dart(),
+            self.page.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::OutlineEntry
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::OutlineEntry>
+    for crate::api::types::OutlineEntry
+{
+    fn into_into_dart(self) -> crate::api::types::OutlineEntry {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::Pace {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -6988,6 +8107,315 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Pace {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::Pace {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::types::Pace> for crate::api::types::Pace {
     fn into_into_dart(self) -> crate::api::types::Pace {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PageRect {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.left.into_into_dart().into_dart(),
+            self.top.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::PageRect {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PageRect>
+    for crate::api::types::PageRect
+{
+    fn into_into_dart(self) -> crate::api::types::PageRect {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PaperAddEvent {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::types::PaperAddEvent::Details => [0.into_dart()].into_dart(),
+            crate::api::types::PaperAddEvent::Downloading { received, total } => [
+                1.into_dart(),
+                received.into_into_dart().into_dart(),
+                total.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::PaperAddEvent::Done {
+                paper_id,
+                already_saved,
+                pdf_problem,
+            } => [
+                2.into_dart(),
+                paper_id.into_into_dart().into_dart(),
+                already_saved.into_into_dart().into_dart(),
+                pdf_problem.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::PaperAddEvent::Failed { problem } => {
+                [3.into_dart(), problem.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::PaperAddEvent
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PaperAddEvent>
+    for crate::api::types::PaperAddEvent
+{
+    fn into_into_dart(self) -> crate::api::types::PaperAddEvent {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PaperInput {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::types::PaperInput::Link { text } => {
+                [0.into_dart(), text.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::PaperInput::File { path } => {
+                [1.into_dart(), path.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::PaperInput::Course {
+                series_id,
+                lecture_id,
+                segment_id,
+                paper,
+            } => [
+                2.into_dart(),
+                series_id.into_into_dart().into_dart(),
+                lecture_id.into_into_dart().into_dart(),
+                segment_id.into_into_dart().into_dart(),
+                paper.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::PaperInput::Attach { paper_id, path } => [
+                3.into_dart(),
+                paper_id.into_into_dart().into_dart(),
+                path.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::types::PaperInput::Download { paper_id } => {
+                [4.into_dart(), paper_id.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::PaperInput {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PaperInput>
+    for crate::api::types::PaperInput
+{
+    fn into_into_dart(self) -> crate::api::types::PaperInput {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PaperPin {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.pin_id.into_into_dart().into_dart(),
+            self.page.into_into_dart().into_dart(),
+            self.quote.into_into_dart().into_dart(),
+            self.section.into_into_dart().into_dart(),
+            self.rects.into_into_dart().into_dart(),
+            self.created_at.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::PaperPin {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PaperPin>
+    for crate::api::types::PaperPin
+{
+    fn into_into_dart(self) -> crate::api::types::PaperPin {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PaperProblem {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.host.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.bytes.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::PaperProblem
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PaperProblem>
+    for crate::api::types::PaperProblem
+{
+    fn into_into_dart(self) -> crate::api::types::PaperProblem {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PaperProblemKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::NotAnAddress => 0.into_dart(),
+            Self::NotPublic => 1.into_dart(),
+            Self::Offline => 2.into_dart(),
+            Self::NoSuchArxivId => 3.into_dart(),
+            Self::WebPage => 4.into_dart(),
+            Self::Refused => 5.into_dart(),
+            Self::TooManyRedirects => 6.into_dart(),
+            Self::TimedOut => 7.into_dart(),
+            Self::TooLarge => 8.into_dart(),
+            Self::NotPdf => 9.into_dart(),
+            Self::NoSpace => 10.into_dart(),
+            Self::Cancelled => 11.into_dart(),
+            Self::Storage => 12.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::PaperProblemKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PaperProblemKind>
+    for crate::api::types::PaperProblemKind
+{
+    fn into_into_dart(self) -> crate::api::types::PaperProblemKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PaperRef {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.resource_id.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+            self.section.into_into_dart().into_dart(),
+            self.saved_paper_id.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::PaperRef {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PaperRef>
+    for crate::api::types::PaperRef
+{
+    fn into_into_dart(self) -> crate::api::types::PaperRef {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PaperSection {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.section_id.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.page.into_into_dart().into_dart(),
+            self.summary_md.into_into_dart().into_dart(),
+            self.done.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::PaperSection
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PaperSection>
+    for crate::api::types::PaperSection
+{
+    fn into_into_dart(self) -> crate::api::types::PaperSection {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PaperSummary {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.paper_id.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.authors.into_into_dart().into_dart(),
+            self.year.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.current_page.into_into_dart().into_dart(),
+            self.total_pages.into_into_dart().into_dart(),
+            self.has_pdf.into_into_dart().into_dart(),
+            self.pdf_bytes.into_into_dart().into_dart(),
+            self.updated_at.into_into_dart().into_dart(),
+            self.unreadable.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::PaperSummary
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PaperSummary>
+    for crate::api::types::PaperSummary
+{
+    fn into_into_dart(self) -> crate::api::types::PaperSummary {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PaperUse {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.series_id.into_into_dart().into_dart(),
+            self.lecture_id.into_into_dart().into_dart(),
+            self.segment_id.into_into_dart().into_dart(),
+            self.step_number.into_into_dart().into_dart(),
+            self.recommended_section.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::PaperUse {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PaperUse>
+    for crate::api::types::PaperUse
+{
+    fn into_into_dart(self) -> crate::api::types::PaperUse {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PaperView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.summary.into_into_dart().into_dart(),
+            self.venue.into_into_dart().into_dart(),
+            self.arxiv_id.into_into_dart().into_dart(),
+            self.abstract_md.into_into_dart().into_dart(),
+            self.source_url.into_into_dart().into_dart(),
+            self.pdf_url.into_into_dart().into_dart(),
+            self.pdf_path.into_into_dart().into_dart(),
+            self.zoom.into_into_dart().into_dart(),
+            self.sections.into_into_dart().into_dart(),
+            self.pins.into_into_dart().into_dart(),
+            self.used_in.into_into_dart().into_dart(),
+            self.asked_in_plugin.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::PaperView {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PaperView>
+    for crate::api::types::PaperView
+{
+    fn into_into_dart(self) -> crate::api::types::PaperView {
         self
     }
 }
@@ -7241,6 +8669,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::QuizView>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::ReadingStatus {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Queued => 0.into_dart(),
+            Self::Reading => 1.into_dart(),
+            Self::Studied => 2.into_dart(),
+            Self::Implemented => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::ReadingStatus
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::ReadingStatus>
+    for crate::api::types::ReadingStatus
+{
+    fn into_into_dart(self) -> crate::api::types::ReadingStatus {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::RecapFacts {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -7290,6 +8741,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::ResourceView {
             self.authors.into_into_dart().into_dart(),
             self.year.into_into_dart().into_dart(),
             self.url.into_into_dart().into_dart(),
+            self.paper.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -7501,6 +8953,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::StepView {
             self.body_md.into_into_dart().into_dart(),
             self.attribution.into_into_dart().into_dart(),
             self.paper_section.into_into_dart().into_dart(),
+            self.paper.into_into_dart().into_dart(),
             self.sources.into_into_dart().into_dart(),
             self.media.into_into_dart().into_dart(),
             self.prediction.into_into_dart().into_dart(),
@@ -7914,6 +9367,15 @@ impl SseEncode
         crate::api::types::DownloadProgress,
         flutter_rust_bridge::for_generated::SseCodec,
     >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<crate::api::types::PaperAddEvent, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -8707,6 +10169,66 @@ impl SseEncode for Vec<crate::api::types::OpView> {
     }
 }
 
+impl SseEncode for Vec<crate::api::types::OutlineEntry> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::OutlineEntry>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::PageRect> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::PageRect>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::PaperPin> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::PaperPin>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::PaperSection> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::PaperSection>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::PaperSummary> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::PaperSummary>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::PaperUse> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::PaperUse>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::types::PhaseView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9120,6 +10642,26 @@ impl SseEncode for Option<crate::api::types::OpenSteps> {
     }
 }
 
+impl SseEncode for Option<crate::api::types::PaperProblem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::types::PaperProblem>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::types::PaperRef> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::types::PaperRef>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::types::PredictionView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9270,6 +10812,14 @@ impl SseEncode for Option<u64> {
     }
 }
 
+impl SseEncode for crate::api::types::OutlineEntry {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.title, serializer);
+        <u32>::sse_encode(self.page, serializer);
+    }
+}
+
 impl SseEncode for crate::api::types::Pace {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9283,6 +10833,206 @@ impl SseEncode for crate::api::types::Pace {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::types::PageRect {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.left, serializer);
+        <f64>::sse_encode(self.top, serializer);
+        <f64>::sse_encode(self.width, serializer);
+        <f64>::sse_encode(self.height, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::PaperAddEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::types::PaperAddEvent::Details => {
+                <i32>::sse_encode(0, serializer);
+            }
+            crate::api::types::PaperAddEvent::Downloading { received, total } => {
+                <i32>::sse_encode(1, serializer);
+                <u32>::sse_encode(received, serializer);
+                <Option<u32>>::sse_encode(total, serializer);
+            }
+            crate::api::types::PaperAddEvent::Done {
+                paper_id,
+                already_saved,
+                pdf_problem,
+            } => {
+                <i32>::sse_encode(2, serializer);
+                <String>::sse_encode(paper_id, serializer);
+                <bool>::sse_encode(already_saved, serializer);
+                <Option<crate::api::types::PaperProblem>>::sse_encode(pdf_problem, serializer);
+            }
+            crate::api::types::PaperAddEvent::Failed { problem } => {
+                <i32>::sse_encode(3, serializer);
+                <crate::api::types::PaperProblem>::sse_encode(problem, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::types::PaperInput {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::types::PaperInput::Link { text } => {
+                <i32>::sse_encode(0, serializer);
+                <String>::sse_encode(text, serializer);
+            }
+            crate::api::types::PaperInput::File { path } => {
+                <i32>::sse_encode(1, serializer);
+                <String>::sse_encode(path, serializer);
+            }
+            crate::api::types::PaperInput::Course {
+                series_id,
+                lecture_id,
+                segment_id,
+                paper,
+            } => {
+                <i32>::sse_encode(2, serializer);
+                <String>::sse_encode(series_id, serializer);
+                <Option<String>>::sse_encode(lecture_id, serializer);
+                <Option<String>>::sse_encode(segment_id, serializer);
+                <crate::api::types::PaperRef>::sse_encode(paper, serializer);
+            }
+            crate::api::types::PaperInput::Attach { paper_id, path } => {
+                <i32>::sse_encode(3, serializer);
+                <String>::sse_encode(paper_id, serializer);
+                <String>::sse_encode(path, serializer);
+            }
+            crate::api::types::PaperInput::Download { paper_id } => {
+                <i32>::sse_encode(4, serializer);
+                <String>::sse_encode(paper_id, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::types::PaperPin {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.pin_id, serializer);
+        <u32>::sse_encode(self.page, serializer);
+        <String>::sse_encode(self.quote, serializer);
+        <Option<String>>::sse_encode(self.section, serializer);
+        <Vec<crate::api::types::PageRect>>::sse_encode(self.rects, serializer);
+        <String>::sse_encode(self.created_at, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::PaperProblem {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::types::PaperProblemKind>::sse_encode(self.kind, serializer);
+        <Option<String>>::sse_encode(self.host, serializer);
+        <Option<u16>>::sse_encode(self.status, serializer);
+        <Option<u32>>::sse_encode(self.bytes, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::PaperProblemKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::types::PaperProblemKind::NotAnAddress => 0,
+                crate::api::types::PaperProblemKind::NotPublic => 1,
+                crate::api::types::PaperProblemKind::Offline => 2,
+                crate::api::types::PaperProblemKind::NoSuchArxivId => 3,
+                crate::api::types::PaperProblemKind::WebPage => 4,
+                crate::api::types::PaperProblemKind::Refused => 5,
+                crate::api::types::PaperProblemKind::TooManyRedirects => 6,
+                crate::api::types::PaperProblemKind::TimedOut => 7,
+                crate::api::types::PaperProblemKind::TooLarge => 8,
+                crate::api::types::PaperProblemKind::NotPdf => 9,
+                crate::api::types::PaperProblemKind::NoSpace => 10,
+                crate::api::types::PaperProblemKind::Cancelled => 11,
+                crate::api::types::PaperProblemKind::Storage => 12,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::types::PaperRef {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.resource_id, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <Option<String>>::sse_encode(self.url, serializer);
+        <Option<String>>::sse_encode(self.section, serializer);
+        <Option<String>>::sse_encode(self.saved_paper_id, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::PaperSection {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.section_id, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <Option<u32>>::sse_encode(self.page, serializer);
+        <Option<String>>::sse_encode(self.summary_md, serializer);
+        <bool>::sse_encode(self.done, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::PaperSummary {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.paper_id, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <Vec<String>>::sse_encode(self.authors, serializer);
+        <Option<i32>>::sse_encode(self.year, serializer);
+        <crate::api::types::ReadingStatus>::sse_encode(self.status, serializer);
+        <u32>::sse_encode(self.current_page, serializer);
+        <Option<u32>>::sse_encode(self.total_pages, serializer);
+        <bool>::sse_encode(self.has_pdf, serializer);
+        <u32>::sse_encode(self.pdf_bytes, serializer);
+        <String>::sse_encode(self.updated_at, serializer);
+        <bool>::sse_encode(self.unreadable, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::PaperUse {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.series_id, serializer);
+        <Option<String>>::sse_encode(self.lecture_id, serializer);
+        <Option<String>>::sse_encode(self.segment_id, serializer);
+        <Option<u32>>::sse_encode(self.step_number, serializer);
+        <Option<String>>::sse_encode(self.recommended_section, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::PaperView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::types::PaperSummary>::sse_encode(self.summary, serializer);
+        <Option<String>>::sse_encode(self.venue, serializer);
+        <Option<String>>::sse_encode(self.arxiv_id, serializer);
+        <String>::sse_encode(self.abstract_md, serializer);
+        <Option<String>>::sse_encode(self.source_url, serializer);
+        <Option<String>>::sse_encode(self.pdf_url, serializer);
+        <Option<String>>::sse_encode(self.pdf_path, serializer);
+        <Option<f64>>::sse_encode(self.zoom, serializer);
+        <Vec<crate::api::types::PaperSection>>::sse_encode(self.sections, serializer);
+        <Vec<crate::api::types::PaperPin>>::sse_encode(self.pins, serializer);
+        <Vec<crate::api::types::PaperUse>>::sse_encode(self.used_in, serializer);
+        <Vec<String>>::sse_encode(self.asked_in_plugin, serializer);
     }
 }
 
@@ -9430,6 +11180,24 @@ impl SseEncode for crate::api::types::QuizView {
     }
 }
 
+impl SseEncode for crate::api::types::ReadingStatus {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::types::ReadingStatus::Queued => 0,
+                crate::api::types::ReadingStatus::Reading => 1,
+                crate::api::types::ReadingStatus::Studied => 2,
+                crate::api::types::ReadingStatus::Implemented => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::types::RecapFacts {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9467,6 +11235,7 @@ impl SseEncode for crate::api::types::ResourceView {
         <Option<String>>::sse_encode(self.authors, serializer);
         <Option<i32>>::sse_encode(self.year, serializer);
         <Option<String>>::sse_encode(self.url, serializer);
+        <Option<crate::api::types::PaperRef>>::sse_encode(self.paper, serializer);
     }
 }
 
@@ -9603,6 +11372,7 @@ impl SseEncode for crate::api::types::StepView {
         <String>::sse_encode(self.body_md, serializer);
         <Option<String>>::sse_encode(self.attribution, serializer);
         <Option<String>>::sse_encode(self.paper_section, serializer);
+        <Option<crate::api::types::PaperRef>>::sse_encode(self.paper, serializer);
         <Vec<crate::api::types::ResourceView>>::sse_encode(self.sources, serializer);
         <Option<crate::api::types::MediaView>>::sse_encode(self.media, serializer);
         <Option<crate::api::types::PredictionView>>::sse_encode(self.prediction, serializer);

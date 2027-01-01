@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -1601,7 +1601,445 @@ class OpenSteps {
           otherSteps == other.otherSteps;
 }
 
+/// One entry of the PDF's own outline.
+class OutlineEntry {
+  final String title;
+  final int page;
+
+  const OutlineEntry({required this.title, required this.page});
+
+  @override
+  int get hashCode => title.hashCode ^ page.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OutlineEntry &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          page == other.page;
+}
+
 enum Pace { withTeacher, onMyOwn }
+
+/// Fractions (0..1) of the page's width and height, from its top left corner.
+class PageRect {
+  final double left;
+  final double top;
+  final double width;
+  final double height;
+
+  const PageRect({
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.height,
+  });
+
+  @override
+  int get hashCode =>
+      left.hashCode ^ top.hashCode ^ width.hashCode ^ height.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PageRect &&
+          runtimeType == other.runtimeType &&
+          left == other.left &&
+          top == other.top &&
+          width == other.width &&
+          height == other.height;
+}
+
+@freezed
+sealed class PaperAddEvent with _$PaperAddEvent {
+  const PaperAddEvent._();
+
+  /// Asking arXiv for the details.
+  const factory PaperAddEvent.details() = PaperAddEvent_Details;
+  const factory PaperAddEvent.downloading({required int received, int? total}) =
+      PaperAddEvent_Downloading;
+
+  /// The record is saved. `pdf_problem` says why it has no PDF.
+  const factory PaperAddEvent.done({
+    required String paperId,
+    required bool alreadySaved,
+    PaperProblem? pdfProblem,
+  }) = PaperAddEvent_Done;
+
+  /// Nothing was saved.
+  const factory PaperAddEvent.failed({required PaperProblem problem}) =
+      PaperAddEvent_Failed;
+}
+
+@freezed
+sealed class PaperInput with _$PaperInput {
+  const PaperInput._();
+
+  /// An arXiv id or link, or an `https` link to a PDF.
+  const factory PaperInput.link({required String text}) = PaperInput_Link;
+
+  /// A PDF the learner chose.
+  const factory PaperInput.file({required String path}) = PaperInput_File;
+
+  /// From a course resource (R29.4).
+  const factory PaperInput.course({
+    required String seriesId,
+    String? lectureId,
+    String? segmentId,
+    required PaperRef paper,
+  }) = PaperInput_Course;
+
+  /// **Choose a PDF file** for a paper already saved.
+  const factory PaperInput.attach({
+    required String paperId,
+    required String path,
+  }) = PaperInput_Attach;
+
+  /// **Download PDF** for a paper already saved.
+  const factory PaperInput.download({required String paperId}) =
+      PaperInput_Download;
+}
+
+class PaperPin {
+  final String pinId;
+  final int page;
+
+  /// Empty when the whole page was pinned.
+  final String quote;
+  final String? section;
+  final List<PageRect> rects;
+  final String createdAt;
+
+  const PaperPin({
+    required this.pinId,
+    required this.page,
+    required this.quote,
+    this.section,
+    required this.rects,
+    required this.createdAt,
+  });
+
+  @override
+  int get hashCode =>
+      pinId.hashCode ^
+      page.hashCode ^
+      quote.hashCode ^
+      section.hashCode ^
+      rects.hashCode ^
+      createdAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperPin &&
+          runtimeType == other.runtimeType &&
+          pinId == other.pinId &&
+          page == other.page &&
+          quote == other.quote &&
+          section == other.section &&
+          rects == other.rects &&
+          createdAt == other.createdAt;
+}
+
+class PaperProblem {
+  final PaperProblemKind kind;
+  final String? host;
+  final int? status;
+  final int? bytes;
+
+  const PaperProblem({required this.kind, this.host, this.status, this.bytes});
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^ host.hashCode ^ status.hashCode ^ bytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperProblem &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          host == other.host &&
+          status == other.status &&
+          bytes == other.bytes;
+}
+
+enum PaperProblemKind {
+  /// Neither an arXiv id nor an `https` link.
+  notAnAddress,
+
+  /// `http`, a port or credentials, or a private or local address.
+  notPublic,
+  offline,
+  noSuchArxivId,
+  webPage,
+
+  /// `status` says how the server answered.
+  refused,
+  tooManyRedirects,
+  timedOut,
+
+  /// `bytes` is the size, when known.
+  tooLarge,
+  notPdf,
+  noSpace,
+  cancelled,
+
+  /// A saved file could not be read or written.
+  storage,
+}
+
+/// A course resource that is a paper. Pass it back in `PaperInput::Course`.
+class PaperRef {
+  final String? resourceId;
+  final String title;
+  final String? url;
+
+  /// The course's section hint (`§3.2 …`).
+  final String? section;
+
+  /// Set when the paper is already in the library.
+  final String? savedPaperId;
+
+  const PaperRef({
+    this.resourceId,
+    required this.title,
+    this.url,
+    this.section,
+    this.savedPaperId,
+  });
+
+  @override
+  int get hashCode =>
+      resourceId.hashCode ^
+      title.hashCode ^
+      url.hashCode ^
+      section.hashCode ^
+      savedPaperId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperRef &&
+          runtimeType == other.runtimeType &&
+          resourceId == other.resourceId &&
+          title == other.title &&
+          url == other.url &&
+          section == other.section &&
+          savedPaperId == other.savedPaperId;
+}
+
+class PaperSection {
+  final String sectionId;
+  final String title;
+  final int? page;
+  final String? summaryMd;
+  final bool done;
+
+  const PaperSection({
+    required this.sectionId,
+    required this.title,
+    this.page,
+    this.summaryMd,
+    required this.done,
+  });
+
+  @override
+  int get hashCode =>
+      sectionId.hashCode ^
+      title.hashCode ^
+      page.hashCode ^
+      summaryMd.hashCode ^
+      done.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperSection &&
+          runtimeType == other.runtimeType &&
+          sectionId == other.sectionId &&
+          title == other.title &&
+          page == other.page &&
+          summaryMd == other.summaryMd &&
+          done == other.done;
+}
+
+class PaperSummary {
+  final String paperId;
+  final String title;
+  final List<String> authors;
+  final int? year;
+  final ReadingStatus status;
+  final int currentPage;
+  final int? totalPages;
+  final bool hasPdf;
+  final int pdfBytes;
+
+  /// ISO time of the last change, reading included.
+  final String updatedAt;
+
+  /// Its `paper.json` cannot be read: only removing it is possible.
+  final bool unreadable;
+
+  const PaperSummary({
+    required this.paperId,
+    required this.title,
+    required this.authors,
+    this.year,
+    required this.status,
+    required this.currentPage,
+    this.totalPages,
+    required this.hasPdf,
+    required this.pdfBytes,
+    required this.updatedAt,
+    required this.unreadable,
+  });
+
+  @override
+  int get hashCode =>
+      paperId.hashCode ^
+      title.hashCode ^
+      authors.hashCode ^
+      year.hashCode ^
+      status.hashCode ^
+      currentPage.hashCode ^
+      totalPages.hashCode ^
+      hasPdf.hashCode ^
+      pdfBytes.hashCode ^
+      updatedAt.hashCode ^
+      unreadable.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperSummary &&
+          runtimeType == other.runtimeType &&
+          paperId == other.paperId &&
+          title == other.title &&
+          authors == other.authors &&
+          year == other.year &&
+          status == other.status &&
+          currentPage == other.currentPage &&
+          totalPages == other.totalPages &&
+          hasPdf == other.hasPdf &&
+          pdfBytes == other.pdfBytes &&
+          updatedAt == other.updatedAt &&
+          unreadable == other.unreadable;
+}
+
+/// A place in a course that opened this paper.
+class PaperUse {
+  final String seriesId;
+  final String? lectureId;
+  final String? segmentId;
+
+  /// 1-based, when that course is installed.
+  final int? stepNumber;
+  final String? recommendedSection;
+
+  const PaperUse({
+    required this.seriesId,
+    this.lectureId,
+    this.segmentId,
+    this.stepNumber,
+    this.recommendedSection,
+  });
+
+  @override
+  int get hashCode =>
+      seriesId.hashCode ^
+      lectureId.hashCode ^
+      segmentId.hashCode ^
+      stepNumber.hashCode ^
+      recommendedSection.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperUse &&
+          runtimeType == other.runtimeType &&
+          seriesId == other.seriesId &&
+          lectureId == other.lectureId &&
+          segmentId == other.segmentId &&
+          stepNumber == other.stepNumber &&
+          recommendedSection == other.recommendedSection;
+}
+
+class PaperView {
+  final PaperSummary summary;
+  final String? venue;
+  final String? arxivId;
+  final String abstractMd;
+
+  /// The paper's web page, for **Open in browser**.
+  final String? sourceUrl;
+
+  /// Where the PDF can be fetched again.
+  final String? pdfUrl;
+
+  /// The saved PDF on this device; `None` when there is none.
+  final String? pdfPath;
+
+  /// Zoom last saved on this device.
+  final double? zoom;
+  final List<PaperSection> sections;
+
+  /// Newest first.
+  final List<PaperPin> pins;
+  final List<PaperUse> usedIn;
+
+  /// Questions asked in the plugin, read-only.
+  final List<String> askedInPlugin;
+
+  const PaperView({
+    required this.summary,
+    this.venue,
+    this.arxivId,
+    required this.abstractMd,
+    this.sourceUrl,
+    this.pdfUrl,
+    this.pdfPath,
+    this.zoom,
+    required this.sections,
+    required this.pins,
+    required this.usedIn,
+    required this.askedInPlugin,
+  });
+
+  @override
+  int get hashCode =>
+      summary.hashCode ^
+      venue.hashCode ^
+      arxivId.hashCode ^
+      abstractMd.hashCode ^
+      sourceUrl.hashCode ^
+      pdfUrl.hashCode ^
+      pdfPath.hashCode ^
+      zoom.hashCode ^
+      sections.hashCode ^
+      pins.hashCode ^
+      usedIn.hashCode ^
+      askedInPlugin.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperView &&
+          runtimeType == other.runtimeType &&
+          summary == other.summary &&
+          venue == other.venue &&
+          arxivId == other.arxivId &&
+          abstractMd == other.abstractMd &&
+          sourceUrl == other.sourceUrl &&
+          pdfUrl == other.pdfUrl &&
+          pdfPath == other.pdfPath &&
+          zoom == other.zoom &&
+          sections == other.sections &&
+          pins == other.pins &&
+          usedIn == other.usedIn &&
+          askedInPlugin == other.askedInPlugin;
+}
 
 class PhaseView {
   final String phaseId;
@@ -1915,6 +2353,8 @@ class QuizView {
           followUp == other.followUp;
 }
 
+enum ReadingStatus { queued, reading, studied, implemented }
+
 /// What the lesson's records say, for the recap page.
 class RecapFacts {
   /// Ready-to-show sentences (UX 8.8).
@@ -1951,12 +2391,16 @@ class ResourceView {
   /// Present only when the URL is listed by the course, so the shell may open it.
   final String? url;
 
+  /// Set when the resource passes the paper test (R29.4): offer **Read**.
+  final PaperRef? paper;
+
   const ResourceView({
     required this.title,
     required this.kind,
     this.authors,
     this.year,
     this.url,
+    this.paper,
   });
 
   @override
@@ -1965,7 +2409,8 @@ class ResourceView {
       kind.hashCode ^
       authors.hashCode ^
       year.hashCode ^
-      url.hashCode;
+      url.hashCode ^
+      paper.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1976,7 +2421,8 @@ class ResourceView {
           kind == other.kind &&
           authors == other.authors &&
           year == other.year &&
-          url == other.url;
+          url == other.url &&
+          paper == other.paper;
 }
 
 class ResumePoint {
@@ -2217,6 +2663,9 @@ class StepView {
   final String bodyMd;
   final String? attribution;
   final String? paperSection;
+
+  /// On a `paper` step whose resource is a paper: offer **Read the paper**.
+  final PaperRef? paper;
   final List<ResourceView> sources;
   final MediaView? media;
   final PredictionView? prediction;
@@ -2245,6 +2694,7 @@ class StepView {
     required this.bodyMd,
     this.attribution,
     this.paperSection,
+    this.paper,
     required this.sources,
     this.media,
     this.prediction,
@@ -2269,6 +2719,7 @@ class StepView {
       bodyMd.hashCode ^
       attribution.hashCode ^
       paperSection.hashCode ^
+      paper.hashCode ^
       sources.hashCode ^
       media.hashCode ^
       prediction.hashCode ^
@@ -2295,6 +2746,7 @@ class StepView {
           bodyMd == other.bodyMd &&
           attribution == other.attribution &&
           paperSection == other.paperSection &&
+          paper == other.paper &&
           sources == other.sources &&
           media == other.media &&
           prediction == other.prediction &&

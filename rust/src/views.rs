@@ -326,13 +326,21 @@ fn payload_resource(course: &Course, r: &Value) -> Option<ResourceView> {
         .or_else(|| own.map(|o| o.title.clone()))
         .or_else(|| url.clone())?;
     Some(ResourceView {
-        title,
         kind: s(r, "kind")
             .map(str::to_string)
             .or_else(|| own.map(|o| o.kind.clone()))
             .unwrap_or_else(|| "doc".to_string()),
         authors: own.and_then(|o| o.authors.clone()),
         year: own.and_then(|o| o.year),
+        paper: paper_ref(
+            own.map(|o| o.resource_id.as_str()),
+            s(r, "kind").or_else(|| own.map(|o| o.kind.as_str())),
+            own.and_then(|o| o.arxiv_id.as_deref()),
+            url.as_deref(),
+            own.and_then(|o| o.pdf_url.as_deref()),
+            &title,
+        ),
+        title,
         url,
     })
 }
@@ -344,7 +352,37 @@ fn resource_view(r: &course::Resource) -> ResourceView {
         authors: r.authors.clone(),
         year: r.year,
         url: r.url.clone(),
+        paper: paper_ref(
+            Some(&r.resource_id),
+            Some(&r.kind),
+            r.arxiv_id.as_deref(),
+            r.url.as_deref(),
+            r.pdf_url.as_deref(),
+            &r.title,
+        ),
     }
+}
+
+/// `Some` when the resource passes the paper test and has something to open (R29.4).
+fn paper_ref(
+    resource_id: Option<&str>,
+    kind: Option<&str>,
+    arxiv_id: Option<&str>,
+    url: Option<&str>,
+    pdf_url: Option<&str>,
+    title: &str,
+) -> Option<PaperRef> {
+    let kind = kind.unwrap_or("");
+    crate::papers::is_paper(kind, arxiv_id, url, pdf_url).then(|| PaperRef {
+        resource_id: resource_id.map(str::to_string),
+        title: title.to_string(),
+        url: url
+            .or(pdf_url)
+            .map(str::to_string)
+            .or_else(|| crate::paper_source::arxiv(arxiv_id?).map(|a| a.abs_url)),
+        section: None,
+        saved_paper_id: None,
+    })
 }
 
 /// Everything a lecture's views are computed from.
@@ -908,6 +946,8 @@ impl Core {
         let data = self.snapshot(series, &installed)?;
         let view = LectureData::new(course, lecture, &data);
         let (total, cached) = self.media_bytes(series, &installed, &[lecture]);
+        let mut resources: Vec<_> = lecture.resources.iter().map(resource_view).collect();
+        self.mark_saved(series, course, &mut resources);
         Ok(LectureDetail {
             row: view.row(self.media_cached(series, &installed, lecture)),
             title: lecture.title.clone(),
@@ -920,7 +960,7 @@ impl Core {
                 .iter()
                 .filter_map(|id| concept_ref(course, id))
                 .collect(),
-            resources: lecture.resources.iter().map(resource_view).collect(),
+            resources,
             media_bytes: total,
             media_bytes_cached: cached,
             resume_segment_id: view.resume().map(|s| s.segment_id.clone()),
@@ -970,6 +1010,20 @@ impl Core {
             })
             .unwrap_or(0) as u32;
         self.add_teacher(series, &view, &mut items, &predictions)?;
+        for item in &mut items {
+            match item {
+                TimelineItem::Step(step) => {
+                    if let Some(paper) = &mut step.paper {
+                        self.mark_paper(series, course, paper);
+                    }
+                    self.mark_saved(series, course, &mut step.sources);
+                }
+                TimelineItem::Stop(stop) => {
+                    let resources = stop.items.iter_mut().flat_map(|op| &mut op.resources);
+                    self.mark_saved(series, course, resources);
+                }
+            }
+        }
         let next = course
             .index_of(lecture_id)
             .and_then(|i| course.lecture_ids.get(i + 1))
@@ -1039,6 +1093,15 @@ impl Core {
                 .unwrap_or_default(),
             attribution: text("attribution"),
             paper_section: text("section"),
+            paper: (seg.kind == StepKind::Paper)
+                .then(|| text("resource_id"))
+                .flatten()
+                .and_then(|id| lecture.resource(&id))
+                .and_then(|r| resource_view(r).paper)
+                .map(|p| PaperRef {
+                    section: text("section"),
+                    ..p
+                }),
             sources: resource_ids
                 .iter()
                 .filter_map(|id| lecture.resource(id))
@@ -1395,7 +1458,7 @@ impl Core {
                 .map(|id| concept_row(course, state, id))
                 .collect()
         };
-        let detail = ConceptDetail {
+        let mut detail = ConceptDetail {
             row: concept_row(course, state, concept_id),
             summary_md: concept.summary.clone(),
             prerequisites: rows(&concept.prerequisites),
@@ -1418,7 +1481,37 @@ impl Core {
                 })
                 .map(|(id, _)| id.clone()),
         };
+        self.mark_saved(series, course, &mut detail.resources);
         Ok(detail)
+    }
+
+    /// Says which of a course's papers are saved already.
+    fn mark_saved<'a>(
+        &self,
+        series: &str,
+        course: &Course,
+        resources: impl IntoIterator<Item = &'a mut ResourceView>,
+    ) {
+        for paper in resources.into_iter().filter_map(|r| r.paper.as_mut()) {
+            self.mark_paper(series, course, paper);
+        }
+    }
+
+    fn mark_paper(&self, series: &str, course: &Course, paper: &mut PaperRef) {
+        let resource = paper
+            .resource_id
+            .as_deref()
+            .and_then(|id| course.lectures().find_map(|l| l.resource(id)));
+        let links: Vec<String> = match resource {
+            Some(r) => [r.arxiv_id.clone(), r.url.clone(), r.pdf_url.clone()]
+                .into_iter()
+                .flatten()
+                .collect(),
+            None => paper.url.clone().into_iter().collect(),
+        };
+        let title = resource.map_or(&paper.title, |r| &r.title);
+        paper.saved_paper_id =
+            self.saved_paper(&links, series, paper.resource_id.as_deref(), title);
     }
 }
 

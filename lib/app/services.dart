@@ -27,6 +27,9 @@ abstract class DataFiles {
 
   /// Path of a zip the learner picked, or null.
   Future<String?> pickImport();
+
+  /// Path of a PDF the learner picked, or null.
+  Future<String?> pickPdf();
 }
 
 /// Everything the shell needs from the platform, replaceable in tests.
@@ -111,4 +114,16 @@ class _PlatformFiles implements DataFiles {
   @override
   Future<String?> pickImport() async =>
       (await openFile(acceptedTypeGroups: const [_zip]))?.path;
+
+  @override
+  Future<String?> pickPdf() async => (await openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(
+        label: 'PDF',
+        extensions: ['pdf'],
+        mimeTypes: ['application/pdf'],
+        uniformTypeIdentifiers: ['com.adobe.pdf'],
+      ),
+    ],
+  ))?.path;
 }

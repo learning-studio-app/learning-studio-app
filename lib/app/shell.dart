@@ -7,6 +7,8 @@ import '../course/course_page.dart';
 import '../lesson/teacher_panel.dart';
 import '../library/library_page.dart';
 import '../library/recovery_page.dart';
+import '../papers/panel_place.dart';
+import '../papers/reader_page.dart';
 import '../review/review_page.dart';
 import '../review/review_session.dart';
 import '../settings/settings_page.dart';
@@ -107,6 +109,10 @@ class _AppShellState extends State<AppShell> {
         Screen.session => const ReviewSession(),
         Screen.concepts || Screen.concept => const ConceptsPage(),
         Screen.settings => const SettingsPage(),
+        Screen.paper => switch (app.paper) {
+          final paper? => ReaderPage(paper: paper),
+          null => const LibraryPage(),
+        },
       },
     );
 
@@ -142,6 +148,10 @@ class _AppShellState extends State<AppShell> {
               !layout.expanded &&
               !layout.short &&
               study.askOpen;
+          final reading = route.screen == Screen.paper ? app.paper : null;
+          Widget besides(Widget child) => reading == null
+              ? child
+              : PaperPanelPlace(paper: reading, child: child);
           return Scaffold(
             body: SafeArea(
               // Pages scroll under the home indicator and pad their own end.
@@ -155,32 +165,34 @@ class _AppShellState extends State<AppShell> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (rail) _Rail(app: app),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: MediaQuery.removePadding(
-                                context: context,
-                                // The bar below already clears the indicator.
-                                removeBottom: bar,
-                                // The rail has taken the leading inset.
-                                removeLeft: rail,
-                                child: Semantics(
-                                  container: true,
-                                  explicitChildNodes: true,
-                                  child: FocusTraversalGroup(child: content),
+                  besides(
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (rail) _Rail(app: app),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: MediaQuery.removePadding(
+                                  context: context,
+                                  // The bar below already clears the indicator.
+                                  removeBottom: bar,
+                                  // The rail has taken the leading inset.
+                                  removeLeft: rail,
+                                  child: Semantics(
+                                    container: true,
+                                    explicitChildNodes: true,
+                                    child: FocusTraversalGroup(child: content),
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (bar) _BottomBar(app: app),
-                          ],
+                              if (bar) _BottomBar(app: app),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   if (sheet) _Sheet(study: study),
                 ],

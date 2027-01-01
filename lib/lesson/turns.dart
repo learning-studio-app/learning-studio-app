@@ -106,10 +106,10 @@ class TeacherTurns {
   Turn? active;
   final List<Turn> _waiting = [];
 
-  /// Saved messages of this page still waiting for the model's answer.
+  /// Saved messages still waiting for the model's answer.
   List<Turn> get queued => [
     for (final t in _waiting)
-      if (t.asked != null && t.pageId == study.id) t,
+      if (t.asked != null) t,
   ];
 
   /// The newest turn for each (page, place) in this visit of the lesson.
@@ -139,10 +139,8 @@ class TeacherTurns {
 
   bool get busy => active != null;
 
-  /// A turn of the page on screen is streaming, so **Stop** is offered. One
-  /// left behind finishes on its own.
-  bool get speaking =>
-      active != null && !active!.silent && active!.pageId == study.id;
+  /// A reply is streaming, on whichever page, so **Stop** is offered.
+  bool get speaking => active != null && !active!.silent;
 
   ProviderProfile? get profile {
     final kind = study.app.settings.activeProvider;
@@ -197,6 +195,7 @@ class TeacherTurns {
     }
     if (busy) {
       _waiting.add(turn);
+      study.notify();
       return;
     }
     _run(turn);
@@ -213,6 +212,8 @@ class TeacherTurns {
     turn
       ..running = true
       ..text = ''
+      ..msgId = null
+      ..messages = const []
       ..failure = null
       ..limit = null;
     study.notify();

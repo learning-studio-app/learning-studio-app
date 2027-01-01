@@ -6,6 +6,7 @@ import '../lesson/page_reply.dart';
 import '../lesson/turn_view.dart';
 import '../lesson/turns.dart';
 import '../src/rust/api/types.dart';
+import '../papers/add_paper.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/markdown/markdown_view.dart';
@@ -152,7 +153,11 @@ class StepContent extends StatelessWidget {
                   if (step.bodyMd.trim().isNotEmpty) MarkdownView(step.bodyMd),
                   if (step.sources.isNotEmpty) ...[
                     const SectionTitle('Sources', top: 24),
-                    ResourceList(step.sources),
+                    ResourceList(
+                      step.sources,
+                      lectureId: study.lectureId,
+                      segmentId: step.segmentId,
+                    ),
                   ],
                 ],
               ),
@@ -272,6 +277,32 @@ class StepContent extends StatelessWidget {
                       color: context.colors.ink3,
                     ),
                   ),
+                if (step.paper case final paper?) ...[
+                  const SizedBox(height: 8),
+                  AppButton(
+                    'Read the paper',
+                    kind: ButtonKind.outlined,
+                    onPressed: () => readPaper(
+                      context,
+                      paper,
+                      lectureId: study.lectureId,
+                      segmentId: step.segmentId,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      'Opens beside your teacher.',
+                      if ((paper.section ?? step.paperSection)
+                          case final section?)
+                        "${_where(section)} is where this step's idea is.",
+                    ].join(' '),
+                    style: context.text.small.copyWith(
+                      color: context.colors.ink3,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 if (step.sources.any((s) => s.url != null))
                   AppButton(
                     'Open source',
@@ -357,9 +388,21 @@ class _RevealState extends State<_Reveal> {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// "p. 4" as written; a bare section number reads as "§3.2".
+String _where(String section) =>
+    RegExp(r'^\d').hasMatch(section) ? '§$section' : section;
+
 class ResourceList extends StatelessWidget {
-  const ResourceList(this.resources, {super.key});
+  const ResourceList(
+    this.resources, {
+    super.key,
+    this.lectureId,
+    this.segmentId,
+  });
   final List<ResourceView> resources;
+
+  /// Where the list stands, for the paper's record of it.
+  final String? lectureId, segmentId;
 
   @override
   Widget build(BuildContext context) {
@@ -368,18 +411,42 @@ class ResourceList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final r in resources)
-          LinkText(
-            [
-              r.title,
-              [r.authors, r.year?.toString()].whereType<String>().join(', '),
-            ].where((s) => s.isNotEmpty).join(' · '),
-            external: r.url != null,
-            onTap: r.url == null ? null : () => app.services.openUrl(r.url!),
-          ),
+          if (r.paper case final paper?)
+            Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _link(app, r),
+                  ),
+                ),
+                AppButton(
+                  'Read',
+                  semanticLabel: 'Read ${r.title}',
+                  onPressed: () => readPaper(
+                    context,
+                    paper,
+                    lectureId: lectureId,
+                    segmentId: segmentId,
+                  ),
+                ),
+              ],
+            )
+          else
+            _link(app, r),
       ],
     );
   }
 }
+
+Widget _link(AppController app, ResourceView r) => LinkText(
+  [
+    r.title,
+    [r.authors, r.year?.toString()].whereType<String>().join(', '),
+  ].where((s) => s.isNotEmpty).join(' · '),
+  external: r.url != null,
+  onTap: r.url == null ? null : () => app.services.openUrl(r.url!),
+);
 
 class BreakTimer extends StatelessWidget {
   const BreakTimer({super.key, required this.study, required this.step});

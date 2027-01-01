@@ -981,6 +981,946 @@ as bool,
 }
 
 /// @nodoc
+mixin _$PaperAddEvent {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PaperAddEvent);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'PaperAddEvent()';
+}
+
+
+}
+
+/// @nodoc
+class $PaperAddEventCopyWith<$Res>  {
+$PaperAddEventCopyWith(PaperAddEvent _, $Res Function(PaperAddEvent) __);
+}
+
+
+/// Adds pattern-matching-related methods to [PaperAddEvent].
+extension PaperAddEventPatterns on PaperAddEvent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( PaperAddEvent_Details value)?  details,TResult Function( PaperAddEvent_Downloading value)?  downloading,TResult Function( PaperAddEvent_Done value)?  done,TResult Function( PaperAddEvent_Failed value)?  failed,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case PaperAddEvent_Details() when details != null:
+return details(_that);case PaperAddEvent_Downloading() when downloading != null:
+return downloading(_that);case PaperAddEvent_Done() when done != null:
+return done(_that);case PaperAddEvent_Failed() when failed != null:
+return failed(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( PaperAddEvent_Details value)  details,required TResult Function( PaperAddEvent_Downloading value)  downloading,required TResult Function( PaperAddEvent_Done value)  done,required TResult Function( PaperAddEvent_Failed value)  failed,}){
+final _that = this;
+switch (_that) {
+case PaperAddEvent_Details():
+return details(_that);case PaperAddEvent_Downloading():
+return downloading(_that);case PaperAddEvent_Done():
+return done(_that);case PaperAddEvent_Failed():
+return failed(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( PaperAddEvent_Details value)?  details,TResult? Function( PaperAddEvent_Downloading value)?  downloading,TResult? Function( PaperAddEvent_Done value)?  done,TResult? Function( PaperAddEvent_Failed value)?  failed,}){
+final _that = this;
+switch (_that) {
+case PaperAddEvent_Details() when details != null:
+return details(_that);case PaperAddEvent_Downloading() when downloading != null:
+return downloading(_that);case PaperAddEvent_Done() when done != null:
+return done(_that);case PaperAddEvent_Failed() when failed != null:
+return failed(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  details,TResult Function( int received,  int? total)?  downloading,TResult Function( String paperId,  bool alreadySaved,  PaperProblem? pdfProblem)?  done,TResult Function( PaperProblem problem)?  failed,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case PaperAddEvent_Details() when details != null:
+return details();case PaperAddEvent_Downloading() when downloading != null:
+return downloading(_that.received,_that.total);case PaperAddEvent_Done() when done != null:
+return done(_that.paperId,_that.alreadySaved,_that.pdfProblem);case PaperAddEvent_Failed() when failed != null:
+return failed(_that.problem);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  details,required TResult Function( int received,  int? total)  downloading,required TResult Function( String paperId,  bool alreadySaved,  PaperProblem? pdfProblem)  done,required TResult Function( PaperProblem problem)  failed,}) {final _that = this;
+switch (_that) {
+case PaperAddEvent_Details():
+return details();case PaperAddEvent_Downloading():
+return downloading(_that.received,_that.total);case PaperAddEvent_Done():
+return done(_that.paperId,_that.alreadySaved,_that.pdfProblem);case PaperAddEvent_Failed():
+return failed(_that.problem);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  details,TResult? Function( int received,  int? total)?  downloading,TResult? Function( String paperId,  bool alreadySaved,  PaperProblem? pdfProblem)?  done,TResult? Function( PaperProblem problem)?  failed,}) {final _that = this;
+switch (_that) {
+case PaperAddEvent_Details() when details != null:
+return details();case PaperAddEvent_Downloading() when downloading != null:
+return downloading(_that.received,_that.total);case PaperAddEvent_Done() when done != null:
+return done(_that.paperId,_that.alreadySaved,_that.pdfProblem);case PaperAddEvent_Failed() when failed != null:
+return failed(_that.problem);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class PaperAddEvent_Details extends PaperAddEvent {
+  const PaperAddEvent_Details(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PaperAddEvent_Details);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'PaperAddEvent.details()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class PaperAddEvent_Downloading extends PaperAddEvent {
+  const PaperAddEvent_Downloading({required this.received, this.total}): super._();
+  
+
+ final  int received;
+ final  int? total;
+
+/// Create a copy of PaperAddEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PaperAddEvent_DownloadingCopyWith<PaperAddEvent_Downloading> get copyWith => _$PaperAddEvent_DownloadingCopyWithImpl<PaperAddEvent_Downloading>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PaperAddEvent_Downloading&&(identical(other.received, received) || other.received == received)&&(identical(other.total, total) || other.total == total));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,received,total);
+}
+
+@override
+String toString() {
+    return 'PaperAddEvent.downloading(received: $received, total: $total)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PaperAddEvent_DownloadingCopyWith<$Res> implements $PaperAddEventCopyWith<$Res> {
+  factory $PaperAddEvent_DownloadingCopyWith(PaperAddEvent_Downloading value, $Res Function(PaperAddEvent_Downloading) _then) = _$PaperAddEvent_DownloadingCopyWithImpl;
+@useResult
+$Res call({
+ int received, int? total
+});
+
+
+
+
+}
+/// @nodoc
+class _$PaperAddEvent_DownloadingCopyWithImpl<$Res>
+    implements $PaperAddEvent_DownloadingCopyWith<$Res> {
+  _$PaperAddEvent_DownloadingCopyWithImpl(this._self, this._then);
+
+  final PaperAddEvent_Downloading _self;
+  final $Res Function(PaperAddEvent_Downloading) _then;
+
+/// Create a copy of PaperAddEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? received = null,Object? total = freezed,}) {
+  return _then(PaperAddEvent_Downloading(
+received: null == received ? _self.received : received // ignore: cast_nullable_to_non_nullable
+as int,total: freezed == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class PaperAddEvent_Done extends PaperAddEvent {
+  const PaperAddEvent_Done({required this.paperId, required this.alreadySaved, this.pdfProblem}): super._();
+  
+
+ final  String paperId;
+ final  bool alreadySaved;
+ final  PaperProblem? pdfProblem;
+
+/// Create a copy of PaperAddEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PaperAddEvent_DoneCopyWith<PaperAddEvent_Done> get copyWith => _$PaperAddEvent_DoneCopyWithImpl<PaperAddEvent_Done>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PaperAddEvent_Done&&(identical(other.paperId, paperId) || other.paperId == paperId)&&(identical(other.alreadySaved, alreadySaved) || other.alreadySaved == alreadySaved)&&(identical(other.pdfProblem, pdfProblem) || other.pdfProblem == pdfProblem));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,paperId,alreadySaved,pdfProblem);
+}
+
+@override
+String toString() {
+    return 'PaperAddEvent.done(paperId: $paperId, alreadySaved: $alreadySaved, pdfProblem: $pdfProblem)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PaperAddEvent_DoneCopyWith<$Res> implements $PaperAddEventCopyWith<$Res> {
+  factory $PaperAddEvent_DoneCopyWith(PaperAddEvent_Done value, $Res Function(PaperAddEvent_Done) _then) = _$PaperAddEvent_DoneCopyWithImpl;
+@useResult
+$Res call({
+ String paperId, bool alreadySaved, PaperProblem? pdfProblem
+});
+
+
+
+
+}
+/// @nodoc
+class _$PaperAddEvent_DoneCopyWithImpl<$Res>
+    implements $PaperAddEvent_DoneCopyWith<$Res> {
+  _$PaperAddEvent_DoneCopyWithImpl(this._self, this._then);
+
+  final PaperAddEvent_Done _self;
+  final $Res Function(PaperAddEvent_Done) _then;
+
+/// Create a copy of PaperAddEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? paperId = null,Object? alreadySaved = null,Object? pdfProblem = freezed,}) {
+  return _then(PaperAddEvent_Done(
+paperId: null == paperId ? _self.paperId : paperId // ignore: cast_nullable_to_non_nullable
+as String,alreadySaved: null == alreadySaved ? _self.alreadySaved : alreadySaved // ignore: cast_nullable_to_non_nullable
+as bool,pdfProblem: freezed == pdfProblem ? _self.pdfProblem : pdfProblem // ignore: cast_nullable_to_non_nullable
+as PaperProblem?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class PaperAddEvent_Failed extends PaperAddEvent {
+  const PaperAddEvent_Failed({required this.problem}): super._();
+  
+
+ final  PaperProblem problem;
+
+/// Create a copy of PaperAddEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PaperAddEvent_FailedCopyWith<PaperAddEvent_Failed> get copyWith => _$PaperAddEvent_FailedCopyWithImpl<PaperAddEvent_Failed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PaperAddEvent_Failed&&(identical(other.problem, problem) || other.problem == problem));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,problem);
+}
+
+@override
+String toString() {
+    return 'PaperAddEvent.failed(problem: $problem)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PaperAddEvent_FailedCopyWith<$Res> implements $PaperAddEventCopyWith<$Res> {
+  factory $PaperAddEvent_FailedCopyWith(PaperAddEvent_Failed value, $Res Function(PaperAddEvent_Failed) _then) = _$PaperAddEvent_FailedCopyWithImpl;
+@useResult
+$Res call({
+ PaperProblem problem
+});
+
+
+
+
+}
+/// @nodoc
+class _$PaperAddEvent_FailedCopyWithImpl<$Res>
+    implements $PaperAddEvent_FailedCopyWith<$Res> {
+  _$PaperAddEvent_FailedCopyWithImpl(this._self, this._then);
+
+  final PaperAddEvent_Failed _self;
+  final $Res Function(PaperAddEvent_Failed) _then;
+
+/// Create a copy of PaperAddEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? problem = null,}) {
+  return _then(PaperAddEvent_Failed(
+problem: null == problem ? _self.problem : problem // ignore: cast_nullable_to_non_nullable
+as PaperProblem,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$PaperInput {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PaperInput);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'PaperInput()';
+}
+
+
+}
+
+/// @nodoc
+class $PaperInputCopyWith<$Res>  {
+$PaperInputCopyWith(PaperInput _, $Res Function(PaperInput) __);
+}
+
+
+/// Adds pattern-matching-related methods to [PaperInput].
+extension PaperInputPatterns on PaperInput {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( PaperInput_Link value)?  link,TResult Function( PaperInput_File value)?  file,TResult Function( PaperInput_Course value)?  course,TResult Function( PaperInput_Attach value)?  attach,TResult Function( PaperInput_Download value)?  download,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case PaperInput_Link() when link != null:
+return link(_that);case PaperInput_File() when file != null:
+return file(_that);case PaperInput_Course() when course != null:
+return course(_that);case PaperInput_Attach() when attach != null:
+return attach(_that);case PaperInput_Download() when download != null:
+return download(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( PaperInput_Link value)  link,required TResult Function( PaperInput_File value)  file,required TResult Function( PaperInput_Course value)  course,required TResult Function( PaperInput_Attach value)  attach,required TResult Function( PaperInput_Download value)  download,}){
+final _that = this;
+switch (_that) {
+case PaperInput_Link():
+return link(_that);case PaperInput_File():
+return file(_that);case PaperInput_Course():
+return course(_that);case PaperInput_Attach():
+return attach(_that);case PaperInput_Download():
+return download(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( PaperInput_Link value)?  link,TResult? Function( PaperInput_File value)?  file,TResult? Function( PaperInput_Course value)?  course,TResult? Function( PaperInput_Attach value)?  attach,TResult? Function( PaperInput_Download value)?  download,}){
+final _that = this;
+switch (_that) {
+case PaperInput_Link() when link != null:
+return link(_that);case PaperInput_File() when file != null:
+return file(_that);case PaperInput_Course() when course != null:
+return course(_that);case PaperInput_Attach() when attach != null:
+return attach(_that);case PaperInput_Download() when download != null:
+return download(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String text)?  link,TResult Function( String path)?  file,TResult Function( String seriesId,  String? lectureId,  String? segmentId,  PaperRef paper)?  course,TResult Function( String paperId,  String path)?  attach,TResult Function( String paperId)?  download,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case PaperInput_Link() when link != null:
+return link(_that.text);case PaperInput_File() when file != null:
+return file(_that.path);case PaperInput_Course() when course != null:
+return course(_that.seriesId,_that.lectureId,_that.segmentId,_that.paper);case PaperInput_Attach() when attach != null:
+return attach(_that.paperId,_that.path);case PaperInput_Download() when download != null:
+return download(_that.paperId);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String text)  link,required TResult Function( String path)  file,required TResult Function( String seriesId,  String? lectureId,  String? segmentId,  PaperRef paper)  course,required TResult Function( String paperId,  String path)  attach,required TResult Function( String paperId)  download,}) {final _that = this;
+switch (_that) {
+case PaperInput_Link():
+return link(_that.text);case PaperInput_File():
+return file(_that.path);case PaperInput_Course():
+return course(_that.seriesId,_that.lectureId,_that.segmentId,_that.paper);case PaperInput_Attach():
+return attach(_that.paperId,_that.path);case PaperInput_Download():
+return download(_that.paperId);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String text)?  link,TResult? Function( String path)?  file,TResult? Function( String seriesId,  String? lectureId,  String? segmentId,  PaperRef paper)?  course,TResult? Function( String paperId,  String path)?  attach,TResult? Function( String paperId)?  download,}) {final _that = this;
+switch (_that) {
+case PaperInput_Link() when link != null:
+return link(_that.text);case PaperInput_File() when file != null:
+return file(_that.path);case PaperInput_Course() when course != null:
+return course(_that.seriesId,_that.lectureId,_that.segmentId,_that.paper);case PaperInput_Attach() when attach != null:
+return attach(_that.paperId,_that.path);case PaperInput_Download() when download != null:
+return download(_that.paperId);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class PaperInput_Link extends PaperInput {
+  const PaperInput_Link({required this.text}): super._();
+  
+
+ final  String text;
+
+/// Create a copy of PaperInput
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PaperInput_LinkCopyWith<PaperInput_Link> get copyWith => _$PaperInput_LinkCopyWithImpl<PaperInput_Link>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PaperInput_Link&&(identical(other.text, text) || other.text == text));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,text);
+}
+
+@override
+String toString() {
+    return 'PaperInput.link(text: $text)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PaperInput_LinkCopyWith<$Res> implements $PaperInputCopyWith<$Res> {
+  factory $PaperInput_LinkCopyWith(PaperInput_Link value, $Res Function(PaperInput_Link) _then) = _$PaperInput_LinkCopyWithImpl;
+@useResult
+$Res call({
+ String text
+});
+
+
+
+
+}
+/// @nodoc
+class _$PaperInput_LinkCopyWithImpl<$Res>
+    implements $PaperInput_LinkCopyWith<$Res> {
+  _$PaperInput_LinkCopyWithImpl(this._self, this._then);
+
+  final PaperInput_Link _self;
+  final $Res Function(PaperInput_Link) _then;
+
+/// Create a copy of PaperInput
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? text = null,}) {
+  return _then(PaperInput_Link(
+text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class PaperInput_File extends PaperInput {
+  const PaperInput_File({required this.path}): super._();
+  
+
+ final  String path;
+
+/// Create a copy of PaperInput
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PaperInput_FileCopyWith<PaperInput_File> get copyWith => _$PaperInput_FileCopyWithImpl<PaperInput_File>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PaperInput_File&&(identical(other.path, path) || other.path == path));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,path);
+}
+
+@override
+String toString() {
+    return 'PaperInput.file(path: $path)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PaperInput_FileCopyWith<$Res> implements $PaperInputCopyWith<$Res> {
+  factory $PaperInput_FileCopyWith(PaperInput_File value, $Res Function(PaperInput_File) _then) = _$PaperInput_FileCopyWithImpl;
+@useResult
+$Res call({
+ String path
+});
+
+
+
+
+}
+/// @nodoc
+class _$PaperInput_FileCopyWithImpl<$Res>
+    implements $PaperInput_FileCopyWith<$Res> {
+  _$PaperInput_FileCopyWithImpl(this._self, this._then);
+
+  final PaperInput_File _self;
+  final $Res Function(PaperInput_File) _then;
+
+/// Create a copy of PaperInput
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? path = null,}) {
+  return _then(PaperInput_File(
+path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class PaperInput_Course extends PaperInput {
+  const PaperInput_Course({required this.seriesId, this.lectureId, this.segmentId, required this.paper}): super._();
+  
+
+ final  String seriesId;
+ final  String? lectureId;
+ final  String? segmentId;
+ final  PaperRef paper;
+
+/// Create a copy of PaperInput
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PaperInput_CourseCopyWith<PaperInput_Course> get copyWith => _$PaperInput_CourseCopyWithImpl<PaperInput_Course>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PaperInput_Course&&(identical(other.seriesId, seriesId) || other.seriesId == seriesId)&&(identical(other.lectureId, lectureId) || other.lectureId == lectureId)&&(identical(other.segmentId, segmentId) || other.segmentId == segmentId)&&(identical(other.paper, paper) || other.paper == paper));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,seriesId,lectureId,segmentId,paper);
+}
+
+@override
+String toString() {
+    return 'PaperInput.course(seriesId: $seriesId, lectureId: $lectureId, segmentId: $segmentId, paper: $paper)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PaperInput_CourseCopyWith<$Res> implements $PaperInputCopyWith<$Res> {
+  factory $PaperInput_CourseCopyWith(PaperInput_Course value, $Res Function(PaperInput_Course) _then) = _$PaperInput_CourseCopyWithImpl;
+@useResult
+$Res call({
+ String seriesId, String? lectureId, String? segmentId, PaperRef paper
+});
+
+
+
+
+}
+/// @nodoc
+class _$PaperInput_CourseCopyWithImpl<$Res>
+    implements $PaperInput_CourseCopyWith<$Res> {
+  _$PaperInput_CourseCopyWithImpl(this._self, this._then);
+
+  final PaperInput_Course _self;
+  final $Res Function(PaperInput_Course) _then;
+
+/// Create a copy of PaperInput
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? seriesId = null,Object? lectureId = freezed,Object? segmentId = freezed,Object? paper = null,}) {
+  return _then(PaperInput_Course(
+seriesId: null == seriesId ? _self.seriesId : seriesId // ignore: cast_nullable_to_non_nullable
+as String,lectureId: freezed == lectureId ? _self.lectureId : lectureId // ignore: cast_nullable_to_non_nullable
+as String?,segmentId: freezed == segmentId ? _self.segmentId : segmentId // ignore: cast_nullable_to_non_nullable
+as String?,paper: null == paper ? _self.paper : paper // ignore: cast_nullable_to_non_nullable
+as PaperRef,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class PaperInput_Attach extends PaperInput {
+  const PaperInput_Attach({required this.paperId, required this.path}): super._();
+  
+
+ final  String paperId;
+ final  String path;
+
+/// Create a copy of PaperInput
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PaperInput_AttachCopyWith<PaperInput_Attach> get copyWith => _$PaperInput_AttachCopyWithImpl<PaperInput_Attach>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PaperInput_Attach&&(identical(other.paperId, paperId) || other.paperId == paperId)&&(identical(other.path, path) || other.path == path));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,paperId,path);
+}
+
+@override
+String toString() {
+    return 'PaperInput.attach(paperId: $paperId, path: $path)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PaperInput_AttachCopyWith<$Res> implements $PaperInputCopyWith<$Res> {
+  factory $PaperInput_AttachCopyWith(PaperInput_Attach value, $Res Function(PaperInput_Attach) _then) = _$PaperInput_AttachCopyWithImpl;
+@useResult
+$Res call({
+ String paperId, String path
+});
+
+
+
+
+}
+/// @nodoc
+class _$PaperInput_AttachCopyWithImpl<$Res>
+    implements $PaperInput_AttachCopyWith<$Res> {
+  _$PaperInput_AttachCopyWithImpl(this._self, this._then);
+
+  final PaperInput_Attach _self;
+  final $Res Function(PaperInput_Attach) _then;
+
+/// Create a copy of PaperInput
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? paperId = null,Object? path = null,}) {
+  return _then(PaperInput_Attach(
+paperId: null == paperId ? _self.paperId : paperId // ignore: cast_nullable_to_non_nullable
+as String,path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class PaperInput_Download extends PaperInput {
+  const PaperInput_Download({required this.paperId}): super._();
+  
+
+ final  String paperId;
+
+/// Create a copy of PaperInput
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PaperInput_DownloadCopyWith<PaperInput_Download> get copyWith => _$PaperInput_DownloadCopyWithImpl<PaperInput_Download>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PaperInput_Download&&(identical(other.paperId, paperId) || other.paperId == paperId));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,paperId);
+}
+
+@override
+String toString() {
+    return 'PaperInput.download(paperId: $paperId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PaperInput_DownloadCopyWith<$Res> implements $PaperInputCopyWith<$Res> {
+  factory $PaperInput_DownloadCopyWith(PaperInput_Download value, $Res Function(PaperInput_Download) _then) = _$PaperInput_DownloadCopyWithImpl;
+@useResult
+$Res call({
+ String paperId
+});
+
+
+
+
+}
+/// @nodoc
+class _$PaperInput_DownloadCopyWithImpl<$Res>
+    implements $PaperInput_DownloadCopyWith<$Res> {
+  _$PaperInput_DownloadCopyWithImpl(this._self, this._then);
+
+  final PaperInput_Download _self;
+  final $Res Function(PaperInput_Download) _then;
+
+/// Create a copy of PaperInput
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? paperId = null,}) {
+  return _then(PaperInput_Download(
+paperId: null == paperId ? _self.paperId : paperId // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$TimelineItem {
 
  Object get field0;

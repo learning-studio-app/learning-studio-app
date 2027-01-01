@@ -158,7 +158,24 @@ in `lib/cards`.
 model connection without a real provider. Icons are generated from
 `assets/icon/icon.svg` with `python3 tool/make_icons.py`.
 
+`cargo test` also runs the plugin's paper store over records the app wrote
+(it needs Node, and is skipped without it except on CI). The store is a copy in
+`rust/tests/fixtures/plugin_paper_store`; refresh it after the plugin's
+`paper_reader.mjs` changes with
+`node tool/refresh_plugin_paper_store.mjs ../learning-studio`. The test PDFs come
+from `python3 tool/make_test_pdfs.py`.
+
 The specification is in [docs](docs).
+
+## Third-party software
+
+The paper reader draws PDFs with [pdfrx](https://pub.dev/packages/pdfrx) (MIT)
+over [PDFium](https://pdfium.googlesource.com/pdfium/) (BSD-3-Clause and
+Apache-2.0), which the build downloads from
+[pdfium-binaries](https://github.com/bblanchon/pdfium-binaries). The licences of
+PDFium and the libraries inside it are in `assets/licenses/pdfium` and on the
+app's licence page; `tool/vendor_pdfium_licences.py` updates them when the PDFium
+release changes.
 
 ## Licence
 

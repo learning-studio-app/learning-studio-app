@@ -12,6 +12,8 @@ mod frb_generated;
 pub mod fsrs;
 pub mod net;
 pub mod notes;
+pub mod paper_source;
+pub mod papers;
 pub mod policy;
 pub mod providers;
 pub mod reducer;

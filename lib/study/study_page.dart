@@ -98,11 +98,14 @@ class _StudyPageState extends State<StudyPage> {
   void _say(String line) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // Over the lesson only: the navigation rail beside it stays clear.
+      final box = context.findRenderObject() as RenderBox;
+      final left = box.localToGlobal(Offset.zero).dx;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(line),
           duration: const Duration(seconds: 4),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 80),
+          margin: EdgeInsets.fromLTRB(left + 16, 0, 16, 80),
         ),
       );
     });
@@ -241,7 +244,11 @@ class _StudyPageState extends State<StudyPage> {
             padding: EdgeInsets.fromLTRB(16, layout.compact ? 6 : 4, 8, 0),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: layout.compact ? 36 : 44),
-              child: DockPrompt(study: study, model: model, lines: 2),
+              child: DockPrompt(
+                study: study,
+                model: model,
+                lines: layout.compact ? 1 : 2,
+              ),
             ),
           ),
         ),

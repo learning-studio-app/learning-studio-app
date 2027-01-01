@@ -9,6 +9,7 @@ use serde_json::Value;
 use crate::api::types::CoreConfig;
 use crate::error::{invalid, Result};
 use crate::net::Http;
+use crate::paper_source::{HttpsPapers, PaperSource};
 use crate::util::{list, s};
 
 const GITHUB: &str = "https://github.com/";
@@ -189,6 +190,7 @@ pub struct Seams {
     pub identity: Box<dyn Identity>,
     pub sink: Box<dyn ProgressSink>,
     pub entitlements: Box<dyn Entitlements>,
+    pub papers: std::sync::Arc<dyn PaperSource>,
 }
 
 impl Seams {
@@ -202,6 +204,7 @@ impl Seams {
             identity: Box::new(LocalIdentity),
             sink: Box::new(NoSink),
             entitlements: Box::new(AllowAll),
+            papers: std::sync::Arc::new(HttpsPapers::default()),
         })
     }
 }
@@ -213,4 +216,42 @@ pub fn youtube_url(id: &str) -> String {
 
 pub fn youtube_clip_url(id: &str, start_s: f64) -> String {
     format!("{}&t={}s", youtube_url(id), start_s as u64)
+}
+
+/// The sites paper links lead to (R29.6).
+pub mod paper_hosts {
+    pub const ARXIV_HOSTS: [&str; 3] = ["arxiv.org", "www.arxiv.org", "export.arxiv.org"];
+    pub const API_HOST: &str = "export.arxiv.org";
+
+    pub fn arxiv_abs(id: &str) -> String {
+        format!("https://arxiv.org/abs/{id}")
+    }
+
+    pub fn arxiv_pdf(id: &str) -> String {
+        format!("https://arxiv.org/pdf/{id}.pdf")
+    }
+
+    pub fn arxiv_api(id: &str) -> String {
+        format!("https://export.arxiv.org/api/query?id_list={id}")
+    }
+
+    /// Pages some publishers link to, and where their PDF is.
+    pub fn academic_pdf(url: &str) -> Option<String> {
+        if let Some(query) = url
+            .strip_prefix("https://openreview.net/forum?")
+            .or_else(|| url.strip_prefix("https://openreview.net/pdf?"))
+        {
+            let id = query.split('&').find_map(|p| p.strip_prefix("id="))?;
+            return Some(format!("https://openreview.net/pdf?id={id}"));
+        }
+        let slug = url
+            .strip_prefix("https://aclanthology.org/")?
+            .trim_matches('/');
+        (!slug.is_empty()
+            && !slug.to_ascii_lowercase().ends_with(".pdf")
+            && slug
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)))
+        .then(|| format!("https://aclanthology.org/{slug}.pdf"))
+    }
 }

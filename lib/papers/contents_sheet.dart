@@ -1,0 +1,222 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app/context.dart';
+import '../src/rust/api/types.dart';
+import '../widgets/controls.dart';
+import 'details.dart';
+import 'menu.dart';
+import 'paper_controller.dart';
+
+/// Contents: Sections, Pinned and Details. A left sheet 320 wide, the whole
+/// screen on a phone. [details] opens it at Details.
+Future<void> showContents(
+  BuildContext context,
+  PaperController paper, {
+  bool details = false,
+}) {
+  final layout = context.layout;
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Close contents',
+    barrierColor: const Color(0x66000000),
+    transitionDuration: layout.motion(200),
+    pageBuilder: (_, _, _) => Align(
+      alignment: Alignment.centerLeft,
+      child: SizedBox(
+        width: layout.compact ? double.infinity : 320,
+        height: double.infinity,
+        child: _Contents(paper: paper, details: details),
+      ),
+    ),
+    transitionBuilder: (_, animation, _, child) => SlideTransition(
+      position: Tween(
+        begin: const Offset(-1, 0),
+        end: Offset.zero,
+      ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
+      child: child,
+    ),
+  );
+}
+
+/// "§3.2 Attention" for a numbered section, the title otherwise.
+String sectionLabel(PaperSection section) =>
+    RegExp(r'^(\d+|[A-Z])(\.\d+)*\.?\s').hasMatch(section.title)
+    ? '§${section.title}'
+    : section.title;
+
+class _Contents extends StatefulWidget {
+  const _Contents({required this.paper, required this.details});
+  final PaperController paper;
+  final bool details;
+
+  @override
+  State<_Contents> createState() => _ContentsState();
+}
+
+class _ContentsState extends State<_Contents> {
+  final _details = GlobalKey();
+  PaperController get paper => widget.paper;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.details) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _details.currentContext;
+      if (target != null) Scrollable.ensureVisible(target);
+    });
+  }
+
+  void _go(int page) {
+    Navigator.pop(context);
+    paper.goToPage(page);
+  }
+
+  Future<void> _remove() async {
+    final app = paper.app;
+    final navigator = Navigator.of(context);
+    if (!await removePaper(context, app, paper.paperId)) return;
+    navigator.pop();
+    app.back();
+  }
+
+  Widget _heading(String text) => Padding(
+    padding: const EdgeInsets.only(top: 24, bottom: 8),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: context.text.small.copyWith(color: context.colors.ink2),
+      ),
+    ),
+  );
+
+  Widget _empty(String text) => Text(
+    text,
+    style: context.text.label.copyWith(color: context.colors.ink2),
+  );
+
+  Widget _section(PaperSection section) => Tappable(
+    onTap: section.page == null ? null : () => _go(section.page!),
+    alignment: Alignment.centerLeft,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              [
+                sectionLabel(section),
+                if (section.page != null) 'p. ${section.page}',
+              ].join(' · '),
+              style: context.text.label,
+            ),
+          ),
+          if (section.done)
+            Icon(
+              Icons.check,
+              size: 20,
+              color: context.colors.success,
+              semanticLabel: 'done',
+            ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _pin(PaperPin pin) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: Tappable(
+          onTap: () => _go(pin.page),
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  pin.quote.isEmpty ? 'Whole page' : '❝ ${pin.quote}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.bodySmall,
+                  semanticsLabel: pin.quote.isEmpty
+                      ? 'pinned page'
+                      : 'pinned passage: ${pin.quote}',
+                ),
+                Text('p. ${pin.page}', style: context.text.meta),
+              ],
+            ),
+          ),
+        ),
+      ),
+      PaperMenu(
+        label: 'Pin actions',
+        icon: Icons.more_horiz,
+        entries: [('Remove pin', () => paper.removePin(pin.pinId))],
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.colors.surface,
+    child: SafeArea(
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        explicitChildNodes: true,
+        label: 'Contents',
+        child: ListenableBuilder(
+          listenable: paper,
+          builder: (context, _) {
+            final view = paper.view;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text('Contents', style: context.text.heading),
+                      ),
+                      AppIconButton(
+                        Icons.close,
+                        label: 'Close',
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  _heading('Sections'),
+                  if (view.sections.isEmpty)
+                    _empty(
+                      'This PDF has no outline. Use the page numbers, or pin '
+                      'the places you want to return to.',
+                    ),
+                  for (final section in view.sections) _section(section),
+                  _heading('Pinned'),
+                  if (view.pins.isEmpty)
+                    _empty('Select a passage and choose Pin to keep it here.'),
+                  for (final pin in view.pins) _pin(pin),
+                  KeyedSubtree(key: _details, child: _heading('Details')),
+                  PaperDetails(
+                    view: view,
+                    onRemovePdf: () async {
+                      if (!await confirmRemovePdf(context, view)) return;
+                      if (context.mounted) Navigator.pop(context);
+                      await paper.removePdf();
+                    },
+                    onRemovePaper: _remove,
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    ),
+  );
+}

@@ -161,7 +161,7 @@ class _Detail extends StatelessWidget {
               ],
               if (detail.resources.isNotEmpty) ...[
                 const SectionTitle('Resources', top: 24),
-                ResourceList(detail.resources),
+                ResourceList(detail.resources, lectureId: row.lectureId),
               ],
             ],
           ),

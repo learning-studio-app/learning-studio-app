@@ -74,7 +74,12 @@ class _Result extends StatelessWidget {
               (resultLine(later) != null ||
                   !study.turns.answering(later.questionId));
         });
-    if (!answered) return _full(context, before, newest, verdict: true);
+    if (!answered) {
+      // A question that matched nothing is a line and a button, not a card.
+      return _matched || planUpdated != null
+          ? _full(context, before, newest, verdict: true)
+          : _unmatched(context, newest);
+    }
     final line = resultLine(result);
     // A no-match is not shown beside an answer.
     if (line == null) return const SizedBox.shrink();
@@ -93,6 +98,44 @@ class _Result extends StatelessWidget {
         children: [
           _toggle(context, line, false),
           if (_toReview) _review(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _unmatched(BuildContext context, bool newest) {
+    final model = study.turns.modelActive;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: 'On-device result',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final line in [
+            if (model) noMatchLine else unreadLine,
+            if (!model) ...changeLines(result, study.lectureId),
+          ])
+            Text(
+              line,
+              style: context.text.small.copyWith(color: context.colors.ink2),
+            ),
+          if (newest)
+            Wrap(
+              spacing: 8,
+              children: [
+                AppButton(
+                  'Choose a concept',
+                  onPressed: () =>
+                      chooseConcept(context, study, result.questionId),
+                ),
+                if (!model)
+                  AppButton(
+                    'Set up a model',
+                    onPressed: () => AppScope.of(context).push(Screen.settings),
+                  ),
+              ],
+            ),
         ],
       ),
     );
@@ -223,11 +266,6 @@ class _Result extends StatelessWidget {
               ),
           ]),
         ],
-        if (_toReview)
-          CardActions([
-            _review(context),
-            AppButton('Later', onPressed: study.closeAsk),
-          ]),
         if (!matched && newest)
           CardActions([
             AppButton(
@@ -240,6 +278,11 @@ class _Result extends StatelessWidget {
                 'Set up a model',
                 onPressed: () => app.push(Screen.settings),
               ),
+          ]),
+        if (_toReview)
+          CardActions([
+            _review(context),
+            AppButton('Later', onPressed: study.closeAsk),
           ]),
       ],
     );

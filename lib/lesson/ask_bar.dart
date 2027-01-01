@@ -8,6 +8,7 @@ import 'voice_widgets.dart';
 
 const askBarKey = ValueKey('ask bar');
 const askBarLabel = 'Ask your teacher';
+const replyingLabel = 'Replying…';
 
 /// The narrow window's way in: it looks like the message box at rest
 /// (UX §5.4). While a session runs it says what voice is doing.
@@ -29,7 +30,6 @@ class _AskBarState extends State<AskBar> {
     final c = context.colors;
     final speech = study.app.services.speech.canSpeak;
     final own = !study.withTeacher;
-    final text = own ? 'Ask' : askBarLabel;
     return GestureDetector(
       excludeFromSemantics: true,
       onVerticalDragStart: (_) => _drag = 0,
@@ -62,6 +62,12 @@ class _AskBarState extends State<AskBar> {
                 child: VoiceRow(study: study, compact: true),
               );
             }
+            final replying = study.turns.speaking;
+            final text = replying
+                ? replyingLabel
+                : own
+                ? 'Ask'
+                : askBarLabel;
             return Row(
               children: [
                 Expanded(
@@ -75,7 +81,12 @@ class _AskBarState extends State<AskBar> {
                         children: [
                           TeacherMark(unread: study.unread),
                           const SizedBox(width: 8),
-                          Flexible(child: _Fitting(text)),
+                          Flexible(
+                            child: _Fitting(
+                              text,
+                              short: replying ? replyingLabel : 'Ask',
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -91,10 +102,11 @@ class _AskBarState extends State<AskBar> {
   }
 }
 
-/// The whole invitation, or "Ask" where it would be cut.
+/// The whole line, or its short form where it would be cut.
 class _Fitting extends StatelessWidget {
-  const _Fitting(this.text);
+  const _Fitting(this.text, {required this.short});
   final String text;
+  final String short;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -109,7 +121,7 @@ class _Fitting extends StatelessWidget {
       final cut = painter.didExceedMaxLines;
       painter.dispose();
       return Text(
-        cut ? 'Ask' : text,
+        cut ? short : text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: style,
@@ -130,7 +142,11 @@ class TeacherButton extends StatelessWidget {
       study.pinReply();
       study.openPanel();
     },
-    label: study.unread ? '$askBarLabel, unread' : askBarLabel,
+    label: [
+      askBarLabel,
+      if (study.turns.speaking) 'replying',
+      if (study.unread) 'unread',
+    ].join(', '),
     tooltip: context.layout.keys ? '$askBarLabel  /' : askBarLabel,
     minWidth: size,
     minHeight: size,

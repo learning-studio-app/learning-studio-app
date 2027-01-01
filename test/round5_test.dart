@@ -125,7 +125,7 @@ void main() {
     );
   });
 
-  testWidgets('E: a dock question takes two lines on a phone, and says when '
+  testWidgets('E: a dock question takes one line on a phone, and says when '
       'there is more', (tester) async {
     final h = await pumpApp(tester);
     await h.study(9);
@@ -135,8 +135,7 @@ void main() {
         matching: find.byType(RichText),
       ),
     );
-    expect(question.didExceedMaxLines, isFalse);
-    expect(find.byIcon(Icons.expand_more), findsNothing);
+    expect(question.maxLines, 1);
     await h.resize(const Size(320, 700));
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;
     await h.settle();

@@ -28,17 +28,64 @@ class ConfidencePicker extends StatelessWidget {
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       Text('How sure are you?', style: context.text.label),
-      Segmented<Confidence>(
-        options: const {
-          Confidence.low: 'Low',
-          Confidence.medium: 'Medium',
-          Confidence.high: 'High',
-        },
-        value: value,
-        onChanged: onChanged,
-      ),
+      if (context.inPanel)
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final MapEntry(:key, value: label) in _options.entries)
+              _ConfidenceChip(
+                label,
+                selected: value == key,
+                onTap: onChanged == null ? null : () => onChanged!(key),
+              ),
+          ],
+        )
+      else
+        Segmented<Confidence>(
+          options: _options,
+          value: value,
+          onChanged: onChanged,
+        ),
     ],
   );
+
+  static const _options = {
+    Confidence.low: 'Low',
+    Confidence.medium: 'Medium',
+    Confidence.high: 'High',
+  };
+}
+
+/// A small pill on a full target, for the panel.
+class _ConfidenceChip extends StatelessWidget {
+  const _ConfidenceChip(this.label, {required this.selected, this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tappable(
+      onTap: onTap,
+      label: label,
+      checked: selected,
+      inGroup: true,
+      minWidth: 48,
+      minHeight: 48,
+      alignment: Alignment.center,
+      radius: 16,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected ? c.accentTint : null,
+          border: Border.all(color: selected ? c.accent : c.ruleStrong),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Text(label, style: context.text.label),
+      ),
+    );
+  }
 }
 
 const followUpLine = 'One more, because of that answer.';
@@ -242,8 +289,10 @@ class QuizCard extends StatelessWidget {
         width = 2;
       }
     }
+    // In the panel a card holds no second boxes: rows between hairlines.
+    final plain = context.inPanel;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: plain ? 0 : 8),
       child: Tappable(
         // One name with the parts kept apart, not "C49,408✓ Correct".
         label: [
@@ -267,11 +316,22 @@ class QuizCard extends StatelessWidget {
         child: Container(
           width: double.infinity,
           constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            border: Border.all(color: color, width: width),
-            borderRadius: BorderRadius.circular(4),
+          padding: EdgeInsets.symmetric(
+            horizontal: plain ? 4 : 12,
+            vertical: 10,
           ),
+          decoration: plain
+              ? BoxDecoration(
+                  color: chosen && verdict == null ? c.accentTint : null,
+                  border: Border(
+                    top: i == 0 ? BorderSide(color: c.rule) : BorderSide.none,
+                    bottom: BorderSide(color: c.rule),
+                  ),
+                )
+              : BoxDecoration(
+                  border: Border.all(color: color, width: width),
+                  borderRadius: BorderRadius.circular(4),
+                ),
           child: Row(
             children: [
               Icon(

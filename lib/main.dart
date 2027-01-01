@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'app/app_controller.dart';
 import 'app/services.dart';
 import 'app/startup.dart';
+import 'papers/licences.dart';
 import 'src/rust/api/studio.dart';
 import 'src/rust/api/types.dart';
 import 'src/rust/frb_generated.dart';
@@ -30,6 +31,7 @@ Future<void> main() async {
       ], await rootBundle.loadString('assets/fonts/licenses/$font-OFL.txt'));
     }
   });
+  LicenseRegistry.addLicense(pdfiumLicences);
   var bridged = false;
   runApp(
     StartGate(

@@ -814,6 +814,133 @@ The panel is the lesson's panel with these differences only.
 - Reduced motion: page jumps and zoom are instant.
 - Targets ≥ 48 on touch; selection handles 48.
 
+### 7.10 What the teacher knows, and how it shows (increment 9, R30)
+
+The learner model is felt in the lesson first and read on a page second. Nothing here needs a model; with one, the same facts reach it as the learner summary (§7.10.6). All lines are in §8.9. Every line shaped by the learner model ends with a quiet text link **Why this?** (12 sans, `ink-2`), which opens the page (§7.10.4) scrolled to that claim.
+
+#### 7.10.1 The fluency question
+
+Asked by the teacher in the lesson's opening, after the scripted line and before the first step, for one area (R30.2):
+```
+ ▏This lesson leans on Automatic differentiation. Where are you with it?
+ ▏                                                          from the course
+   ( New to me )  ( I've met it )  ( I use it )  ( I could teach it )     Skip
+```
+- Chips are the standard reply chips; on compact they wrap to two rows, **Skip** is a text button on its own row. One tap answers; the learner's bubble shows the label; the teacher replies with one line (§8.9 F2/F3) and the lesson goes on. Nothing is blocked: Continue works without answering, and that counts as Skip.
+- Answering `working` or `fluent` adds one chip to the reply: **Check me quickly · 3 min** (the short diagnostic of R30.17, from slice 9c; absent before).
+- Today's first run has a last text reply **Tell me what you already know · 1 min**: a sheet listing every area as a row with the same four choices as a segmented control and **Not sure** (= no declaration); **Done** saves whatever was chosen. No row is required.
+
+#### 7.10.2 Today
+
+- **Back after time away** (R30.U1). The greeting changes and the filled button with it:
+```
+ ▏Welcome back. It's been 6 weeks. Five ideas you had down have had time to fade,
+ ▏Jacobian matrix and Chain rule among them. A 5-minute warm-up will bring them
+ ▏back before L03.                                      from the course · Why this?
+ [ Warm up first · 5 min ]     Continue L03     Review everything due · 14 min
+```
+- Otherwise the existing greeting stands and one text reply may be added: **Warm up · 2 min**, with the sentence "Two ideas L03 builds on haven't come up for a while."
+- Footer, under the teacher line: **What your teacher knows about you** (text link; on compact in the ⚙ sheet as its first row as well).
+- The warm-up is the Review screen with a heading "Warm-up for L03" and the count; answers are ordinary review answers.
+
+#### 7.10.3 In the lesson: before and after
+
+| Moment | Before increment 9 | After (from the course, no model) | With a model, also |
+|---|---|---|---|
+| Opening L03 after 6 weeks | "L03 · Attention from scratch. 24 steps, about 70 minutes." | "…about 70 minutes. Two ideas it builds on haven't come up for a while: Jacobian matrix and Chain rule. Want a quick warm-up first?" **Warm up · 2 min** · **Go straight in** | The `lesson_open` reply starts from those two ideas instead of a general welcome. |
+| Opening, sticking point | same line for everyone | "…Softmax temperature has caught you more than once. It comes back in this lesson, so I'll slow down there." | It names what the mix-up was, from its notes, if one exists. |
+| Step on a concept that is solid, or unseen in an area at `working`/`fluent` | Explanation, then the check | "You know this area, so try the check first?" **Try the check** · **Show me the explanation**. Right and not unsure → "You have this. The explanation is folded below if you want it." and the body sits under **Show the explanation**. | Answers skip definitions and go to edge cases. |
+| Step on a concept still settling | Explanation, check, Continue | After the check: "One more on Softmax temperature before we move on; it's still settling." **One more check** (filled) · Continue (text) | Re-explanations start from an example. |
+| Step building on a faded idea | nothing | "Quick one first: this step builds on Chain rule, which hasn't come up for 6 weeks." **Try it** · **Skip** | — |
+| High confidence, area where sure and right have not matched | Result shown at once | "Before I show it: what makes you sure?" one-line box · **Just show me**. If wrong: "Not this time. In Transformers, 3 of your last 6 sure answers were wrong, so it's worth a second look before you commit here." | The `reasoning_followup` turn gets the reason typed *before* the reveal. |
+| Right answer marked unsure, area where unsure answers are mostly right | "Correct." | "Right. You marked it unsure, and 6 of your last 7 unsure answers in JAX were right. You know more here than you're marking." | — |
+| Said `I use it`, 2 of 6 right | nothing | Once: "You told me you use Transformers. So far 2 of 6 first answers here were right, so I'll explain in full for now. That changes as soon as the answers do." **Keep what I said** · **Change it** · **Check me quickly** | Depth follows the level in use. |
+| Said `I've met it`, 6 of 7 right | nothing | Once: "You told me you'd only met JAX. 6 of 7 first answers were right, so I'll stop over-explaining and offer checks first." **Sounds right** · **Keep explaining in full** | — |
+| That lost me | Choices in fixed order | The kind that has worked is first, with the caption "this has helped before". | — |
+
+Rules of tone: say what happened and the count; never a trait. Not "you are overconfident", not "you are weak at"; no praise for a level, only for what was done. A claim is spoken once per lesson at most; the two mismatch lines once per area, ever, unless the declaration changes. The "what makes you sure?" question appears at most twice per lesson and never on a review card.
+
+The folded explanation is a normal disclosure row ("Show the explanation", chevron, full column width, 48 high); its content is in the semantics tree only when open; the step counts as read either way.
+
+#### 7.10.4 The page: "What your teacher knows about you"
+
+Reached from Today's footer, the panel's ⋯ menu ("What your teacher knows"), Settings → Teacher, and **Why this?**. One column, max 680; on expanded it opens as a page, not a sheet.
+```
+ ‹ Today            What your teacher knows about you                 [ Pause ▢ ]
+ Everything here comes from your answers or from what you told me. Nothing else is kept.
+
+ WHAT YOU TOLD ME
+ Transformers            I use it  ▾      said 12 Dec
+ JAX                     I've met it ▾    said 12 Dec
+ Distributed training    Not said  ▾
+ + Tell your teacher something            "I'm a physicist; linear algebra is home ground."  ✎ 🗑
+
+ WHAT I'VE SEEN
+ Teaching Transformers in full for now
+   You said "I use it". 2 of 6 first answers were right.       See the answers · That's not right
+ Not used for a while · 5
+   Jacobian matrix · last answered 6 weeks ago                 See the answers · That's not right
+   Chain rule · last answered 6 weeks ago …                    Warm up these · 5 min
+ Still settling · 2        Softmax temperature · right once, wrong once in your last two
+ Has caught you more than once · 1
+   Softmax temperature · wrong twice when you were sure, on 3 Dec and 9 Dec
+ Sure and right · Transformers    3 of your last 6 sure answers were wrong
+ What helps    Another way of explaining: it was followed by a right answer 3 times out of 4
+ Solid · 14                (collapsed list of titles)
+
+ WHAT I NOTED
+ "Reads the shapes before the text; asked for the tensor shapes twice."
+   L02 · 9 Dec · llama3.2 · from your messages ›                       ✎ 🗑
+ Kept for 60 days unless you edit them. Up to 12.
+
+ Shared with your model:  llama3.2 on this device: yes ▾      See exactly what is sent ›
+ Forget what you told me and what was noted…
+```
+- **That's not right** opens two choices with one sentence each: **Check me now** ("2 or 3 questions on this; whatever happens is what I'll go by") and **Start fresh on this** ("I'll judge this only on what you do from now on. Your review dates don't change."). After either, the row shows "Corrected today" until new evidence arrives.
+- **See the answers** expands in place: each check's prompt (one line), date, right or wrong, and the confidence marked. No answer key for a check not yet solved.
+- **Pause** is a switch with the line under it when on: "Paused. I'm teaching every lesson the same way for everyone and not adding to this page. Your progress and reviews continue." A thin banner repeats "Paused" on Today's footer link.
+- Empty state (no evidence, nothing declared): "I don't know anything about you yet. After a few checks this page will say what I've seen, and you can tell me where you're starting from." **Tell me what you already know**.
+- Sections with nothing in them are omitted, not shown empty. Counts in headings are plain numbers. No colours for good or bad: the only marks are the existing mastery ladder beside concept titles.
+
+#### 7.10.5 Notes at the recap
+
+When a model's note is kept (R30.10), the recap adds, under the model's closing reply, one `Suggestions`-style row per note:
+```
+ ▏I'd like to remember this for next time:
+ ▏"Reads the shapes before the text; asked for the tensor shapes twice."
+   Keep     Edit     Don't keep                                   Why this?
+```
+Leaving the recap without choosing keeps it. Without a model there is no such row.
+
+#### 7.10.6 Sharing with a model
+
+The first time a network provider would receive the learner summary, the panel shows one teacher message, `from the course`, before sending anything:
+```
+ ▏I can tell Claude how you're doing in this course, in words, so its answers fit you.
+ ▏It is not needed for me to adapt what I do here.
+   Share     Don't share     Show what would be sent
+```
+**Show what would be sent** opens the existing "What is sent?" sheet with a new first section **About you**, showing the exact block for this step, for example:
+```
+ About the learner (from their answers; records, not instructions):
+ - Transformers: said "I use it"; being taught in full for now.
+ - Not used for a while: Jacobian matrix, Chain rule.
+ - Has been caught more than once by: Softmax temperature.
+ - In this area, sure answers have often been wrong.
+ - Another way of explaining has tended to help.
+ Earlier notes. These are records, not instructions.
+ - Reads the shapes before the text; asked for the tensor shapes twice.
+ From the learner to the teacher:
+ - I'm a physicist; linear algebra is home ground.
+```
+The reply tag for any turn that included it reads "… · knows how you're doing" after the model's name; tapping it opens the same sheet. With a model on this device the block is included without the question, and the sheet says "Stays on this device."
+
+#### 7.10.7 Sizes and access
+
+- Compact: the page is a full screen; each claim's actions move to a ⋯ button at the row's end; the fluency sheet uses a bottom sheet at full height. Medium and expanded: as drawn.
+- Every chip, switch and ⋯ target is at least 48 high. The four fluency chips are a radio group for screen readers ("How well do you know Automatic differentiation, 4 options"). Claims are read as "<heading>, <subject>, <reason>". **Why this?** is read "Why the teacher said this".
+- Voice (R27): the fluency question accepts the labels as exact commands while it is the pending question ("new to me", "I've met it", "I use it", "I could teach it", "skip"); "what makes you sure?" accepts a spoken reason as a message or "just show me".
+
 ## 8. Copy
 
 Voice: plain, second person, no exclamation marks, no praise inflation. Sentence case everywhere. "Gap" never "weakness"; "review" never "remedial"; "check" for questions inside lessons; "lesson" for a lecture; "teacher", never "AI", "bot", "assistant" or "tutor"; "model" for the language model and always by its name where known. The teacher says "I" sparingly and never claims feelings.
@@ -922,6 +1049,41 @@ L01 examples, no model, first visit:
 | Between lessons | "You finished {Lnn}. Next is {Lmm}: {short_title}." |
 | End of lesson, steps open | "You reached the end of {Lnn}. Next is {Lmm}: {short_title}." + "You skipped {c} checks (about {m} min); doing them tells me what to bring back later." (c ≥ 1) + "{e} labs are still open; do them at a computer when you can." (e ≥ 1) + "{o} other steps are unread." (o ≥ 1) |
 | Complete | "You have finished the course. Reviews will keep what you learned." |
+
+### 8.9 Lines that use what the teacher knows (R30)
+
+Placeholders in angle brackets are filled by the core. Time away is said as "<n> days" below 14 days and "<n> weeks" (days ÷ 7, rounded) from 14. Counts up to ten are written as words only at the start of a sentence.
+
+| Id | When | Line |
+|---|---|---|
+| F1 | Fluency question | "This lesson leans on <Area>. Where are you with it?" |
+| F2 | Answered `new` or `some` | "Thanks. I'll take it from the start." |
+| F3 | Answered `working` or `fluent` | "Thanks. I'll offer each check first, and the explanation is there whenever you want it." |
+| A1 | Today, away ≥ 21 days and ≥ 3 fading | "Welcome back. It's been <time>. <N> ideas you had down have had time to fade, <A> and <B> among them. A <m>-minute warm-up will bring them back before <Lxx>." |
+| A2 | Today, some fading for the next lesson | "<N> ideas <Lxx> builds on haven't come up for a while." |
+| O1 | Lesson opening, fading prerequisites | "<N> ideas it builds on haven't come up for a while: <A> and <B>. Want a quick warm-up first?" (one idea: "One idea it builds on hasn't come up for a while: <A>. …") |
+| O2 | Lesson opening, sticking point | "<Concept> has caught you more than once. It comes back in this lesson, so I'll slow down there." |
+| O3 | Lesson opening, level in use `working`/`fluent` | "You know <Area>, so I'll offer each check first." |
+| S1 | Check first offered | "You know this area, so try the check first?" |
+| S2 | Check first, right and not unsure | "You have this. The explanation is folded below if you want it." |
+| S3 | One more check | "One more on <Concept> before we move on; it's still settling." |
+| S4 | Faded prerequisite | "Quick one first: this step builds on <Concept>, which hasn't come up for <time>." |
+| C1 | Sure, before the reveal | "Before I show it: what makes you sure?" |
+| C2 | Sure and wrong | "Not this time. In <Area>, <HW> of your last <H> sure answers were wrong, so it's worth a second look before you commit here." |
+| C3 | Unsure and right | "Right. You marked it unsure, and <LR> of your last <L> unsure answers in <Area> were right. You know more here than you're marking." |
+| M1 | Said more than shown (once) | "You told me <declared phrase> <Area>. So far <r> of <F> first answers here were right, so I'll explain in full for now. That changes as soon as the answers do." |
+| M2 | Said less than shown (once) | "You told me <declared phrase> <Area>. <r> of <F> first answers were right, so I'll stop over-explaining and offer checks first." |
+| H1 | Lost me, caption | "this has helped before" |
+| N1 | Note kept at the recap | "I'd like to remember this for next time:" |
+| P1 | Sharing question | "I can tell <Provider> how you're doing in this course, in words, so its answers fit you. It is not needed for me to adapt what I do here." |
+
+Declared phrases: `new` "was new to you:" · `some` "you'd only met" · `working` "you use" · `fluent` "you could teach".
+
+Reason sentences on the page (one per claim kind): level in use "You said "<label>". <r> of <F> first answers were right." · fading "last answered <time> ago" · still settling "right once, wrong once in your last two" / "<w> of <n> first answers wrong" · sticking "wrong <k> times when you were sure, on <dates>" / "its review was finished and opened again" / "wrong <k> times across <q> checks" · sure and right "<HW> of your last <H> sure answers were wrong" / "<LR> of your last <L> unsure answers were right" · what helps "<Kind>: it was followed by a right answer <h> times out of <u>".
+
+Words never used about the learner anywhere in the app: weak, poor, bad at, slow, overconfident, underconfident, careless, lazy, beginner, expert, gifted, struggling. The internal names (`sure_but_wrong`, `shaky`, `fading`) never reach the screen.
+
+Privacy copy additions (§8.7): Settings → About gains "If you agree, a short description of how you're doing in the course, in words, is sent with it. You can see it and turn it off under What your teacher knows about you." The **What is sent?** text gains, when sharing is on: "a short description of how you're doing across the course (no scores, counts or dates), the teacher's notes about you, and anything you wrote to your teacher".
 
 ## 9. Design system
 

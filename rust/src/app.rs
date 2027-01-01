@@ -61,6 +61,9 @@ pub struct Core {
     sink: Box<dyn ProgressSink>,
     pub(crate) entitlements: Box<dyn Entitlements>,
     pub faults: Faults,
+    pub(crate) paper_source: Arc<dyn crate::paper_source::PaperSource>,
+    /// Serialises writes to paper records, and names the adds that are running.
+    pub(crate) papers: Mutex<crate::papers::PaperState>,
     /// Since launch: what is on screen in each lecture, for the re-entry line.
     pub(crate) presence: Mutex<HashMap<(String, String), Presence>>,
     clock: Clock,
@@ -250,6 +253,8 @@ impl Core {
             sink: seams.sink,
             entitlements: seams.entitlements,
             faults: Faults::default(),
+            paper_source: seams.papers,
+            papers: Mutex::default(),
             presence: Mutex::default(),
             clock,
             ids,

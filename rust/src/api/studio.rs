@@ -292,6 +292,75 @@ impl Studio {
 
     // ------------------------------------------------------------ settings and data
 
+    // ------------------------------------------------------------ paper reader
+
+    /// Saved papers, most recently changed first.
+    pub fn papers(&self) -> Result<Vec<PaperSummary>> {
+        self.core.papers()
+    }
+    pub fn paper(&self, paper_id: String) -> Result<PaperView> {
+        self.core.paper(&paper_id)
+    }
+    /// `paper`, for the reader: a queued paper becomes `Reading`.
+    pub fn open_paper(&self, paper_id: String) -> Result<PaperView> {
+        self.core.open_paper(&paper_id)
+    }
+    /// Adds a paper, or a PDF to one. `add_id` names this run for `cancel_paper_add`.
+    pub fn add_paper(
+        &self,
+        add_id: String,
+        input: PaperInput,
+        sink: StreamSink<PaperAddEvent>,
+    ) -> Result<()> {
+        self.core.add_paper(&add_id, input, &mut |e| {
+            let _ = sink.add(e);
+        })
+    }
+    pub fn cancel_paper_add(&self, add_id: String) {
+        self.core.cancel_paper_add(&add_id)
+    }
+    /// Saves where the learner is; the zoom stays on this device.
+    pub fn save_paper_position(
+        &self,
+        paper_id: String,
+        page: u32,
+        total_pages: u32,
+        zoom: Option<f64>,
+    ) -> Result<()> {
+        self.core
+            .save_paper_position(&paper_id, page, total_pages, zoom)
+    }
+    pub fn set_paper_status(&self, paper_id: String, status: ReadingStatus) -> Result<()> {
+        self.core.set_paper_status(&paper_id, status)
+    }
+    /// Fills the sections from the PDF's outline, only while the paper has none.
+    pub fn save_paper_outline(&self, paper_id: String, entries: Vec<OutlineEntry>) -> Result<()> {
+        self.core.save_paper_outline(&paper_id, &entries)
+    }
+    /// `quote` is empty to pin the page.
+    pub fn pin_passage(
+        &self,
+        paper_id: String,
+        page: u32,
+        quote: String,
+        rects: Vec<PageRect>,
+    ) -> Result<PaperPin> {
+        self.core.pin_passage(&paper_id, page, &quote, &rects)
+    }
+    pub fn remove_pin(&self, paper_id: String, pin_id: String) -> Result<()> {
+        self.core.remove_pin(&paper_id, &pin_id)
+    }
+    /// Deletes the saved PDF; the record, pins and notes stay.
+    pub fn remove_paper_pdf(&self, paper_id: String) -> Result<()> {
+        self.core.remove_paper_pdf(&paper_id)
+    }
+    /// Deletes the paper's folder and its PDF.
+    pub fn delete_paper(&self, paper_id: String) -> Result<()> {
+        self.core.delete_paper(&paper_id)
+    }
+
+    // ------------------------------------------------------------ settings and data
+
     pub fn settings(&self) -> AppSettings {
         self.core.settings()
     }

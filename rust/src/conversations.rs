@@ -21,6 +21,9 @@ use crate::views::LectureData;
 const UNREADABLE: &str = "I can't read free text without a model. \
     I looked for course concepts in your question and found none.";
 
+/// Under what arrived of a reply whose connection was lost.
+const INTERRUPTED: &str = "*Interrupted: the reply was cut off.*";
+
 /// Every readable message, oldest first. A damaged line is skipped, not fatal.
 pub fn read(path: &Path) -> Result<Vec<Value>> {
     let bytes = match fs::read(path) {
@@ -108,7 +111,7 @@ fn page_of(record: &Value) -> &str {
 fn answered(records: &[Value]) -> HashSet<&str> {
     records
         .iter()
-        .filter(|m| s(m, "source") == Some("model"))
+        .filter(|m| s(m, "source") == Some("model") && !flag(m, "interrupted"))
         .filter_map(|m| s(m, "question_id"))
         .collect()
 }
@@ -374,7 +377,11 @@ pub(crate) fn view(record: &Value, resolve: &Resolver, chosen: Option<&str>) -> 
         page_id: page_of(record).to_string(),
         role,
         source,
-        text_md: string(record, "text_md"),
+        text_md: if flag(record, "interrupted") {
+            format!("{}\n\n{INTERRUPTED}", string(record, "text_md"))
+        } else {
+            string(record, "text_md")
+        },
         ask_result,
         plan_updated: record["plan_updated"].as_bool(),
         check: s(record, "check")
@@ -459,6 +466,8 @@ impl Core {
         let installed = self.installed(series)?;
         let at = lecture_of(&installed.course, lecture)?;
         let path = self.layout.conversation_file(series, lecture);
+        // Only then is an answer owed, and offered again if it never comes.
+        let for_model = self.settings().active_provider.is_some();
         let _guard = lock(&self.inner);
         let known = read(&path)?
             .iter()
@@ -468,6 +477,9 @@ impl Core {
         }
         let mut turn = self.message(page, "learner", kind, text);
         set(&mut turn, "question_id", result.question_id.clone());
+        if for_model {
+            set(&mut turn, "for_model", true);
+        }
         append(
             &path,
             &[turn, self.result_message(at, page, result)],
@@ -532,6 +544,7 @@ impl Core {
                 let mut out = view(m, &resolve, chosen.as_deref());
                 if matches!(s(m, "kind"), Some("question" | "lost_me")) {
                     out.retry_question_id = s(m, "question_id")
+                        .filter(|_| flag(m, "for_model"))
                         .filter(|id| out.role == MessageRole::Learner && !answered.contains(id))
                         .map(str::to_string);
                 }

@@ -280,7 +280,8 @@ class _OpView extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         if (op.bodyMd.isNotEmpty) MarkdownView(op.bodyMd),
-        if (op.resources.isNotEmpty) ResourceList(op.resources),
+        if (op.resources.isNotEmpty)
+          ResourceList(op.resources, lectureId: study.lectureId),
         if (op.kind == OpKind.stretch && op.taughtIn != null)
           LinkText(
             'Taught properly in ${op.taughtIn}',

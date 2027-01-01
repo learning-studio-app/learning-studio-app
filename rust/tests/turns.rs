@@ -20,6 +20,8 @@ const DAY: i64 = 86_400_000;
 enum Script {
     Reply(String),
     Status(u16),
+    /// Sends the text, then closes the connection in the middle of the reply.
+    Drop(String),
     /// Sends the text, then stays silent with the connection open.
     Hang(String),
 }
@@ -130,6 +132,9 @@ fn serve(stream: TcpStream, log: &Mutex<Vec<Value>>, script: &Mutex<Script>) {
             let end = json!({"choices": [{"delta": {}, "finish_reason": "stop"}],
                              "usage": {"prompt_tokens": 100, "completion_tokens": 20}});
             let _ = write!(s, "data: {end}\n\ndata: [DONE]\n\n");
+        }
+        Script::Drop(text) => {
+            let _ = write!(s, "{head}{}", chunk(&text));
         }
         Script::Hang(text) => {
             let _ = write!(s, "{head}{}", chunk(&text));
@@ -641,7 +646,7 @@ fn lesson_turns_speak_once_a_day_and_fail_silently() {
 }
 
 #[test]
-fn a_lesson_greeting_gets_three_tries_a_day() {
+fn a_lesson_greeting_calls_the_model_once_a_day() {
     let (env, core, model) = setup();
     go(&core, 9);
     let open = request(TurnKind::LessonOpen, "L01.S09");
@@ -650,7 +655,7 @@ fn a_lesson_greeting_gets_three_tries_a_day() {
         core.retry_model();
         assert!(done(&run(&core, &open)).is_empty());
     }
-    assert_eq!(model.count(), 3);
+    assert_eq!(model.count(), 1);
     env.advance(DAY);
     core.retry_model();
     model.says("Welcome.");
@@ -853,6 +858,44 @@ fn a_question_without_a_model_answer_can_be_retried_after_a_restart() {
     model.says("A matrix of partials.");
     done(&run(&core, &answer("L01.S09", &asked)));
     assert_eq!(retry(&core), [None, None, None]);
+}
+
+#[test]
+fn a_question_answered_from_the_course_offers_no_retry_once_a_model_is_set_up() {
+    let (_env, core, _model) = setup();
+    go(&core, 9);
+    let settings = core.settings();
+    let mut alone = core.settings();
+    alone.active_provider = None;
+    core.save_settings(&alone).unwrap();
+    ask(&core, 1, "L01", "L01.S09", "what is a Jacobian?");
+    core.save_settings(&settings).unwrap();
+    let thread = core.thread(SERIES, "L01", "L01.S09").unwrap();
+    assert!(thread.iter().all(|m| m.retry_question_id.is_none()));
+}
+
+#[test]
+fn a_dropped_connection_keeps_the_partial_reply_and_the_retry() {
+    let (_env, core, model) = setup();
+    go(&core, 9);
+    let asked = ask(&core, 1, "L01", "L01.S09", "what is a Jacobian?");
+    model.set(Script::Drop("A Jacobian is".into()));
+    failed(&run(&core, &answer("L01.S09", &asked)));
+    let thread = core.thread(SERIES, "L01", "L01.S09").unwrap();
+    let last = thread.last().unwrap();
+    assert!(
+        last.text_md.starts_with("A Jacobian is"),
+        "{}",
+        last.text_md
+    );
+    assert!(last.text_md.contains("Interrupted"), "{}", last.text_md);
+    assert!(last.model.is_some());
+    assert_eq!(thread[0].retry_question_id, Some(asked.question_id.clone()));
+    // The partial reply is not sent back to the model.
+    core.retry_model();
+    model.says("A matrix of partials.");
+    done(&run(&core, &answer("L01.S09", &asked)));
+    assert!(!model.sent().contains("A Jacobian is"), "{}", model.sent());
 }
 
 #[test]

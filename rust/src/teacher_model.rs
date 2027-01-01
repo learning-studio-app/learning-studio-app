@@ -378,7 +378,7 @@ fn history(records: &[Value], page: &str, question: Option<&str>) -> Vec<(Role, 
             && s(m, "question_id") == question
             && s(m, "source") != Some("model");
         let said = s(m, "text_md").is_some_and(|t| !t.is_empty());
-        here && !current && said && !conversations::is_unread(m)
+        here && !current && said && !conversations::is_unread(m) && !flag(m, "interrupted")
     });
     for m in on_page.take(HISTORY_MESSAGES) {
         if room == 0 {
@@ -415,6 +415,14 @@ fn messages(turns: Vec<(Role, String)>) -> Vec<Message> {
         }
     }
     out
+}
+
+/// How a reply ended short of its end, if it did.
+#[derive(Clone, Copy, PartialEq)]
+enum Cut {
+    No,
+    Stopped,
+    Dropped,
 }
 
 fn greeting_key(request: &TurnRequest) -> String {
@@ -802,7 +810,7 @@ impl Core {
             on(TurnEvent::Text(rest));
         }
 
-        let stopped = match reply.end {
+        let cut = match reply.end {
             End::Failed(failure) => {
                 let fell_back = {
                     let mut turns = lock(&self.turns);
@@ -813,6 +821,21 @@ impl Core {
                     }
                     turns.failures >= FALL_BACK_AFTER
                 };
+                // What arrived is kept; the failure is still what ends the turn.
+                if !silent(request.kind) {
+                    self.keep_reply(
+                        request,
+                        &installed,
+                        &page,
+                        &provider,
+                        profile,
+                        &reply,
+                        Cut::Dropped,
+                        &pack,
+                        prompt.as_deref(),
+                        msg_id,
+                    )?;
+                }
                 on(if silent(request.kind) {
                     nothing()
                 } else {
@@ -820,10 +843,10 @@ impl Core {
                 });
                 return Ok(());
             }
-            End::Stopped => true,
+            End::Stopped => Cut::Stopped,
             End::Complete { .. } => {
                 lock(&self.turns).failures = 0;
-                false
+                Cut::No
             }
         };
         let messages = self.keep_reply(
@@ -833,7 +856,7 @@ impl Core {
             &provider,
             profile,
             &reply,
-            stopped,
+            cut,
             &pack,
             prompt.as_deref(),
             msg_id,
@@ -868,12 +891,13 @@ impl Core {
         provider: &Provider,
         profile: &ProviderProfile,
         reply: &Reply,
-        stopped: bool,
+        cut: Cut,
         pack: &Pack,
         prompt: Option<&str>,
         msg_id: String,
     ) -> Result<(Vec<ThreadMessage>, String)> {
         let series = request.series_id.as_str();
+        let stopped = cut != Cut::No;
         let (mut shown, asked, block) = directives::parse_full(&reply.text);
         // A stopped reply is incomplete, so it asks for nothing.
         if stopped && shown.is_empty() {
@@ -932,8 +956,10 @@ impl Core {
                 "cost_usd": reply.usage.cost_usd,
             }),
         );
-        if stopped {
-            set(&mut message, "stopped", true);
+        match cut {
+            Cut::No => {}
+            Cut::Stopped => set(&mut message, "stopped", true),
+            Cut::Dropped => set(&mut message, "interrupted", true),
         }
         if let Some(id) = &request.question_id {
             set(&mut message, "question_id", id.clone());
@@ -1106,7 +1132,7 @@ impl Core {
     }
 
     /// Takes one of today's tries (UTC days) at a lesson's opening or close; `false` once one
-    /// was delivered or the tries are spent.
+    /// was delivered or the tries are spent: one for the opening.
     fn claim_greeting(&self, request: &TurnRequest) -> Result<bool> {
         let (key, today) = (greeting_key(request), self.today_utc());
         let _guard = lock(&self.inner);
@@ -1116,7 +1142,13 @@ impl Core {
             tries = int(&all[&key], "tries");
             delivered = flag(&all[&key], "delivered");
         }
-        if delivered || tries >= GREETING_TRIES {
+        // The greeting calls the model once a day, whatever became of the call.
+        let most = if request.kind == TurnKind::LessonOpen {
+            1
+        } else {
+            GREETING_TRIES
+        };
+        if delivered || tries >= most {
             return Ok(false);
         }
         let entry = json!({ "day": today, "tries": tries + 1, "delivered": false });

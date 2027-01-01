@@ -73,6 +73,15 @@ class _PanelThreadState extends State<PanelThread> {
   String? _first;
   String? _lostShown;
 
+  /// The turn whose words are followed, and whether something was asked under
+  /// it since: then the end is what stays in view.
+  String? _liveId;
+  bool _below = false;
+  int _waiting = 0;
+
+  /// A **Try again** on an earlier question: its reply is brought into view.
+  Turn? _retried;
+
   /// Away from the end, and whether something arrived there meanwhile.
   final _away = ValueNotifier((false, false));
 
@@ -85,6 +94,7 @@ class _PanelThreadState extends State<PanelThread> {
     final restore = at != null && at.page == study.id;
     _scroll = ScrollController(initialScrollOffset: restore ? at.offset : 0);
     _asked = _learnerLines;
+    _waiting = study.turns.queued.length;
     _opened = study.open.length;
     _lostShown = study.lost?.msgId;
     if (restore) {
@@ -124,6 +134,10 @@ class _PanelThreadState extends State<PanelThread> {
 
   /// Keeps the end of a streaming reply in view.
   void _followStream(Turn? live, {required bool last}) {
+    if (live != null && live.running && live.id != _liveId) {
+      _liveId = live.id;
+      _below = false;
+    }
     final length = live == null || !live.running ? 0 : live.text.length + 1;
     if (length == _streamed) return;
     if (_streamed == 0) {
@@ -132,13 +146,13 @@ class _PanelThreadState extends State<PanelThread> {
     }
     _streamed = length;
     if (length == 0 || !_follow) return;
-    _pinEnd = last;
+    _pinEnd = last || _below;
     final id = 'turn:${live!.id}';
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients || !_follow || _touching > 0) return;
       final box = _box(id);
       // A reply to an earlier question streams above the later ones.
-      if (last || box == null) {
+      if (last || _below || box == null) {
         _toEnd();
       } else {
         _scroll.position.ensureVisible(box, alignment: 1);
@@ -158,9 +172,22 @@ class _PanelThreadState extends State<PanelThread> {
     }
     if (_learnerLines != _asked) {
       _asked = _learnerLines;
+      _retried = null;
       // A finished reply may bring the learner's own line with it.
       if (_streamed == 0) _pinEnd = false;
     }
+    // Asked under a reply that is still coming: show what was asked.
+    final waiting = study.turns.queued.length;
+    if (waiting > _waiting) {
+      _below = true;
+      _follow = true;
+      _up = false;
+      _retried = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _touching == 0) _toEnd();
+      });
+    }
+    _waiting = waiting;
     // A question just asked of the learner is read from its start, whatever
     // was being followed before it.
     final lost = study.lost?.msgId;
@@ -181,6 +208,15 @@ class _PanelThreadState extends State<PanelThread> {
     // Someone reading back while the reply came in stays where they are.
     _anchor = _streamed == 0 || _follow;
     _target = opening ? here ?? newest : newest;
+    final retried = _retried;
+    if (retried != null) {
+      final stored = retried.msgId;
+      _target = stored != null && _keys.containsKey('message:$stored')
+          ? 'message:$stored'
+          : 'turn:${retried.id}';
+      _anchor = true;
+      _pinEnd = false;
+    }
     if (!opening && _away.value.$1) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _away.value.$1) _away.value = (true, true);
@@ -246,6 +282,7 @@ class _PanelThreadState extends State<PanelThread> {
     if (n.depth != 0) return false;
     if (n is UserScrollNotification) {
       _anchor = false;
+      _retried = null;
       // Coming to rest after a scroll up is not a return to the end.
       if (n.direction != ScrollDirection.idle) {
         _up = n.direction == ScrollDirection.forward;
@@ -288,8 +325,10 @@ class _PanelThreadState extends State<PanelThread> {
     final stored = {for (final m in messages) m.msgId};
     final live = <int, List<Turn>>{};
     for (final turn in study.turns.inThread) {
-      if (stored.contains(turn.msgId) ||
-          stored.contains(turn.messages.firstOrNull?.msgId)) {
+      // A dropped reply is stored as far as it came; its failure still shows.
+      if (turn.failure == null &&
+          (stored.contains(turn.msgId) ||
+              stored.contains(turn.messages.firstOrNull?.msgId))) {
         continue;
       }
       var at = messages.length;
@@ -470,7 +509,11 @@ class _PanelThreadState extends State<PanelThread> {
                 'Try again',
                 onPressed: study.turns.busy || slot != null
                     ? null
-                    : () => study.turns.answerAgain(m.pageId, retry, m.textMd),
+                    : () {
+                        _follow = true;
+                        study.turns.answerAgain(m.pageId, retry, m.textMd);
+                        _retried = study.turns.at(m.pageId, TurnPlace.thread);
+                      },
               ),
             ),
             gap: 4,
@@ -496,16 +539,19 @@ class _PanelThreadState extends State<PanelThread> {
       }
       final source = messageSource(m);
       final id = 'message:${m.msgId}';
+      // Each reply of a model is a turn of its own, such as a welcome after an
+      // answer, and is named.
+      final named = m.model != null || speaker != 'teacher:$source';
       add(
         id,
         _TeacherMessage(
           study: study,
           message: m,
-          named: speaker != 'teacher:$source',
+          named: named,
           actions: index == newestTeacher || m.msgId == again,
           again: m.msgId == again,
         ),
-        gap: speaker?.startsWith('teacher') ?? false ? 4 : 16,
+        gap: !named && (speaker?.startsWith('teacher') ?? false) ? 4 : 16,
       );
       speaker = 'teacher:$source';
       if (m.cards.any((c) => c is Card_LostMe)) newest = id;

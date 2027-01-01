@@ -197,9 +197,57 @@ Future<void> showWhatIsSent(BuildContext context, {StudyController? study}) {
   );
 }
 
-class _AboutYou extends StatelessWidget {
+/// What the core sends, as headed parts of plain text. Its tags and escapes
+/// are for the model; **Show the exact text** has them.
+List<({String? title, String body})> _readable(String sent) {
+  const titles = {
+    'beliefs': 'About these topics',
+    'learner_page': 'About me',
+    'topic_page': 'Topic page',
+    'note': 'Your note',
+    'refresher': 'A refresher waiting',
+    'allowed_nudge': 'A suggestion the teacher may make',
+  };
+  // `&amp;` last, so that a written `&lt;` stays as it was written.
+  String plain(String s) =>
+      s.replaceAll('&lt;', '<').replaceAll('&amp;', '&').trim();
+  final text = sent.replaceAll(RegExp('</?learner_context>'), '');
+  final parts = <({String? title, String body})>[];
+  void loose(String s) {
+    if (s.trim().isNotEmpty) parts.add((title: null, body: plain(s)));
+  }
+
+  var end = 0;
+  for (final m in RegExp(
+    '<(${titles.keys.join('|')})>(.*?)</\\1>',
+    dotAll: true,
+  ).allMatches(text)) {
+    loose(text.substring(end, m.start));
+    end = m.end;
+    var title = titles[m[1]]!;
+    var body = m[2]!.trim();
+    final named = RegExp(r'^Topic: (.*)\n\n').firstMatch(body);
+    if (m[1] == 'topic_page' && named != null) {
+      title = '$title: ${plain(named[1]!)}';
+      body = body.substring(named.end);
+    }
+    parts.add((title: title, body: plain(body)));
+  }
+  loose(text.substring(end));
+  return parts;
+}
+
+class _AboutYou extends StatefulWidget {
   const _AboutYou({required this.study});
   final StudyController study;
+
+  @override
+  State<_AboutYou> createState() => _AboutYouState();
+}
+
+class _AboutYouState extends State<_AboutYou> {
+  bool _exact = false;
+  StudyController get study => widget.study;
 
   @override
   Widget build(BuildContext context) {
@@ -227,22 +275,39 @@ class _AboutYou extends StatelessWidget {
     final text = context.text;
     final quiet = text.small.copyWith(color: context.colors.ink2);
     final server = _reader(study.app, sharing).server;
-    Widget part(String title, String body, {bool sent = true}) => Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(sent ? title : '$title · Not sent', style: text.button),
-          const SizedBox(height: 4),
-          Text(
-            body.isEmpty ? 'Nothing for this step.' : body,
-            style: sent
-                ? text.small
-                : text.small.copyWith(color: context.colors.ink3),
-          ),
-        ],
-      ),
-    );
+    final pagesSent = !sharing.needsChoice || sharing.choice == ShareChoice.yes;
+    Widget part(String title, String body, {bool sent = true}) {
+      final style = sent
+          ? text.small
+          : text.small.copyWith(color: context.colors.ink3);
+      final pieces = _readable(body);
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                sent ? title : '$title · Not sent',
+                style: text.button,
+              ),
+            ),
+            if (pieces.isEmpty) Text('Nothing for this step.', style: style),
+            for (final piece in pieces) ...[
+              const SizedBox(height: 8),
+              if (piece.title case final heading?)
+                Text(
+                  heading,
+                  style: style.copyWith(fontWeight: FontWeight.w600),
+                ),
+              Text(piece.body, style: style),
+            ],
+          ],
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -271,7 +336,23 @@ class _AboutYou extends StatelessWidget {
           part(
             'Your pages and notes for this lesson (sent only if you agree)',
             preview.pagesAndNotes,
-            sent: !sharing.needsChoice || sharing.choice == ShareChoice.yes,
+            sent: pagesSent,
+          ),
+          const SizedBox(height: 8),
+          Disclosure(
+            title: 'Show the exact text',
+            open: _exact,
+            onToggle: () => setState(() => _exact = !_exact),
+            child: Text(
+              [
+                preview.workedOut,
+                if (preview.pagesAndNotes.isNotEmpty) ...[
+                  if (!pagesSent) 'Not sent:',
+                  preview.pagesAndNotes,
+                ],
+              ].join('\n\n'),
+              style: quiet,
+            ),
           ),
         ],
         const Rule(space: 16),

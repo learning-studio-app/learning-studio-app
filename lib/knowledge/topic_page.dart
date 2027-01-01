@@ -56,11 +56,10 @@ class EvidenceRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            e.text,
+          Text.rich(
+            inlineSpan(context, e.text, context.text.small),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.text.small,
           ),
           Text(
             [

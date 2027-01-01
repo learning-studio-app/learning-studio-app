@@ -35,7 +35,7 @@ Future<void> _forgetInLesson(AppController app) async {
   final study = app.study;
   if (study == null) return;
   study.knowledge.forget();
-  await study.reloadThread();
+  await study.rereadThread();
   study.notify();
 }
 
@@ -449,8 +449,9 @@ Future<bool> eraseTopic(
   final yes = await confirm(
     context,
     message:
-        'Erase $title? Your answers on it, what I worked out and its page all '
-        "go. Your notes and highlights stay. Your place in the course doesn't "
+        'Erase $title? Your answers on it, what I worked out, its page and what '
+        'I told you about it in your lesson conversations all go. Your '
+        "messages, notes and highlights stay. Your place in the course doesn't "
         'change. ${_stillThere(app)}',
     action: 'Erase',
   );
@@ -504,15 +505,17 @@ class _EraseAllState extends State<_EraseAll> {
         Text('What goes', style: text.button),
         const SizedBox(height: 4),
         Text(
-          'Every record of what you answered, asked and told me, and all topic '
-          'pages.',
+          'Every record of what you answered, asked and told me, all topic '
+          'pages, and what I told you about yourself in your lesson '
+          'conversations.',
           style: text.body,
         ),
         const SizedBox(height: 16),
         Text('What stays', style: text.button),
         const SizedBox(height: 4),
         Text(
-          'Your place in each course and your review dates. Your notes, '
+          'Your place in each course and your review dates. The rest of your '
+          'conversations with the teacher in each lesson. Your notes, '
           'highlights and handwriting. Use Reset progress or delete notes '
           'separately.',
           style: text.body,

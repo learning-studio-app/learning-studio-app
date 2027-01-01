@@ -862,6 +862,7 @@ impl Core {
             let weak = topics.iter().filter(|t| history.is_weak(&t.topic_id, now));
             weak.map(|t| t.topic_id.clone()).collect()
         };
+        let subjects = Subjects::of(&courses, topics.clone());
         Ok(Believed {
             beliefs,
             weak,
@@ -873,7 +874,7 @@ impl Core {
                 .into_iter()
                 .map(|e| (e.event_id.clone(), e))
                 .collect(),
-            areas: courses.iter().flat_map(|(_, c)| area_titles(c)).collect(),
+            subjects,
             courses,
         })
     }
@@ -921,11 +922,32 @@ pub(crate) fn area_titles(installed: &Installed) -> BTreeMap<String, String> {
         .collect()
 }
 
+/// What the subjects of the installed courses are called in a line or on a screen.
+pub(crate) struct Subjects {
+    titles: BTreeMap<String, String>,
+    topics: Vec<Topic>,
+}
+
+impl Subjects {
+    pub(crate) fn of(courses: &[(String, Arc<Installed>)], topics: Vec<Topic>) -> Subjects {
+        Subjects {
+            titles: courses.iter().flat_map(|(_, c)| area_titles(c)).collect(),
+            topics,
+        }
+    }
+
+    /// The course's title for the subject, else the core's words; never the raw id.
+    pub(crate) fn name(&self, area: &str) -> String {
+        let title = self.titles.get(area).map(String::as_str);
+        topics::subject_name(&self.topics, area, title)
+    }
+}
+
 pub(crate) struct Believed {
     beliefs: Beliefs,
     topics: HashMap<String, Topic>,
     pub(crate) events: HashMap<String, Event>,
-    areas: BTreeMap<String, String>,
+    subjects: Subjects,
     /// Topics that have gone wrong on several days, and lately.
     weak: HashSet<String>,
     /// By series id, which is what events name.
@@ -942,11 +964,7 @@ impl Believed {
         TopicBelief {
             topic_id: topic_id.to_string(),
             name: topic.map_or_else(|| topic_id.to_string(), |t| t.name.clone()),
-            area_title: self
-                .areas
-                .get(&area_id)
-                .cloned()
-                .unwrap_or_else(|| area_id.clone()),
+            area_title: self.subjects.name(&area_id),
             area_id,
             weak: self.weak.contains(topic_id),
             mix_up: self.beliefs.mix_ups.iter().any(|m| m.topic_id == topic_id),
@@ -1063,5 +1081,23 @@ pub(crate) fn fluency(level: proto::Fluency) -> FluencyLevel {
         F::Some => FluencyLevel::Met,
         F::Working => FluencyLevel::Uses,
         F::Fluent => FluencyLevel::Teaches,
+    }
+}
+
+#[cfg(test)]
+mod subject_tests {
+    use super::*;
+
+    #[test]
+    fn a_subject_with_no_course_title_is_never_called_by_its_id() {
+        let topic = Topic {
+            topic_id: "jax.jit".into(),
+            name: "JIT".into(),
+            area_id: "jax".into(),
+            ..Topic::default()
+        };
+        let subjects = Subjects::of(&[], vec![topic]);
+        assert_eq!(subjects.name("jax"), "JIT and related topics");
+        assert_eq!(subjects.name("zzz"), "this subject");
     }
 }

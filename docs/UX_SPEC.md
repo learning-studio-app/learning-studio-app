@@ -953,8 +953,8 @@ The first time a network provider is about to be used after this increment, one 
 - **That's not right** (topic or sentence) → a small sheet: **Check me now** ("Two or three questions; whatever happens is what I'll go by") · **Start fresh on this** ("I'll go only by what you do from now on. Your course review dates don't change."). The topic row then shows "Corrected today".
 - **Remove** a teacher sentence: gone at once, with a 5-second **Undo**.
 - **Delete this page**: confirmation "Delete the page about Jacobian matrix? This removes the text you see. Your answers on it stay, and so does the record of what I wrote here before, so I may write on it again. To remove those too, use Erase this topic."
-- **Erase this topic…**: confirmation "Erase Jacobian matrix? Your answers on it, what I worked out and its page all go. Your notes and highlights stay. Your place in the course doesn't change. If you keep your learning in Git, older versions there still hold it." **Erase** · **Cancel**.
-- **Erase everything my teacher knows…**: a full-screen confirmation listing what goes ("Every record of what you answered, asked and told me, and all topic pages") and what stays ("Your place in each course and your review dates. Your notes, highlights and handwriting. Use Reset progress or delete notes separately."), and one more line: "If you keep your learning in Git, older versions there still hold what is erased.", with the word ERASE typed on expanded and a hold-to-confirm button on touch. Afterwards Your topics shows its empty state.
+- **Erase this topic…**: confirmation "Erase Jacobian matrix? Your answers on it, what I worked out, its page and what I told you about it in your lesson conversations all go. Your messages, notes and highlights stay. Your place in the course doesn't change. If you keep your learning in Git, older versions there still hold it." **Erase** · **Cancel**.
+- **Erase everything my teacher knows…**: a full-screen confirmation listing what goes ("Every record of what you answered, asked and told me, all topic pages, and what I told you about yourself in your lesson conversations.") and what stays ("Your place in each course and your review dates. The rest of your conversations with the teacher in each lesson. Your notes, highlights and handwriting. Use Reset progress or delete notes separately."), and one more line: "If you keep your learning in Git, older versions there still hold what is erased.", with the word ERASE typed on expanded and a hold-to-confirm button on touch. Afterwards Your topics shows its empty state.
 
 #### 7.10.9 Sizes and access
 
@@ -964,7 +964,7 @@ The first time a network provider is about to be used after this increment, one 
 
 ### 7.11 Where your learning is kept (increment 10, R31)
 
-Settings → **Where your learning is kept** (first row of Settings once any lesson is finished). One column, max 560.
+Settings → **Where your learning is kept** (always the first row of Settings). One column, max 560.
 
 ```
  ‹ Settings           Where your learning is kept
@@ -980,14 +980,14 @@ Settings → **Where your learning is kept** (first row of Settings once any les
  ├ Box ────────────────────────────────────────────────────── Sign in › ┘
  What is kept in step, and what never is ›
 ```
-On laptops the folder row reads "A folder · any folder, such as one in iCloud Drive, Google Drive or Dropbox". Rows for places not built yet are absent, not greyed.
+On laptops the folder row reads "A folder · any folder, such as one in iCloud Drive, Google Drive or Dropbox". Rows for places not built yet are absent, not greyed: today only GitHub is shown; the iCloud folder is next, Google Drive is postponed.
 
 **What is kept in step** (a sheet, two columns): *Kept in step*: your answers and progress · your topics and their pages · your notes, highlights and handwriting · your papers list · your conversations with the teacher (switch). *Stays on this device*: keys and sign-ins · the model you chose and what it may see · PDF files · downloaded courses · Pause and other settings.
 
 **GitHub, three steps** (a sheet; each step one screen):
-1. "Sign in to GitHub" → a code in large mono digits, **Copy code and open GitHub**, "Waiting for you to finish in the browser…", **Use a token instead** (opens a field for a token, with four numbered lines on how to make one limited to one private repository).
-2. "Which repository?" **Create one for me** (opens GitHub's page, filled in as private; on return "Found my-learning") · **Use one I have** (list, private ones only; public ones shown struck through with "public").
-3. "Done. In step with GitHub." **Back to Today**.
+1. "Make a private repository": **Create it on GitHub** (opens GitHub's page with the name my-learning and Private chosen) · **I've made it, or have one already**.
+2. "Paste a token": four numbered lines on making a fine-grained token limited to that one repository, **Open GitHub's token page**, the field, "It is kept only in this device's secure store." When sign-in with a code is available it comes first here (the code in large mono digits, **Copy code and open GitHub**) with **Use a token instead**. On the web build one more line: "In a browser the token passes through Learning Studio's relay on its way to GitHub. The relay keeps nothing."
+3. The repository is named or picked (a public one is refused with its reason), then "Done. In step with GitHub." **Back to Today**.
 
 **Folder, two steps:** the system folder picker, then "Done. In step with <folder name>." On iPhone and iPad a line under the button: "Pick a folder in iCloud Drive or On My iPad. For Google Drive or Box use their own rows."
 
@@ -1013,7 +1013,7 @@ Status lines: "In step · <time> ago" · "Catching up…" (only while this scree
 
 **Stop syncing:** "Everything stays on this device and in GitHub. This device forgets its sign-in." **Stop** · Cancel, then a link "Remove Learning Studio's access on GitHub".
 
-**Erase (additions to §7.10.8):** with GitHub, the sentence "GitHub keeps earlier versions, so this is still in the repository's history." and, on Erase everything, a switch **Also clear the history on GitHub** with "Your other devices will pick up the cleared version next time they sync." With a folder, Drive or Box: "<Provider> may keep deleted files in its bin for a while. Empty it there."
+**Erase (additions to §7.10.8):** with GitHub, the sentence "GitHub keeps earlier versions, so this is still in the repository's history." and, in a later slice, on Erase everything, a switch **Also clear the history on GitHub** with "Your other devices will pick up the cleared version next time they sync." With a folder, Drive or Box: "<Provider> may keep deleted files in its bin for a while. Empty it there."
 
 Nothing about sync ever appears inside a lesson. Compact: all of the above are full screens; the code in step 1 is at least 28 pt and read digit by digit by screen readers.
 

@@ -20,7 +20,7 @@ use super::{failed, not_found, question_view, time_words, Known};
 use crate::api::types::*;
 use crate::app::{lock, Core};
 use crate::error::{invalid, Result};
-use crate::learner::{area_titles, fluency, Believed};
+use crate::learner::{fluency, Believed, Subjects};
 use crate::util::set;
 use crate::views::concept_row;
 
@@ -40,7 +40,7 @@ fn day_words(at: i64, offset: Option<i32>) -> String {
 }
 
 impl Known {
-    fn day_of(&self, e: &Event) -> i64 {
+    pub(super) fn day_of(&self, e: &Event) -> i64 {
         local_day(event_time(e).unwrap_or_default(), e.utc_offset_minutes)
     }
 
@@ -162,7 +162,7 @@ impl Core {
 /// The names of the installed courses, and of their subjects.
 struct Names {
     courses: BTreeMap<String, String>,
-    areas: BTreeMap<String, String>,
+    areas: Subjects,
 }
 
 impl Names {
@@ -179,10 +179,7 @@ impl Names {
     }
 
     fn area(&self, id: &str) -> String {
-        self.areas
-            .get(id)
-            .cloned()
-            .unwrap_or_else(|| id.to_string())
+        self.areas.name(id)
     }
 }
 
@@ -464,22 +461,25 @@ fn hit(kind: SearchKind, title: &str, text: &str) -> SearchHit {
 }
 
 impl Core {
-    fn names(&self) -> Names {
+    fn names(&self) -> Result<Names> {
         let courses = self.courses_with_records();
-        Names {
+        let topics = learning_studio_core::topics::read(&self.learner_files())
+            .map_err(failed)?
+            .items;
+        Ok(Names {
             courses: courses
                 .iter()
                 .map(|(id, c)| (id.clone(), c.course.title.clone()))
                 .collect(),
-            areas: courses.iter().flat_map(|(_, c)| area_titles(c)).collect(),
-        }
+            areas: Subjects::of(&courses, topics),
+        })
     }
 
     pub fn knowledge_overview(&self, series: &str) -> Result<KnowledgeOverview> {
         let installed = self.installed(series)?;
         let state = self.snapshot(series, &installed)?.state.unwrap_or_default();
         let (next, _) = self.next_lesson(series)?;
-        let (names, believed) = (self.names(), self.believed()?);
+        let (names, believed) = (self.names()?, self.believed()?);
         self.knowing(series, |known| {
             self.propose(known, &next)?;
             let (waiting, _) = known.cards(&next);
@@ -547,7 +547,7 @@ impl Core {
         let installed = self.installed(series)?;
         let state = self.snapshot(series, &installed)?.state.unwrap_or_default();
         let (next, _) = self.next_lesson(series)?;
-        let (names, believed) = (self.names(), self.believed()?);
+        let (names, believed) = (self.names()?, self.believed()?);
         let notes = self.course_notes(series)?;
         let highlights = self.highlights_on(topic_id)?;
         self.knowing(series, |known| {

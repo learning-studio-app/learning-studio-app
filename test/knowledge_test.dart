@@ -104,6 +104,16 @@ void main() {
       );
       final refresh = find.text('Refresh Jacobian matrix · 3 min');
       expect(refresh, findsOneWidget);
+      // One line, the refresher and one way past it.
+      expect(
+        find.textContaining('You stopped at', findRichText: true),
+        findsNothing,
+      );
+      expect(
+        find.textContaining(RegExp(r'^(Start|Continue) L')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Review first'), findsNothing);
       expect(
         tester.getTopLeft(refresh).dy,
         lessThanOrEqualTo(

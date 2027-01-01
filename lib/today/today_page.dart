@@ -318,7 +318,13 @@ class _Today extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final layout = context.layout;
-    final replies = _all(context, app);
+    // After weeks away (A1) there is one thing to read, the refresher to do
+    // and a quiet way past it.
+    final away =
+        known.facts?.line?.id == LineId.a1 &&
+        known.facts?.refresher != null &&
+        known.facts!.refresherFilled;
+    final replies = _all(context, app).take(away ? 2 : 4).toList();
     final stacked = layout.compact || layout.largeText;
     final buttons = [
       for (final (i, reply) in replies.indexed)
@@ -338,20 +344,23 @@ class _Today extends StatelessWidget {
       title: today.courseTitle,
       children: [
         // May carry a lesson's authored hand-off, which is markdown.
-        TeacherVoice(
-          child: MarkdownView(
-            rest.isEmpty ? opening : '$opening\n\n$rest',
-            style: greetingStyle(context),
+        if (!away)
+          TeacherVoice(
+            child: MarkdownView(
+              rest.isEmpty ? opening : '$opening\n\n$rest',
+              style: greetingStyle(context),
+            ),
           ),
-        ),
         if (known.facts?.line case final line?) ...[
-          const SizedBox(height: 16),
+          if (!away) const SizedBox(height: 16),
           BeliefLineView(line, seriesId: today.seriesId),
         ],
         const SizedBox(height: 8),
         SyncOnToday(
           seriesId: today.seriesId,
-          offer: (AppScope.of(context).overview?.lecturesCompleted ?? 0) == 1,
+          offer:
+              !away &&
+              (AppScope.of(context).overview?.lecturesCompleted ?? 0) == 1,
         ),
         const SizedBox(height: 16),
         if (stacked)
@@ -362,7 +371,7 @@ class _Today extends StatelessWidget {
             )
         else
           Wrap(spacing: 8, runSpacing: 8, children: buttons),
-        _OpenReviews(seriesId: today.seriesId),
+        if (!away) _OpenReviews(seriesId: today.seriesId),
         if (known.facts case final facts? when facts.waiting > 0)
           Align(
             alignment: Alignment.centerLeft,

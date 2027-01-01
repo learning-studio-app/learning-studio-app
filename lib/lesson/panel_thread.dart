@@ -544,6 +544,11 @@ class _PanelThreadState extends State<PanelThread> {
       }
       final source = messageSource(m);
       final id = 'message:${m.msgId}';
+      // What was tapped to get this reply, said before it (UX §7.10.1).
+      if (study.knowledge.chosen[(m.pageId, m.textMd)] case final said?) {
+        add('chip:${m.msgId}', LearnerBubble(said));
+        speaker = 'learner';
+      }
       // Each reply of a model is a turn of its own, such as a welcome after an
       // answer, and is named.
       final named = m.model != null || speaker != 'teacher:$source';

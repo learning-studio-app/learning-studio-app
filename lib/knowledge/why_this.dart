@@ -4,6 +4,7 @@ import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
+import '../widgets/format.dart';
 import '../widgets/loader.dart';
 import 'topic_page.dart';
 
@@ -82,13 +83,13 @@ class _Reasons extends StatelessWidget {
         if (belief.mixUp) Text('has caught you more than once', style: quiet),
         for (final reason in belief.reasons) ...[
           const SizedBox(height: 12),
-          Text(reason.text, style: text.label),
+          InlineText(reason.text, style: text.label),
           for (final e in reason.evidence)
             Padding(
               padding: const EdgeInsets.only(top: 4, left: 12),
-              child: Text(
+              child: InlineText(
                 [
-                  e.at.split('T').first,
+                  date(e.at),
                   e.text,
                   if (e.correct case final right?) right ? 'right' : 'wrong',
                   if (e.confidence case final sure?)

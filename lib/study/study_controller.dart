@@ -453,6 +453,13 @@ class StudyController extends ChangeNotifier {
     notify();
   }
 
+  /// After an erasure: messages may be gone, so what was read in is not kept.
+  Future<void> rereadThread() {
+    _messages = const [];
+    hasEarlier = false;
+    return reloadThread();
+  }
+
   /// Reads the newest messages again; earlier ones already read stay.
   Future<void> _loadThread() async {
     final page = id;
@@ -1216,7 +1223,9 @@ class StudyController extends ChangeNotifier {
 
   List<NoteView> get stepNotes => [
     for (final n in notes)
-      if (n.segmentId == anchorStep.segmentId) n,
+      if (n.segmentId == anchorStep.segmentId &&
+          !app.deletingNotes.contains(n.noteId))
+        n,
   ];
 
   void openNote([NoteView? note]) {
@@ -1247,11 +1256,14 @@ class StudyController extends ChangeNotifier {
     if (ok) closeNote();
   }
 
-  Future<void> deleteNote(NoteView note) async {
-    final ok = await act(
-      () => studio.deleteNote(seriesId: seriesId, noteId: note.noteId),
+  void deleteNote(NoteView note) {
+    closeNote();
+    app.deleteNoteWithUndo(
+      note.noteId,
+      () =>
+          act(() => studio.deleteNote(seriesId: seriesId, noteId: note.noteId)),
+      changed: notify,
     );
-    if (ok) closeNote();
   }
 
   BreakTimerState breakTimer(StepView step) => breaks.putIfAbsent(

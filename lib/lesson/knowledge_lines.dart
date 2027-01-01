@@ -74,6 +74,7 @@ class KnowledgeNote extends StatelessWidget {
             lectureId: study.lectureId,
             stepId: study.id,
             question: line,
+            onAnswer: (said, reply) => knowledge.choose(study.id, said, reply),
             onDone: (said) {
               knowledge.changing.remove(line.text);
               study.reloadThread();
@@ -126,6 +127,8 @@ class KnowledgeLead extends StatelessWidget {
           lectureId: study.lectureId,
           stepId: step.segmentId,
           question: question,
+          onAnswer: (said, reply) =>
+              knowledge.choose(step.segmentId, said, reply),
           onDone: (said) {
             knowledge
               ..fluencyDone = true
@@ -249,7 +252,9 @@ class KnowledgeEnd extends StatelessWidget {
         ? knowledge.recap
         : null;
     return _stack([
-      if (more != null && !more.skipped) ...[
+      if (more != null &&
+          !more.skipped &&
+          (more.started || knowledge.checksAnswered(step))) ...[
         if (line != null && line.id == LineId.s3)
           BeliefLineView(line, seriesId: study.seriesId),
         if (more.started)

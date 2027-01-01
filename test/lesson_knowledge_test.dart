@@ -291,6 +291,20 @@ void main() {
       expect(h.app.study!.knowledge.oneMorePending, isFalse);
     });
 
+    testWidgets('One more check waits for the step\'s own checks, $name', (
+      tester,
+    ) async {
+      final studio = FakeStudio()
+        ..stepPlans['L01.S10'] = const StepPlan(
+          checkFirst: false,
+          oneMoreCheck: _question,
+        );
+      final h = await _open(tester, studio, step: 10, size: size);
+      expect(h.app.study!.anchorStep.quizzes, isNotEmpty);
+      expect(find.text('One more check'), findsNothing);
+      expect(h.app.study!.knowledge.oneMorePending, isFalse);
+    });
+
     testWidgets('Before this, $name', (tester) async {
       final studio = FakeStudio()
         ..stepPlans['L01.S09'] = const StepPlan(

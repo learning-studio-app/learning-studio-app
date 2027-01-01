@@ -48,6 +48,11 @@ class _Detail extends StatelessWidget {
     final app = AppScope.of(context);
     final c = context.colors;
     final row = detail.row;
+    final deleting = AppScope.of(context).deletingNotes;
+    final notes = [
+      for (final n in detail.notes)
+        if (!deleting.contains(n.noteId)) n,
+    ];
     final (label, segment) = switch (row.status) {
       LectureStatus.completed => (
         'Review again',
@@ -140,9 +145,9 @@ class _Detail extends StatelessWidget {
               ],
               const SectionTitle('Conversation', top: 24),
               _Conversation(lectureId: row.lectureId),
-              if (detail.notes.isNotEmpty) ...[
+              if (notes.isNotEmpty) ...[
                 const SectionTitle('Notes', top: 24),
-                for (final note in detail.notes)
+                for (final note in notes)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: OwnBlock(

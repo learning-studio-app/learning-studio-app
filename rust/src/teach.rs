@@ -3,7 +3,7 @@
 //! host must: lines told, fluency declared, nudges answered, refreshers and the core's own
 //! questions. The course's records are never touched.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
@@ -22,7 +22,7 @@ use crate::app::{confidence_name, lecture_of, lock, segment_of, Core, Installed}
 use crate::course::{Concept, Course, Lecture, PopQuestion};
 use crate::error::{err, invalid, Result};
 use crate::learner::{area_titles, confidence, course_topics, event_id, fluency, time_zone};
-use crate::util::{s, sha256_hex, strs, uuid_v4};
+use crate::util::{int, s, sha256_hex, strs, uuid_v4};
 
 mod highlights;
 mod knowledge;
@@ -56,6 +56,8 @@ struct Known {
     now: i64,
     offset: Option<i32>,
     nudges: bool,
+    /// The checks the course has on record as answered (R13).
+    answered: HashSet<String>,
     /// R30.U10: nothing is said from what is known, and the teacher adds nothing to it.
     paused: bool,
     params: Params,
@@ -134,9 +136,8 @@ impl Known {
     }
 
     fn subject(&self, area: &str) -> String {
-        area_titles(&self.installed)
-            .remove(area)
-            .unwrap_or_else(|| area.to_string())
+        let titles = area_titles(&self.installed);
+        topics::subject_name(&self.topics, area, titles.get(area).map(String::as_str))
     }
 
     fn bridge(&self, topic: &str) -> Option<String> {
@@ -145,7 +146,8 @@ impl Known {
     }
 
     /// The questions about a concept in the core's order: its own pop questions and the
-    /// course's checks on it up to `lecture`.
+    /// course's checks on it up to `lecture` that have been answered. An unanswered one
+    /// belongs to its lecture: asked here, its key would show before an attempt.
     fn questions<'a>(&'a self, concept: &'a Concept, lecture: &str) -> Vec<&'a PopQuestion> {
         let course = self.course();
         let until = course.index_of(lecture).unwrap_or_default();
@@ -154,6 +156,7 @@ impl Known {
             .filter(|l| course.index_of(&l.lecture_id).is_some_and(|i| i <= until))
             .flat_map(|l| &l.quizzes)
             .filter(|q| q.concept_ids.contains(&concept.concept_id))
+            .filter(|q| self.answered.contains(&q.key.quiz_id))
             .map(|q| &q.key);
         let mut out: Vec<&PopQuestion> = Vec::new();
         for q in concept.pops.iter().chain(checks) {
@@ -418,6 +421,11 @@ impl Core {
     /// Runs `work` on what is known of a series, with the data lock held.
     fn knowing<T>(&self, series: &str, work: impl FnOnce(&mut Known) -> Result<T>) -> Result<T> {
         let installed = self.installed(series)?;
+        let answered = self
+            .snapshot(series, &installed)?
+            .state
+            .map(|state| answered_checks(&state))
+            .unwrap_or_default();
         let nudges = self.suggestions();
         let paused = self.paused();
         let _guard = lock(&self.inner);
@@ -432,6 +440,7 @@ impl Core {
             now: self.now_ms(),
             offset: self.utc_offset(),
             nudges,
+            answered,
             paused,
             params: Params::default(),
         };
@@ -484,6 +493,34 @@ impl Core {
             self.write_event(known, What::Told(told), lesson.clone(), topics)?;
         }
         Ok(said)
+    }
+
+    /// Records that "Before this:" was shown, once a day on a step, so that the core
+    /// does not show it on another step of the lesson.
+    fn tell_before_this(&self, known: &mut Known, topic: &str, step: &Context) -> Result<()> {
+        let today = local_day(known.now, known.offset);
+        let shown = known.events.iter().any(|e| {
+            matches!(&e.what, Some(What::Told(t)) if t.line_id == teach::BEFORE_THIS)
+                && e.topic_ids.iter().any(|t| t == topic)
+                && e.context.as_ref().is_some_and(|c| {
+                    c.course_id == step.course_id
+                        && c.lecture_id == step.lecture_id
+                        && c.step_id == step.step_id
+                })
+                && known.day_of(e) == today
+        });
+        if shown {
+            return Ok(());
+        }
+        let area = known.topics.iter().find(|t| t.topic_id == topic);
+        let told = proto::Told {
+            line_id: teach::BEFORE_THIS.to_string(),
+            area_id: area.map(|t| t.area_id.clone()).unwrap_or_default(),
+            choice: String::new(),
+        };
+        let topics = vec![topic.to_string()];
+        self.write_event(known, What::Told(told), step.clone(), topics)?;
+        Ok(())
     }
 
     /// Keeps a line of a lesson in its conversation (R24.1), so that it is still there on
@@ -660,13 +697,15 @@ impl Core {
             // A run left half way goes on where it was, with the same checks.
             let mut runs = self.local_runs();
             let saved = strs(&runs[refresher_id], "quizzes");
-            let resumed: Vec<&PopQuestion> =
-                saved.iter().filter_map(|q| known.question(q)).collect();
+            let mut all = known.questions(concept, &next);
+            let resumed: Vec<&PopQuestion> = saved
+                .iter()
+                .filter_map(|id| all.iter().find(|q| q.quiz_id == *id).copied())
+                .collect();
             let (checks, next_check) = if !saved.is_empty() && resumed.len() == saved.len() {
                 let at = runs[refresher_id]["next"].as_u64().unwrap_or(0);
                 (resumed, at as u32)
             } else {
-                let mut all = known.questions(concept, &next);
                 all.truncate(RUN_CHECKS);
                 (all, 0)
             };
@@ -816,7 +855,9 @@ impl Core {
             )?;
             self.propose(known, &next)?;
             let moment = known.moment(&lecture);
-            let note = teach::after_answer(&known.history(), &moment, &id, false);
+            // A run's verdict is said once, as it closes (R30.7).
+            let more_checks = answer.refresher_id.is_some();
+            let note = teach::after_answer(&known.history(), &moment, &id, false, more_checks);
             let line = match &note.line {
                 Some(line) => {
                     let said = self.tell(known, line, &context, &lecture)?;
@@ -833,9 +874,15 @@ impl Core {
                 note.line.as_ref(),
                 &context,
             );
-            let again = note.ask_again;
+            // Never the same check under its own answer: another one on the topic.
+            let again = note.ask_again.then(|| known.concept(&topic)).flatten();
+            let again = again.and_then(|c| {
+                let all = known.questions(c, &lecture);
+                let other = all.into_iter().find(|q| q.quiz_id != answer.quiz_id)?;
+                Some(question_view(&answer.concept_id, other))
+            });
             let bridge = note.show_bridge.then(|| known.bridge(&topic)).flatten();
-            if let Some(run) = answer.refresher_id.as_deref().filter(|_| !again) {
+            if let Some(run) = answer.refresher_id.as_deref() {
                 let mut runs = self.local_runs();
                 let checks = strs(&runs[run], "quizzes");
                 if let Some(at) = checks.iter().position(|q| *q == answer.quiz_id) {
@@ -849,7 +896,7 @@ impl Core {
                 explanation_md: question.explanation.clone(),
                 line,
                 bridge_md: bridge,
-                next: again.then(|| question_view(&answer.concept_id, &question)),
+                next: again,
             })
         })
     }
@@ -860,19 +907,15 @@ impl Core {
         let segment = segment_of(lecture, step_id)?;
         let data = self.snapshot(series, &installed)?;
         let state = data.state.unwrap_or_default();
-        let answered = crate::reducer::progress(&state, lecture_id)["quizzes"].clone();
         let (next, _) = self.next_lesson(series)?;
         self.knowing(series, |known| {
             self.propose(known, &next)?;
             let moment = known.moment(lecture_id);
             let step_topics = known.topic_ids(&segment.concept_ids);
-            let plan = teach::step(&known.history(), &moment, &step_topics);
             // Never a step with a prediction: its gate decides what shows.
-            let check = plan
-                .check_first
-                .then(|| first_check(known.course(), &state, lecture, step_id))
-                .flatten()
-                .filter(|q| answered[q.as_str()].is_null());
+            let first = first_check(known.course(), &state, lecture, step_id, &known.answered);
+            let plan = teach::step(&known.history(), &moment, &step_topics, first.is_some());
+            let check = first.filter(|_| plan.check_first);
             let return_check = plan
                 .return_check
                 .as_deref()
@@ -889,6 +932,13 @@ impl Core {
                     body_md: known.bridge(t)?,
                 })
             });
+            if let Some(topic) = plan
+                .before_this
+                .as_deref()
+                .filter(|_| before_this.is_some())
+            {
+                self.tell_before_this(known, topic, &known.step(lecture_id, step_id))?;
+            }
             // A line that offers something is said only with the thing to offer.
             let offered = |line: &&Line| match line.id {
                 teach::LineId::S1 => check.is_some(),
@@ -976,7 +1026,8 @@ impl Core {
             };
             self.propose(known, &next)?;
             let moment = known.moment(lecture_id);
-            let note = teach::after_answer(&known.history(), &moment, &event, tried_first);
+            let history = known.history();
+            let note = teach::after_answer(&history, &moment, &event, tried_first, false);
             let context = known.step(lecture_id, step_id);
             let line = match &note.line {
                 Some(line) => {
@@ -1255,9 +1306,15 @@ impl Core {
     }
 }
 
-/// The check to try before a step's explanation: the step's own, else the next in the
-/// lesson. A prediction ends the search, so that nothing it holds back is asked early.
-fn first_check(course: &Course, state: &Value, lecture: &Lecture, step_id: &str) -> Option<String> {
+/// The check to try before a step is explained: the first unanswered one of the next
+/// step that has checks. Never past a step with a prediction.
+fn first_check(
+    course: &Course,
+    state: &Value,
+    lecture: &Lecture,
+    step_id: &str,
+    answered: &HashSet<String>,
+) -> Option<String> {
     let from = lecture
         .segments
         .iter()
@@ -1267,11 +1324,23 @@ fn first_check(course: &Course, state: &Value, lecture: &Lecture, step_id: &str)
             return None;
         }
         let shown = crate::views::step_quizzes(course, state, lecture, segment);
-        if let Some(quiz) = shown.first() {
-            return Some(quiz.quiz_id.clone());
+        if !shown.is_empty() {
+            let open = shown.iter().find(|q| !answered.contains(&q.quiz_id));
+            return open.map(|q| q.quiz_id.clone());
         }
     }
     None
+}
+
+/// The checks the course has on record as answered, in any lecture.
+fn answered_checks(state: &Value) -> HashSet<String> {
+    let lectures = state["lecture_progress"].as_object().into_iter().flatten();
+    lectures
+        .filter_map(|(_, p)| p["quizzes"].as_object())
+        .flatten()
+        .filter(|(_, q)| int(q, "attempts") > 0)
+        .map(|(id, _)| id.clone())
+        .collect()
 }
 
 fn concepts_of(course: &Course, quiz_id: &str) -> Vec<String> {

@@ -114,12 +114,17 @@ class _EditorState extends State<_Editor> {
         AppButton(
           'Delete',
           kind: ButtonKind.danger,
-          onPressed: () => _change(
-            () => app.studio.deleteNote(
-              seriesId: seriesId,
-              noteId: widget.note.noteId,
-            ),
-          ),
+          onPressed: () {
+            final noteId = widget.note.noteId;
+            Navigator.of(context).pop();
+            app.deleteNoteWithUndo(
+              noteId,
+              () => app.mutate(
+                () => app.studio.deleteNote(seriesId: seriesId, noteId: noteId),
+                'Your note could not be saved.',
+              ),
+            );
+          },
         ),
         AppButton('Cancel', onPressed: () => Navigator.of(context).pop()),
         AppButton(

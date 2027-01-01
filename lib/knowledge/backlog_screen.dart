@@ -4,6 +4,7 @@ import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
+import '../widgets/format.dart';
 import '../widgets/loader.dart';
 import 'page.dart';
 import 'refresher_run.dart';
@@ -127,7 +128,7 @@ class _Row extends StatelessWidget {
           ),
         if (card.doneAt case final done?)
           Text(
-            'Done ${done.split('T').first}',
+            'Done ${date(done)}',
             style: context.text.small.copyWith(color: context.colors.ink2),
           ),
       ],

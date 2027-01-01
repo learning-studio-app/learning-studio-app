@@ -288,6 +288,48 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
+  /// Notes whose **Undo** is still open: out of sight, not yet deleted.
+  final deletingNotes = <String>{};
+
+  /// A note can't be put back once deleted, so [delete] waits until the five
+  /// seconds of **Undo** are over. [changed] redraws what listens elsewhere.
+  void deleteNoteWithUndo(
+    String noteId,
+    Future<bool> Function() delete, {
+    VoidCallback? changed,
+  }) {
+    void redraw() {
+      notifyListeners();
+      changed?.call();
+    }
+
+    ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? bar;
+    deletingNotes.add(noteId);
+    final timer = Timer(const Duration(seconds: 5), () async {
+      bar?.close();
+      await delete();
+      deletingNotes.remove(noteId);
+      redraw();
+    });
+    bar = (messengerKey.currentState?..clearSnackBars())?.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 5),
+        content: const Text('Note deleted.'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            if (!timer.isActive) return;
+            timer.cancel();
+            deletingNotes.remove(noteId);
+            redraw();
+          },
+        ),
+      ),
+    );
+    bar?.closed.then((_) => bar = null);
+    redraw();
+  }
+
   Future<void> openCourse(String id) async {
     seriesId = id;
     phasesSeeded = false;

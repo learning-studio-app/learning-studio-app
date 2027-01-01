@@ -166,6 +166,44 @@ void main() {
       expect(find.text('Erased J.'), findsOneWidget);
     });
 
+    testWidgets('erasing re-reads the open conversation, $name', (
+      tester,
+    ) async {
+      ThreadMessage said(String id, MessageRole role, String text) =>
+          ThreadMessage(
+            msgId: id,
+            at: '2027-01-01T10:00:00Z',
+            pageId: 'L01.S09',
+            role: role,
+            source: MessageSource.course,
+            textMd: text,
+            stopped: false,
+            cards: const [],
+            suggestions: const [],
+          );
+      final studio = FakeStudio();
+      final belief = said('m1', MessageRole.teacher, 'You have gone wrong.');
+      final h = await _app(tester, studio, size: size);
+      await h.study(9);
+      studio.threads['L01.S09'] = [
+        belief,
+        said('m2', MessageRole.learner, 'Why?'),
+      ];
+      await h.app.study!.reloadThread();
+      expect(h.app.study!.thread.map((m) => m.msgId), ['m1', 'm2']);
+      studio.onErase = () => studio.threads['L01.S09']!.remove(belief);
+
+      final done = _call(h, (c) => eraseTopic(c, topicId: _topic, title: 'J'));
+      await h.settle();
+      expect(
+        find.textContaining('in your lesson conversations all go'),
+        findsOneWidget,
+      );
+      await h.tap('Erase');
+      expect(done, [true]);
+      expect(h.app.study!.thread.map((m) => m.msgId), ['m2']);
+    });
+
     testWidgets('erase everything asks for more than a tap, $name', (
       tester,
     ) async {

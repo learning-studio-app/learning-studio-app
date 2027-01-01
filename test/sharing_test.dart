@@ -70,6 +70,30 @@ Future<void> _ask(Harness h) async {
 }
 
 void main() {
+  testWidgets('what is sent reads as headed text, the exact text folded', (
+    tester,
+  ) async {
+    const sent =
+        '<learner_context>\n<beliefs>\nRows &amp; columns.\n</beliefs>\n'
+        '</learner_context>';
+    final studio = _studio()
+      ..preview = const LearnerPreview(
+        paused: false,
+        workedOut: sent,
+        pagesAndNotes:
+            '<topic_page>\nTopic: Softmax\n\nx &lt; 1\n</topic_page>',
+        pagesSent: false,
+      );
+    final h = await _lesson(tester, studio: studio);
+    await h.tap('Show exactly what is sent');
+    expect(find.text('Rows & columns.'), findsOneWidget);
+    expect(find.text('Topic page: Softmax'), findsOneWidget);
+    expect(find.text('x < 1'), findsOneWidget);
+    expect(find.textContaining('<beliefs>'), findsNothing);
+    await h.tap('Show the exact text');
+    expect(find.textContaining('<beliefs>'), findsOneWidget);
+  });
+
   for (final size in [phone, laptop]) {
     testWidgets('asked once, with the server named ($size)', (tester) async {
       final h = await _lesson(tester, size: size);

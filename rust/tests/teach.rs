@@ -163,6 +163,13 @@ impl Learner {
         all.into_iter().find(|s| s.area_id == area).expect(area)
     }
 
+    /// The course has no subject titles: the core names it after a topic.
+    fn jax(&self) -> String {
+        let title = self.subject("jax").title;
+        assert!(title.ends_with(" and related topics"), "{title}");
+        title
+    }
+
     fn assert_course_records_unchanged(&self) {
         assert_eq!(self.env.state(), self.plain_env.state());
     }
@@ -214,12 +221,15 @@ fn learner_1_says_expert_and_answers_as_a_beginner() {
     let (before, note) = learner.check(Q1.0, Q1.1, false, High);
     assert_eq!(id(&before), Some(LineId::C1));
     assert!(
-        text(&before).contains("3 of 5 sure answers in jax"),
+        text(&before).contains(&format!("3 of 5 sure answers in {}", learner.jax())),
         "{before:?}"
     );
     assert_eq!(id(&note.line), Some(LineId::M1));
     assert!(
-        text(&note.line).starts_with("You told me you could teach jax. So far 2 of 6"),
+        text(&note.line).starts_with(&format!(
+            "You told me you could teach {}. So far 2 of 6",
+            learner.jax()
+        )),
         "{note:?}"
     );
     learner
@@ -231,6 +241,28 @@ fn learner_1_says_expert_and_answers_as_a_beginner() {
     assert_ne!(id(&next.line), Some(LineId::S1));
     assert!(!next.check_first);
     assert!(next.before_this.is_some());
+    // "Before this:" is on record with its topic, subject and step, and showing it
+    // again does not record it again.
+    let shown = || -> Vec<Event> {
+        let all = learner.events().into_iter();
+        all.filter(|e| matches!(&e.what, Some(What::Told(t)) if t.line_id == teach::BEFORE_THIS))
+            .collect()
+    };
+    let first = shown();
+    assert_eq!(first.len(), 1, "{first:?}");
+    assert_eq!(first[0].context.as_ref().unwrap().step_id, "L01.S09");
+    let Some(What::Told(told)) = &first[0].what else {
+        unreachable!()
+    };
+    assert!(first[0].topic_ids[0].starts_with(&format!("{}.", told.area_id)));
+    learner.step("L01.S09");
+    learner.step("L01.S09");
+    let topics: Vec<String> = shown()
+        .into_iter()
+        .map(|e| e.topic_ids[0].clone())
+        .collect();
+    let once: std::collections::HashSet<&String> = topics.iter().collect();
+    assert_eq!(once.len(), topics.len(), "{topics:?}");
 
     // C1 not again in this lesson; the next sure and wrong answer gets the count.
     let (before, note) = learner.check(Q2.0, Q2.1, false, High);
@@ -269,7 +301,7 @@ fn learner_2_is_a_modest_expert() {
     let (_, sixth) = learner.check(Q6.0, Q6.1, true, Low);
     assert_eq!(id(&sixth.line), Some(LineId::C3));
     assert!(
-        text(&sixth.line).contains("5 of 6 unsure answers in jax"),
+        text(&sixth.line).contains(&format!("5 of 6 unsure answers in {}", learner.jax())),
         "{sixth:?}"
     );
     assert!(sixth.drop_one_more_check);
@@ -284,7 +316,10 @@ fn learner_2_is_a_modest_expert() {
     let tenth = unsure(pure, 0, "L01");
     assert_eq!(id(&tenth.line), Some(LineId::M2), "{tenth:?}");
     assert!(
-        text(&tenth.line).starts_with("You told me you'd only met jax. 9 of 10"),
+        text(&tenth.line).starts_with(&format!(
+            "You told me you'd only met {}. 9 of 10",
+            learner.jax()
+        )),
         "{tenth:?}"
     );
     learner
@@ -381,8 +416,10 @@ fn learner_3_back_after_six_weeks_does_the_refresher() {
             ),
             None => panic!("a course check in the run: {}", check.quiz_id),
         };
+        // The run's verdict is said once, as it closes.
+        assert_eq!(id(&result.line), None, "{result:?}");
+        assert!(result.next.is_none(), "{result:?}");
         if i == 0 {
-            assert_eq!(id(&result.line), Some(LineId::V1), "{result:?}");
             // Left half way, it goes on where it was.
             let again = learner
                 .core
@@ -454,7 +491,10 @@ fn learner_3_puts_the_refresher_off_and_meets_the_check_in_the_lesson() {
     let wrong = learner.concept(&check.concept_id, pop, false, "L03", None);
     assert_eq!(id(&wrong.line), None);
     assert!(wrong.bridge_md.is_some());
-    assert_eq!(wrong.next.unwrap().quiz_id, check.quiz_id);
+    // Another check, never the same one under its own answer.
+    let other = wrong.next.unwrap().quiz_id;
+    assert_ne!(other, check.quiz_id);
+    let pop = pops.iter().position(|p| p.quiz_id == other).expect("a pop");
     let right = learner.concept(&check.concept_id, pop, true, "L03", None);
     assert_eq!(id(&right.line), Some(LineId::V2), "{right:?}");
     assert!(right.next.is_none());
@@ -627,7 +667,8 @@ fn returned() -> Learner {
     let check = learner.step("L03.S03").return_check.unwrap();
     assert_eq!(check.concept_id, FADED);
     let pop = learner.pop(FADED, &check.quiz_id);
-    learner.concept(FADED, pop, false, "L03", None);
+    let wrong = learner.concept(FADED, pop, false, "L03", None);
+    let pop = learner.pop(FADED, &wrong.next.unwrap().quiz_id);
     let right = learner.concept(FADED, pop, true, "L03", None);
     assert_eq!(id(&right.line), Some(LineId::V2));
     learner
@@ -1078,4 +1119,93 @@ fn one_thing_first_needs_three_things_waiting() {
     };
     assert_eq!(line(3), Some(teach::LineId::NOne));
     assert_eq!(line(2), Some(teach::LineId::A2));
+}
+
+// ------------------------------------------------------------- what may be asked
+
+#[test]
+fn an_unanswered_lecture_check_is_not_asked_outside_its_lecture() {
+    let learner = Learner::new();
+    let concept = "jax.tracing_jit";
+    let graph = learner.course.graph.get(concept).unwrap();
+    let quiz = learner.course.lecture("L01").unwrap();
+    let lecture: Vec<&str> = quiz
+        .quizzes
+        .iter()
+        .filter(|q| q.concept_ids.iter().any(|c| c == concept) && !q.key.numeric)
+        .map(|q| q.key.quiz_id.as_str())
+        .collect();
+    assert!(!lecture.is_empty());
+    let asked = || -> Vec<String> {
+        // "Check me now" lists the first of the checks that may be asked.
+        let checks = learner.core.topic_checks(SERIES, concept).unwrap();
+        checks.into_iter().map(|q| q.quiz_id).collect()
+    };
+    assert!(
+        asked()
+            .iter()
+            .all(|q| graph.pops.iter().any(|p| &p.quiz_id == q)),
+        "{:?}",
+        asked()
+    );
+    for (pop, _) in graph.pops.iter().enumerate() {
+        learner.concept(concept, pop, true, "L01", None);
+    }
+    for quiz in &lecture {
+        assert!(!asked().iter().any(|q| q == quiz));
+    }
+    learner.answer(lecture[0], true, Confidence::Medium);
+    for _ in 0..graph.pops.len() {
+        learner.advance(DAY);
+    }
+    // Answered in its lecture, it may come back: it is the oldest after the pops again.
+    for (pop, _) in graph.pops.iter().enumerate() {
+        learner.concept(concept, pop, true, "L01", None);
+    }
+    assert!(asked().iter().any(|q| q == lecture[0]), "{:?}", asked());
+}
+
+#[test]
+fn the_check_to_try_first_is_one_not_yet_answered() {
+    let learner = Learner::new();
+    learner.declare("jax", FluencyLevel::Teaches);
+    // Answered, then started fresh: the course's record stands and the topics are open.
+    let answer = |quiz: &str| {
+        learner.answer(quiz, true, Confidence::Medium);
+        learner.advance(MINUTE);
+        let course = learner.course.lecture("L01").unwrap();
+        for concept in &course.quiz(quiz).unwrap().concept_ids {
+            learner.core.start_fresh_on(SERIES, concept).unwrap();
+        }
+    };
+    answer(Q1.1);
+    let plan = learner.step(Q1.0);
+    assert!(plan.check_first, "{plan:?}");
+    assert_eq!(plan.check_quiz_id.as_deref(), Some(Q2.1));
+    answer(Q2.1);
+    let plan = learner.step(Q1.0);
+    assert!(!plan.check_first, "{plan:?}");
+    assert_ne!(id(&plan.line), Some(LineId::S1));
+}
+
+#[test]
+fn erasing_takes_what_the_teacher_said_it_knew_out_of_the_lesson() {
+    let learner = six_weeks_away();
+    learner.opening("L03");
+    learner.step("L03.S03");
+    let file = format!("learner_repo/conversations/{SERIES}/L03.jsonl");
+    let beliefs = || -> Vec<Option<String>> {
+        let text = std::fs::read_to_string(learner.env.path(&file)).unwrap_or_default();
+        let lines = text.lines().map(|l| serde_json::from_str(l).unwrap());
+        let said = lines.filter(|m: &serde_json::Value| m["kind"] == "belief");
+        said.map(|m| m["why_concept_id"].as_str().map(str::to_string))
+            .collect()
+    };
+    let before = beliefs();
+    let concept = Some("math.probability_basics".to_string());
+    assert!(before.contains(&concept), "{before:?}");
+    learner.core.erase_topic("math.probability_basics").unwrap();
+    assert!(!beliefs().contains(&concept), "{:?}", beliefs());
+    learner.core.erase_knowledge().unwrap();
+    assert!(beliefs().is_empty(), "{:?}", beliefs());
 }

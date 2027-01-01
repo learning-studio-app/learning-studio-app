@@ -6,6 +6,7 @@ library;
 import 'package:flutter/widgets.dart';
 
 import '../app/utc_offset.dart';
+import '../knowledge/fluency_question.dart';
 import '../knowledge/refresher_run.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
@@ -68,6 +69,13 @@ class LessonKnowledge {
 
   final Map<String, StepKnowledge> steps = {};
 
+  /// The chips tapped, by page and the reply to them. The core keeps only the
+  /// teacher's line, so the learner's is held here.
+  final Map<(String, String), String> chosen = {};
+
+  void choose(String page, String said, BeliefLine reply) =>
+      chosen[(page, reply.text)] = said;
+
   /// N-plan, at the recap.
   BeliefLine? recap;
   bool recapAnswered = false;
@@ -101,6 +109,7 @@ class LessonKnowledge {
     added = [];
     help.clear();
     changing.clear();
+    chosen.clear();
     for (final state in study.quizzes.values) {
       state
         ..certainty = null
@@ -111,11 +120,15 @@ class LessonKnowledge {
   StepKnowledge? of(String segmentId) =>
       study.withTeacher ? steps[segmentId] : null;
 
+  /// **One more check** comes after the step's own checks, not beside them.
+  bool checksAnswered(StepView step) =>
+      step.quizzes.every((q) => study.quizState(q).verdictFor(q) != null);
+
   /// **One more check** waits on the page, so Continue is not the filled
   /// button.
   bool get oneMorePending {
     final ask = of(study.id)?.oneMore;
-    return ask != null && !ask.done;
+    return ask != null && !ask.done && checksAnswered(study.anchorStep);
   }
 
   /// Failing to read what is known never stops the lesson.
@@ -258,6 +271,7 @@ class LessonKnowledge {
       return true;
     });
     fluencyReply = reply;
+    if (reply != null) choose(openingPage!, fluencyChoices[level]!, reply!);
     await _said(reply);
     study.notify();
   }

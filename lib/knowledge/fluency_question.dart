@@ -33,6 +33,7 @@ class FluencyQuestion extends StatefulWidget {
     required this.onDone,
     this.lectureId,
     this.stepId,
+    this.onAnswer,
   });
 
   final String seriesId;
@@ -48,6 +49,9 @@ class FluencyQuestion extends StatefulWidget {
 
   /// F2 or F3 to say next; `null` after **Skip**.
   final ValueChanged<BeliefLine?> onDone;
+
+  /// The words of the chip tapped, with the reply to them.
+  final void Function(String said, BeliefLine reply)? onAnswer;
 
   @override
   State<FluencyQuestion> createState() => _FluencyQuestionState();
@@ -77,7 +81,11 @@ class _FluencyQuestionState extends State<FluencyQuestion> {
     }, 'Your answer could not be saved.');
     if (!mounted) return;
     setState(() => _busy = false);
-    if (done) widget.onDone(reply);
+    if (!done) return;
+    if (reply case final said?) {
+      widget.onAnswer?.call(fluencyChoices[level]!, said);
+    }
+    widget.onDone(reply);
   }
 
   @override

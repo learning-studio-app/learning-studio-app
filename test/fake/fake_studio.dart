@@ -451,15 +451,20 @@ class FakeStudio implements Studio {
   Future<void> deleteTopicPage({required String topicId}) async =>
       knowledgeCalls.add('deleteTopicPage $topicId');
 
+  /// What an erasure takes out of the conversation.
+  void Function()? onErase;
+
   @override
   Future<EraseOutcome> eraseTopic({required String topicId}) async {
     knowledgeCalls.add('eraseTopic $topicId');
+    onErase?.call();
     return const EraseOutcome(notesLeft: 0);
   }
 
   @override
   Future<EraseOutcome> eraseKnowledge() async {
     knowledgeCalls.add('eraseKnowledge');
+    onErase?.call();
     return const EraseOutcome(notesLeft: 0);
   }
 

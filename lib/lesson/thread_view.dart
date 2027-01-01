@@ -73,6 +73,7 @@ class ThreadView extends StatelessWidget {
       held.clear();
     }
 
+    final slot = study.turns.at(study.id, TurnPlace.drawer);
     final liveIndex = live == null
         ? -1
         : math.min(liveAt ?? messages.length, messages.length);
@@ -102,15 +103,18 @@ class ThreadView extends StatelessWidget {
       if (retry != null &&
           !_picked(i) &&
           study.turns.reading &&
-          !study.turns.busy &&
-          study.turns.at(study.id, TurnPlace.drawer) == null) {
+          !study.turns.answering(retry) &&
+          slot?.questionId != retry) {
+        // It keeps its place while a reply runs, so the text does not move
+        // under someone reading back.
         add(
           Align(
             alignment: Alignment.centerRight,
             child: AppButton(
               'Try again',
-              onPressed: () =>
-                  study.turns.answerAgain(m.pageId, retry, m.textMd),
+              onPressed: study.turns.busy || slot != null
+                  ? null
+                  : () => study.turns.answerAgain(m.pageId, retry, m.textMd),
             ),
           ),
           gap: 4,

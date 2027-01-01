@@ -244,6 +244,19 @@ void main() {
       await again.arrive(Screen.course, 9);
       again.app.study!.openAsk();
       await again.settle();
+      // It keeps its place, out of use, while another question is answered.
+      AppButton button() => tester.widget<AppButton>(
+        find.widgetWithText(AppButton, 'Try again'),
+      );
+      expect(button().onPressed, isNotNull);
+      studio.holdTurns = true;
+      again.app.study!.reexplain();
+      await again.settle();
+      expect(button().onPressed, isNull);
+      studio.releaseTurn();
+      await again.settle();
+      expect(button().onPressed, isNotNull);
+      studio.holdTurns = false;
       await again.tap('Try again');
       expect(containing(words), findsOneWidget);
     });

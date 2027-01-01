@@ -4,7 +4,7 @@
 //! reads and merges them so that erased text stays erased, and does the erasing. This makes
 //! the edits and arranges the screens.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use learning_studio_core::files::MemoryFiles;
 
@@ -550,6 +550,16 @@ impl Core {
         let (names, believed) = (self.names()?, self.believed()?);
         let notes = self.course_notes(series)?;
         let highlights = self.highlights_on(topic_id)?;
+        // A paper's note is under a topic its paper's ideas are in.
+        let papers: HashMap<String, Vec<String>> = notes
+            .iter()
+            .filter_map(|n| n.view.paper_id.clone())
+            .filter_map(|id| {
+                let record = self.paper_record(&id).ok()?;
+                let concepts = crate::util::strs(&record, "concept_ids");
+                Some((id, concepts))
+            })
+            .collect();
         self.knowing(series, |known| {
             let about = topic_id == pages::ABOUT_ME;
             let page = match pages::load(&self.learner_files(), topic_id).map_err(failed)? {
@@ -589,6 +599,9 @@ impl Core {
                 .filter(|n| {
                     n.topic_ids.iter().any(|t| t == topic_id)
                         || (n.series == series && on_step(&n.view))
+                        || (n.view.paper_id.as_ref())
+                            .and_then(|p| papers.get(p))
+                            .is_some_and(|c| known.topic_ids(c).iter().any(|t| t == topic_id))
                 })
                 .map(|n| n.view.clone())
                 .collect();
@@ -896,6 +909,8 @@ impl Core {
                     out.push(SearchHit {
                         lecture_id: note.lecture_id.clone(),
                         step_id: note.segment_id.clone(),
+                        paper_id: note.paper_id.clone(),
+                        page: note.page,
                         ..hit(SearchKind::Note, &note.title, &note.body_md)
                     });
                 }

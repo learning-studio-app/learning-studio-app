@@ -871,6 +871,9 @@ pub struct NoteView {
     /// On a lecture whose course no longer holds the place: **Place not found**.
     #[frb(default = false)]
     pub place_lost: bool,
+    /// On a passage of a paper: the paper and page to open.
+    pub paper_id: Option<String>,
+    pub page: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1094,6 +1097,8 @@ pub enum Card {
         /// How this lesson relates to it.
         relation: Relation,
         summary_md: String,
+        /// On a paper's card, how the learner stands on it now; `None` while paused.
+        state_words: Option<String>,
     },
     /// A figure or animation of this lesson.
     Figure {

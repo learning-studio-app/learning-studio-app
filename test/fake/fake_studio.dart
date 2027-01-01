@@ -2693,7 +2693,45 @@ class FakeStudio implements Studio {
   Future<List<NoteView>> notes({
     required String seriesId,
     required String lectureId,
-  }) async => List.of(noteList);
+  }) async => noteList.where((n) => n.paperId == null).toList();
+
+  @override
+  Future<NoteView> savePaperNote({
+    required String paperId,
+    String? noteId,
+    required String title,
+    required String bodyMd,
+    required int page,
+    String? quote,
+    String? section,
+  }) async {
+    calls.add('savePaperNote $paperId');
+    // A change keeps the page it was made on.
+    final old = noteList.where((n) => n.noteId == noteId).firstOrNull;
+    final note = NoteView(
+      noteId: noteId ?? 'N-${noteList.length + 1}',
+      title: title,
+      bodyMd: bodyMd,
+      updatedAt: _now.toIso8601String(),
+      paperId: paperId,
+      page: old?.page ?? page,
+    );
+    noteList
+      ..removeWhere((n) => n.noteId == note.noteId)
+      ..add(note);
+    return note;
+  }
+
+  @override
+  Future<List<NoteView>> paperNotes({required String paperId}) async =>
+      noteList.where((n) => n.paperId == paperId).toList();
+
+  @override
+  Future<void> deletePaperNote({
+    required String paperId,
+    required String noteId,
+  }) async =>
+      noteList.removeWhere((n) => n.paperId == paperId && n.noteId == noteId);
 
   @override
   Future<void> deleteNote({

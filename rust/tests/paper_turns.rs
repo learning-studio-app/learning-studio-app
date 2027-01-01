@@ -865,3 +865,114 @@ fn an_unanswered_check_is_answered_from_the_course_and_never_sent() {
     done(&run(&core, &turn(PaperFocus::General, &prompt, None)));
     assert_eq!(model.count(), 2);
 }
+
+#[test]
+fn the_needs_reply_leaves_titles_and_states_to_cards_that_stay_current() {
+    let (env, core) = Env::installed();
+    put_paper(&env, &[]);
+    let about = passage("The Jacobian of the output with respect to the input.");
+    let found = core.paper_needs(PAPER, Some(&about), None).unwrap().found;
+    let said = thread(&core);
+    assert_eq!(
+        said[1].text_md,
+        "I looked for course ideas in this passage."
+    );
+    let words = |core: &Core| match &thread(core)[1].cards[0] {
+        Card::Concept { state_words, .. } => state_words.clone(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(words(&core).as_deref(), Some("nothing yet"));
+
+    // After a restart, the card says how things stand now.
+    for pop in 0..2 {
+        answer(&env, &core, &found[0].concept_id, pop, false);
+    }
+    drop(core);
+    let core = env.core();
+    let now = core.paper_needs(PAPER, Some(&about), None).unwrap().found[0]
+        .state_words
+        .clone();
+    assert_ne!(now, "nothing yet");
+    assert_eq!(words(&core), Some(now));
+    core.set_paused(true).unwrap();
+    assert_eq!(words(&core), None);
+}
+
+#[test]
+fn a_note_on_a_passage_is_kept_listed_and_deleted() {
+    let (env, core) = Env::installed();
+    put_paper(&env, &["math.jacobian"]);
+    let about = passage("The Jacobian of the output with respect to the input.");
+    let topic = core.paper_needs(PAPER, Some(&about), None).unwrap().found[0]
+        .topic_id
+        .clone();
+    let save = |id: Option<&str>, body: &str, page: u32, section: Option<&str>| {
+        core.save_paper_note(PAPER, id, "Shapes", body, page, Some("the output"), section)
+    };
+    assert!(save(None, "x", 0, None).is_err());
+    assert!(save(None, "x", 6, Some("sec-none")).is_err());
+    assert!(save(Some("N-none-00000000"), "x", 6, None).is_err());
+
+    let later = save(None, "rows are outputs", 7, Some("sec-1")).unwrap();
+    assert_eq!(later.paper_id.as_deref(), Some(PAPER));
+    assert_eq!((later.page, later.lecture_id.clone()), (Some(7), None));
+    assert!(!later.place_lost);
+    let first = save(None, "second thought", 3, None).unwrap();
+    // A change keeps the page it was made on.
+    let changed = save(Some(&later.note_id), "columns are inputs", 2, None).unwrap();
+    assert_eq!(changed.page, Some(7));
+    let pages: Vec<_> = core
+        .paper_notes(PAPER)
+        .unwrap()
+        .into_iter()
+        .map(|n| (n.page, n.body_md))
+        .collect();
+    assert_eq!(
+        pages,
+        [
+            (Some(3), "second thought".to_string()),
+            (Some(7), "columns are inputs".to_string())
+        ]
+    );
+    assert!(core.notes(SERIES, "L01").unwrap().is_empty());
+    let taken = logged(&env)
+        .iter()
+        .filter(|e| e.get("noteTaken").is_some())
+        .count();
+    assert_eq!(taken, 2);
+
+    let listed = |core: &Core| core.topic_page(SERIES, &topic).unwrap().my_notes;
+    assert_eq!(listed(&core).len(), 2);
+    let hits = core.search_knowledge(SERIES, "columns are inputs").unwrap();
+    assert!(hits.iter().any(|h| h.kind == SearchKind::Note
+        && h.paper_id.as_deref() == Some(PAPER)
+        && h.page == Some(7)));
+
+    // Removing the paper leaves its notes.
+    core.delete_paper(PAPER).unwrap();
+    assert_eq!(core.paper_notes(PAPER).unwrap().len(), 2);
+    assert_eq!(listed(&core).len(), 2);
+
+    let other = "paper-0000000000000000";
+    assert!(core.delete_paper_note(other, &first.note_id).is_err());
+    core.delete_paper_note(PAPER, &first.note_id).unwrap();
+    core.delete_paper_note(PAPER, &first.note_id).unwrap();
+    assert_eq!(core.paper_notes(PAPER).unwrap().len(), 1);
+    assert_eq!(listed(&core).len(), 1);
+}
+
+#[test]
+fn a_note_on_a_passage_reaches_a_provider_only_after_the_yes() {
+    let (_env, core, _model) = setup();
+    let note = "PAPERNOTE-MARK";
+    core.save_paper_note(PAPER, None, "", note, 6, None, None)
+        .unwrap();
+    use_model(&core, ProviderKind::Claude, "https://api.example.test");
+    let about = passage("The Jacobian of the output with respect to the input.");
+    let request = turn(PaperFocus::General, "why?", Some(about));
+    assert!(!core.paper_turn_text(&request).unwrap().contains(note));
+    let what = core.paper_what_is_sent(&request).unwrap();
+    assert!(what.needs_consent && what.pages_and_notes.unwrap().contains(note));
+    core.set_teacher_sharing(true).unwrap();
+    assert!(core.paper_turn_text(&request).unwrap().contains(note));
+}

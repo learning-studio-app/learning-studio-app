@@ -5,7 +5,7 @@
 //! data, and a reply can do no more than point at an id it was offered. A paper writes
 //! `question` events and `told` for its brief, and nothing that is evidence of knowing.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 use learning_studio_core::context::Share;
@@ -440,7 +440,13 @@ fn passage_text(passage: Option<&PaperPassage>) -> String {
 }
 
 /// A stored message as it reads now.
-fn read_message(record: &Value, paper: &Paper, state: &Value, paused: bool) -> ThreadMessage {
+fn read_message(
+    record: &Value,
+    paper: &Paper,
+    state: &Value,
+    paused: bool,
+    words: &HashMap<String, String>,
+) -> ThreadMessage {
     let mut out = bare_view(record);
     let refs = record["cards"].as_array().map_or(&[][..], Vec::as_slice);
     out.cards = refs
@@ -481,6 +487,7 @@ fn read_message(record: &Value, paper: &Paper, state: &Value, paused: bool) -> T
                         concept: concept_row(course, state, id),
                         relation: relation(engine::relation_of(course, None, id)),
                         summary_md: concept.summary.clone(),
+                        state_words: words.get(id).filter(|_| !paused).cloned(),
                     }
                 }
                 _ => written_card(card)?,
@@ -677,7 +684,13 @@ impl Core {
                 self.add_to_paper_thread(paper_id, Some(Under::Prompt(&under)), kept)?;
             }
         }
-        Ok(read_message(&reply, paper, &Value::Null, true))
+        Ok(read_message(
+            &reply,
+            paper,
+            &Value::Null,
+            true,
+            &HashMap::new(),
+        ))
     }
 
     pub fn paper_needs(
@@ -712,10 +725,11 @@ impl Core {
         let found = self.shown_needs(&needs, known)?;
         let under = self.keep_question(mine, page, &paper)?;
 
-        let mut text = if !course_installed {
+        // The cards carry the titles and how the learner stands on them.
+        let text = if !course_installed {
             "There's no course installed to compare this with.".to_string()
         } else if !found.is_empty() {
-            "I looked for course ideas in this passage. Start with the ones at the top:".to_string()
+            "I looked for course ideas in this passage.".to_string()
         } else if typed.is_some() && self.settings().active_provider.is_none() {
             "I can't read free text without a model. I looked for course concepts in your \
              question and found none. To have me explain passages, **set up a model**."
@@ -723,13 +737,6 @@ impl Core {
         } else {
             "I looked for course ideas in this passage and found none.".to_string()
         };
-        if known && !found.is_empty() {
-            let lines: Vec<String> = found
-                .iter()
-                .map(|n| format!("- **{}**: {}", one_line(&n.title), n.state_words))
-                .collect();
-            text = format!("{text}\n\n{}", lines.join("\n"));
-        }
         let mut reply = self.paper_message(page, "teacher", "on_device_result", &text, None);
         set(&mut reply, "source", "engine");
         set(&mut reply, "reply_to", under.clone());
@@ -1078,7 +1085,14 @@ impl Core {
             let kept = std::slice::from_ref(&message);
             self.add_to_paper_thread(paper_id, Some(Under::Prompt(&prompt)), kept)?;
             let state = self.paper_state(&paper);
-            messages.push(read_message(&message, &paper, &state, self.paused()));
+            let words = self.card_words(&paper, std::slice::from_ref(&message));
+            messages.push(read_message(
+                &message,
+                &paper,
+                &state,
+                self.paused(),
+                &words,
+            ));
         }
         if let Some(failure) = failure {
             on(TurnEvent::Failed(failure));
@@ -1101,6 +1115,29 @@ impl Core {
         Ok(())
     }
 
+    /// How the learner stands now on the ideas these messages have cards of; nothing while
+    /// what is known is paused.
+    fn card_words(&self, paper: &Paper, records: &[Value]) -> HashMap<String, String> {
+        let mut concepts: Vec<String> = records
+            .iter()
+            .filter_map(|r| r["cards"].as_array())
+            .flatten()
+            .filter(|c| s(c, "card") == Some("Concept"))
+            .filter_map(|c| s(c, "concept_id").map(str::to_string))
+            .collect();
+        concepts.sort();
+        concepts.dedup();
+        let course = paper.course.as_ref().filter(|_| !concepts.is_empty());
+        let found = course
+            .filter(|_| !self.paused())
+            .and_then(|(series, _)| self.concept_standings(series, &concepts).ok());
+        found
+            .into_iter()
+            .flatten()
+            .map(|n| (n.concept_id.clone(), state_words(&n)))
+            .collect()
+    }
+
     /// The course's record, for what a `Concept` card says.
     fn paper_state(&self, paper: &Paper) -> Value {
         let course = paper.course.as_ref();
@@ -1119,10 +1156,11 @@ impl Core {
         let from = records.len().saturating_sub(THREAD_PAGE);
         let state = self.paper_state(&paper);
         let paused = self.paused();
+        let words = self.card_words(&paper, &records[from..]);
         Ok(ThreadPage {
             messages: records[from..]
                 .iter()
-                .map(|m| read_message(m, &paper, &state, paused))
+                .map(|m| read_message(m, &paper, &state, paused, &words))
                 .collect(),
             has_more: from > 0,
         })

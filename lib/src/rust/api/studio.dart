@@ -126,6 +126,11 @@ abstract class Studio implements RustOpaqueInterface {
   /// Deletes the paper's folder and its PDF.
   Future<void> deletePaper({required String paperId});
 
+  Future<void> deletePaperNote({
+    required String paperId,
+    required String noteId,
+  });
+
   Future<void> deleteTopicPage({required String topicId});
 
   /// Dismisses the gap and every active op it owns.
@@ -306,6 +311,8 @@ abstract class Studio implements RustOpaqueInterface {
     String? message,
   });
 
+  Future<List<NoteView>> paperNotes({required String paperId});
+
   /// The paper's conversation, read from the newest backwards as `lesson_thread` is.
   Future<ThreadPage> paperThread({required String paperId, String? before});
 
@@ -426,6 +433,18 @@ abstract class Studio implements RustOpaqueInterface {
     String? noteId,
     required String title,
     required String bodyMd,
+  });
+
+  /// Writes a note on a passage of a paper, or changes it when `note_id` is set; a change
+  /// keeps its page, quote and section.
+  Future<NoteView> savePaperNote({
+    required String paperId,
+    String? noteId,
+    required String title,
+    required String bodyMd,
+    required int page,
+    String? quote,
+    String? section,
   });
 
   /// Fills the sections from the PDF's outline, only while the paper has none.

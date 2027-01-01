@@ -420,6 +420,9 @@ sealed class Card with _$Card {
     /// How this lesson relates to it.
     required Relation relation,
     required String summaryMd,
+
+    /// On a paper's card, how the learner stands on it now; `None` while paused.
+    String? stateWords,
   }) = Card_Concept;
 
   /// A figure or animation of this lesson.
@@ -1997,6 +2000,10 @@ class NoteView {
   /// On a lecture whose course no longer holds the place: **Place not found**.
   final bool placeLost;
 
+  /// On a passage of a paper: the paper and page to open.
+  final String? paperId;
+  final int? page;
+
   const NoteView({
     required this.noteId,
     this.lectureId,
@@ -2005,6 +2012,8 @@ class NoteView {
     required this.bodyMd,
     required this.updatedAt,
     this.placeLost = false,
+    this.paperId,
+    this.page,
   });
 
   @override
@@ -2015,7 +2024,9 @@ class NoteView {
       title.hashCode ^
       bodyMd.hashCode ^
       updatedAt.hashCode ^
-      placeLost.hashCode;
+      placeLost.hashCode ^
+      paperId.hashCode ^
+      page.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2028,7 +2039,9 @@ class NoteView {
           title == other.title &&
           bodyMd == other.bodyMd &&
           updatedAt == other.updatedAt &&
-          placeLost == other.placeLost;
+          placeLost == other.placeLost &&
+          paperId == other.paperId &&
+          page == other.page;
 }
 
 enum NudgeKind {

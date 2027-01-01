@@ -347,6 +347,7 @@ impl Resolver<'_> {
                     concept: concept_row(course, view.state, id),
                     relation: relation(engine::relation_of(course, Some(lecture), id)),
                     summary_md: concept.summary.clone(),
+                    state_words: None,
                 }
             }
             "Figure" => {

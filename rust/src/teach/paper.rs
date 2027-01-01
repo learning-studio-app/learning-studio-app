@@ -42,6 +42,14 @@ impl Core {
     /// `concepts` with their topics and how the learner stands on each, in the order given,
     /// one per topic.
     pub(crate) fn paper_standings(&self, series: &str, concepts: &[String]) -> Result<Vec<Need>> {
+        let mut found = self.concept_standings(series, concepts)?;
+        let mut seen = std::collections::HashSet::new();
+        found.retain(|n| seen.insert(n.topic_id.clone()));
+        Ok(found)
+    }
+
+    /// `paper_standings` for every one of `concepts`, also two of one topic.
+    pub(crate) fn concept_standings(&self, series: &str, concepts: &[String]) -> Result<Vec<Need>> {
         self.knowing(series, |known| {
             let history = known.history();
             let seen = context::overview(&history, known.now, known.offset);
@@ -54,9 +62,6 @@ impl Core {
                 let Some(topic_id) = known.ids.get(concept_id).cloned() else {
                     continue;
                 };
-                if out.iter().any(|n| n.topic_id == topic_id) {
-                    continue;
-                }
                 let found = seen.iter().find(|t| t.topic_id == topic_id);
                 let standing = match found {
                     Some(t) if t.weak => Standing::Wrong,

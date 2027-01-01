@@ -153,12 +153,12 @@ return section(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( QuizView quiz,  String? segmentId,  int? stepNumber)?  check,TResult Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)?  stepLink,TResult Function( ConceptRow concept,  Relation relation,  String summaryMd)?  concept,TResult Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)?  figure,TResult Function( String? title,  List<String> items)?  steps,TResult Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)?  compare,TResult Function( String? language,  String code,  String? caption)?  code,TResult Function( AskResult result,  bool? planUpdated)?  result,TResult Function( List<ConceptRow> concepts,  String? chosenConceptId)?  lostMe,TResult Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)?  reviewOffer,TResult Function( int page,  String label)?  pageLink,TResult Function( String pinId,  int page,  String quote)?  passage,TResult Function( String sectionId,  String title,  int? page)?  section,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( QuizView quiz,  String? segmentId,  int? stepNumber)?  check,TResult Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)?  stepLink,TResult Function( ConceptRow concept,  Relation relation,  String summaryMd,  String? stateWords)?  concept,TResult Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)?  figure,TResult Function( String? title,  List<String> items)?  steps,TResult Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)?  compare,TResult Function( String? language,  String code,  String? caption)?  code,TResult Function( AskResult result,  bool? planUpdated)?  result,TResult Function( List<ConceptRow> concepts,  String? chosenConceptId)?  lostMe,TResult Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)?  reviewOffer,TResult Function( int page,  String label)?  pageLink,TResult Function( String pinId,  int page,  String quote)?  passage,TResult Function( String sectionId,  String title,  int? page)?  section,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case Card_Check() when check != null:
 return check(_that.quiz,_that.segmentId,_that.stepNumber);case Card_StepLink() when stepLink != null:
 return stepLink(_that.segmentId,_that.number,_that.title,_that.kind,_that.minutes,_that.done);case Card_Concept() when concept != null:
-return concept(_that.concept,_that.relation,_that.summaryMd);case Card_Figure() when figure != null:
+return concept(_that.concept,_that.relation,_that.summaryMd,_that.stateWords);case Card_Figure() when figure != null:
 return figure(_that.media,_that.stepKind,_that.caption,_that.segmentId,_that.stepNumber);case Card_Steps() when steps != null:
 return steps(_that.title,_that.items);case Card_Compare() when compare != null:
 return compare(_that.leftTitle,_that.left,_that.rightTitle,_that.right);case Card_Code() when code != null:
@@ -186,12 +186,12 @@ return section(_that.sectionId,_that.title,_that.page);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( QuizView quiz,  String? segmentId,  int? stepNumber)  check,required TResult Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)  stepLink,required TResult Function( ConceptRow concept,  Relation relation,  String summaryMd)  concept,required TResult Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)  figure,required TResult Function( String? title,  List<String> items)  steps,required TResult Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)  compare,required TResult Function( String? language,  String code,  String? caption)  code,required TResult Function( AskResult result,  bool? planUpdated)  result,required TResult Function( List<ConceptRow> concepts,  String? chosenConceptId)  lostMe,required TResult Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)  reviewOffer,required TResult Function( int page,  String label)  pageLink,required TResult Function( String pinId,  int page,  String quote)  passage,required TResult Function( String sectionId,  String title,  int? page)  section,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( QuizView quiz,  String? segmentId,  int? stepNumber)  check,required TResult Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)  stepLink,required TResult Function( ConceptRow concept,  Relation relation,  String summaryMd,  String? stateWords)  concept,required TResult Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)  figure,required TResult Function( String? title,  List<String> items)  steps,required TResult Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)  compare,required TResult Function( String? language,  String code,  String? caption)  code,required TResult Function( AskResult result,  bool? planUpdated)  result,required TResult Function( List<ConceptRow> concepts,  String? chosenConceptId)  lostMe,required TResult Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)  reviewOffer,required TResult Function( int page,  String label)  pageLink,required TResult Function( String pinId,  int page,  String quote)  passage,required TResult Function( String sectionId,  String title,  int? page)  section,}) {final _that = this;
 switch (_that) {
 case Card_Check():
 return check(_that.quiz,_that.segmentId,_that.stepNumber);case Card_StepLink():
 return stepLink(_that.segmentId,_that.number,_that.title,_that.kind,_that.minutes,_that.done);case Card_Concept():
-return concept(_that.concept,_that.relation,_that.summaryMd);case Card_Figure():
+return concept(_that.concept,_that.relation,_that.summaryMd,_that.stateWords);case Card_Figure():
 return figure(_that.media,_that.stepKind,_that.caption,_that.segmentId,_that.stepNumber);case Card_Steps():
 return steps(_that.title,_that.items);case Card_Compare():
 return compare(_that.leftTitle,_that.left,_that.rightTitle,_that.right);case Card_Code():
@@ -215,12 +215,12 @@ return section(_that.sectionId,_that.title,_that.page);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( QuizView quiz,  String? segmentId,  int? stepNumber)?  check,TResult? Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)?  stepLink,TResult? Function( ConceptRow concept,  Relation relation,  String summaryMd)?  concept,TResult? Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)?  figure,TResult? Function( String? title,  List<String> items)?  steps,TResult? Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)?  compare,TResult? Function( String? language,  String code,  String? caption)?  code,TResult? Function( AskResult result,  bool? planUpdated)?  result,TResult? Function( List<ConceptRow> concepts,  String? chosenConceptId)?  lostMe,TResult? Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)?  reviewOffer,TResult? Function( int page,  String label)?  pageLink,TResult? Function( String pinId,  int page,  String quote)?  passage,TResult? Function( String sectionId,  String title,  int? page)?  section,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( QuizView quiz,  String? segmentId,  int? stepNumber)?  check,TResult? Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)?  stepLink,TResult? Function( ConceptRow concept,  Relation relation,  String summaryMd,  String? stateWords)?  concept,TResult? Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)?  figure,TResult? Function( String? title,  List<String> items)?  steps,TResult? Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)?  compare,TResult? Function( String? language,  String code,  String? caption)?  code,TResult? Function( AskResult result,  bool? planUpdated)?  result,TResult? Function( List<ConceptRow> concepts,  String? chosenConceptId)?  lostMe,TResult? Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)?  reviewOffer,TResult? Function( int page,  String label)?  pageLink,TResult? Function( String pinId,  int page,  String quote)?  passage,TResult? Function( String sectionId,  String title,  int? page)?  section,}) {final _that = this;
 switch (_that) {
 case Card_Check() when check != null:
 return check(_that.quiz,_that.segmentId,_that.stepNumber);case Card_StepLink() when stepLink != null:
 return stepLink(_that.segmentId,_that.number,_that.title,_that.kind,_that.minutes,_that.done);case Card_Concept() when concept != null:
-return concept(_that.concept,_that.relation,_that.summaryMd);case Card_Figure() when figure != null:
+return concept(_that.concept,_that.relation,_that.summaryMd,_that.stateWords);case Card_Figure() when figure != null:
 return figure(_that.media,_that.stepKind,_that.caption,_that.segmentId,_that.stepNumber);case Card_Steps() when steps != null:
 return steps(_that.title,_that.items);case Card_Compare() when compare != null:
 return compare(_that.leftTitle,_that.left,_that.rightTitle,_that.right);case Card_Code() when code != null:
@@ -392,13 +392,15 @@ as bool,
 
 
 class Card_Concept extends Card {
-  const Card_Concept({required this.concept, required this.relation, required this.summaryMd}): super._();
+  const Card_Concept({required this.concept, required this.relation, required this.summaryMd, this.stateWords}): super._();
   
 
  final  ConceptRow concept;
 /// How this lesson relates to it.
  final  Relation relation;
  final  String summaryMd;
+/// On a paper's card, how the learner stands on it now; `None` while paused.
+ final  String? stateWords;
 
 /// Create a copy of Card
 /// with the given fields replaced by the non-null parameter values.
@@ -410,18 +412,18 @@ $Card_ConceptCopyWith<Card_Concept> get copyWith => _$Card_ConceptCopyWithImpl<C
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_Concept&&(identical(other.concept, concept) || other.concept == concept)&&(identical(other.relation, relation) || other.relation == relation)&&(identical(other.summaryMd, summaryMd) || other.summaryMd == summaryMd));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_Concept&&(identical(other.concept, concept) || other.concept == concept)&&(identical(other.relation, relation) || other.relation == relation)&&(identical(other.summaryMd, summaryMd) || other.summaryMd == summaryMd)&&(identical(other.stateWords, stateWords) || other.stateWords == stateWords));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,concept,relation,summaryMd);
+    return Object.hash(runtimeType,concept,relation,summaryMd,stateWords);
 }
 
 @override
 String toString() {
-    return 'Card.concept(concept: $concept, relation: $relation, summaryMd: $summaryMd)';
+    return 'Card.concept(concept: $concept, relation: $relation, summaryMd: $summaryMd, stateWords: $stateWords)';
 }
 
 
@@ -432,7 +434,7 @@ abstract mixin class $Card_ConceptCopyWith<$Res> implements $CardCopyWith<$Res> 
   factory $Card_ConceptCopyWith(Card_Concept value, $Res Function(Card_Concept) _then) = _$Card_ConceptCopyWithImpl;
 @useResult
 $Res call({
- ConceptRow concept, Relation relation, String summaryMd
+ ConceptRow concept, Relation relation, String summaryMd, String? stateWords
 });
 
 
@@ -449,12 +451,13 @@ class _$Card_ConceptCopyWithImpl<$Res>
 
 /// Create a copy of Card
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? concept = null,Object? relation = null,Object? summaryMd = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? concept = null,Object? relation = null,Object? summaryMd = null,Object? stateWords = freezed,}) {
   return _then(Card_Concept(
 concept: null == concept ? _self.concept : concept // ignore: cast_nullable_to_non_nullable
 as ConceptRow,relation: null == relation ? _self.relation : relation // ignore: cast_nullable_to_non_nullable
 as Relation,summaryMd: null == summaryMd ? _self.summaryMd : summaryMd // ignore: cast_nullable_to_non_nullable
-as String,
+as String,stateWords: freezed == stateWords ? _self.stateWords : stateWords // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

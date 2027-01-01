@@ -481,6 +481,36 @@ impl Studio {
         self.core.delete_note(&series_id, &note_id)
     }
 
+    /// Writes a note on a passage of a paper, or changes it when `note_id` is set; a change
+    /// keeps its page, quote and section.
+    #[allow(clippy::too_many_arguments)]
+    pub fn save_paper_note(
+        &self,
+        paper_id: String,
+        note_id: Option<String>,
+        title: String,
+        body_md: String,
+        page: u32,
+        quote: Option<String>,
+        section: Option<String>,
+    ) -> Result<NoteView> {
+        self.core.save_paper_note(
+            &paper_id,
+            note_id.as_deref(),
+            &title,
+            &body_md,
+            page,
+            quote.as_deref(),
+            section.as_deref(),
+        )
+    }
+    pub fn paper_notes(&self, paper_id: String) -> Result<Vec<NoteView>> {
+        self.core.paper_notes(&paper_id)
+    }
+    pub fn delete_paper_note(&self, paper_id: String, note_id: String) -> Result<()> {
+        self.core.delete_paper_note(&paper_id, &note_id)
+    }
+
     // ------------------------------------------------------------ settings and data
 
     // ------------------------------------------------------------ paper reader

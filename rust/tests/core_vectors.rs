@@ -5,3 +5,8 @@
 #[rustfmt::skip]
 #[path = "../core/crates/core/tests/rules.rs"]
 mod rules;
+
+/// The scripted learners in `vectors/teaching/`.
+#[rustfmt::skip]
+#[path = "../core/crates/core/tests/teach.rs"]
+mod teach;

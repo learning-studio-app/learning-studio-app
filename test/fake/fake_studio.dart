@@ -181,11 +181,38 @@ class FakeStudio implements Studio {
   Future<TodayKnowledge> todayKnowledge({required String seriesId}) async =>
       todayFacts;
 
+  /// Keeps a lesson's line in its conversation, once, as the core does.
+  BeliefLine? _kept(String page, BeliefLine? line) {
+    if (line == null || _threadOf(page).any((m) => m.textMd == line.text)) {
+      return line;
+    }
+    (threads[page] ??= []).add(
+      ThreadMessage(
+        msgId: _named(null),
+        at: _now.toIso8601String(),
+        pageId: page,
+        role: MessageRole.teacher,
+        source: MessageSource.course,
+        textMd: line.text,
+        whyConceptId: line.conceptId,
+        stopped: false,
+      ),
+    );
+    return line;
+  }
+
   @override
   Future<LessonOpening> lessonOpening({
     required String seriesId,
     required String lectureId,
-  }) async => opening;
+    required String stepId,
+  }) async {
+    for (final line in opening.lines) {
+      _kept(stepId, line);
+    }
+    _kept(stepId, opening.fluency);
+    return opening;
+  }
 
   @override
   Future<RefresherBacklog> refresherBacklog({required String seriesId}) async =>
@@ -231,7 +258,32 @@ class FakeStudio implements Studio {
     required String seriesId,
     required String lectureId,
     required String stepId,
-  }) async => stepPlans[stepId] ?? const StepPlan(checkFirst: false);
+  }) async {
+    var plan = stepPlans[stepId] ?? const StepPlan(checkFirst: false);
+    // The core names the check to try: the step's own, else the next, and
+    // none from a prediction on.
+    if (plan.checkFirst && plan.checkQuizId == null) {
+      plan = StepPlan(
+        line: plan.line,
+        returnCheck: plan.returnCheck,
+        checkFirst: true,
+        checkQuizId: _firstCheck(stepId),
+        oneMoreCheck: plan.oneMoreCheck,
+        beforeThis: plan.beforeThis,
+      );
+    }
+    _kept(stepId, plan.line);
+    return plan;
+  }
+
+  String? _firstCheck(String stepId) {
+    for (final s in segments.skipWhile((s) => s['segment_id'] != stepId)) {
+      final step = _step(s, 1);
+      if (step.prediction != null) return null;
+      if (step.quizzes.isNotEmpty) return step.quizzes.first.quizId;
+    }
+    return null;
+  }
 
   @override
   Future<BeliefLine?> beforeReveal({
@@ -240,7 +292,7 @@ class FakeStudio implements Studio {
     required String stepId,
     required String quizId,
     Confidence? confidence,
-  }) async => certaintyCheck;
+  }) async => _kept(stepId, certaintyCheck);
 
   @override
   Future<AnswerNote> answerNote({
@@ -248,7 +300,11 @@ class FakeStudio implements Studio {
     required String lectureId,
     required String stepId,
     required String quizId,
-  }) async => note;
+    required bool triedFirst,
+  }) async {
+    _kept(stepId, note.line);
+    return note;
+  }
 
   @override
   Future<void> answerNudge({
@@ -268,8 +324,11 @@ class FakeStudio implements Studio {
     required String seriesId,
     required String areaId,
     required FluencyLevel level,
+    String? lectureId,
+    String? stepId,
   }) async {
     knowledgeCalls.add('declareFluency $areaId ${level.name}');
+    if (stepId != null) _kept(stepId, fluencyReply);
     return fluencyReply;
   }
 
@@ -287,11 +346,13 @@ class FakeStudio implements Studio {
   }) async => knowledgeCalls.add('answerMismatch $areaId ${reply.name}');
 
   @override
-  Future<BeliefLine?> lostMeNote({
+  Future<HelpNote?> lostMeNote({
     required String seriesId,
     required String lectureId,
     required String stepId,
-  }) async => helpNote;
+  }) async => helpNote == null
+      ? null
+      : HelpNote(line: helpNote!, kind: HelpKind.shortBridge);
 
   @override
   Future<BeliefLine?> recapNudge({

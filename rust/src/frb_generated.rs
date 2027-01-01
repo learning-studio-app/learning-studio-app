@@ -307,6 +307,7 @@ fn wire__crate__api__studio__Studio_answer_note_impl(
             let api_lecture_id = <String>::sse_decode(&mut deserializer);
             let api_step_id = <String>::sse_decode(&mut deserializer);
             let api_quiz_id = <String>::sse_decode(&mut deserializer);
+            let api_tried_first = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::types::StudioError>((move || {
@@ -330,6 +331,7 @@ fn wire__crate__api__studio__Studio_answer_note_impl(
                         api_lecture_id,
                         api_step_id,
                         api_quiz_id,
+                        api_tried_first,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -1039,6 +1041,8 @@ fn wire__crate__api__studio__Studio_declare_fluency_impl(
             let api_series_id = <String>::sse_decode(&mut deserializer);
             let api_area_id = <String>::sse_decode(&mut deserializer);
             let api_level = <crate::api::types::FluencyLevel>::sse_decode(&mut deserializer);
+            let api_lecture_id = <Option<String>>::sse_decode(&mut deserializer);
+            let api_step_id = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::types::StudioError>((move || {
@@ -1061,6 +1065,8 @@ fn wire__crate__api__studio__Studio_declare_fluency_impl(
                         api_series_id,
                         api_area_id,
                         api_level,
+                        api_lecture_id,
+                        api_step_id,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -1971,6 +1977,7 @@ fn wire__crate__api__studio__Studio_lesson_opening_impl(
             >>::sse_decode(&mut deserializer);
             let api_series_id = <String>::sse_decode(&mut deserializer);
             let api_lecture_id = <String>::sse_decode(&mut deserializer);
+            let api_step_id = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::types::StudioError>((move || {
@@ -1992,6 +1999,7 @@ fn wire__crate__api__studio__Studio_lesson_opening_impl(
                         &*api_that_guard,
                         api_series_id,
                         api_lecture_id,
+                        api_step_id,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -5240,9 +5248,13 @@ impl SseDecode for crate::api::types::AnswerNote {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_line = <Option<crate::api::types::BeliefLine>>::sse_decode(deserializer);
         let mut var_foldExplanation = <bool>::sse_decode(deserializer);
+        let mut var_dropOneMoreCheck = <bool>::sse_decode(deserializer);
+        let mut var_bridgeMd = <Option<String>>::sse_decode(deserializer);
         return crate::api::types::AnswerNote {
             line: var_line,
             fold_explanation: var_foldExplanation,
+            drop_one_more_check: var_dropOneMoreCheck,
+            bridge_md: var_bridgeMd,
         };
     }
 }
@@ -6023,6 +6035,34 @@ impl SseDecode for crate::api::types::GapView {
             ops: var_ops,
             opened_at: var_openedAt,
             resolved_at: var_resolvedAt,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::HelpKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::types::HelpKind::SteppingBack,
+            1 => crate::api::types::HelpKind::ShortBridge,
+            2 => crate::api::types::HelpKind::WarmUp,
+            3 => crate::api::types::HelpKind::Detour,
+            4 => crate::api::types::HelpKind::AnotherWay,
+            5 => crate::api::types::HelpKind::Hint,
+            _ => unreachable!("Invalid variant for HelpKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::HelpNote {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_line = <crate::api::types::BeliefLine>::sse_decode(deserializer);
+        let mut var_kind = <crate::api::types::HelpKind>::sse_decode(deserializer);
+        return crate::api::types::HelpNote {
+            line: var_line,
+            kind: var_kind,
         };
     }
 }
@@ -6849,6 +6889,7 @@ impl SseDecode for crate::api::types::NudgeKind {
             0 => crate::api::types::NudgeKind::CheckCertainty,
             1 => crate::api::types::NudgeKind::Default,
             2 => crate::api::types::NudgeKind::Plan,
+            3 => crate::api::types::NudgeKind::FewerChoices,
             _ => unreachable!("Invalid variant for NudgeKind: {}", inner),
         };
     }
@@ -7117,6 +7158,17 @@ impl SseDecode for Option<crate::api::types::GapView> {
     }
 }
 
+impl SseDecode for Option<crate::api::types::HelpNote> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::types::HelpNote>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<i32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7155,6 +7207,17 @@ impl SseDecode for Option<crate::api::types::ModelTag> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::types::ModelTag>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::types::NudgeKind> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::types::NudgeKind>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -7940,6 +8003,7 @@ impl SseDecode for crate::api::types::RefresherCard {
         let mut var_minutes = <u32>::sse_decode(deserializer);
         let mut var_note = <String>::sse_decode(deserializer);
         let mut var_group = <crate::api::types::RefresherGroup>::sse_decode(deserializer);
+        let mut var_doneAt = <Option<String>>::sse_decode(deserializer);
         return crate::api::types::RefresherCard {
             refresher_id: var_refresherId,
             topic_id: var_topicId,
@@ -7948,6 +8012,7 @@ impl SseDecode for crate::api::types::RefresherCard {
             minutes: var_minutes,
             note: var_note,
             group: var_group,
+            done_at: var_doneAt,
         };
     }
 }
@@ -7983,11 +8048,13 @@ impl SseDecode for crate::api::types::RefresherRun {
         let mut var_refresher = <crate::api::types::RefresherCard>::sse_decode(deserializer);
         let mut var_bridgeMd = <String>::sse_decode(deserializer);
         let mut var_checks = <Vec<crate::api::types::ConceptQuestion>>::sse_decode(deserializer);
+        let mut var_nextCheck = <u32>::sse_decode(deserializer);
         let mut var_lectureId = <Option<String>>::sse_decode(deserializer);
         return crate::api::types::RefresherRun {
             refresher: var_refresher,
             bridge_md: var_bridgeMd,
             checks: var_checks,
+            next_check: var_nextCheck,
             lecture_id: var_lectureId,
         };
     }
@@ -8182,6 +8249,7 @@ impl SseDecode for crate::api::types::StepPlan {
         let mut var_returnCheck =
             <Option<crate::api::types::ConceptQuestion>>::sse_decode(deserializer);
         let mut var_checkFirst = <bool>::sse_decode(deserializer);
+        let mut var_checkQuizId = <Option<String>>::sse_decode(deserializer);
         let mut var_oneMoreCheck =
             <Option<crate::api::types::ConceptQuestion>>::sse_decode(deserializer);
         let mut var_beforeThis = <Option<crate::api::types::Bridge>>::sse_decode(deserializer);
@@ -8189,6 +8257,7 @@ impl SseDecode for crate::api::types::StepPlan {
             line: var_line,
             return_check: var_returnCheck,
             check_first: var_checkFirst,
+            check_quiz_id: var_checkQuizId,
             one_more_check: var_oneMoreCheck,
             before_this: var_beforeThis,
         };
@@ -8291,10 +8360,12 @@ impl SseDecode for crate::api::types::SubjectFluency {
         let mut var_areaId = <String>::sse_decode(deserializer);
         let mut var_title = <String>::sse_decode(deserializer);
         let mut var_declared = <crate::api::types::FluencyLevel>::sse_decode(deserializer);
+        let mut var_shown = <crate::api::types::FluencyLevel>::sse_decode(deserializer);
         return crate::api::types::SubjectFluency {
             area_id: var_areaId,
             title: var_title,
             declared: var_declared,
+            shown: var_shown,
         };
     }
 }
@@ -8341,6 +8412,7 @@ impl SseDecode for crate::api::types::ThreadMessage {
         let mut var_stopped = <bool>::sse_decode(deserializer);
         let mut var_retryQuestionId = <Option<String>>::sse_decode(deserializer);
         let mut var_cards = <Vec<crate::api::types::Card>>::sse_decode(deserializer);
+        let mut var_whyConceptId = <Option<String>>::sse_decode(deserializer);
         let mut var_suggestions = <Vec<String>>::sse_decode(deserializer);
         return crate::api::types::ThreadMessage {
             msg_id: var_msgId,
@@ -8357,6 +8429,7 @@ impl SseDecode for crate::api::types::ThreadMessage {
             stopped: var_stopped,
             retry_question_id: var_retryQuestionId,
             cards: var_cards,
+            why_concept_id: var_whyConceptId,
             suggestions: var_suggestions,
         };
     }
@@ -8402,11 +8475,13 @@ impl SseDecode for crate::api::types::TodayKnowledge {
             <Option<crate::api::types::RefresherCard>>::sse_decode(deserializer);
         let mut var_refresherFilled = <bool>::sse_decode(deserializer);
         let mut var_waiting = <u32>::sse_decode(deserializer);
+        let mut var_nudge = <Option<crate::api::types::NudgeKind>>::sse_decode(deserializer);
         return crate::api::types::TodayKnowledge {
             line: var_line,
             refresher: var_refresher,
             refresher_filled: var_refresherFilled,
             waiting: var_waiting,
+            nudge: var_nudge,
         };
     }
 }
@@ -8465,6 +8540,8 @@ impl SseDecode for crate::api::types::TopicBelief {
         let mut var_areaId = <String>::sse_decode(deserializer);
         let mut var_areaTitle = <String>::sse_decode(deserializer);
         let mut var_state = <crate::api::types::TopicStanding>::sse_decode(deserializer);
+        let mut var_weak = <bool>::sse_decode(deserializer);
+        let mut var_mixUp = <bool>::sse_decode(deserializer);
         let mut var_declared = <crate::api::types::FluencyLevel>::sse_decode(deserializer);
         let mut var_shown = <crate::api::types::FluencyLevel>::sse_decode(deserializer);
         let mut var_recallNow = <Option<f64>>::sse_decode(deserializer);
@@ -8476,6 +8553,8 @@ impl SseDecode for crate::api::types::TopicBelief {
             area_id: var_areaId,
             area_title: var_areaTitle,
             state: var_state,
+            weak: var_weak,
+            mix_up: var_mixUp,
             declared: var_declared,
             shown: var_shown,
             recall_now: var_recallNow,
@@ -8951,6 +9030,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::AnswerNote {
         [
             self.line.into_into_dart().into_dart(),
             self.fold_explanation.into_into_dart().into_dart(),
+            self.drop_one_more_check.into_into_dart().into_dart(),
+            self.bridge_md.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -9859,6 +9940,46 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::GapView> for crate::ap
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::HelpKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::SteppingBack => 0.into_dart(),
+            Self::ShortBridge => 1.into_dart(),
+            Self::WarmUp => 2.into_dart(),
+            Self::Detour => 3.into_dart(),
+            Self::AnotherWay => 4.into_dart(),
+            Self::Hint => 5.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::HelpKind {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::HelpKind>
+    for crate::api::types::HelpKind
+{
+    fn into_into_dart(self) -> crate::api::types::HelpKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::HelpNote {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.line.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::HelpNote {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::HelpNote>
+    for crate::api::types::HelpNote
+{
+    fn into_into_dart(self) -> crate::api::types::HelpNote {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::HostClass {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -10263,6 +10384,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::NudgeKind {
             Self::CheckCertainty => 0.into_dart(),
             Self::Default => 1.into_dart(),
             Self::Plan => 2.into_dart(),
+            Self::FewerChoices => 3.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -11095,6 +11217,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::RefresherCard {
             self.minutes.into_into_dart().into_dart(),
             self.note.into_into_dart().into_dart(),
             self.group.into_into_dart().into_dart(),
+            self.done_at.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11160,6 +11283,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::RefresherRun {
             self.refresher.into_into_dart().into_dart(),
             self.bridge_md.into_into_dart().into_dart(),
             self.checks.into_into_dart().into_dart(),
+            self.next_check.into_into_dart().into_dart(),
             self.lecture_id.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -11411,6 +11535,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::StepPlan {
             self.line.into_into_dart().into_dart(),
             self.return_check.into_into_dart().into_dart(),
             self.check_first.into_into_dart().into_dart(),
+            self.check_quiz_id.into_into_dart().into_dart(),
             self.one_more_check.into_into_dart().into_dart(),
             self.before_this.into_into_dart().into_dart(),
         ]
@@ -11528,6 +11653,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::SubjectFluency {
             self.area_id.into_into_dart().into_dart(),
             self.title.into_into_dart().into_dart(),
             self.declared.into_into_dart().into_dart(),
+            self.shown.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11604,6 +11730,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::ThreadMessage {
             self.stopped.into_into_dart().into_dart(),
             self.retry_question_id.into_into_dart().into_dart(),
             self.cards.into_into_dart().into_dart(),
+            self.why_concept_id.into_into_dart().into_dart(),
             self.suggestions.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -11673,6 +11800,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::TodayKnowledge {
             self.refresher.into_into_dart().into_dart(),
             self.refresher_filled.into_into_dart().into_dart(),
             self.waiting.into_into_dart().into_dart(),
+            self.nudge.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11745,6 +11873,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::TopicBelief {
             self.area_id.into_into_dart().into_dart(),
             self.area_title.into_into_dart().into_dart(),
             self.state.into_into_dart().into_dart(),
+            self.weak.into_into_dart().into_dart(),
+            self.mix_up.into_into_dart().into_dart(),
             self.declared.into_into_dart().into_dart(),
             self.shown.into_into_dart().into_dart(),
             self.recall_now.into_into_dart().into_dart(),
@@ -12001,6 +12131,8 @@ impl SseEncode for crate::api::types::AnswerNote {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<crate::api::types::BeliefLine>>::sse_encode(self.line, serializer);
         <bool>::sse_encode(self.fold_explanation, serializer);
+        <bool>::sse_encode(self.drop_one_more_check, serializer);
+        <Option<String>>::sse_encode(self.bridge_md, serializer);
     }
 }
 
@@ -12598,6 +12730,34 @@ impl SseEncode for crate::api::types::GapView {
         <Vec<crate::api::types::GapOp>>::sse_encode(self.ops, serializer);
         <String>::sse_encode(self.opened_at, serializer);
         <Option<String>>::sse_encode(self.resolved_at, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::HelpKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::types::HelpKind::SteppingBack => 0,
+                crate::api::types::HelpKind::ShortBridge => 1,
+                crate::api::types::HelpKind::WarmUp => 2,
+                crate::api::types::HelpKind::Detour => 3,
+                crate::api::types::HelpKind::AnotherWay => 4,
+                crate::api::types::HelpKind::Hint => 5,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::types::HelpNote {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::types::BeliefLine>::sse_encode(self.line, serializer);
+        <crate::api::types::HelpKind>::sse_encode(self.kind, serializer);
     }
 }
 
@@ -13267,6 +13427,7 @@ impl SseEncode for crate::api::types::NudgeKind {
                 crate::api::types::NudgeKind::CheckCertainty => 0,
                 crate::api::types::NudgeKind::Default => 1,
                 crate::api::types::NudgeKind::Plan => 2,
+                crate::api::types::NudgeKind::FewerChoices => 3,
                 _ => {
                     unimplemented!("");
                 }
@@ -13505,6 +13666,16 @@ impl SseEncode for Option<crate::api::types::GapView> {
     }
 }
 
+impl SseEncode for Option<crate::api::types::HelpNote> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::types::HelpNote>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<i32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -13541,6 +13712,16 @@ impl SseEncode for Option<crate::api::types::ModelTag> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::types::ModelTag>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::types::NudgeKind> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::types::NudgeKind>::sse_encode(value, serializer);
         }
     }
 }
@@ -14176,6 +14357,7 @@ impl SseEncode for crate::api::types::RefresherCard {
         <u32>::sse_encode(self.minutes, serializer);
         <String>::sse_encode(self.note, serializer);
         <crate::api::types::RefresherGroup>::sse_encode(self.group, serializer);
+        <Option<String>>::sse_encode(self.done_at, serializer);
     }
 }
 
@@ -14218,6 +14400,7 @@ impl SseEncode for crate::api::types::RefresherRun {
         <crate::api::types::RefresherCard>::sse_encode(self.refresher, serializer);
         <String>::sse_encode(self.bridge_md, serializer);
         <Vec<crate::api::types::ConceptQuestion>>::sse_encode(self.checks, serializer);
+        <u32>::sse_encode(self.next_check, serializer);
         <Option<String>>::sse_encode(self.lecture_id, serializer);
     }
 }
@@ -14379,6 +14562,7 @@ impl SseEncode for crate::api::types::StepPlan {
         <Option<crate::api::types::BeliefLine>>::sse_encode(self.line, serializer);
         <Option<crate::api::types::ConceptQuestion>>::sse_encode(self.return_check, serializer);
         <bool>::sse_encode(self.check_first, serializer);
+        <Option<String>>::sse_encode(self.check_quiz_id, serializer);
         <Option<crate::api::types::ConceptQuestion>>::sse_encode(self.one_more_check, serializer);
         <Option<crate::api::types::Bridge>>::sse_encode(self.before_this, serializer);
     }
@@ -14451,6 +14635,7 @@ impl SseEncode for crate::api::types::SubjectFluency {
         <String>::sse_encode(self.area_id, serializer);
         <String>::sse_encode(self.title, serializer);
         <crate::api::types::FluencyLevel>::sse_encode(self.declared, serializer);
+        <crate::api::types::FluencyLevel>::sse_encode(self.shown, serializer);
     }
 }
 
@@ -14496,6 +14681,7 @@ impl SseEncode for crate::api::types::ThreadMessage {
         <bool>::sse_encode(self.stopped, serializer);
         <Option<String>>::sse_encode(self.retry_question_id, serializer);
         <Vec<crate::api::types::Card>>::sse_encode(self.cards, serializer);
+        <Option<String>>::sse_encode(self.why_concept_id, serializer);
         <Vec<String>>::sse_encode(self.suggestions, serializer);
     }
 }
@@ -14534,6 +14720,7 @@ impl SseEncode for crate::api::types::TodayKnowledge {
         <Option<crate::api::types::RefresherCard>>::sse_encode(self.refresher, serializer);
         <bool>::sse_encode(self.refresher_filled, serializer);
         <u32>::sse_encode(self.waiting, serializer);
+        <Option<crate::api::types::NudgeKind>>::sse_encode(self.nudge, serializer);
     }
 }
 
@@ -14581,6 +14768,8 @@ impl SseEncode for crate::api::types::TopicBelief {
         <String>::sse_encode(self.area_id, serializer);
         <String>::sse_encode(self.area_title, serializer);
         <crate::api::types::TopicStanding>::sse_encode(self.state, serializer);
+        <bool>::sse_encode(self.weak, serializer);
+        <bool>::sse_encode(self.mix_up, serializer);
         <crate::api::types::FluencyLevel>::sse_encode(self.declared, serializer);
         <crate::api::types::FluencyLevel>::sse_encode(self.shown, serializer);
         <Option<f64>>::sse_encode(self.recall_now, serializer);

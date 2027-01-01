@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -58,10 +58,25 @@ class AnswerNote {
   /// Fold the step's explanation under **Show the explanation**.
   final bool foldExplanation;
 
-  const AnswerNote({this.line, required this.foldExplanation});
+  /// U7: leave out the step's **One more check**.
+  final bool dropOneMoreCheck;
+
+  /// The short version to show under the result, after a return.
+  final String? bridgeMd;
+
+  const AnswerNote({
+    this.line,
+    required this.foldExplanation,
+    this.dropOneMoreCheck = false,
+    this.bridgeMd,
+  });
 
   @override
-  int get hashCode => line.hashCode ^ foldExplanation.hashCode;
+  int get hashCode =>
+      line.hashCode ^
+      foldExplanation.hashCode ^
+      dropOneMoreCheck.hashCode ^
+      bridgeMd.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -69,7 +84,9 @@ class AnswerNote {
       other is AnswerNote &&
           runtimeType == other.runtimeType &&
           line == other.line &&
-          foldExplanation == other.foldExplanation;
+          foldExplanation == other.foldExplanation &&
+          dropOneMoreCheck == other.dropOneMoreCheck &&
+          bridgeMd == other.bridgeMd;
 }
 
 class AppSettings {
@@ -1287,6 +1304,28 @@ class GapView {
           resolvedAt == other.resolvedAt;
 }
 
+/// The kinds of help the teacher keeps count of.
+enum HelpKind { steppingBack, shortBridge, warmUp, detour, anotherWay, hint }
+
+/// H1, and the help to list first.
+class HelpNote {
+  final BeliefLine line;
+  final HelpKind kind;
+
+  const HelpNote({required this.line, required this.kind});
+
+  @override
+  int get hashCode => line.hashCode ^ kind.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HelpNote &&
+          runtimeType == other.runtimeType &&
+          line == other.line &&
+          kind == other.kind;
+}
+
 enum HostClass { thisDevice, yourNetwork, internet }
 
 class LectureDetail {
@@ -1815,6 +1854,9 @@ enum NudgeKind {
 
   /// N-plan.
   plan,
+
+  /// N-one.
+  fewerChoices,
 }
 
 enum NudgeReply { taken, declined, ignored }
@@ -2800,6 +2842,9 @@ class RefresherCard {
   final String note;
   final RefresherGroup group;
 
+  /// ISO 8601, on a done one.
+  final String? doneAt;
+
   const RefresherCard({
     required this.refresherId,
     required this.topicId,
@@ -2808,6 +2853,7 @@ class RefresherCard {
     required this.minutes,
     required this.note,
     required this.group,
+    this.doneAt,
   });
 
   @override
@@ -2818,7 +2864,8 @@ class RefresherCard {
       title.hashCode ^
       minutes.hashCode ^
       note.hashCode ^
-      group.hashCode;
+      group.hashCode ^
+      doneAt.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2831,7 +2878,8 @@ class RefresherCard {
           title == other.title &&
           minutes == other.minutes &&
           note == other.note &&
-          group == other.group;
+          group == other.group &&
+          doneAt == other.doneAt;
 }
 
 enum RefresherChoice { later, dontSuggest }
@@ -2845,6 +2893,9 @@ class RefresherRun {
   /// One to three, in order.
   final List<ConceptQuestion> checks;
 
+  /// Where to go on in `checks`; their length when only the closing line is left.
+  final int nextCheck;
+
   /// For **Back to `<Lxx>`**.
   final String? lectureId;
 
@@ -2852,6 +2903,7 @@ class RefresherRun {
     required this.refresher,
     required this.bridgeMd,
     required this.checks,
+    this.nextCheck = 0,
     this.lectureId,
   });
 
@@ -2860,6 +2912,7 @@ class RefresherRun {
       refresher.hashCode ^
       bridgeMd.hashCode ^
       checks.hashCode ^
+      nextCheck.hashCode ^
       lectureId.hashCode;
 
   @override
@@ -2870,6 +2923,7 @@ class RefresherRun {
           refresher == other.refresher &&
           bridgeMd == other.bridgeMd &&
           checks == other.checks &&
+          nextCheck == other.nextCheck &&
           lectureId == other.lectureId;
 }
 
@@ -3151,6 +3205,9 @@ class StepPlan {
   /// Offer **Try the check** before the explanation.
   final bool checkFirst;
 
+  /// The course check **Try the check** puts first; set with `check_first`.
+  final String? checkQuizId;
+
   /// S3: **One more check** is filled, Continue is text.
   final ConceptQuestion? oneMoreCheck;
 
@@ -3161,6 +3218,7 @@ class StepPlan {
     this.line,
     this.returnCheck,
     required this.checkFirst,
+    this.checkQuizId,
     this.oneMoreCheck,
     this.beforeThis,
   });
@@ -3170,6 +3228,7 @@ class StepPlan {
       line.hashCode ^
       returnCheck.hashCode ^
       checkFirst.hashCode ^
+      checkQuizId.hashCode ^
       oneMoreCheck.hashCode ^
       beforeThis.hashCode;
 
@@ -3181,6 +3240,7 @@ class StepPlan {
           line == other.line &&
           returnCheck == other.returnCheck &&
           checkFirst == other.checkFirst &&
+          checkQuizId == other.checkQuizId &&
           oneMoreCheck == other.oneMoreCheck &&
           beforeThis == other.beforeThis;
 }
@@ -3350,14 +3410,19 @@ class SubjectFluency {
   /// `Unsaid` is **Not sure** or not asked.
   final FluencyLevel declared;
 
+  /// `Unsaid` until six answers without help.
+  final FluencyLevel shown;
+
   const SubjectFluency({
     required this.areaId,
     required this.title,
     required this.declared,
+    this.shown = FluencyLevel.unsaid,
   });
 
   @override
-  int get hashCode => areaId.hashCode ^ title.hashCode ^ declared.hashCode;
+  int get hashCode =>
+      areaId.hashCode ^ title.hashCode ^ declared.hashCode ^ shown.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3366,7 +3431,8 @@ class SubjectFluency {
           runtimeType == other.runtimeType &&
           areaId == other.areaId &&
           title == other.title &&
-          declared == other.declared;
+          declared == other.declared &&
+          shown == other.shown;
 }
 
 /// A scripted line, assembled from authored course text and engine state.
@@ -3424,6 +3490,9 @@ class ThreadMessage {
   /// Validated cards shown under the text, with their current state (R24.2).
   final List<Card> cards;
 
+  /// **Why this?** for a teacher line about one topic (R30): pass it to `why_this`.
+  final String? whyConceptId;
+
   /// What the learner might say next, as a model offered it; at most 3.
   final List<String> suggestions;
 
@@ -3442,6 +3511,7 @@ class ThreadMessage {
     required this.stopped,
     this.retryQuestionId,
     this.cards = const [],
+    this.whyConceptId,
     this.suggestions = const [],
   });
 
@@ -3461,6 +3531,7 @@ class ThreadMessage {
       stopped.hashCode ^
       retryQuestionId.hashCode ^
       cards.hashCode ^
+      whyConceptId.hashCode ^
       suggestions.hashCode;
 
   @override
@@ -3482,6 +3553,7 @@ class ThreadMessage {
           stopped == other.stopped &&
           retryQuestionId == other.retryQuestionId &&
           cards == other.cards &&
+          whyConceptId == other.whyConceptId &&
           suggestions == other.suggestions;
 }
 
@@ -3526,11 +3598,15 @@ class TodayKnowledge {
   /// For "Refreshers · N".
   final int waiting;
 
+  /// The line is a nudge: report what the learner did with `answer_nudge`.
+  final NudgeKind? nudge;
+
   const TodayKnowledge({
     this.line,
     this.refresher,
     required this.refresherFilled,
     required this.waiting,
+    this.nudge,
   });
 
   @override
@@ -3538,7 +3614,8 @@ class TodayKnowledge {
       line.hashCode ^
       refresher.hashCode ^
       refresherFilled.hashCode ^
-      waiting.hashCode;
+      waiting.hashCode ^
+      nudge.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3548,7 +3625,8 @@ class TodayKnowledge {
           line == other.line &&
           refresher == other.refresher &&
           refresherFilled == other.refresherFilled &&
-          waiting == other.waiting;
+          waiting == other.waiting &&
+          nudge == other.nudge;
 }
 
 enum TodayStage { firstRun, midLesson, betweenLessons, complete }
@@ -3642,6 +3720,12 @@ class TopicBelief {
   /// From the course's `areas.json`, or the area id.
   final String areaTitle;
   final TopicStanding state;
+
+  /// Wrong on several days, and lately.
+  final bool weak;
+
+  /// Wrong when sure more than once.
+  final bool mixUp;
   final FluencyLevel declared;
   final FluencyLevel shown;
 
@@ -3658,6 +3742,8 @@ class TopicBelief {
     required this.areaId,
     required this.areaTitle,
     required this.state,
+    this.weak = false,
+    this.mixUp = false,
     required this.declared,
     required this.shown,
     this.recallNow,
@@ -3672,6 +3758,8 @@ class TopicBelief {
       areaId.hashCode ^
       areaTitle.hashCode ^
       state.hashCode ^
+      weak.hashCode ^
+      mixUp.hashCode ^
       declared.hashCode ^
       shown.hashCode ^
       recallNow.hashCode ^
@@ -3688,6 +3776,8 @@ class TopicBelief {
           areaId == other.areaId &&
           areaTitle == other.areaTitle &&
           state == other.state &&
+          weak == other.weak &&
+          mixUp == other.mixUp &&
           declared == other.declared &&
           shown == other.shown &&
           recallNow == other.recallNow &&

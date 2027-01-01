@@ -144,6 +144,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GapView dco_decode_box_autoadd_gap_view(dynamic raw);
 
   @protected
+  HelpNote dco_decode_box_autoadd_help_note(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_i_32(dynamic raw);
 
   @protected
@@ -154,6 +157,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ModelTag dco_decode_box_autoadd_model_tag(dynamic raw);
+
+  @protected
+  NudgeKind dco_decode_box_autoadd_nudge_kind(dynamic raw);
 
   @protected
   OpenSteps dco_decode_box_autoadd_open_steps(dynamic raw);
@@ -313,6 +319,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GapView dco_decode_gap_view(dynamic raw);
+
+  @protected
+  HelpKind dco_decode_help_kind(dynamic raw);
+
+  @protected
+  HelpNote dco_decode_help_note(dynamic raw);
 
   @protected
   HostClass dco_decode_host_class(dynamic raw);
@@ -543,6 +555,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GapView? dco_decode_opt_box_autoadd_gap_view(dynamic raw);
 
   @protected
+  HelpNote? dco_decode_opt_box_autoadd_help_note(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
 
   @protected
@@ -553,6 +568,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ModelTag? dco_decode_opt_box_autoadd_model_tag(dynamic raw);
+
+  @protected
+  NudgeKind? dco_decode_opt_box_autoadd_nudge_kind(dynamic raw);
 
   @protected
   OpenSteps? dco_decode_opt_box_autoadd_open_steps(dynamic raw);
@@ -947,6 +965,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GapView sse_decode_box_autoadd_gap_view(SseDeserializer deserializer);
 
   @protected
+  HelpNote sse_decode_box_autoadd_help_note(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
@@ -957,6 +978,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ModelTag sse_decode_box_autoadd_model_tag(SseDeserializer deserializer);
+
+  @protected
+  NudgeKind sse_decode_box_autoadd_nudge_kind(SseDeserializer deserializer);
 
   @protected
   OpenSteps sse_decode_box_autoadd_open_steps(SseDeserializer deserializer);
@@ -1132,6 +1156,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GapView sse_decode_gap_view(SseDeserializer deserializer);
+
+  @protected
+  HelpKind sse_decode_help_kind(SseDeserializer deserializer);
+
+  @protected
+  HelpNote sse_decode_help_note(SseDeserializer deserializer);
 
   @protected
   HostClass sse_decode_host_class(SseDeserializer deserializer);
@@ -1404,6 +1434,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GapView? sse_decode_opt_box_autoadd_gap_view(SseDeserializer deserializer);
 
   @protected
+  HelpNote? sse_decode_opt_box_autoadd_help_note(SseDeserializer deserializer);
+
+  @protected
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
@@ -1418,6 +1451,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ModelTag? sse_decode_opt_box_autoadd_model_tag(SseDeserializer deserializer);
+
+  @protected
+  NudgeKind? sse_decode_opt_box_autoadd_nudge_kind(
+    SseDeserializer deserializer,
+  );
 
   @protected
   OpenSteps? sse_decode_opt_box_autoadd_open_steps(
@@ -1878,6 +1916,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_gap_view(GapView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_help_note(
+    HelpNote self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -1895,6 +1939,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_model_tag(
     ModelTag self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_nudge_kind(
+    NudgeKind self,
     SseSerializer serializer,
   );
 
@@ -2137,6 +2187,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_gap_view(GapView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_help_kind(HelpKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_help_note(HelpNote self, SseSerializer serializer);
 
   @protected
   void sse_encode_host_class(HostClass self, SseSerializer serializer);
@@ -2472,6 +2528,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_help_note(
+    HelpNote? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
 
   @protected
@@ -2489,6 +2551,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_model_tag(
     ModelTag? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_nudge_kind(
+    NudgeKind? self,
     SseSerializer serializer,
   );
 

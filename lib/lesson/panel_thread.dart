@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart' hide Card;
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../cards/card_view.dart';
+import '../knowledge/why_this.dart';
 import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
@@ -952,6 +953,14 @@ class _TeacherMessageState extends State<_TeacherMessage> {
                 study: study,
                 message: m,
                 card: card,
+              ),
+            ),
+          if (m.whyConceptId case final concept?)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: LinkText(
+                'Why this?',
+                onTap: () => showWhyThis(context, study.seriesId, concept),
               ),
             ),
           if (m.stopped) Text('stopped', style: context.text.small),

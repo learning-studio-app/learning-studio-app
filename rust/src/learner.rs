@@ -43,7 +43,7 @@ pub(crate) const NO_OFFSET: i32 = i32::MIN;
 
 /// The core's files in the app's own storage: `learner_repo/` and `local/` under the
 /// learner's root.
-struct LearnerFiles<'a> {
+pub(crate) struct LearnerFiles<'a> {
     root: &'a Path,
     faults: &'a Faults,
 }
@@ -154,7 +154,7 @@ fn area_of(concept_id: &str) -> &str {
 
 /// R30.1: each concept of the course gets a topic, or a link to the topic that already has
 /// its id. Returns concept to topic.
-fn course_topics(
+pub(crate) fn course_topics(
     files: &mut LearnerFiles,
     series: &str,
     course: &Course,
@@ -225,7 +225,7 @@ struct Record {
 }
 
 /// Crockford base32 of the time and a hash of the record, so ids sort by time.
-fn event_id(at: i64, key: &str) -> String {
+pub(crate) fn event_id(at: i64, key: &str) -> String {
     const DIGITS: &[u8] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
     let mut out: Vec<u8> = (0..10)
         .rev()
@@ -236,7 +236,7 @@ fn event_id(at: i64, key: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-fn confidence(name: Option<&str>) -> proto::Confidence {
+pub(crate) fn confidence(name: Option<&str>) -> proto::Confidence {
     match name {
         Some("low") => proto::Confidence::Low,
         Some("medium") => proto::Confidence::Medium,
@@ -501,7 +501,7 @@ fn prediction_records(all: &Value, series: &str, from: &str) -> Vec<Record> {
 }
 
 impl Core {
-    fn learner_files(&self) -> LearnerFiles<'_> {
+    pub(crate) fn learner_files(&self) -> LearnerFiles<'_> {
         LearnerFiles {
             root: &self.layout.root,
             faults: &self.faults,
@@ -530,11 +530,11 @@ impl Core {
         self.utc_offset.store(minutes, Ordering::Relaxed);
     }
 
-    fn utc_offset(&self) -> Option<i32> {
+    pub(crate) fn utc_offset(&self) -> Option<i32> {
         Some(self.utc_offset.load(Ordering::Relaxed)).filter(|m| *m != NO_OFFSET)
     }
 
-    fn source(&self) -> learning_studio_core::Result<Source> {
+    pub(crate) fn source(&self) -> learning_studio_core::Result<Source> {
         Ok(Source {
             device_id: self.device_id()?,
             client: "app".to_string(),
@@ -834,8 +834,15 @@ impl Core {
                 }
                 beliefs
             });
+        let weak = {
+            let params = Params::default();
+            let history = History::new(&events, &topics, &params);
+            let weak = topics.iter().filter(|t| history.is_weak(&t.topic_id, now));
+            weak.map(|t| t.topic_id.clone()).collect()
+        };
         Ok(Believed {
             beliefs,
+            weak,
             topics: topics
                 .into_iter()
                 .map(|t| (t.topic_id.clone(), t))
@@ -875,7 +882,7 @@ impl Core {
 }
 
 /// Subject titles from the course's optional `areas.json`, named by `files.areas`.
-fn area_titles(installed: &Installed) -> BTreeMap<String, String> {
+pub(crate) fn area_titles(installed: &Installed) -> BTreeMap<String, String> {
     let json = |path: &str| -> Option<Value> {
         let bytes = crate::download::read_dir_file(&installed.dir, path)?;
         serde_json::from_slice(&bytes).ok()
@@ -894,6 +901,8 @@ struct Believed {
     topics: HashMap<String, Topic>,
     events: HashMap<String, Event>,
     areas: BTreeMap<String, String>,
+    /// Topics that have gone wrong on several days, and lately.
+    weak: HashSet<String>,
     /// By series id, which is what events name.
     courses: Vec<(String, Arc<Installed>)>,
 }
@@ -914,6 +923,8 @@ impl Believed {
                 .cloned()
                 .unwrap_or_else(|| area_id.clone()),
             area_id,
+            weak: self.weak.contains(topic_id),
+            mix_up: self.beliefs.mix_ups.iter().any(|m| m.topic_id == topic_id),
             state: belief.map_or(TopicStanding::NotSeen, |b| standing(b.state())),
             declared: area.map_or(FluencyLevel::Unsaid, |a| fluency(a.declared)),
             shown: area.map_or(FluencyLevel::Unsaid, |a| fluency(a.shown)),
@@ -1019,7 +1030,7 @@ fn standing(state: proto::TopicState) -> TopicStanding {
     }
 }
 
-fn fluency(level: proto::Fluency) -> FluencyLevel {
+pub(crate) fn fluency(level: proto::Fluency) -> FluencyLevel {
     use proto::Fluency as F;
     match level {
         F::Unspecified => FluencyLevel::Unsaid,

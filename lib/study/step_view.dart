@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../lesson/knowledge_lines.dart';
 import '../lesson/page_reply.dart';
 import '../lesson/turn_view.dart';
 import '../lesson/turns.dart';
@@ -92,7 +93,12 @@ class StepContent extends StatelessWidget {
         ? recap
         : null;
     final line = study.withTeacher && facts == null ? step.opening : null;
+    // What the teacher knows of this learner: after the scripted line (R30.U2–
+    // U5, U9); what follows the explanation goes at its end.
     if (gated) {
+      if (study.withTeacher) {
+        children.add(_pad(KnowledgeLead(study: study, step: step)));
+      }
       children.add(_pad(PredictionGate(study: study, step: step)));
     } else {
       if (prediction != null) {
@@ -136,9 +142,12 @@ class StepContent extends StatelessWidget {
           children.add(_pad(_model(TurnPlace.closing, top: 0, bottom: 20)));
         }
       }
+      if (study.withTeacher) {
+        children.add(_pad(KnowledgeLead(study: study, step: step)));
+      }
       if (facts == null) {
         children.addAll(
-          _content(context, media, said: line?.includesBody ?? false),
+          _explanation(context, media, said: line?.includesBody ?? false),
         );
       } else {
         // Facts, the authored recap, then the hand-off (UX §5.5).
@@ -165,6 +174,10 @@ class StepContent extends StatelessWidget {
           ),
         );
       }
+    }
+
+    if (study.withTeacher && !gated) {
+      children.add(_pad(KnowledgeEnd(study: study, step: step)));
     }
 
     Widget stacked(List<Widget> parts) =>
@@ -208,6 +221,60 @@ class StepContent extends StatelessWidget {
       beside(children.sublist(0, compare), tools),
       beside(children.sublist(compare), [own]),
     ]);
+  }
+
+  /// [_content], or what stands for it: nothing while the check is offered
+  /// or being tried, one closed row once it was right (U3). A step with a
+  /// prediction is never held back.
+  List<Widget> _explanation(
+    BuildContext context,
+    MediaView? media, {
+    required bool said,
+  }) {
+    final known = study.knowledge.of(step.segmentId);
+    final quiz = known == null ? null : study.knowledge.checkFirst(known.plan);
+    if (known == null || !known.plan.checkFirst || quiz == null) {
+      return _content(context, media, said: said);
+    }
+    final answered = study.quizState(quiz).verdictFor(quiz) != null;
+    final check = [
+      if (known.trying == true)
+        _pad(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: QuizQuestion(
+              study: study,
+              quiz: quiz,
+              heading: 'The check, first',
+            ),
+          ),
+        ),
+    ];
+    if (known.folded) {
+      return [
+        ...check,
+        _pad(
+          Disclosure(
+            title: 'Show the explanation',
+            open: known.unfolded,
+            onToggle: () {
+              known.unfolded = !known.unfolded;
+              study.notify();
+            },
+            child: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _content(context, media, said: said),
+              ),
+            ),
+          ),
+        ),
+      ];
+    }
+    // Answered without being asked first, or wrong: as usual.
+    final held = known.trying != false && !answered;
+    return [...check, if (!held) ..._content(context, media, said: said)];
   }
 
   /// [said] means the teacher's line already holds the body.

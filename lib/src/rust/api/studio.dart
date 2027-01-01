@@ -36,12 +36,13 @@ abstract class Studio implements RustOpaqueInterface {
     required MismatchReply reply,
   });
 
-  /// The line and fold after `answer_quiz` (U3, U7).
+  /// The line and fold after `answer_quiz` (U3, U7). `tried_first`: taken before the explanation.
   Future<AnswerNote> answerNote({
     required String seriesId,
     required String lectureId,
     required String stepId,
     required String quizId,
+    required bool triedFirst,
   });
 
   /// What the learner did with a nudge.
@@ -113,6 +114,8 @@ abstract class Studio implements RustOpaqueInterface {
     required String seriesId,
     required String areaId,
     required FluencyLevel level,
+    String? lectureId,
+    String? stepId,
   });
 
   Future<void> deleteNote({required String seriesId, required String noteId});
@@ -183,10 +186,11 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
   });
 
-  /// What the opening adds (U2), and F1 when due.
+  /// What the opening adds (U2), and F1 when due. `step_id` is the page it is said on.
   Future<LessonOpening> lessonOpening({
     required String seriesId,
     required String lectureId,
+    required String stepId,
   });
 
   /// The lesson's whole conversation, newest `limit` messages before `before` (a `msg_id`;
@@ -233,7 +237,7 @@ abstract class Studio implements RustOpaqueInterface {
   });
 
   /// H1, and the kind of help to list first (U8).
-  Future<BeliefLine?> lostMeNote({
+  Future<HelpNote?> lostMeNote({
     required String seriesId,
     required String lectureId,
     required String stepId,
@@ -277,7 +281,7 @@ abstract class Studio implements RustOpaqueInterface {
     required List<PageRect> rects,
   });
 
-  /// The answer to N-plan.
+  /// The answer to N-plan, recorded as its nudge.
   Future<void> planReturn({
     required String seriesId,
     required String lectureId,
@@ -305,7 +309,7 @@ abstract class Studio implements RustOpaqueInterface {
   /// The waiting refreshers (UX §7.10.5).
   Future<RefresherBacklog> refresherBacklog({required String seriesId});
 
-  /// Starts a refresher.
+  /// Starts a refresher, or goes on with it.
   Future<RefresherRun> refresherRun({
     required String seriesId,
     required String refresherId,

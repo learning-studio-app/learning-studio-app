@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
+import '../lesson/knowledge_lines.dart';
 import '../src/rust/api/types.dart';
 import '../theme/theme.dart';
 import '../widgets/controls.dart';
@@ -114,6 +115,10 @@ class QuizQuestion extends StatelessWidget {
     final state = study.quizState(quiz);
     final closed = state.retrying ? const <String>[] : state.closed;
     final card = QuizCard(
+      // U6: asked before the result is shown.
+      pending: state.certainty == null
+          ? null
+          : CertaintyAsk(study: study, quiz: quiz, line: state.certainty!),
       quiz: quiz,
       state: state,
       heading: heading ?? 'Check $number of $total',
@@ -138,7 +143,10 @@ class QuizQuestion extends StatelessWidget {
     final more =
         quiz.followUp && quiz.last == null ||
         study.followUps.contains(quiz.quizId);
-    if (closed.isEmpty && !more) return card;
+    // S2, C2, C3, M1 or M2, once the result is there.
+    final note = state.verdictFor(quiz) == null ? null : state.note;
+    final bridge = state.verdictFor(quiz) == null ? null : state.bridge;
+    if (closed.isEmpty && !more && note == null && bridge == null) return card;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -150,6 +158,14 @@ class QuizQuestion extends StatelessWidget {
           const SizedBox(height: 12),
         ],
         card,
+        if (note != null) ...[
+          const SizedBox(height: 12),
+          KnowledgeNote(study: study, line: note),
+        ],
+        if (bridge != null) ...[
+          const SizedBox(height: 12),
+          MarkdownView(bridge),
+        ],
         if (closed.isNotEmpty) const SizedBox(height: 12),
         // R22.5: said once, where the answer was given.
         for (final title in closed)
@@ -170,6 +186,7 @@ class QuizCard extends StatelessWidget {
     this.onRetry,
     this.reasoning,
     this.confidenceNeeded = false,
+    this.pending,
   });
 
   final QuizView quiz;
@@ -182,6 +199,9 @@ class QuizCard extends StatelessWidget {
   /// What the sure-but-wrong callout offers, when a model can read it.
   final Widget? reasoning;
   final bool confidenceNeeded;
+
+  /// Stands where **Check** was, until the teacher's question is answered.
+  final Widget? pending;
 
   @override
   Widget build(BuildContext context) {
@@ -220,14 +240,19 @@ class QuizCard extends StatelessWidget {
             child: _Reasoning(state: state),
           ),
           const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppButton(
-              'Check',
-              kind: selected == null ? ButtonKind.outlined : ButtonKind.filled,
-              onPressed: selected == null || state.busy ? null : onCheck,
+          if (pending != null)
+            pending!
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: AppButton(
+                'Check',
+                kind: selected == null
+                    ? ButtonKind.outlined
+                    : ButtonKind.filled,
+                onPressed: selected == null || state.busy ? null : onCheck,
+              ),
             ),
-          ),
         ] else ...[
           const SizedBox(height: 12),
           Semantics(

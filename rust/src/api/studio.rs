@@ -5,7 +5,6 @@
 
 use super::types::*;
 use crate::app::Core;
-use crate::error::invalid;
 use crate::frb_generated::StreamSink;
 use flutter_rust_bridge::frb;
 use std::collections::BTreeMap;
@@ -289,39 +288,27 @@ impl Studio {
 
     /// Today's refresher and its line (U1).
     pub fn today_knowledge(&self, series_id: String) -> Result<TodayKnowledge> {
-        let _ = (series_id,);
-        Ok(TodayKnowledge {
-            line: None,
-            refresher: None,
-            refresher_filled: false,
-            waiting: 0,
-        })
+        self.core.today_knowledge(&series_id)
     }
 
-    /// What the opening adds (U2), and F1 when due.
-    pub fn lesson_opening(&self, series_id: String, lecture_id: String) -> Result<LessonOpening> {
-        let _ = (series_id, lecture_id);
-        Ok(LessonOpening {
-            lines: Vec::new(),
-            refresher: None,
-            fluency: None,
-        })
+    /// What the opening adds (U2), and F1 when due. `step_id` is the page it is said on.
+    pub fn lesson_opening(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        step_id: String,
+    ) -> Result<LessonOpening> {
+        self.core.lesson_opening(&series_id, &lecture_id, &step_id)
     }
 
     /// The waiting refreshers (UX §7.10.5).
     pub fn refresher_backlog(&self, series_id: String) -> Result<RefresherBacklog> {
-        let _ = (series_id,);
-        Ok(RefresherBacklog {
-            next_lecture_id: None,
-            waiting: Vec::new(),
-            done_lately: Vec::new(),
-        })
+        self.core.refresher_backlog(&series_id)
     }
 
-    /// Starts a refresher.
+    /// Starts a refresher, or goes on with it.
     pub fn refresher_run(&self, series_id: String, refresher_id: String) -> Result<RefresherRun> {
-        let _ = (series_id, refresher_id);
-        Err(invalid("no such refresher"))
+        self.core.refresher_run(&series_id, &refresher_id)
     }
 
     /// The closing line of a run (V1–V4 or W1), and marks it done.
@@ -330,8 +317,7 @@ impl Studio {
         series_id: String,
         refresher_id: String,
     ) -> Result<Option<BeliefLine>> {
-        let _ = (series_id, refresher_id);
-        Ok(None)
+        self.core.finish_refresher(&series_id, &refresher_id)
     }
 
     /// **Later** or **Don't suggest this**. The lecture is the one it was offered in.
@@ -342,14 +328,13 @@ impl Studio {
         lecture_id: Option<String>,
         choice: RefresherChoice,
     ) -> Result<()> {
-        let _ = (series_id, refresher_id, lecture_id, choice);
-        Ok(())
+        self.core
+            .respond_refresher(&series_id, &refresher_id, lecture_id.as_deref(), choice)
     }
 
     /// Answers a return check, one more check or a refresher's check. Course records don't change.
     pub fn answer_concept_check(&self, answer: ConceptCheckAnswer) -> Result<ConceptCheckResult> {
-        let _ = (answer,);
-        Err(invalid("no such check"))
+        self.core.answer_concept_check(&answer)
     }
 
     /// What the step does differently (U3–U5, U9).
@@ -359,14 +344,7 @@ impl Studio {
         lecture_id: String,
         step_id: String,
     ) -> Result<StepPlan> {
-        let _ = (series_id, lecture_id, step_id);
-        Ok(StepPlan {
-            line: None,
-            return_check: None,
-            check_first: false,
-            one_more_check: None,
-            before_this: None,
-        })
+        self.core.step_plan(&series_id, &lecture_id, &step_id)
     }
 
     /// C1, before the result of a sure answer is shown (U6).
@@ -378,23 +356,21 @@ impl Studio {
         quiz_id: String,
         confidence: Option<Confidence>,
     ) -> Result<Option<BeliefLine>> {
-        let _ = (series_id, lecture_id, step_id, quiz_id, confidence);
-        Ok(None)
+        self.core
+            .before_reveal(&series_id, &lecture_id, &step_id, &quiz_id, confidence)
     }
 
-    /// The line and fold after `answer_quiz` (U3, U7).
+    /// The line and fold after `answer_quiz` (U3, U7). `tried_first`: taken before the explanation.
     pub fn answer_note(
         &self,
         series_id: String,
         lecture_id: String,
         step_id: String,
         quiz_id: String,
+        tried_first: bool,
     ) -> Result<AnswerNote> {
-        let _ = (series_id, lecture_id, step_id, quiz_id);
-        Ok(AnswerNote {
-            line: None,
-            fold_explanation: false,
-        })
+        self.core
+            .answer_note(&series_id, &lecture_id, &step_id, &quiz_id, tried_first)
     }
 
     /// What the learner did with a nudge.
@@ -405,14 +381,13 @@ impl Studio {
         kind: NudgeKind,
         reply: NudgeReply,
     ) -> Result<()> {
-        let _ = (series_id, lecture_id, kind, reply);
-        Ok(())
+        self.core
+            .answer_nudge(&series_id, lecture_id.as_deref(), kind, reply)
     }
 
     /// The subjects for the first-run sheet.
     pub fn fluency_subjects(&self, series_id: String) -> Result<Vec<SubjectFluency>> {
-        let _ = (series_id,);
-        Ok(Vec::new())
+        self.core.fluency_subjects(&series_id)
     }
 
     /// What the learner says about a subject. Returns F2 or F3; `None` for `Unsaid`.
@@ -421,15 +396,21 @@ impl Studio {
         series_id: String,
         area_id: String,
         level: FluencyLevel,
+        lecture_id: Option<String>,
+        step_id: Option<String>,
     ) -> Result<Option<BeliefLine>> {
-        let _ = (series_id, area_id, level);
-        Ok(None)
+        self.core.declare_fluency(
+            &series_id,
+            &area_id,
+            level,
+            lecture_id.as_deref(),
+            step_id.as_deref(),
+        )
     }
 
     /// **Skip** on F1, or Continue without answering: not asked again for the subject.
     pub fn skip_fluency(&self, series_id: String, area_id: String) -> Result<()> {
-        let _ = (series_id, area_id);
-        Ok(())
+        self.core.skip_fluency(&series_id, &area_id)
     }
 
     /// The reply to M1 or M2.
@@ -439,8 +420,7 @@ impl Studio {
         area_id: String,
         reply: MismatchReply,
     ) -> Result<()> {
-        let _ = (series_id, area_id, reply);
-        Ok(())
+        self.core.answer_mismatch(&series_id, &area_id, reply)
     }
 
     /// H1, and the kind of help to list first (U8).
@@ -449,32 +429,28 @@ impl Studio {
         series_id: String,
         lecture_id: String,
         step_id: String,
-    ) -> Result<Option<BeliefLine>> {
-        let _ = (series_id, lecture_id, step_id);
-        Ok(None)
+    ) -> Result<Option<HelpNote>> {
+        self.core.lost_me_note(&series_id, &lecture_id, &step_id)
     }
 
     /// N-plan at the recap, when a nudge is allowed.
     pub fn recap_nudge(&self, series_id: String, lecture_id: String) -> Result<Option<BeliefLine>> {
-        let _ = (series_id, lecture_id);
-        Ok(None)
+        self.core.recap_nudge(&series_id, &lecture_id)
     }
 
-    /// The answer to N-plan.
+    /// The answer to N-plan, recorded as its nudge.
     pub fn plan_return(&self, series_id: String, lecture_id: String, when: PlanWhen) -> Result<()> {
-        let _ = (series_id, lecture_id, when);
-        Ok(())
+        self.core.plan_return(&series_id, &lecture_id, when)
     }
 
     /// **Settings → Teacher → Suggestions**.
     pub fn suggestions(&self) -> Result<bool> {
-        Ok(true)
+        Ok(self.core.suggestions())
     }
 
     /// Turns all nudges on or off.
     pub fn set_suggestions(&self, enabled: bool) -> Result<()> {
-        let _ = (enabled,);
-        Ok(())
+        self.core.set_suggestions(enabled)
     }
 
     /// Creates a note, or updates it when `note_id` is set.

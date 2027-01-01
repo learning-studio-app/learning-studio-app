@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../knowledge/suggestions_switch.dart';
 import '../app/shell.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
@@ -40,7 +41,13 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final layout = context.layout;
     final sections = <_Entry>[
-      ('Teacher model', const TeacherModelSettings()),
+      (
+        'Teacher model',
+        const Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [TeacherModelSettings(), SuggestionsSwitch()],
+        ),
+      ),
       if (AppScope.of(context).services.speech.canSpeak)
         ('Voice', const VoiceSettings()),
       ('Appearance', const _Appearance()),

@@ -292,7 +292,13 @@ class _Result extends StatelessWidget {
 Widget lostMeCard(CardScope scope, Map<String, Object?> data) => Builder(
   builder: (context) {
     final study = scope.study;
-    final rows = (scope.card as Card_LostMe).concepts;
+    // H1 (R30.U8): what has helped before is listed first.
+    final helped = study.knowledge.help[scope.message.pageId];
+    final all = (scope.card as Card_LostMe).concepts;
+    final rows = [
+      ...all.where((r) => r.conceptId == helped?.conceptId),
+      ...all.where((r) => r.conceptId != helped?.conceptId),
+    ];
     final chosen = data['chosenConceptId'] as String?;
     final key = 'none:${scope.message.msgId}';
     final none = study.open.contains(key);
@@ -308,12 +314,24 @@ Widget lostMeCard(CardScope scope, Map<String, Object?> data) => Builder(
         for (final row in rows)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: _Choice(
-              row: row,
-              chosen: row.conceptId == chosen,
-              onTap: answered ? null : () => study.chooseLost(row.conceptId),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Choice(
+                  row: row,
+                  chosen: row.conceptId == chosen,
+                  onTap: answered
+                      ? null
+                      : () => study.chooseLost(row.conceptId),
+                ),
+                if (row.conceptId == helped?.conceptId)
+                  Text(helped!.text, style: context.text.small),
+              ],
             ),
           ),
+        // About no one row: said under the list.
+        if (helped != null && helped.conceptId == null)
+          Text(helped.text, style: context.text.small),
         if (rows.isNotEmpty)
           Wrap(
             spacing: 8,

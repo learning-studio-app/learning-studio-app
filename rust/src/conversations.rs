@@ -393,6 +393,7 @@ pub(crate) fn view(record: &Value, resolve: &Resolver, chosen: Option<&str>) -> 
         stopped: flag(record, "stopped"),
         retry_question_id: None,
         cards,
+        why_concept_id: s(record, "why_concept_id").map(str::to_string),
         suggestions: strs(record, "suggestions"),
     }
 }

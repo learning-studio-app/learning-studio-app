@@ -1041,6 +1041,8 @@ pub struct ThreadMessage {
     /// Validated cards shown under the text, with their current state (R24.2).
     #[frb(default = "const []")]
     pub cards: Vec<Card>,
+    /// **Why this?** for a teacher line about one topic (R30): pass it to `why_this`.
+    pub why_concept_id: Option<String>,
     /// What the learner might say next, as a model offered it; at most 3.
     #[frb(default = "const []")]
     pub suggestions: Vec<String>,
@@ -1337,6 +1339,7 @@ pub struct BeliefReason {
 }
 
 /// What "Why this?" shows for a topic.
+#[frb]
 #[derive(Debug, Clone)]
 pub struct TopicBelief {
     pub topic_id: String,
@@ -1345,6 +1348,12 @@ pub struct TopicBelief {
     /// From the course's `areas.json`, or the area id.
     pub area_title: String,
     pub state: TopicStanding,
+    /// Wrong on several days, and lately.
+    #[frb(default = false)]
+    pub weak: bool,
+    /// Wrong when sure more than once.
+    #[frb(default = false)]
+    pub mix_up: bool,
     pub declared: FluencyLevel,
     pub shown: FluencyLevel,
     /// The chance of remembering it today.
@@ -1415,6 +1424,8 @@ pub struct RefresherCard {
     /// The backlog row's sentence.
     pub note: String,
     pub group: RefresherGroup,
+    /// ISO 8601, on a done one.
+    pub done_at: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -1435,6 +1446,8 @@ pub struct TodayKnowledge {
     pub refresher_filled: bool,
     /// For "Refreshers · N".
     pub waiting: u32,
+    /// The line is a nudge: report what the learner did with `answer_nudge`.
+    pub nudge: Option<NudgeKind>,
 }
 
 #[derive(Debug, Clone)]
@@ -1462,12 +1475,16 @@ pub struct ConceptQuestion {
     pub choices: Vec<String>,
 }
 
+#[frb]
 #[derive(Debug, Clone)]
 pub struct RefresherRun {
     pub refresher: RefresherCard,
     pub bridge_md: String,
     /// One to three, in order.
     pub checks: Vec<ConceptQuestion>,
+    /// Where to go on in `checks`; their length when only the closing line is left.
+    #[frb(default = 0)]
+    pub next_check: u32,
     /// For **Back to `<Lxx>`**.
     pub lecture_id: Option<String>,
 }
@@ -1514,6 +1531,8 @@ pub struct StepPlan {
     pub return_check: Option<ConceptQuestion>,
     /// Offer **Try the check** before the explanation.
     pub check_first: bool,
+    /// The course check **Try the check** puts first; set with `check_first`.
+    pub check_quiz_id: Option<String>,
     /// S3: **One more check** is filled, Continue is text.
     pub one_more_check: Option<ConceptQuestion>,
     /// "Before this:".
@@ -1521,20 +1540,48 @@ pub struct StepPlan {
 }
 
 /// What to add to a course check's result.
+#[frb]
 #[derive(Debug, Clone)]
 pub struct AnswerNote {
     /// S2, C2, C3, M1 or M2.
     pub line: Option<BeliefLine>,
     /// Fold the step's explanation under **Show the explanation**.
     pub fold_explanation: bool,
+    /// U7: leave out the step's **One more check**.
+    #[frb(default = false)]
+    pub drop_one_more_check: bool,
+    /// The short version to show under the result, after a return.
+    pub bridge_md: Option<String>,
 }
 
+#[frb]
 #[derive(Debug, Clone)]
 pub struct SubjectFluency {
     pub area_id: String,
     pub title: String,
     /// `Unsaid` is **Not sure** or not asked.
     pub declared: FluencyLevel,
+    /// `Unsaid` until six answers without help.
+    #[frb(default = "FluencyLevel.unsaid")]
+    pub shown: FluencyLevel,
+}
+
+/// The kinds of help the teacher keeps count of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HelpKind {
+    SteppingBack,
+    ShortBridge,
+    WarmUp,
+    Detour,
+    AnotherWay,
+    Hint,
+}
+
+/// H1, and the help to list first.
+#[derive(Debug, Clone)]
+pub struct HelpNote {
+    pub line: BeliefLine,
+    pub kind: HelpKind,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1554,6 +1601,8 @@ pub enum NudgeKind {
     Default,
     /// N-plan.
     Plan,
+    /// N-one.
+    FewerChoices,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

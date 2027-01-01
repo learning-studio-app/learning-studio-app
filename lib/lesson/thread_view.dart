@@ -8,6 +8,7 @@ import '../study/quiz_question.dart';
 import '../study/study_controller.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
+import '../widgets/markdown/parser.dart';
 import '../widgets/teacher_line.dart';
 import 'ask_result.dart';
 import 'ask_text.dart';
@@ -215,7 +216,10 @@ class ThreadView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MarkdownView(m.textMd, style: voiceStyle(context)),
+          MarkdownView(
+            m.stopped ? dropOpenMarks(m.textMd) : m.textMd,
+            style: voiceStyle(context),
+          ),
           if (check != null) ...[
             const SizedBox(height: 12),
             QuizQuestion(

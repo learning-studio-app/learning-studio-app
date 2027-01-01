@@ -78,14 +78,11 @@ fn every_l01_step_opens_with_the_fixture_line() {
         );
         let includes = step.opening.as_ref().is_some_and(|o| o.includes_body);
         assert_eq!(json!(includes), want["includes_body"]);
-        // A line that carries the body carries all of it.
+        // A line that carries the body carries all of it; "A short …" becomes "… is a short …".
         if includes {
-            assert!(step
-                .opening
-                .as_ref()
-                .unwrap()
-                .text_md
-                .contains(&step.body_md.trim().replace("ask the tutor", "ask me")));
+            let body = step.body_md.trim().replace("ask the tutor", "ask me");
+            let body = body.strip_prefix("A short ").unwrap_or(&body);
+            assert!(step.opening.as_ref().unwrap().text_md.contains(body));
         }
         if source == "prediction" {
             let p = step.prediction.as_ref().unwrap();
@@ -967,4 +964,117 @@ fn pass_review_ops(core: &Core) {
             .unwrap();
         }
     }
+}
+
+#[test]
+fn a_prediction_made_on_another_step_is_not_here() {
+    let (env, core) = Env::installed();
+    go(&core, 8);
+    core.resolve_prediction(SERIES, "L01", "L01.S08", Some("one each"), None)
+        .unwrap();
+    env.advance(60_000);
+    go(&core, 23);
+    env.advance(2 * DAY);
+    go(&core, 23);
+    let text = line(&core, 23);
+    assert!(text.contains("Picking up at step 23"), "{text}");
+    assert!(!text.contains("prediction"), "{text}");
+}
+
+#[test]
+fn a_concept_under_review_is_named_once() {
+    let (_env, core) = Env::installed();
+    go(&core, 22);
+    lost(&core, 1, "math.flop_counting");
+    go(&core, 23);
+    let text = line(&core, 23);
+    assert!(text.contains("review of it is still open"), "{text}");
+    assert_eq!(text.matches("Operation counting").count(), 1, "{text}");
+}
+
+#[test]
+fn a_note_written_as_a_title_is_spoken_as_a_sentence() {
+    let (_env, core) = Env::installed();
+    let text = line(&core, 7);
+    assert!(
+        text.contains("This video is a short review of the Jacobian"),
+        "{text}"
+    );
+}
+
+#[test]
+fn an_opened_lesson_is_continued_where_it_was_left() {
+    let (_env, core) = Env::installed();
+    go(&core, 27);
+    let next = || core.today(SERIES).unwrap();
+    assert_eq!(next().next.unwrap().lecture_id, "L02");
+    core.set_position(SERIES, "L02", "L02.S05", None, None)
+        .unwrap();
+    // Back to the end of the first lesson.
+    go(&core, 27);
+    let today = next();
+    assert_eq!(today.stage, TodayStage::MidLesson);
+    assert_eq!(today.lesson.unwrap().lecture_id, "L02");
+    assert_eq!(today.resume.unwrap().step_number, 5);
+    let view = core.lecture_view(SERIES, "L02").unwrap();
+    assert!(matches!(
+        &view.items[view.resume_index as usize],
+        TimelineItem::Step(s) if s.segment_id == "L02.S05"
+    ));
+    // The place outlives the process.
+    drop(core);
+    let core = _env.core();
+    assert_eq!(
+        core.lecture_detail(SERIES, "L02")
+            .unwrap()
+            .resume_step_number,
+        5
+    );
+}
+
+#[test]
+fn only_reviews_that_can_be_started_are_counted() {
+    let (_env, core) = Env::installed();
+    go(&core, 9);
+    lost(&core, 1, "math.jacobian");
+    let overview = || core.review_overview(SERIES).unwrap();
+    let badge = || core.course_overview(SERIES).unwrap().review_badge;
+    assert_eq!((overview().suggested.len(), badge()), (1, 1));
+    // A single missed check leaves a small gap; dismissing its work leaves nothing to start.
+    for op in &stops(&core.lecture_view(SERIES, "L01").unwrap())[0].items {
+        core.dismiss_ops(SERIES, "L01", std::slice::from_ref(&op.op_id))
+            .unwrap();
+    }
+    let left = overview().suggested;
+    assert!(left.iter().all(|g| g.target.is_some()), "{left:?}");
+    assert_eq!(badge() as usize, left.len());
+}
+
+#[test]
+fn a_question_naming_two_concepts_offers_both() {
+    let (_env, core) = Env::installed();
+    go(&core, 9);
+    let result = ask(
+        &core,
+        1,
+        "L01",
+        "L01.S09",
+        "what is a Jacobian and the chain rule?",
+    );
+    let primary = result.classification.unwrap().concept.concept_id;
+    let others: Vec<&str> = result
+        .also_named
+        .iter()
+        .map(|c| c.concept_id.as_str())
+        .collect();
+    assert!(
+        primary == "math.jacobian" || others.contains(&"math.jacobian"),
+        "{primary} {others:?}"
+    );
+    assert!(!others.is_empty() && !others.contains(&primary.as_str()));
+    let thread = core.thread(SERIES, "L01", "L01.S09").unwrap();
+    assert!(thread
+        .iter()
+        .filter_map(|m| m.ask_result.as_ref())
+        .any(|r| r.also_named.len() == others.len()));
 }

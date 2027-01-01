@@ -340,7 +340,8 @@ class _StudyPageState extends State<StudyPage> {
           _ExpandedHeader(study: study),
         Expanded(key: const ValueKey('body'), child: body),
         // Short windows have no dock row under the page, only the words.
-        if (short && hasPrompt) prompt(),
+        // Not under the side sheet, which says it itself.
+        if (short && hasPrompt && !study.askOpen) prompt(),
         if (!short) KeyedSubtree(key: const ValueKey('dock'), child: dock),
       ],
     );

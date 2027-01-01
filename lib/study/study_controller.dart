@@ -164,6 +164,11 @@ class StudyController extends ChangeNotifier {
   /// each answer under what it answers, so the order is the stored one.
   List<ThreadMessage> get thread => [...?_threads[id]];
 
+  /// How many of the learner's messages on this page read [line].
+  int timesSaid(String line) => thread
+      .where((m) => m.role == MessageRole.learner && m.textMd == line)
+      .length;
+
   /// Where a reply still coming to [question] belongs: after the question and
   /// what was said on it at once, else the end.
   int questionEnd(List<ThreadMessage> messages, String question) {
@@ -199,6 +204,8 @@ class StudyController extends ChangeNotifier {
   /// what arriving from Today does (R23.1).
   Future<void> load({String? stopId, String? segmentId, bool? greet}) async {
     final fromToday = greet ?? app.route.screen.name == 'today';
+    // Today opens a lesson at a step only for its skipped checks.
+    if (fromToday && segmentId != null) doingChecks = true;
     final fresh = await studio.lectureView(
       seriesId: seriesId,
       lectureId: lectureId,
@@ -277,9 +284,31 @@ class StudyController extends ChangeNotifier {
     final open => recapSuggestionFor(open),
   };
 
+  /// The learner is going through the checks they skipped.
+  bool doingChecks = false;
+
+  void doChecks() {
+    doingChecks = true;
+    goToId(recapSuggestion!.checksSegmentId!);
+  }
+
+  /// **Next check** or **Back to the recap**, offered in place of **Continue**
+  /// while doing the skipped checks; null otherwise.
+  String? get checksNext {
+    if (!doingChecks) return null;
+    if (item case TimelineItem_Step(:final field0)
+        when field0.quizzes.isNotEmpty) {
+      final next = _leftOpen?.firstCheckSegmentId;
+      final more = next != null && next != field0.segmentId;
+      return more ? 'Next check' : 'Back to the recap';
+    }
+    return null;
+  }
+
   Future<void> _loadLeftOpen() async {
     if (item case TimelineItem_Step(:final field0)
-        when field0.kind == StepKind.recap) {
+        when field0.kind == StepKind.recap || doingChecks) {
+      if (field0.kind == StepKind.recap) doingChecks = false;
       final facts = await studio.recapFacts(
         seriesId: seriesId,
         lectureId: lectureId,
@@ -441,7 +470,18 @@ class StudyController extends ChangeNotifier {
       kind != StepKind.quiz && kind != StepKind.exercise;
 
   /// R4.4: pressing Next marks passive steps done.
-  Future<void> next() => _advance(1);
+  Future<void> next() async {
+    if (checksNext != null &&
+        item is TimelineItem_Step &&
+        anchorStep.quizzes.every((q) => quizState(q).verdictFor(q) != null)) {
+      final target = checksNext == 'Next check'
+          ? _leftOpen!.firstCheckSegmentId!
+          : steps.lastWhere((s) => s.kind == StepKind.recap).segmentId;
+      goToId(target);
+      return;
+    }
+    await _advance(1);
+  }
 
   /// **Not now**: past the review that follows, which stays active.
   Future<void> skipReview() => _advance(2);

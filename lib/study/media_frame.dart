@@ -269,6 +269,7 @@ class ChapterList extends StatelessWidget {
                     Duration(milliseconds: (chapter.tS * 1000).round()),
                   ),
             minHeight: 56,
+            label: '${timecode(chapter.tS)}, ${chapter.title}',
             child: Row(
               children: [
                 SizedBox(

@@ -37,6 +37,7 @@ DockModel dockModel(StudyController study) {
         upcoming: upcoming,
         isLast: last,
         recap: study.recapSuggestion,
+        checksNext: study.checksNext,
       );
     }(),
     TimelineItem_Stop(:final field0) => DockInput(
@@ -59,7 +60,7 @@ void _reply(BuildContext context, StudyController study, DockReplyKind kind) {
     case DockReplyKind.notNow:
       study.skipReview();
     case DockReplyKind.doChecks:
-      study.goToId(study.recapSuggestion!.checksSegmentId!);
+      study.doChecks();
     case DockReplyKind.notNeeded:
       if (study.item case TimelineItem_Stop(:final field0)) {
         dismissStop(context, study, field0);
@@ -119,7 +120,7 @@ class _DockPromptState extends State<DockPrompt> {
     final replies = [
       for (final kind in widget.model.replies)
         AppButton(
-          kind.label,
+          kind.labelFor(one: study.recapSuggestion?.oneCheck ?? false),
           maxLines: 1,
           onPressed: () => _reply(context, study, kind),
         ),
@@ -204,7 +205,12 @@ class _DockPromptState extends State<DockPrompt> {
         var taken = 4.0;
         for (final kind in widget.model.replies) {
           final painter = TextPainter(
-            text: TextSpan(text: kind.label, style: context.text.button),
+            text: TextSpan(
+              text: kind.labelFor(
+                one: widget.study.recapSuggestion?.oneCheck ?? false,
+              ),
+              style: context.text.button,
+            ),
             textDirection: Directionality.of(context),
             textScaler: MediaQuery.textScalerOf(context),
           )..layout();

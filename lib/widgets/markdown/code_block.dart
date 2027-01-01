@@ -99,6 +99,9 @@ class _CodeBlockState extends State<CodeBlock> {
         var spans = highlight(widget.code, widget.language, c, style);
         if (_wrap) spans = wrapSpans(spans, (available / column).floor() - 1);
         final text = Semantics(
+          // The summary and the code are read apart.
+          container: true,
+          explicitChildNodes: true,
           label:
               'Code, ${language == 'python' ? 'Python' : language}, '
               '$_lines ${_lines == 1 ? 'line' : 'lines'}',

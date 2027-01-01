@@ -215,6 +215,8 @@ pub struct SeriesData {
     /// `None` until the first commit.
     pub state: Option<Value>,
     pub overlays: BTreeMap<String, Value>,
+    /// Lecture id to the step last shown there; kept by this device, not part of the record.
+    pub positions: Value,
     event_ids: HashSet<String>,
 }
 
@@ -286,8 +288,13 @@ impl SeriesData {
         Ok(SeriesData {
             state,
             overlays,
+            positions: Value::Null,
             event_ids: load_journal(&layout.journal(series))?,
         })
+    }
+
+    pub fn has_event(&self, event_id: &str) -> bool {
+        self.event_ids.contains(event_id)
     }
 
     /// Durably applies one transaction. On error the caller must reload from disk.

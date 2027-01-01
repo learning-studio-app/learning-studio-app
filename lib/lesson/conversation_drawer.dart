@@ -72,6 +72,8 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
 
   StudyController get study => widget.study;
 
+  LostState? _lostShown;
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -127,6 +129,13 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
       _asked = asked;
       // A finished reply may bring the learner's own line with it.
       if (_streamed == 0) _pinEnd = false;
+    }
+    // A question just asked of the learner is read from its start, whatever
+    // was being followed before it.
+    if (!identical(study.lost, _lostShown)) {
+      _lostShown = study.lost;
+      _pinEnd = false;
+      _shown = -1;
     }
     final count = study.thread.length + (study.lost == null ? 0 : 1);
     if (count == _shown) return;

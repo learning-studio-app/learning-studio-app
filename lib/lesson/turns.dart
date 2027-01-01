@@ -20,6 +20,9 @@ enum TurnPlace {
   closing,
 }
 
+/// The learner's line the core writes for a **reexplain** turn.
+const explainLine = 'Explain it differently';
+
 class Turn {
   Turn(
     this.kind, {
@@ -42,6 +45,10 @@ class Turn {
 
   /// The learner's words this turn answers.
   final String? asked;
+
+  /// How often [explainLine] had been said when the turn began: the core
+  /// stores this one only with the reply.
+  int said = 0;
 
   String id = uuidV4();
   String text = '';
@@ -183,6 +190,7 @@ class TeacherTurns {
 
   Future<void> _run(Turn turn) async {
     active = turn;
+    turn.said = study.timesSaid(explainLine);
     _slots[(turn.pageId, turn.place)] = turn;
     turn
       ..running = true

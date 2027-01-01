@@ -13,6 +13,7 @@ use crate::engine;
 use crate::error::{err, Result};
 use crate::fsrs;
 use crate::reducer;
+use crate::sources;
 use crate::storage::SeriesData;
 use crate::util::{entries, f, flag, int, list, s, string, strs};
 
@@ -270,7 +271,7 @@ pub(crate) fn card_question<'a>(course: &'a Course, card: &Value) -> Option<&'a 
 fn payload_resource(course: &Course, r: &Value) -> Option<ResourceView> {
     let own = s(r, "resource_id").and_then(|id| course.lectures().find_map(|l| l.resource(id)));
     let url = course::https_url(s(r, "url"))
-        .or_else(|| s(r, "youtube_id").map(|id| format!("https://www.youtube.com/watch?v={id}")))
+        .or_else(|| s(r, "youtube_id").map(sources::youtube_url))
         .or_else(|| own.and_then(|o| o.url.clone()));
     let title = s(r, "title")
         .map(str::to_string)
@@ -342,13 +343,23 @@ impl<'a> LectureData<'a> {
         }
     }
 
-    /// Where to continue: the saved position in this lecture, else the first step not done.
+    /// Where to continue: the saved position in this lecture, else where the learner last was
+    /// in it, else the first step not done.
     pub(crate) fn resume(&self) -> Option<&'a Segment> {
         let current = &self.state["current"];
         let saved = (s(current, "lecture_id") == Some(&self.lecture.lecture_id))
             .then(|| s(current, "segment_id").and_then(|id| self.lecture.segment(id)))
             .flatten();
-        saved.or_else(|| {
+        let last = || {
+            let id = s(&self.data.positions, &self.lecture.lecture_id)?;
+            // A position from before progress was reset or replaced is not in the record.
+            list(self.progress(), "segments_visited")
+                .iter()
+                .any(|v| v.as_str() == Some(id))
+                .then(|| self.lecture.segment(id))
+                .flatten()
+        };
+        saved.or_else(last).or_else(|| {
             self.lecture
                 .segments
                 .iter()
@@ -658,9 +669,9 @@ impl Core {
 
     pub fn library(&self) -> Result<Vec<LibraryCourse>> {
         let mut out = Vec::new();
-        for entry in &self.catalog {
+        for entry in self.catalog.courses() {
             let series = string(entry, "series_id");
-            if !course::is_series_id(&series) {
+            if !course::is_series_id(&series) || !self.entitlements.allows(&series) {
                 continue;
             }
             let installed = self.installed_pin(&series);
@@ -704,7 +715,7 @@ impl Core {
 
     pub fn storage(&self) -> Result<Vec<CourseStorage>> {
         let mut out = Vec::new();
-        for entry in &self.catalog {
+        for entry in self.catalog.courses() {
             let series = string(entry, "series_id");
             if self.installed_pin(&series).is_none() {
                 continue;
@@ -806,6 +817,8 @@ impl Core {
             .count();
         let gaps = entries(state, "gaps")
             .filter(|(_, g)| matches!(s(g, "status"), Some("open" | "remediating")))
+            .filter_map(|(_, g)| self.gap_view(course, &data, g))
+            .filter(|g| g.target.is_some())
             .count();
         Ok(CourseOverview {
             series_id: series.to_string(),
@@ -941,10 +954,7 @@ impl Core {
                     .map(|id| {
                         let start_s = f(content, "start_s").unwrap_or(m.start_s).max(0.0);
                         ClipView {
-                            url: format!(
-                                "https://www.youtube.com/watch?v={id}&t={}s",
-                                start_s as u64
-                            ),
+                            url: sources::youtube_clip_url(id, start_s),
                             credit: m.credit.clone(),
                             start_s,
                             end_s: f(content, "end_s").or(m.end_s),
@@ -1135,7 +1145,19 @@ impl Core {
             .and_then(|c| course.graph.get(&c.concept.concept_id))
             .map(|c| c.summary.clone())
             .filter(|s| !s.is_empty());
+        let also_named = classified.as_ref().map_or_else(Vec::new, |c| {
+            list(&q["local"], "candidates")
+                .iter()
+                .filter(|other| {
+                    f(other, "confidence").unwrap_or(0.0) >= course.policy.local_confidence_min
+                })
+                .filter_map(|other| s(other, "concept_id"))
+                .filter(|id| *id != c.concept.concept_id)
+                .filter_map(|id| concept_ref(course, id))
+                .collect()
+        });
         let mut result = AskResult {
+            also_named,
             question_id: question_id.to_string(),
             low_confidence: classified.is_some() && q["local"]["clear"] != Value::Bool(true),
             classification: classified,
@@ -1278,13 +1300,16 @@ impl Core {
                 day.1 += 1;
             }
         }
-        let views = |gaps: Vec<&Value>| {
+        let views = |gaps: Vec<&Value>| -> Vec<GapView> {
             gaps.into_iter()
                 .filter_map(|g| self.gap_view(course, &data, g))
                 .collect()
         };
+        // A gap with nothing scheduled has no review to start, so none is suggested.
+        let mut suggested = views(open);
+        suggested.retain(|g| g.target.is_some());
         Ok(ReviewOverview {
-            suggested: views(open),
+            suggested,
             due_count: reviewable.iter().filter(|c| fsrs::is_due(c, now)).count() as u32,
             card_count: reviewable.len() as u32,
             upcoming: days

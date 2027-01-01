@@ -1,0 +1,216 @@
+//! The seams a backend would replace (R26): where courses are listed and fetched from, who
+//! the learner is, who hears about progress and what may be used. Each has one
+//! implementation today, and no module outside these and `providers` names a host.
+
+use std::io::Write;
+
+use serde_json::Value;
+
+use crate::api::types::CoreConfig;
+use crate::error::{invalid, Result};
+use crate::net::Http;
+use crate::util::{list, s};
+
+const GITHUB: &str = "https://github.com/";
+const RAW: &str = "https://raw.githubusercontent.com";
+
+/// A course pinned to one commit of a public GitHub repository.
+#[derive(Debug, Clone)]
+pub struct Pin {
+    pub git_url: String,
+    pub commit: String,
+    owner: String,
+    repo: String,
+}
+
+impl Pin {
+    pub fn parse(git_url: &str, commit: &str) -> Result<Pin> {
+        let part = |p: &str| {
+            !p.is_empty()
+                && p != "."
+                && p != ".."
+                && p.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        };
+        let path = git_url
+            .strip_prefix(GITHUB)
+            .map(|p| p.trim_end_matches('/'))
+            .map(|p| p.strip_suffix(".git").unwrap_or(p));
+        let (owner, repo) = path
+            .and_then(|p| p.split_once('/'))
+            .filter(|(o, r)| part(o) && part(r))
+            .ok_or_else(|| invalid("unsupported course repository"))?;
+        if commit.len() != 40 || !commit.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(invalid("course pin is not a commit"));
+        }
+        Ok(Pin {
+            owner: owner.to_string(),
+            repo: repo.to_string(),
+            git_url: git_url.to_string(),
+            commit: commit.to_string(),
+        })
+    }
+
+    pub fn repo(&self) -> &str {
+        &self.repo
+    }
+}
+
+/// Lists courses and resolves a course to the source of its content.
+pub trait CatalogSource: Send + Sync {
+    /// Catalog entries, as in `assets/catalog.json`.
+    fn courses(&self) -> &[Value];
+    /// `None` while the course has nothing to fetch.
+    fn source(&self, series: &str) -> Option<Pin>;
+}
+
+/// Fetches course text and media.
+pub trait ContentSource: Send + Sync {
+    /// Streams the file at `path` of `pin` into `out`, refusing more than `max` bytes.
+    /// `on_chunk` receives each chunk's size and may stop the transfer.
+    fn fetch(
+        &self,
+        pin: &Pin,
+        path: &str,
+        max: u64,
+        out: &mut dyn Write,
+        on_chunk: &mut dyn FnMut(u64) -> Result<()>,
+    ) -> Result<u64>;
+}
+
+/// Who is learning.
+pub trait Identity: Send + Sync {
+    fn profile_id(&self) -> String;
+}
+
+/// Hears of each journal event after it is written here, and only with the learner's stored
+/// consent. It is called inside the transaction's lock, so it must return quickly.
+pub trait ProgressSink: Send + Sync {
+    fn offer(&self, seq: u64, event: &Value);
+}
+
+/// What this learner may list and install.
+pub trait Entitlements: Send + Sync {
+    fn allows(&self, series: &str) -> bool;
+}
+
+/// The catalog and pins that ship with the app.
+pub struct BundledCatalog {
+    courses: Vec<Value>,
+    pins: Value,
+}
+
+impl BundledCatalog {
+    pub fn parse(catalog_json: &str, pins_json: &str) -> Result<BundledCatalog> {
+        let catalog: Value =
+            serde_json::from_str(catalog_json).map_err(|_| invalid("catalog is not JSON"))?;
+        let pins = serde_json::from_str(pins_json).map_err(|_| invalid("pins are not JSON"))?;
+        Ok(BundledCatalog {
+            courses: list(&catalog, "courses").to_vec(),
+            pins,
+        })
+    }
+}
+
+impl CatalogSource for BundledCatalog {
+    fn courses(&self) -> &[Value] {
+        &self.courses
+    }
+
+    fn source(&self, series: &str) -> Option<Pin> {
+        let pin = &self.pins[series];
+        Pin::parse(s(pin, "git_url")?, s(pin, "commit")?).ok()
+    }
+}
+
+/// Files addressed by commit, over HTTPS.
+pub struct HttpsContent {
+    base: String,
+    http: Http,
+}
+
+impl HttpsContent {
+    /// `base` replaces the public host in tests.
+    pub fn new(base: Option<&str>) -> HttpsContent {
+        let base = base.filter(|b| !b.is_empty()).unwrap_or(RAW);
+        let loopback = base.starts_with("http://127.0.0.1") || base.starts_with("http://localhost");
+        HttpsContent {
+            http: Http::new(loopback),
+            base: base.trim_end_matches('/').to_string(),
+        }
+    }
+}
+
+impl ContentSource for HttpsContent {
+    /// `path` must already have passed [`crate::course::is_safe_path`] or be a media file.
+    fn fetch(
+        &self,
+        pin: &Pin,
+        path: &str,
+        max: u64,
+        out: &mut dyn Write,
+        on_chunk: &mut dyn FnMut(u64) -> Result<()>,
+    ) -> Result<u64> {
+        let url = format!(
+            "{}/{}/{}/{}/{path}",
+            self.base, pin.owner, pin.repo, pin.commit
+        );
+        self.http.fetch(&url, max, out, on_chunk)
+    }
+}
+
+/// No account: one learner on this device.
+pub struct LocalIdentity;
+
+impl Identity for LocalIdentity {
+    fn profile_id(&self) -> String {
+        "local".to_string()
+    }
+}
+
+pub struct NoSink;
+
+impl ProgressSink for NoSink {
+    fn offer(&self, _seq: u64, _event: &Value) {}
+}
+
+pub struct AllowAll;
+
+impl Entitlements for AllowAll {
+    fn allows(&self, _series: &str) -> bool {
+        true
+    }
+}
+
+/// One implementation of each interface.
+pub struct Seams {
+    pub catalog: Box<dyn CatalogSource>,
+    pub content: Box<dyn ContentSource>,
+    pub identity: Box<dyn Identity>,
+    pub sink: Box<dyn ProgressSink>,
+    pub entitlements: Box<dyn Entitlements>,
+}
+
+impl Seams {
+    pub fn today(config: &CoreConfig) -> Result<Seams> {
+        Ok(Seams {
+            catalog: Box::new(BundledCatalog::parse(
+                &config.catalog_json,
+                &config.pins_json,
+            )?),
+            content: Box::new(HttpsContent::new(config.raw_base_url.as_deref())),
+            identity: Box::new(LocalIdentity),
+            sink: Box::new(NoSink),
+            entitlements: Box::new(AllowAll),
+        })
+    }
+}
+
+/// A lecture's video on its public site.
+pub fn youtube_url(id: &str) -> String {
+    format!("https://www.youtube.com/watch?v={id}")
+}
+
+pub fn youtube_clip_url(id: &str, start_s: f64) -> String {
+    format!("{}&t={}s", youtube_url(id), start_s as u64)
+}

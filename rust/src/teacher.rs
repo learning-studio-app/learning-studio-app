@@ -210,7 +210,12 @@ pub(crate) fn lost_concept<'a>(course: &'a Course, question: &Value) -> Option<&
 }
 
 /// "Last time you ...": the newest check, question or prediction in this lesson.
-fn last_activity(view: &LectureData, series: &str, predictions: &Value) -> Option<String> {
+fn last_activity(
+    view: &LectureData,
+    series: &str,
+    segment: &str,
+    predictions: &Value,
+) -> Option<String> {
     let lecture = &view.lecture.lecture_id;
     let mut found: Vec<(&str, String)> = Vec::new();
     for (key, record) in entries(view.progress(), "quizzes") {
@@ -235,12 +240,11 @@ fn last_activity(view: &LectureData, series: &str, predictions: &Value) -> Optio
             }
         }
     }
-    let prefix = format!("{series}:{lecture}:");
-    for (key, record) in predictions.as_object().into_iter().flatten() {
-        if key.starts_with(&prefix) && s(record, "status") == Some("committed") {
-            if let Some(at) = s(record, "at") {
-                found.push((at, "Last time you made a prediction here.".to_string()));
-            }
+    // "Here" is this page: a prediction made on another step is not mentioned.
+    let record = &predictions[format!("{series}:{lecture}:{segment}")];
+    if s(record, "status") == Some("committed") {
+        if let Some(at) = s(record, "at") {
+            found.push((at, "Last time you made a prediction here.".to_string()));
         }
     }
     found.into_iter().max_by_key(|(at, _)| *at).map(|(_, l)| l)
@@ -253,7 +257,13 @@ struct Base {
     authored: bool,
 }
 
-fn base_line(view: &LectureData, index: usize, step: &StepView) -> Option<Base> {
+/// `named` is a concept the opening has already spoken of, as it is written there.
+fn base_line(
+    view: &LectureData,
+    index: usize,
+    step: &StepView,
+    named: Option<&str>,
+) -> Option<Base> {
     let course = view.course;
     let lecture = view.lecture;
     let seg = &lecture.segments[index];
@@ -272,12 +282,24 @@ fn base_line(view: &LectureData, index: usize, step: &StepView) -> Option<Base> 
     };
     match seg.kind {
         StepKind::Video | StepKind::Manim | StepKind::Diagram => {
-            authored("notes_md").or_else(|| authored("body_md"))
+            let noun = match seg.kind {
+                StepKind::Video => "video",
+                StepKind::Manim => "animation",
+                _ => "diagram",
+            };
+            let mut base = authored("notes_md").or_else(|| authored("body_md"))?;
+            // A note written as a title ("A short review of …") is made a sentence.
+            if let Some(first) = base.sentences.first_mut() {
+                if let Some(rest) = first.strip_prefix("A short ") {
+                    *first = format!("This {noun} is a short {rest}");
+                }
+            }
+            Some(base)
         }
         StepKind::Break => authored("body_md"),
         // The recap's facts come from `recap_facts`, shown on the page itself.
         StepKind::Recap => None,
-        StepKind::Quiz => quiz_line(view, &step.quizzes).and_then(said),
+        StepKind::Quiz => quiz_line(view, &step.quizzes, named).and_then(said),
         StepKind::Exercise => step.exercise.as_ref().and_then(|e| {
             let raw = lecture
                 .exercises
@@ -299,7 +321,7 @@ fn base_line(view: &LectureData, index: usize, step: &StepView) -> Option<Base> 
             })
         }),
         StepKind::Paper => paper_line(lecture, index).and_then(said),
-        StepKind::Reading => reading_line(course, lecture, index, seg).and_then(said),
+        StepKind::Reading => reading_line(course, lecture, index, seg, named).and_then(said),
     }
 }
 
@@ -334,7 +356,7 @@ fn paper_line(lecture: &Lecture, index: usize) -> Option<Vec<String>> {
 }
 
 /// Names what the checks are on, and says when an earlier answer added one.
-fn quiz_line(view: &LectureData, quizzes: &[QuizView]) -> Option<Vec<String>> {
+fn quiz_line(view: &LectureData, quizzes: &[QuizView], named: Option<&str>) -> Option<Vec<String>> {
     let mut on: Vec<String> = Vec::new();
     for quiz in quizzes {
         let concept = view
@@ -346,7 +368,7 @@ fn quiz_line(view: &LectureData, quizzes: &[QuizView]) -> Option<Vec<String>> {
         on.extend(concept.filter(|c| !on.contains(c)));
     }
     let on: Vec<&str> = on.iter().map(String::as_str).collect();
-    let on = match on.is_empty() {
+    let on = match on.is_empty() || on.iter().any(|c| Some(*c) == named) {
         true => String::new(),
         false => format!(" on {}", up_to_two(&on)),
     };
@@ -372,6 +394,7 @@ fn reading_line(
     lecture: &Lecture,
     index: usize,
     seg: &Segment,
+    named: Option<&str>,
 ) -> Option<Vec<String>> {
     let earlier: HashSet<&String> = lecture.segments[..index]
         .iter()
@@ -386,7 +409,8 @@ fn reading_line(
     };
     let new = titled(&|c| lecture.teaches.contains(c) && !earlier.contains(c));
     if new.is_empty() {
-        let revisited = titled(&|c| lecture.reviews.contains(c));
+        let mut revisited = titled(&|c| lecture.reviews.contains(c));
+        revisited.retain(|r| Some(r.1.as_str()) != named);
         let titles: Vec<&str> = revisited.iter().take(2).map(|r| r.1.as_str()).collect();
         return (!titles.is_empty()).then(|| {
             vec![format!(
@@ -535,6 +559,7 @@ fn step_line(
     step: &StepView,
     reentry: &[String],
     before: Vec<Vec<String>>,
+    named: Option<&str>,
 ) -> Option<TeacherLine> {
     if let Some(p) = &step.prediction {
         if p.status == PredictionStatus::Open {
@@ -555,7 +580,7 @@ fn step_line(
     // The page's own line gives way, from its end.
     let room = MAX_SENTENCES - parts.len();
     let mut includes_body = false;
-    if let Some(base) = base_line(view, index, step) {
+    if let Some(base) = base_line(view, index, step, named) {
         includes_body = base.authored && base.sentences.len() <= room;
         parts.extend(base.sentences.into_iter().take(room));
     }
@@ -703,9 +728,10 @@ fn left_lines(left: &OpenSteps) -> Vec<String> {
     let mut out = Vec::new();
     if left.checks > 0 {
         out.push(format!(
-            "You skipped {} (about {} min); doing them tells me what to bring back later.",
+            "You skipped {} (about {} min); doing {} tells me what to bring back later.",
             count(left.checks as usize, "check", "checks"),
-            minutes(left.check_min)
+            minutes(left.check_min),
+            if left.checks == 1 { "it" } else { "them" }
         ));
     }
     match left.labs {
@@ -825,7 +851,7 @@ impl Core {
                             view.lecture.segments.len(),
                             closed(&step.title)
                         ));
-                        prefix.extend(last_activity(view, series, predictions));
+                        prefix.extend(last_activity(view, series, &step.segment_id, predictions));
                     }
                     let segment = &view.lecture.segments[index];
                     let mut before: Vec<Vec<String>> =
@@ -834,10 +860,13 @@ impl Core {
                         .iter()
                         .find(|g| segment.concept_ids.iter().any(|c| c == *g))
                         .and_then(|g| title_of(view.course, g));
-                    before.extend(gap.map(|c| {
-                        vec![format!(
-                            "This step leans on **{c}**, and your review of it is still open."
-                        )]
+                    let gap = gap.map(bold);
+                    before.extend(gap.as_ref().map(|c| {
+                        vec![if prefix.iter().any(|line| line.contains(c.as_str())) {
+                            "This step leans on it, and that review is still open.".to_string()
+                        } else {
+                            format!("This step leans on {c}, and your review of it is still open.")
+                        }]
                     }));
                     before.extend(new_goal(view.lecture, index).map(|g| vec![g]));
                     if index == 0 && first_visit {
@@ -846,7 +875,7 @@ impl Core {
                     if !back {
                         before.extend(score(view, &previous, &opened).map(|l| vec![l]));
                     }
-                    step.opening = step_line(view, index, step, &prefix, before);
+                    step.opening = step_line(view, index, step, &prefix, before, gap.as_deref());
                     step.reply_count = counts.get(&step.segment_id).copied().unwrap_or(0);
                     previous = if segment.kind == StepKind::Quiz {
                         step.quizzes.clone()
@@ -1027,9 +1056,26 @@ impl Core {
         let at = playable
             .iter()
             .position(|l| Some(l.lecture.lecture_id.as_str()) == current);
-        let target = at
+        let mut target = at
             .and_then(|i| playable[i..].iter().find(open))
             .or_else(|| playable.iter().find(open));
+        // A lesson whose end was reached gives way to the next one once that was opened.
+        let reached_end = |t: &LectureData| {
+            let last = t.lecture.segments.last().map(|s| s.segment_id.as_str());
+            current == Some(&t.lecture.lecture_id)
+                && (s(&state["current"], "segment_id") == last
+                    || list(t.progress(), "segments_visited")
+                        .iter()
+                        .any(|v| v.as_str() == last))
+        };
+        if let Some(t) = target.filter(|t| reached_end(t)) {
+            let opened = playable
+                .iter()
+                .skip_while(|l| l.lecture.lecture_id != t.lecture.lecture_id)
+                .nth(1)
+                .filter(|l| l.status() == LectureStatus::InProgress);
+            target = opened.or(target);
+        }
         // The finished lesson before the target, else the last finished one.
         let finished = {
             let done = |l: &&LectureData| l.status() == LectureStatus::Completed;
@@ -1089,15 +1135,7 @@ impl Core {
         }
 
         // Reaching the recap ends the lesson for Today, whatever is still open.
-        let ended = target.filter(|t| {
-            let here = current == Some(&t.lecture.lecture_id);
-            let last = t.lecture.segments.last().map(|s| s.segment_id.as_str());
-            let reached = s(&state["current"], "segment_id") == last
-                || list(t.progress(), "segments_visited")
-                    .iter()
-                    .any(|v| v.as_str() == last);
-            here && reached
-        });
+        let ended = target.filter(|t| reached_end(t));
         let following = ended.and_then(|t| {
             let at = playable
                 .iter()
@@ -1231,5 +1269,22 @@ impl Core {
             review_title,
             left_open,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_skipped_check_is_it() {
+        let one = OpenSteps {
+            checks: 1,
+            check_min: 2.0,
+            first_check_segment_id: None,
+            labs: 0,
+            other_steps: 0,
+        };
+        assert!(left_lines(&one)[0].contains("1 check (about 2 min); doing it tells"));
     }
 }

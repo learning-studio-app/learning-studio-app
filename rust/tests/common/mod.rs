@@ -155,6 +155,7 @@ impl Env {
             catalog_json: asset("catalog.json"),
             pins_json: asset("course_pins.json"),
             raw_base_url: Some(self.server.url.clone()),
+            profile_root: None,
         }
     }
 

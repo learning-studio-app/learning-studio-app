@@ -14,6 +14,7 @@ pub mod notes;
 pub mod policy;
 pub mod providers;
 pub mod reducer;
+pub mod sources;
 pub mod storage;
 pub mod teacher;
 pub mod teacher_model;

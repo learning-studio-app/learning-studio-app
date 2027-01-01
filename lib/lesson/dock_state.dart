@@ -16,6 +16,10 @@ enum DockReplyKind {
 
   const DockReplyKind(this.label);
   final String label;
+
+  /// [label], in the singular when there is [one] thing to do.
+  String labelFor({required bool one}) =>
+      this == doChecks && one ? 'Do the check' : label;
 }
 
 class DockMove {
@@ -43,7 +47,12 @@ class UpcomingReview {
 /// What the recap dock offers when something in the lesson was left open: the
 /// line, and the first step whose checks have no attempt (R22.2, UX §8.8).
 class RecapSuggestion {
-  const RecapSuggestion({required this.prompt, this.checksSegmentId});
+  const RecapSuggestion({
+    required this.prompt,
+    this.checksSegmentId,
+    this.oneCheck = false,
+  });
+  final bool oneCheck;
   final String prompt;
   final String? checksSegmentId;
 }
@@ -61,6 +70,7 @@ RecapSuggestion recapSuggestionFor(OpenSteps open) {
           '$minutes ${minutes == 1 ? 'minute' : 'minutes'} and '
           '${open.checks == 1 ? 'tells' : 'tell'} me what to bring back.',
       checksSegmentId: open.firstCheckSegmentId,
+      oneCheck: open.checks == 1,
     );
   }
   final labs = open.labs > 0;
@@ -88,6 +98,7 @@ class DockInput {
     this.upcoming,
     this.isLast = false,
     this.recap,
+    this.checksNext,
   });
 
   final Pace pace;
@@ -105,12 +116,33 @@ class DockInput {
   final UpcomingReview? upcoming;
   final bool isLast;
   final RecapSuggestion? recap;
+
+  /// While doing the checks that were skipped: where moving on goes once the
+  /// page's own are answered.
+  final String? checksNext;
 }
 
 const _passivePrompt =
     "Take your time. Tell me when you're ready, or if this loses you.";
 
 DockModel dockFor(DockInput i) {
+  final onward = i.checksNext;
+  if (onward != null && i.checks > 0 && i.answered == i.checks) {
+    final usual = dockFor(
+      DockInput(
+        pace: i.pace,
+        kind: i.kind,
+        checks: i.checks,
+        answered: i.answered,
+        right: i.right,
+      ),
+    );
+    return DockModel(
+      prompt: usual.prompt,
+      move: DockMove(onward),
+      replies: usual.replies,
+    );
+  }
   final finish = i.isLast ? const DockMove('Finish lesson') : null;
   if (i.pace == Pace.onMyOwn) {
     return DockModel(

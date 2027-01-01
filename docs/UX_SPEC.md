@@ -479,14 +479,14 @@ Line under **Use this model**, and the basis of each reply's tag:
 |---|---|
 | Re-entry | "Picking up at step {k} of {N}: {title}." |
 | + last activity | "Last time you got the check on {concept} right." · "Last time you missed the check on {concept}." · "Last time you asked "{question, ≤ 80 chars}"." · "Last time you made a prediction here." |
-| Open gap on this step | "This step leans on {concept}, and your review of it is still open." |
+| Open gap on this step | "This step leans on {concept}, and your review of it is still open." · (already named in the line before) "This step leans on it, and that review is still open." The page's own line does not name that concept again. |
 | Media kinds, break | `notes_md` / `body_md` verbatim |
 | First page of a lesson, first visit | "Lesson {n}: {short_title}. About {duration_min} minutes in {g} parts, with a break in the middle. Stop whenever you like; I'll keep your place." (", with a break in the middle" only when the lesson has a break step) |
 | After a fully answered check page | "Both right." / "All {t} right." / "{r} of {t} on that check." (t = 1: "Right." / "That one got away.") |
 | First step of an objective group (any kind) | "The next part has one goal: {objective text}" (a text over 20 words stops at its first ";", ":" or ", and ") |
 | Reading, new concepts | "This is where you meet {A}, {B} and {C}." (+ " and {n} more" beyond three) then, by where they are checked: "The check right after this covers what is new here." / "I'll check you on it at step {k}." / nothing |
 | Reading, revisits | "This comes back to {A}, which you have met before." / "This comes back to {A} and {B}, which you have met before." |
-| Authored line spoken by the teacher | verbatim, with "ask the tutor" → "ask me" |
+| Authored line spoken by the teacher | verbatim, with "ask the tutor" → "ask me"; a note written as a title ("A short …") becomes "This {video\|animation\|diagram} is a short …" |
 | Paper | "This one is a paper: {resource title}. Read for the claim; the details can wait." (a book: "This one is from a book: …"). Directly after another paper step: "Another paper, on the same question: {title}." when both serve the same objectives, else "One more paper: {title}." ("One more reading: {title}." for a book) |
 | Quiz | "Let's see what stuck on {A}: one quick check." / "Let's see what stuck on {A} and {B}: {n} quick checks." ({A}, {B}: what the checks are on; "{A}, {B} and {n} more" beyond two) + when an earlier answer added a check not yet tried: "Your answers added one follow-up." |
 | Exercise | First lab of a lesson: "Now you build it. Lab: {title}, about {est_min} minutes in class." Later ones: "Lab {k} of {n}: {title}, about {est_min} minutes in class." |

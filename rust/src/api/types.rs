@@ -13,8 +13,11 @@ pub struct CoreConfig {
     pub catalog_json: String,
     /// Contents of the bundled `assets/course_pins.json`.
     pub pins_json: String,
-    /// Overrides `https://raw.githubusercontent.com` in tests.
+    /// Overrides where course text and media are fetched from, in tests.
     pub raw_base_url: Option<String>,
+    /// Where the learner's own files are kept; `data_dir` when `None`, as for the local
+    /// profile.
+    pub profile_root: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -539,11 +542,16 @@ pub struct AddedOp {
     pub diagnostic: bool,
 }
 
+#[frb]
 #[derive(Debug, Clone)]
 pub struct AskResult {
     pub question_id: String,
     /// `None` when no concept was recognised.
     pub classification: Option<Classification>,
+    /// Other concepts the question names, besides the classified one. Offer them too
+    /// (`choose_concept`).
+    #[frb(default = "const []")]
+    pub also_named: Vec<ConceptRef>,
     /// A concept was found but the match was too weak to act on.
     pub low_confidence: bool,
     pub short_explanation_md: Option<String>,

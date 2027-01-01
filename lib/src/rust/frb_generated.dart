@@ -2791,18 +2791,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AskResult dco_decode_ask_result(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return AskResult(
       questionId: dco_decode_String(arr[0]),
       classification: dco_decode_opt_box_autoadd_classification(arr[1]),
-      lowConfidence: dco_decode_bool(arr[2]),
-      shortExplanationMd: dco_decode_opt_String(arr[3]),
-      added: dco_decode_list_added_op(arr[4]),
-      alreadyInPlace: dco_decode_bool(arr[5]),
-      stopId: dco_decode_opt_String(arr[6]),
-      stopMin: dco_decode_opt_box_autoadd_f_64(arr[7]),
-      addedMin: dco_decode_opt_box_autoadd_f_64(arr[8]),
+      alsoNamed: dco_decode_list_concept_ref(arr[2]),
+      lowConfidence: dco_decode_bool(arr[3]),
+      shortExplanationMd: dco_decode_opt_String(arr[4]),
+      added: dco_decode_list_added_op(arr[5]),
+      alreadyInPlace: dco_decode_bool(arr[6]),
+      stopId: dco_decode_opt_String(arr[7]),
+      stopMin: dco_decode_opt_box_autoadd_f_64(arr[8]),
+      addedMin: dco_decode_opt_box_autoadd_f_64(arr[9]),
     );
   }
 
@@ -3142,13 +3143,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CoreConfig dco_decode_core_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return CoreConfig(
       dataDir: dco_decode_String(arr[0]),
       catalogJson: dco_decode_String(arr[1]),
       pinsJson: dco_decode_String(arr[2]),
       rawBaseUrl: dco_decode_opt_String(arr[3]),
+      profileRoot: dco_decode_opt_String(arr[4]),
     );
   }
 
@@ -4548,6 +4550,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_classification = sse_decode_opt_box_autoadd_classification(
       deserializer,
     );
+    var var_alsoNamed = sse_decode_list_concept_ref(deserializer);
     var var_lowConfidence = sse_decode_bool(deserializer);
     var var_shortExplanationMd = sse_decode_opt_String(deserializer);
     var var_added = sse_decode_list_added_op(deserializer);
@@ -4558,6 +4561,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return AskResult(
       questionId: var_questionId,
       classification: var_classification,
+      alsoNamed: var_alsoNamed,
       lowConfidence: var_lowConfidence,
       shortExplanationMd: var_shortExplanationMd,
       added: var_added,
@@ -4942,11 +4946,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_catalogJson = sse_decode_String(deserializer);
     var var_pinsJson = sse_decode_String(deserializer);
     var var_rawBaseUrl = sse_decode_opt_String(deserializer);
+    var var_profileRoot = sse_decode_opt_String(deserializer);
     return CoreConfig(
       dataDir: var_dataDir,
       catalogJson: var_catalogJson,
       pinsJson: var_pinsJson,
       rawBaseUrl: var_rawBaseUrl,
+      profileRoot: var_profileRoot,
     );
   }
 
@@ -6861,6 +6867,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.questionId, serializer);
     sse_encode_opt_box_autoadd_classification(self.classification, serializer);
+    sse_encode_list_concept_ref(self.alsoNamed, serializer);
     sse_encode_bool(self.lowConfidence, serializer);
     sse_encode_opt_String(self.shortExplanationMd, serializer);
     sse_encode_list_added_op(self.added, serializer);
@@ -7269,6 +7276,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.catalogJson, serializer);
     sse_encode_String(self.pinsJson, serializer);
     sse_encode_opt_String(self.rawBaseUrl, serializer);
+    sse_encode_opt_String(self.profileRoot, serializer);
   }
 
   @protected

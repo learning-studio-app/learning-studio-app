@@ -5,6 +5,7 @@ import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
+import '../widgets/markdown/parser.dart';
 import '../widgets/teacher_line.dart';
 import 'turn_text.dart';
 import 'turns.dart';
@@ -18,6 +19,27 @@ class LiveTurn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final reply = _reply(context);
+    if (turn.kind != TurnKind.reexplain ||
+        study.timesSaid(explainLine) > turn.said) {
+      return reply;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: 'You',
+          child: OwnBlock(child: Text(explainLine, style: voiceStyle(context))),
+        ),
+        const SizedBox(height: 16),
+        reply,
+      ],
+    );
+  }
+
+  Widget _reply(BuildContext context) {
     final turns = study.turns;
     final profile = turns.profile;
     final failure = turn.failure;
@@ -66,7 +88,12 @@ class LiveTurn extends StatelessWidget {
           if (turn.text.isEmpty && turn.running)
             const _Waiting()
           else
-            MarkdownView(turn.text, style: voiceStyle(context)),
+            MarkdownView(
+              turn.running || turn.stopped
+                  ? dropOpenMarks(turn.text)
+                  : turn.text,
+              style: voiceStyle(context),
+            ),
           if (turn.running)
             Align(
               alignment: Alignment.centerRight,

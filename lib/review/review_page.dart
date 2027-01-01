@@ -186,9 +186,16 @@ class _ReviewState extends State<_Review> {
         children: [
           Row(
             children: [
-              SeverityMark(severity),
+              // The line below says the severity in words.
+              ExcludeSemantics(child: SeverityMark(severity)),
               const SizedBox(width: 8),
-              Expanded(child: Text(title, style: context.text.button)),
+              Expanded(
+                child: Text(
+                  title,
+                  semanticsLabel: '$title.',
+                  style: context.text.button,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 4),

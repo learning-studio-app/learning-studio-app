@@ -237,7 +237,7 @@ class _Continue extends StatelessWidget {
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(heading, style: context.text.button),
+        Text(heading, semanticsLabel: '$heading.', style: context.text.button),
         if (detail != null)
           Text(detail, style: context.text.label.copyWith(color: c.ink2)),
       ],

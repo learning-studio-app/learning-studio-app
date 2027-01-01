@@ -39,9 +39,8 @@ pub(crate) fn tls_config() -> TlsConfig {
 }
 
 impl Http {
-    pub fn new(base_url: &str) -> Http {
-        let loopback =
-            base_url.starts_with("http://127.0.0.1") || base_url.starts_with("http://localhost");
+    /// `loopback`: the server is on this device, so no proxy is used.
+    pub fn new(loopback: bool) -> Http {
         let mut config = ureq::Agent::config_builder()
             .http_status_as_error(false)
             .max_redirects(3)

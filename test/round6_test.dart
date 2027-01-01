@@ -1,0 +1,182 @@
+// Shell and lesson round 6: the iPhone pass.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:learning_studio/app/app_controller.dart';
+import 'package:learning_studio/lesson/dock_state.dart';
+import 'package:learning_studio/lesson/lost_me.dart';
+import 'package:learning_studio/src/rust/api/types.dart';
+import 'package:learning_studio/today/today_page.dart';
+import 'package:learning_studio/widgets/markdown/parser.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fake/fake_studio.dart';
+import 'helpers.dart';
+import 'lesson_helpers.dart';
+
+Finder containing(String text) => find.textContaining(text, findRichText: true);
+
+const landscape = Size(844, 390);
+
+void main() {
+  test('one skipped check is not "checks"', () {
+    expect(
+      const SkippedChecks(1, 2, 'L01.S05').label,
+      startsWith('Do the check ·'),
+    );
+    expect(DockReplyKind.doChecks.labelFor(one: true), 'Do the check');
+    expect(DockReplyKind.doChecks.labelFor(one: false), 'Do the checks');
+  });
+
+  test('marks left open by a cut reply do not show', () {
+    expect(dropOpenMarks('Take **one weig'), 'Take one weig');
+    expect(dropOpenMarks('Take **one*'), 'Take one');
+    expect(dropOpenMarks('Take *one'), 'Take one');
+    expect(dropOpenMarks('Call `jax.gr'), 'Call jax.gr');
+    for (final whole in [
+      'A **bold** and *slanted* `x * y` word.',
+      '2 * 3 and x*y',
+      '```py\na ** 2',
+    ]) {
+      expect(dropOpenMarks(whole), whole);
+    }
+  });
+
+  testWidgets('one idea is asked about as one', (tester) async {
+    final h = await pumpApp(tester, studio: _OneIdea());
+    await h.study(9);
+    await h.app.study!.openLost();
+    await h.settle();
+    expect(find.text(lostQuestionOne), findsOneWidget);
+    expect(find.text(lostQuestion), findsNothing);
+  });
+
+  testWidgets('in landscape the teacher speaks once', (tester) async {
+    final h = await pumpApp(tester, size: landscape);
+    await h.study(9);
+    final line = containing('Take your time.');
+    expect(line, findsOneWidget);
+    h.app.study!.openAsk();
+    await h.settle();
+    expect(line, findsOneWidget);
+  });
+
+  testWidgets('at large text That lost me starts at its question', (
+    tester,
+  ) async {
+    final studio = FakeStudio()..useModel();
+    final h = await pumpApp(tester, textScale: 2, studio: studio);
+    await h.arrive(Screen.course, 9);
+    // A reply followed to its end must not hold the drawer there.
+    studio.holdTurns = true;
+    h.app.study!.openAsk();
+    h.app.study!.setDraft('what is a jacobian');
+    await h.app.study!.send();
+    await h.settle();
+    studio.releaseTurn();
+    await h.settle();
+    await h.app.study!.openLost();
+    await h.settle();
+    expect(find.text(lostQuestion).hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('doing skipped checks goes check to check, then back', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester);
+    await h.study(27);
+    await h.tap('Do the checks');
+    final study = h.app.study!;
+    final first = study.anchorStep.number;
+    Future<void> answerAll() async {
+      for (final quiz in study.anchorStep.quizzes) {
+        study.quizState(quiz)
+          ..selected = 0
+          ..confidence = Confidence.high;
+        await study.check(quiz);
+      }
+      await h.settle();
+    }
+
+    await answerAll();
+    expect(find.text('Next check'), findsOneWidget);
+    await h.tap('Next check');
+    expect(study.anchorStep.number, greaterThan(first));
+    expect(study.anchorStep.quizzes, isNotEmpty);
+    for (var i = 0; i < 20; i++) {
+      await answerAll();
+      if (find.text('Back to the recap').evaluate().isNotEmpty) break;
+      // A double tap guard sits between two moves.
+      await tester.pump(const Duration(seconds: 1));
+      await h.tap('Next check');
+    }
+    await h.tap('Back to the recap');
+    expect(study.anchorStep.kind, StepKind.recap);
+    expect(study.doingChecks, isFalse);
+  });
+
+  testWidgets('chapters and code are read apart', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final h = await pumpApp(tester, size: const Size(390, 2000));
+    await h.study(22);
+    expect(
+      find.bySemanticsLabel(RegExp(r'^0:01, 1\. Hardware')),
+      findsOneWidget,
+    );
+    await h.study(9);
+    expect(find.bySemanticsLabel('Code, Python, 7 lines'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('a second concept in one question is offered too', (
+    tester,
+  ) async {
+    final h = await pumpApp(tester, size: laptop);
+    await h.study(9);
+    await h.reply('what is a jacobian and the chain rule?');
+    expect(find.text('You also named'), findsOneWidget);
+    final other = h.app.study!.thread.last.askResult!.alsoNamed.single;
+    await h.tap(other.title);
+    expect(h.app.study!.thread.last.askResult!.classification!.concept, other);
+  });
+
+  testWidgets('Explain it differently is in the thread as the turn starts', (
+    tester,
+  ) async {
+    final studio = FakeStudio()..useModel();
+    final h = await pumpApp(tester, size: laptop, studio: studio);
+    await h.arrive(Screen.course, 9);
+    await h.app.study!.openLost();
+    await h.settle();
+    studio.holdTurns = true;
+    await h.tap('Explain it differently');
+    // The picker's button and the learner's own line.
+    final line = find.text('Explain it differently');
+    expect(line, findsNWidgets(2));
+    final said = tester.getTopLeft(line.last).dx;
+    expect(h.app.study!.timesSaid('Explain it differently'), 0);
+    studio.releaseTurn();
+    await h.settle();
+    // Stored now, shown once, on the same side.
+    expect(h.app.study!.timesSaid('Explain it differently'), 1);
+    final stored = find.text('Explain it differently');
+    expect(
+      [for (var i = 0; i < stored.evaluate().length; i++) i]
+          .where((i) => tester.getTopLeft(stored.at(i)).dx == said),
+      hasLength(1),
+    );
+  });
+}
+
+class _OneIdea extends FakeStudio {
+  @override
+  Future<List<ConceptRow>> lostCandidates({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+  }) async => [
+    (await super.lostCandidates(
+      seriesId: seriesId,
+      lectureId: lectureId,
+      segmentId: segmentId,
+    )).first,
+  ];
+}

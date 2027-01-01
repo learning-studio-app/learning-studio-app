@@ -63,7 +63,8 @@ class SkippedChecks {
   final double minutes;
   final String segmentId;
 
-  String get label => 'Do the ${plural(count, 'check')} · ${mins(minutes)}';
+  String get label =>
+      'Do the ${count == 1 ? 'check' : plural(count, 'check')} · ${mins(minutes)}';
 
   /// Null when none are open; labs and other steps get no reply.
   static SkippedChecks? of(TodayView today) {

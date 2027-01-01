@@ -16,15 +16,14 @@ use crate::download::{self, MediaFile, Pin};
 use crate::engine;
 use crate::error::{corrupt, err, invalid, io, Result};
 use crate::fsrs;
-use crate::net::Http;
 use crate::notes;
 use crate::reducer::{self, Answer, AnswerOutcome, Draft, OpAction};
+use crate::sources::{CatalogSource, ContentSource, Entitlements, Identity, ProgressSink, Seams};
 use crate::storage::{atomic_write, read_object, sweep_temps, Faults, Layout, SeriesData};
 use crate::util::{
     at, entries, is_uuid, list, num, obj, pretty, s, set, sha, string, strs, uuid_v4,
 };
 
-const DEFAULT_RAW: &str = "https://raw.githubusercontent.com";
 const DEFAULT_REPLY_LIMIT: u32 = 40;
 const MAX_QUESTION_CHARS: usize = 4000;
 const MAX_REASONING_CHARS: usize = 600;
@@ -54,10 +53,13 @@ struct Downloads {
 
 pub struct Core {
     pub(crate) layout: Layout,
-    pub(crate) catalog: Vec<Value>,
-    pins: Value,
-    base_url: String,
-    http: Http,
+    /// Courses, media and install records: this device's, whoever the learner is.
+    data_root: PathBuf,
+    pub(crate) catalog: Box<dyn CatalogSource>,
+    content: Box<dyn ContentSource>,
+    identity: Box<dyn Identity>,
+    sink: Box<dyn ProgressSink>,
+    pub(crate) entitlements: Box<dyn Entitlements>,
     pub faults: Faults,
     /// Since launch: what is on screen in each lecture, for the re-entry line.
     pub(crate) presence: Mutex<HashMap<(String, String), Presence>>,
@@ -68,7 +70,7 @@ pub struct Core {
     /// Model turns running now and the failures seen in a row.
     pub(crate) turns: Mutex<crate::teacher_model::Turns>,
     /// Held as long as the core lives, so that no second one writes the same files.
-    _lock: Option<File>,
+    _locks: Vec<File>,
 }
 
 /// When the learner was last active in a lecture, and which step opens with "Picking up".
@@ -200,25 +202,39 @@ impl Core {
 
     /// `open` with the time and attempt ids supplied by the caller.
     pub fn with(config: CoreConfig, clock: Clock, ids: IdSource) -> Result<Core> {
-        let catalog: Value = serde_json::from_str(&config.catalog_json)
-            .map_err(|_| invalid("catalog is not JSON"))?;
-        let pins: Value =
-            serde_json::from_str(&config.pins_json).map_err(|_| invalid("pins are not JSON"))?;
-        let base_url = config
-            .raw_base_url
-            .filter(|u| !u.is_empty())
-            .unwrap_or_else(|| DEFAULT_RAW.to_string());
+        let seams = Seams::today(&config)?;
+        Core::with_seams(config, seams, clock, ids)
+    }
+
+    /// `with` on other implementations of the R26 interfaces.
+    pub fn with_seams(
+        config: CoreConfig,
+        seams: Seams,
+        clock: Clock,
+        ids: IdSource,
+    ) -> Result<Core> {
+        let data_root = PathBuf::from(&config.data_dir);
         let layout = Layout {
-            root: PathBuf::from(&config.data_dir),
+            root: config
+                .profile_root
+                .filter(|r| !r.is_empty())
+                .map_or_else(|| data_root.clone(), PathBuf::from),
         };
-        fs::create_dir_all(layout.local()).map_err(io)?;
         // Before the sweep, which would remove another instance's files in progress.
-        let held = hold(&layout.local().join("instance.lock"))?;
+        let mut held = Vec::new();
+        let mut roots = vec![data_root.join("local"), layout.local()];
+        roots.dedup();
+        for root in roots {
+            fs::create_dir_all(&root).map_err(io)?;
+            held.extend(hold(&root.join("instance.lock"))?);
+        }
         let core = Core {
-            catalog: list(&catalog, "courses").to_vec(),
-            pins,
-            http: Http::new(&base_url),
-            base_url,
+            data_root,
+            catalog: seams.catalog,
+            content: seams.content,
+            identity: seams.identity,
+            sink: seams.sink,
+            entitlements: seams.entitlements,
             faults: Faults::default(),
             presence: Mutex::default(),
             clock,
@@ -227,7 +243,7 @@ impl Core {
             downloads: Mutex::default(),
             turns: Mutex::default(),
             layout,
-            _lock: held,
+            _locks: held,
         };
         core.sweep();
         Ok(core)
@@ -237,7 +253,8 @@ impl Core {
     fn sweep(&self) {
         sweep_temps(&self.layout.repo());
         sweep_temps(&self.layout.local());
-        let courses = self.layout.root.join("courses");
+        sweep_temps(&self.data_root.join("local"));
+        let courses = self.data_root.join("courses");
         for series in fs::read_dir(courses).into_iter().flatten().flatten() {
             for entry in fs::read_dir(series.path()).into_iter().flatten().flatten() {
                 if entry.file_name().to_string_lossy().starts_with(".staging-") {
@@ -275,18 +292,18 @@ impl Core {
     // ------------------------------------------------------------ installed courses
 
     fn install_record(&self, series: &str) -> PathBuf {
-        self.layout
-            .local()
+        self.data_root
+            .join("local")
             .join("installs")
             .join(format!("{series}.json"))
     }
 
     fn course_root(&self, series: &str) -> PathBuf {
-        self.layout.root.join("courses").join(series)
+        self.data_root.join("courses").join(series)
     }
 
     pub(crate) fn media_root(&self, series: &str) -> PathBuf {
-        self.layout.root.join("media").join(series)
+        self.data_root.join("media").join(series)
     }
 
     pub(crate) fn media_dir(&self, series: &str, installed: &Installed) -> PathBuf {
@@ -294,8 +311,7 @@ impl Core {
     }
 
     pub(crate) fn pinned(&self, series: &str) -> Option<Pin> {
-        let pin = &self.pins[series];
-        Pin::parse(s(pin, "git_url")?, s(pin, "commit")?).ok()
+        self.catalog.source(series)
     }
 
     pub(crate) fn installed_pin(&self, series: &str) -> Option<Pin> {
@@ -339,12 +355,14 @@ impl Core {
     ) -> Result<&'a mut SeriesData> {
         if !inner.data.contains_key(series) {
             let mut data = SeriesData::load(&self.layout, series, &self.faults)?;
+            data.positions = self.local_file("positions.json").unwrap_or_default()[series].clone();
             let now = crate::util::iso(self.now_ms());
             let existed = data.state.is_some();
-            let mut state = data
-                .state
-                .take()
-                .unwrap_or_else(|| reducer::new_state(&now, course));
+            let mut state = data.state.take().unwrap_or_else(|| {
+                let mut state = reducer::new_state(&now, course);
+                set(&mut state, "learner_id", self.identity.profile_id());
+                state
+            });
             reducer::normalize_state(&mut state, course, &now)?;
             let mut rebased = std::collections::BTreeMap::new();
             for (lecture, overlay) in &mut data.overlays {
@@ -417,14 +435,34 @@ impl Core {
         let out = change(&mut draft)?;
         if draft.dirty {
             let (state, overlays, events) = draft.finish(version);
+            // R26: nothing leaves the core without a stored consent.
+            let offer: Vec<Value> = if self.consented() {
+                events
+                    .iter()
+                    .filter(|e| s(e, "event_id").is_some_and(|id| !data.has_event(id)))
+                    .cloned()
+                    .collect()
+            } else {
+                Vec::new()
+            };
             if let Err(e) = data.commit(&self.layout, series, state, overlays, events, &self.faults)
             {
                 // Disk and memory may now differ; the next call recovers from disk.
                 inner.data.remove(series);
                 return Err(e);
             }
+            for event in &offer {
+                self.sink
+                    .offer(event["seq"].as_u64().unwrap_or_default(), event);
+            }
         }
         Ok(out)
+    }
+
+    /// The stored consent to offer journal events on. No screen sets it yet.
+    fn consented(&self) -> bool {
+        self.local_file("consent.json")
+            .is_ok_and(|c| c["progress_sync"] == json!(true))
     }
 
     fn forget(&self, series: &str) {
@@ -458,6 +496,9 @@ impl Core {
         progress: &mut dyn FnMut(DownloadProgress),
     ) -> Result<()> {
         check_series(series)?;
+        if !self.entitlements.allows(series) {
+            return Err(err(ErrorKind::NotFound, "this course is not available"));
+        }
         let pin = self
             .pinned(series)
             .ok_or_else(|| err(ErrorKind::NotFound, "this course is not available yet"))?;
@@ -496,21 +537,18 @@ impl Core {
         let _ = fs::remove_dir_all(&staging);
         fs::create_dir_all(&staging).map_err(io)?;
         let mut last = None;
-        let result = download::fetch_course(
-            &self.http,
-            &self.base_url,
-            pin,
-            &staging,
-            &cancelled,
-            &mut |p| progress(p),
-        )
-        .and_then(|done| {
-            last = Some(done);
-            let _ = fs::remove_dir_all(&target);
-            fs::rename(&staging, &target).map_err(io)?;
-            let record = json!({ "git_url": pin.git_url, "commit": pin.commit });
-            atomic_write(&self.install_record(series), &pretty(&record), &self.faults).map_err(io)
-        });
+        let result =
+            download::fetch_course(self.content.as_ref(), pin, &staging, &cancelled, &mut |p| {
+                progress(p)
+            })
+            .and_then(|done| {
+                last = Some(done);
+                let _ = fs::remove_dir_all(&target);
+                fs::rename(&staging, &target).map_err(io)?;
+                let record = json!({ "git_url": pin.git_url, "commit": pin.commit });
+                atomic_write(&self.install_record(series), &pretty(&record), &self.faults)
+                    .map_err(io)
+            });
         if result.is_err() {
             let _ = fs::remove_dir_all(&staging);
             return result;
@@ -553,8 +591,7 @@ impl Core {
     ) -> Result<()> {
         let (flag, generation) = self.cancel_flag(series);
         download::fetch_media(
-            &self.http,
-            &self.base_url,
+            self.content.as_ref(),
             &installed.pin,
             &self.media_dir(series, installed),
             files,
@@ -673,7 +710,24 @@ impl Core {
             set(progress, "last_visited_at", now);
             draft.touch();
             Ok(())
-        })
+        })?;
+        self.keep_position(series, lecture_id, segment_id)
+    }
+
+    fn keep_position(&self, series: &str, lecture: &str, segment: &str) -> Result<()> {
+        let mut all = self
+            .local_file("positions.json")
+            .unwrap_or_else(|_| json!({}));
+        if s(&all[series], lecture) == Some(segment) {
+            return Ok(());
+        }
+        set(at(&mut all, series), lecture, segment);
+        // A convenience: failing to store it costs only the place within the lesson.
+        let _ = self.write_local("positions.json", &all);
+        if let Some(data) = lock(&self.inner).data.get_mut(series) {
+            data.positions = all[series].clone();
+        }
+        Ok(())
     }
 
     pub fn set_step_done(

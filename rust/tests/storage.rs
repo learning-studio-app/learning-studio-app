@@ -253,6 +253,7 @@ fn child_holds_the_data_directory() {
         catalog_json: asset("catalog.json"),
         pins_json: asset("course_pins.json"),
         raw_base_url: None,
+        profile_root: None,
     })
     .unwrap();
     std::fs::write(std::path::Path::new(&dir).join("held"), "").unwrap();

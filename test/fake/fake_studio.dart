@@ -1065,6 +1065,14 @@ class FakeStudio implements Studio {
     );
     final result = AskResult(
       questionId: qid,
+      alsoNamed: [
+        if (text.contains('chain rule'))
+          _classify(
+            'math.chain_rule',
+            Severity.onLevel,
+            Relation.taught,
+          ).concept,
+      ],
       classification: c,
       lowConfidence: false,
       shortExplanationMd: c == null

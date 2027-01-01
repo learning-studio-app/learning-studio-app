@@ -9,64 +9,12 @@ use serde_json::{json, Value};
 use crate::api::types::{DownloadProgress, ErrorKind};
 use crate::course::{self, Course, MAX_MEDIA_BYTES};
 use crate::error::{err, invalid, io, Result};
-use crate::net::Http;
+use crate::sources::ContentSource;
+pub use crate::sources::Pin;
 use crate::util::{random_bytes, sha256_hex};
 
 const MAX_TEXT_FILE: u64 = 5 * 1024 * 1024;
 const MAX_TEXT_TOTAL: u64 = 50 * 1024 * 1024;
-
-/// A course pinned to one commit of a public GitHub repository.
-#[derive(Debug, Clone)]
-pub struct Pin {
-    pub git_url: String,
-    pub commit: String,
-    owner: String,
-    repo: String,
-}
-
-impl Pin {
-    pub fn parse(git_url: &str, commit: &str) -> Result<Pin> {
-        let part = |p: &str| {
-            !p.is_empty()
-                && p != "."
-                && p != ".."
-                && p.bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
-        };
-        let path = git_url
-            .strip_prefix("https://github.com/")
-            .map(|p| p.trim_end_matches('/'))
-            .map(|p| p.strip_suffix(".git").unwrap_or(p));
-        let (owner, repo) = path
-            .and_then(|p| p.split_once('/'))
-            .filter(|(o, r)| part(o) && part(r))
-            .ok_or_else(|| invalid("unsupported course repository"))?;
-        if commit.len() != 40 || !commit.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Err(invalid("course pin is not a commit"));
-        }
-        Ok(Pin {
-            owner: owner.to_string(),
-            repo: repo.to_string(),
-            git_url: git_url.to_string(),
-            commit: commit.to_string(),
-        })
-    }
-
-    pub fn repo(&self) -> &str {
-        &self.repo
-    }
-
-    /// `path` must already have passed [`course::is_safe_path`].
-    fn url(&self, base: &str, path: &str) -> String {
-        format!(
-            "{}/{}/{}/{}/{path}",
-            base.trim_end_matches('/'),
-            self.owner,
-            self.repo,
-            self.commit
-        )
-    }
-}
 
 pub fn read_dir_file(dir: &Path, path: &str) -> Option<Vec<u8>> {
     course::is_safe_path(path)
@@ -76,8 +24,7 @@ pub fn read_dir_file(dir: &Path, path: &str) -> Option<Vec<u8>> {
 
 /// Downloads and validates the course into `staging`. Nothing else is touched.
 pub fn fetch_course(
-    http: &Http,
-    base: &str,
+    content: &dyn ContentSource,
     pin: &Pin,
     staging: &Path,
     cancelled: &dyn Fn() -> bool,
@@ -94,7 +41,7 @@ pub fn fetch_course(
     let mut get = |path: &str, status: &mut DownloadProgress| -> Result<Vec<u8>> {
         check_cancel(cancelled)?;
         let mut body = Vec::new();
-        http.fetch(&pin.url(base, path), MAX_TEXT_FILE, &mut body, &mut |_| {
+        content.fetch(pin, path, MAX_TEXT_FILE, &mut body, &mut |_| {
             check_cancel(cancelled)
         })?;
         status.bytes_done += body.len() as u64;
@@ -161,8 +108,7 @@ pub fn cached(media_dir: &Path, media: &MediaFile) -> Option<PathBuf> {
 }
 
 pub fn fetch_media(
-    http: &Http,
-    base: &str,
+    content: &dyn ContentSource,
     pin: &Pin,
     media_dir: &Path,
     files: &[MediaFile],
@@ -198,8 +144,9 @@ pub fn fetch_media(
         let part = parent.join(format!(".{nonce:016x}.part"));
         let result = (|| {
             let mut out = fs::File::create(&part).map_err(io)?;
-            let len = http.fetch(
-                &pin.url(base, &format!("media/{}", media.file)),
+            let len = content.fetch(
+                pin,
+                &format!("media/{}", media.file),
                 media.bytes.unwrap_or(MAX_MEDIA_BYTES),
                 &mut out,
                 &mut |n| {

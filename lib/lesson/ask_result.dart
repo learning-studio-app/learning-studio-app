@@ -57,7 +57,9 @@ class CollapsedResult extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SeverityMark(result.classification!.severity),
+          ExcludeSemantics(
+            child: SeverityMark(result.classification!.severity),
+          ),
           const SizedBox(width: 8),
           Flexible(child: Text('$line ${open ? '▾' : '▸'}', style: style)),
         ],
@@ -157,7 +159,9 @@ class OnDeviceResult extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 5, right: 8),
-                  child: SeverityMark(severity ?? Severity.tangent),
+                  child: ExcludeSemantics(
+                    child: SeverityMark(severity ?? Severity.tangent),
+                  ),
                 ),
                 Expanded(
                   child: Text.rich(
@@ -231,6 +235,21 @@ class OnDeviceResult extends StatelessWidget {
         const SizedBox(height: 12),
         for (final line in changeLines(result, study.lectureId))
           Text(line, style: voiceStyle(context).copyWith(color: c.ink2)),
+        if (newest && matched && result.alsoNamed.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text('You also named', style: context.text.small),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final other in result.alsoNamed)
+                AppButton(
+                  other.title,
+                  onPressed: () => study.chooseLost(other.conceptId),
+                ),
+            ],
+          ),
+        ],
         if (newest && (!matched || (gap && result.stopId != null))) ...[
           const SizedBox(height: 8),
           Wrap(

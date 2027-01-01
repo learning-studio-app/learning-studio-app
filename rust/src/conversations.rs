@@ -211,8 +211,13 @@ fn result_to_json(r: &AskResult) -> Value {
             })
         })
         .collect();
+    let also_named: Vec<Value> = r
+        .also_named
+        .iter()
+        .map(|c| json!({ "concept_id": c.concept_id, "title": c.title }))
+        .collect();
     json!({
-        "question_id": r.question_id, "classification": classification,
+        "question_id": r.question_id, "classification": classification, "also_named": also_named,
         "low_confidence": r.low_confidence, "short_explanation_md": r.short_explanation_md,
         "added": added, "already_in_place": r.already_in_place, "stop_id": r.stop_id,
         "stop_min": r.stop_min, "added_min": r.added_min,
@@ -251,6 +256,15 @@ fn result_from_json(v: &Value) -> Option<AskResult> {
     Some(AskResult {
         question_id: owned(v, "question_id")?,
         classification,
+        also_named: list(v, "also_named")
+            .iter()
+            .filter_map(|c| {
+                Some(ConceptRef {
+                    concept_id: owned(c, "concept_id")?,
+                    title: owned(c, "title")?,
+                })
+            })
+            .collect(),
         low_confidence: flag(v, "low_confidence"),
         short_explanation_md: owned(v, "short_explanation_md"),
         added: list(v, "added")

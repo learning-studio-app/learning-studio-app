@@ -162,6 +162,10 @@ class AskResult {
   /// `None` when no concept was recognised.
   final Classification? classification;
 
+  /// Other concepts the question names, besides the classified one. Offer them too
+  /// (`choose_concept`).
+  final List<ConceptRef> alsoNamed;
+
   /// A concept was found but the match was too weak to act on.
   final bool lowConfidence;
   final String? shortExplanationMd;
@@ -186,6 +190,7 @@ class AskResult {
   const AskResult({
     required this.questionId,
     this.classification,
+    this.alsoNamed = const [],
     required this.lowConfidence,
     this.shortExplanationMd,
     required this.added,
@@ -199,6 +204,7 @@ class AskResult {
   int get hashCode =>
       questionId.hashCode ^
       classification.hashCode ^
+      alsoNamed.hashCode ^
       lowConfidence.hashCode ^
       shortExplanationMd.hashCode ^
       added.hashCode ^
@@ -214,6 +220,7 @@ class AskResult {
           runtimeType == other.runtimeType &&
           questionId == other.questionId &&
           classification == other.classification &&
+          alsoNamed == other.alsoNamed &&
           lowConfidence == other.lowConfidence &&
           shortExplanationMd == other.shortExplanationMd &&
           added == other.added &&
@@ -453,14 +460,19 @@ class CoreConfig {
   /// Contents of the bundled `assets/course_pins.json`.
   final String pinsJson;
 
-  /// Overrides `https://raw.githubusercontent.com` in tests.
+  /// Overrides where course text and media are fetched from, in tests.
   final String? rawBaseUrl;
+
+  /// Where the learner's own files are kept; `data_dir` when `None`, as for the local
+  /// profile.
+  final String? profileRoot;
 
   const CoreConfig({
     required this.dataDir,
     required this.catalogJson,
     required this.pinsJson,
     this.rawBaseUrl,
+    this.profileRoot,
   });
 
   @override
@@ -468,7 +480,8 @@ class CoreConfig {
       dataDir.hashCode ^
       catalogJson.hashCode ^
       pinsJson.hashCode ^
-      rawBaseUrl.hashCode;
+      rawBaseUrl.hashCode ^
+      profileRoot.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -478,7 +491,8 @@ class CoreConfig {
           dataDir == other.dataDir &&
           catalogJson == other.catalogJson &&
           pinsJson == other.pinsJson &&
-          rawBaseUrl == other.rawBaseUrl;
+          rawBaseUrl == other.rawBaseUrl &&
+          profileRoot == other.profileRoot;
 }
 
 class CourseOverview {

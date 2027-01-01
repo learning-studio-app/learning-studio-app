@@ -9,6 +9,8 @@ import '../widgets/teacher_line.dart';
 
 const lostQuestion =
     'This step leans on a few earlier ideas. Which one feels shaky?';
+const lostQuestionOne =
+    'This step leans on one earlier idea. Is that the shaky part?';
 const lostOwnWords = 'Then tell me what is unclear, in your own words.';
 
 /// **That lost me** (UX §6.4): a teacher turn with the concepts the step leans
@@ -28,7 +30,7 @@ class LostMePicker extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (rows.isNotEmpty) ...[
-              const Text(lostQuestion),
+              Text(rows.length == 1 ? lostQuestionOne : lostQuestion),
               const SizedBox(height: 8),
               for (final row in rows)
                 Padding(

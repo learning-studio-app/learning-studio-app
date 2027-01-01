@@ -2,11 +2,11 @@
 
 What is built, and the increments that take it to the product in [REQUIREMENTS.md](REQUIREMENTS.md) and [UX_SPEC.md](UX_SPEC.md). Each increment ends in an app that can be shipped as it stands. Roles: product owner specifies and signs off; team lead assigns and reviews; up to four developers; QA agents run the scripts below on the built app.
 
-## 1. Where we are (increment 1, done)
+## 1. Where we are (increments 1–4 done, increment 5 under way)
 
-Core (Rust): course install and loading (R1–R3), gap engine, mastery, FSRS, ids, timeline, overlays (C1–C9, R10), storage and export (R14, R15.3), notes (R16), ask and choose-concept (R9.3–R9.6), review and concepts views (R11–R13). Shell (Flutter): Library, Course, lesson detail, the step player with spine, outline, gates, quizzes, exercises, media, review stops, the ask panel, Review, Concepts, Settings; three size classes; light and dark; screenshot harness (`tool/`, `build/shots/`).
+Built: the core and shell of increment 1 (courses, gap engine, reviews, notes, storage, the step player), the scripted teacher (increment 2), a connected model (increment 3) and the teacher's replies to it (increment 4). Of increment 5, the R26 seams are in the core (`rust/src/sources.rs`, `rust/tests/seams.rs`).
 
-Not built: everything about the teacher (R4.9, R7.3 self-rating, R9.7, R17, R22–R26), Today, the dock and conversation drawer. The `ask_tutor` / `test_tutor_key` stubs and the Claude-only key field in Settings are to be removed in increment 3.
+Left: the rest of increment 5 (§6): device runs, accessibility pass, LAN check, README, sign-off.
 
 ## 2. Rules for every increment
 

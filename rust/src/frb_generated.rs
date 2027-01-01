@@ -3184,6 +3184,7 @@ impl SseDecode for crate::api::types::AskResult {
         let mut var_questionId = <String>::sse_decode(deserializer);
         let mut var_classification =
             <Option<crate::api::types::Classification>>::sse_decode(deserializer);
+        let mut var_alsoNamed = <Vec<crate::api::types::ConceptRef>>::sse_decode(deserializer);
         let mut var_lowConfidence = <bool>::sse_decode(deserializer);
         let mut var_shortExplanationMd = <Option<String>>::sse_decode(deserializer);
         let mut var_added = <Vec<crate::api::types::AddedOp>>::sse_decode(deserializer);
@@ -3194,6 +3195,7 @@ impl SseDecode for crate::api::types::AskResult {
         return crate::api::types::AskResult {
             question_id: var_questionId,
             classification: var_classification,
+            also_named: var_alsoNamed,
             low_confidence: var_lowConfidence,
             short_explanation_md: var_shortExplanationMd,
             added: var_added,
@@ -3374,11 +3376,13 @@ impl SseDecode for crate::api::types::CoreConfig {
         let mut var_catalogJson = <String>::sse_decode(deserializer);
         let mut var_pinsJson = <String>::sse_decode(deserializer);
         let mut var_rawBaseUrl = <Option<String>>::sse_decode(deserializer);
+        let mut var_profileRoot = <Option<String>>::sse_decode(deserializer);
         return crate::api::types::CoreConfig {
             data_dir: var_dataDir,
             catalog_json: var_catalogJson,
             pins_json: var_pinsJson,
             raw_base_url: var_rawBaseUrl,
+            profile_root: var_profileRoot,
         };
     }
 }
@@ -5615,6 +5619,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::AskResult {
         [
             self.question_id.into_into_dart().into_dart(),
             self.classification.into_into_dart().into_dart(),
+            self.also_named.into_into_dart().into_dart(),
             self.low_confidence.into_into_dart().into_dart(),
             self.short_explanation_md.into_into_dart().into_dart(),
             self.added.into_into_dart().into_dart(),
@@ -5840,6 +5845,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::CoreConfig {
             self.catalog_json.into_into_dart().into_dart(),
             self.pins_json.into_into_dart().into_dart(),
             self.raw_base_url.into_into_dart().into_dart(),
+            self.profile_root.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -7504,6 +7510,7 @@ impl SseEncode for crate::api::types::AskResult {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.question_id, serializer);
         <Option<crate::api::types::Classification>>::sse_encode(self.classification, serializer);
+        <Vec<crate::api::types::ConceptRef>>::sse_encode(self.also_named, serializer);
         <bool>::sse_encode(self.low_confidence, serializer);
         <Option<String>>::sse_encode(self.short_explanation_md, serializer);
         <Vec<crate::api::types::AddedOp>>::sse_encode(self.added, serializer);
@@ -7650,6 +7657,7 @@ impl SseEncode for crate::api::types::CoreConfig {
         <String>::sse_encode(self.catalog_json, serializer);
         <String>::sse_encode(self.pins_json, serializer);
         <Option<String>>::sse_encode(self.raw_base_url, serializer);
+        <Option<String>>::sse_encode(self.profile_root, serializer);
     }
 }
 

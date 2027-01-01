@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// The markdown-lite of R5.1. Anything else stays literal text.
 sealed class MdBlock {
   const MdBlock();
@@ -190,6 +192,31 @@ final _indexed = RegExp(
 
 String _subscripts(String text) =>
     text.replaceAllMapped(_indexed, (m) => '${m[1]}${_subscript[m[2]]}');
+
+/// [text] cut off mid-reply, without the emphasis and code marks it opened and
+/// never closed.
+String dropOpenMarks(String text) {
+  // An open fence is a code block still being written.
+  if ('```'.allMatches(text).length.isOdd) return text;
+  final from = math.max(0, text.lastIndexOf('\n\n'));
+  final tail = text.substring(from);
+  // What is properly closed is set aside; marks left over are open.
+  final closed = tail.replaceAllMapped(
+    RegExp('```[\\s\\S]*?```|${_inline.pattern}'),
+    (m) => 'x' * m[0]!.length,
+  );
+  final open = <int>{
+    for (final m in _openMark.allMatches(closed))
+      for (var i = m.start; i < m.end; i++) i,
+  };
+  return text.substring(0, from) +
+      String.fromCharCodes([
+        for (var i = 0; i < tail.length; i++)
+          if (!open.contains(i)) tail.codeUnitAt(i),
+      ]);
+}
+
+final _openMark = RegExp(r'`|\*\*|\*+$|(?<![\w*)\]])\*(?=[^\s*])');
 
 List<MdSpan> parseInline(
   String text, {

@@ -172,6 +172,42 @@ void main() {
     expect(at(), lessThan(end));
   });
 
+  for (final failing in [false, true]) {
+    final how = failing ? 'failed' : 'waiting at the limit';
+    testWidgets('a held request, $how, is in view after Settings', (
+      tester,
+    ) async {
+      final studio = FakeStudio()..useModel();
+      studio.replies[TurnKind.reexplain] = List.filled(
+        60,
+        'One more line.\n\n',
+      ).join(' ');
+      final h = await pumpApp(
+        tester,
+        size: const Size(820, 1180),
+        studio: studio,
+      );
+      await h.arrive(Screen.course, 9);
+      h.app.study!.reexplain();
+      await h.settle();
+      if (failing) {
+        studio.turnFails = FailureKind.rateLimited;
+      } else {
+        studio.limitAt = 40;
+      }
+      h.app.study!.reexplain();
+      await h.settle();
+      h.app.push(Screen.settings);
+      await h.settle();
+      h.app.back();
+      await h.settle();
+      expect(
+        find.text(failing ? 'Try again' : 'Keep going').hitTestable(),
+        findsOneWidget,
+      );
+    });
+  }
+
   testWidgets(
     'a swipe up holds while a fast reply streams',
     (tester) async {

@@ -165,7 +165,12 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
     if (_pinEnd && _follow) {
       _toEnd();
     } else if (_anchor) {
-      final latest = _exchange;
+      // A request that is not saved yet, such as one waiting at the reply
+      // limit, is newer than every saved message.
+      final held = study.turns.at(study.id, TurnPlace.drawer);
+      final latest = held != null && !held.running && held.questionId == null
+          ? _live.currentContext?.findRenderObject()
+          : _exchange;
       if (latest == null || !latest.attached) {
         _toEnd();
       } else {

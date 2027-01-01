@@ -28,6 +28,9 @@ abstract class DataFiles {
   /// Path of a zip the learner picked, or null.
   Future<String?> pickImport();
 
+  /// Where the data is put aside before a sync replaces it.
+  Future<String> backupPath();
+
   /// Path of a PDF the learner picked, or null.
   Future<String?> pickPdf();
 }
@@ -110,6 +113,11 @@ class _PlatformFiles implements DataFiles {
     await write(target.path);
     return true;
   }
+
+  @override
+  Future<String> backupPath() async =>
+      '${(await getApplicationDocumentsDirectory()).path}/'
+      'learning-studio-before-sync.zip';
 
   @override
   Future<String?> pickImport() async =>

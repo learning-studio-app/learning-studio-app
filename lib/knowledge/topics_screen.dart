@@ -6,12 +6,15 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../src/rust/api/types.dart' hide Card;
+import '../sync/sync_widgets.dart';
 import '../widgets/controls.dart';
 import '../widgets/loader.dart';
 import '../widgets/marks.dart';
 import 'backlog_screen.dart';
 import 'fluency_question.dart';
+import 'note_places.dart';
 import 'page.dart';
+import 'sharing_sheet.dart';
 import 'topic_actions.dart' as actions;
 import 'topic_page.dart';
 
@@ -322,11 +325,11 @@ class _TopicsScreenState extends State<TopicsScreen> {
       return;
     }
     Navigator.of(context).popUntil((route) => route.isFirst);
-    unawaited(
-      lecture != null
-          ? app.openStudy(lecture, segmentId: hit.stepId)
-          : app.openPaper(paper!),
-    );
+    if (lecture != null) {
+      openNotePlace(app, lecture, hit.stepId);
+    } else {
+      unawaited(app.openPaper(paper!, page: hit.page));
+    }
   }
 
   List<Widget> _list(BuildContext context, KnowledgeOverview overview) {
@@ -390,6 +393,8 @@ class _TopicsScreenState extends State<TopicsScreen> {
           ),
         ),
       ],
+      const SyncStatusLine(),
+      const SharingChoice(),
       if (!empty) ...[
         const Rule(space: 12),
         Align(

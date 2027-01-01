@@ -741,6 +741,12 @@ impl Core {
         })
     }
 
+    /// The stored record, for what is kept about a paper outside it.
+    pub(crate) fn paper_record(&self, id: &str) -> Result<Value> {
+        let _guard = lock(&self.papers);
+        self.record(id)
+    }
+
     pub fn pin_passage(
         &self,
         id: &str,
@@ -775,7 +781,7 @@ impl Core {
             time36(now),
             u32::from_le_bytes(random_bytes::<4>())
         );
-        self.change(id, |record| {
+        let pinned = self.change(id, |record| {
             // The last section that starts at or before the page.
             let section = list(record, "sections")
                 .iter()
@@ -796,10 +802,16 @@ impl Core {
             let view = pin_view(&pin).ok_or_else(|| invalid("pin"))?;
             pins.push(pin);
             Ok((true, view))
-        })
+        })?;
+        // The pin is kept either way; a missing anchor is written the next time.
+        if let Err(e) = self.copy_pins(id) {
+            log::warn!("the pin has no anchor yet: {e:?}");
+        }
+        Ok(pinned)
     }
 
     pub fn remove_pin(&self, id: &str, pin_id: &str) -> Result<()> {
+        self.remove_pin_anchor(id, pin_id)?;
         self.change(id, |record| {
             let had = list(record, "pins").len();
             if let Some(pins) = obj(record).get_mut("pins").and_then(Value::as_array_mut) {

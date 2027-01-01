@@ -223,7 +223,7 @@ class _ReaderPageState extends State<ReaderPage> {
                     key: ValueKey('${paper.paperId}:${paper.file}'),
                     path: paper.view.pdfPath!,
                     controller: pdf,
-                    initialPage: paper.summary.currentPage,
+                    initialPage: paper.openAt ?? paper.summary.currentPage,
                     initialZoom: paper.view.zoom,
                     pins: paper.view.pins,
                     selectionActions: (context, selection) =>

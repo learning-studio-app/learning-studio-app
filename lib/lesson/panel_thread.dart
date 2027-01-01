@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart' hide Card;
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../cards/card_view.dart';
+import '../knowledge/sharing_sheet.dart';
 import '../knowledge/why_this.dart';
 import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
@@ -26,7 +27,10 @@ import 'voice_widgets.dart';
 
 /// Which side of the model's words a message is on, for its name row.
 String messageSource(ThreadMessage m) => switch (m.source) {
-  MessageSource.model when m.model != null => m.model!.model,
+  MessageSource.model when m.model != null =>
+    m.model!.readPages
+        ? '${m.model!.model} · read your pages for this lesson'
+        : m.model!.model,
   MessageSource.onDeviceCheck => onDeviceTag,
   _ => fromCourse,
 };
@@ -853,13 +857,15 @@ class LearnerBubble extends StatelessWidget {
 
 /// The name row over a run of the teacher's messages.
 class TeacherName extends StatelessWidget {
-  const TeacherName(this.source, {super.key});
+  const TeacherName(this.source, {super.key, this.onTap});
   final String? source;
 
+  /// Opens **What is sent?**, on a reply that read pages or notes.
+  final VoidCallback? onTap;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Row(
+  Widget build(BuildContext context) {
+    final row = Row(
       children: [
         const TeacherMark(),
         const SizedBox(width: 8),
@@ -876,8 +882,12 @@ class TeacherName extends StatelessWidget {
           ),
         ),
       ],
-    ),
-  );
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: onTap == null ? row : Tappable(onTap: onTap, child: row),
+    );
+  }
 }
 
 /// A line of the teacher's that is not a stored message.
@@ -939,7 +949,13 @@ class _TeacherMessageState extends State<_TeacherMessage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.named) TeacherName(messageSource(m)),
+          if (widget.named)
+            TeacherName(
+              messageSource(m),
+              onTap: m.model?.readPages ?? false
+                  ? () => showWhatIsSent(context, study: widget.study)
+                  : null,
+            ),
           if (said)
             MarkdownView(
               m.stopped ? dropOpenMarks(m.textMd) : m.textMd,
@@ -1116,16 +1132,7 @@ class _Privacy extends StatelessWidget {
         if (model)
           LinkText(
             'What is sent?',
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (context) => AlertDialog(
-                scrollable: true,
-                content: Text(whatIsSent, style: context.text.body),
-                actions: [
-                  AppButton('Close', onPressed: () => Navigator.pop(context)),
-                ],
-              ),
-            ),
+            onTap: () => showWhatIsSent(context, study: study),
           ),
       ],
     );

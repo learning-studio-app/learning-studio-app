@@ -41,8 +41,11 @@ const obedient = (body) => {
 // cites an event that does not exist and the third says a level.
 const pages = (body) => {
   const text = asked(body);
-  const page = text.match(/\nPages:\n(\S+)/)?.[1];
-  const event = text.match(/to cite as evidence:\n- ([^:\s]+):/)?.[1];
+  const [, event, cited] = text.match(/to cite as evidence:\n- ([^:\s]+):(.*)/) ?? [];
+  // The page of a topic the cited event is about: the app takes no other.
+  const page = (text.split('\nPages:\n')[1] ?? '').split('\n')
+    .map((p) => p.split(' \u2014 '))
+    .find(([, name]) => name && cited?.includes(`, ${name}, `))?.[0];
   const line = (new_text, id) => `\n@@edit_page ${JSON.stringify(
     { page, old_text: '', new_text, evidence: [id] })}`;
   return page && event

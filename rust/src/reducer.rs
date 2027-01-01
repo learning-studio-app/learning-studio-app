@@ -100,7 +100,7 @@ pub fn empty_overlay(course: &Course, lecture: &Lecture) -> Value {
     })
 }
 
-fn sync_budget(course: &Course, overlay: &mut Value) {
+pub(crate) fn sync_budget(course: &Course, overlay: &mut Value) {
     let base = course
         .lecture(s(overlay, "lecture_id").unwrap_or_default())
         .map_or(120.0, |l| l.duration_min);
@@ -676,6 +676,34 @@ impl<'a> Draft<'a> {
             &format!("resolve|{gap_id}|{reopened}"),
         );
         true
+    }
+
+    // ------------------------------------------------------------ two devices' answers
+
+    /// Rebuilds a concept from what both devices last shared plus what each saw since,
+    /// oldest first. Each observation's `seq` must rise.
+    pub fn replay_concept(&mut self, concept: &str, shared: Option<&Value>, since: Vec<Value>) {
+        let entries = obj(at(&mut self.state, "concept_mastery"));
+        match shared {
+            Some(entry) => {
+                entries.insert(concept.to_string(), entry.clone());
+            }
+            None => {
+                entries.shift_remove(concept);
+            }
+        }
+        obj(at(&mut self.state, "mastery_replay")).shift_remove(concept);
+        for observation in since {
+            self.record_observation(concept, observation, false);
+        }
+        for gap in self.gap_ids(concept) {
+            let lecture = self.state["gaps"][&gap]["first_lecture_id"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
+            self.maybe_resolve(&gap, &lecture);
+        }
+        self.refresh_concept(concept);
     }
 
     // ------------------------------------------------------------ overlay ops

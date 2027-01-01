@@ -24,7 +24,10 @@ use crate::error::{err, invalid, Result};
 use crate::learner::{area_titles, confidence, course_topics, event_id, fluency, time_zone};
 use crate::util::{s, sha256_hex, strs, uuid_v4};
 
+mod highlights;
 mod knowledge;
+mod note_seam;
+mod notebook;
 mod sharing;
 pub(crate) use sharing::rules_text;
 

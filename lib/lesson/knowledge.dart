@@ -3,7 +3,10 @@
 /// holds what has been shown and answered. Nothing here runs on one's own pace.
 library;
 
+import 'package:flutter/widgets.dart';
+
 import '../app/utc_offset.dart';
+import '../knowledge/refresher_run.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
 
@@ -216,6 +219,61 @@ class LessonKnowledge {
       }
     }
     return null;
+  }
+
+  /// F1, while it waits for an answer on the page shown.
+  BeliefLine? get asking {
+    final ask = opening?.fluency;
+    return openingPage == study.id && !fluencyDone && ask?.areaId != null
+        ? ask
+        : null;
+  }
+
+  /// The refresher offered on the page shown, until it is answered.
+  RefresherCard? get offering =>
+      openingPage == study.id &&
+          !offered &&
+          (opening?.lines.any((l) => l.id == LineId.o1) ?? false)
+      ? opening?.refresher
+      : null;
+
+  /// F1 answered aloud; `null` is **Skip**.
+  Future<void> sayFluency(FluencyLevel? level) async {
+    final area = asking?.areaId;
+    if (area == null) return;
+    BeliefLine? reply;
+    await _try(() async {
+      if (level == null) {
+        await study.studio.skipFluency(seriesId: study.seriesId, areaId: area);
+      } else {
+        reply = await study.studio.declareFluency(
+          seriesId: study.seriesId,
+          areaId: area,
+          level: level,
+          lectureId: study.lectureId,
+          stepId: openingPage,
+        );
+      }
+      fluencyDone = true;
+      return true;
+    });
+    fluencyReply = reply;
+    await _said(reply);
+    study.notify();
+  }
+
+  /// **Do it now**. Left half way, the offer is still there.
+  Future<void> doRefresher(BuildContext context) async {
+    final card = opening?.refresher;
+    if (card == null) return;
+    final done = await RefresherRunScreen.open(
+      context,
+      seriesId: study.seriesId,
+      refresherId: card.refresherId,
+    );
+    if (!done) return;
+    offered = true;
+    study.notify();
   }
 
   Future<void> respondRefresher(RefresherChoice choice) async {

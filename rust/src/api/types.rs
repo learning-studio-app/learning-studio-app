@@ -859,6 +859,7 @@ pub struct OutlineEntry {
 
 // ---------------------------------------------------------------- notes, settings
 
+#[frb]
 #[derive(Debug, Clone)]
 pub struct NoteView {
     pub note_id: String,
@@ -867,6 +868,9 @@ pub struct NoteView {
     pub title: String,
     pub body_md: String,
     pub updated_at: String,
+    /// On a lecture whose course no longer holds the place: **Place not found**.
+    #[frb(default = false)]
+    pub place_lost: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1736,6 +1740,7 @@ pub struct PageBlock {
 }
 
 /// A topic's page, or `about-me`.
+#[frb]
 #[derive(Debug, Clone)]
 pub struct TopicPage {
     pub topic_id: String,
@@ -1756,6 +1761,9 @@ pub struct TopicPage {
     pub refresher: Option<RefresherCard>,
     pub blocks: Vec<PageBlock>,
     pub my_notes: Vec<NoteView>,
+    /// Passages highlighted in papers about this topic.
+    #[frb(default = "const []")]
+    pub highlights: Vec<TopicHighlight>,
     /// The whole file for the editor, and the `base` to save against. A page not yet
     /// written has its header here.
     pub text: String,
@@ -1808,4 +1816,126 @@ pub struct LearnerPreview {
     pub pages_and_notes: String,
     /// Whether `pages_and_notes` goes to the model in use now.
     pub pages_sent: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct TopicHighlight {
+    pub paper_id: String,
+    pub paper_title: String,
+    pub page: u32,
+    pub quote: String,
+}
+
+// ---------------------------------------------------------------- sync (R31)
+
+/// The four things that stop syncing until the learner does something (UX 7.11).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncProblem {
+    SignInEnded,
+    RepositoryPublic,
+    RepositoryMissing,
+    PlaceFull,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncStatus {
+    /// `owner/name`; none when nothing is set up.
+    pub repository: Option<String>,
+    pub include_conversations: bool,
+    pub syncing: bool,
+    /// When the device and the place last agreed, in milliseconds since 1970 UTC.
+    pub last_success_ms: Option<i64>,
+    pub problem: Option<SyncProblem>,
+}
+
+/// Fixed things the setup screens need.
+#[derive(Debug, Clone)]
+pub struct SyncInfo {
+    /// False until the app's GitHub client id exists: then only a token signs in.
+    pub device_sign_in: bool,
+    /// GitHub's page for a new repository, name and Private filled in.
+    pub new_repository_url: String,
+    pub token_url: String,
+    /// Where the learner removes the app's access.
+    pub access_url: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncRepository {
+    /// `owner/name`.
+    pub name: String,
+    /// A public one is shown struck through.
+    pub private: bool,
+}
+
+/// What one side holds, for the question of the first connection (R31.9).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SyncSide {
+    pub lessons: u32,
+    pub topics: u32,
+    pub notes: u32,
+    pub last_used_ms: Option<i64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FirstSync {
+    Join,
+    /// This device's data is first written to the export path.
+    UsePlace,
+    UseDevice,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncOutcome {
+    InStep,
+    /// Not a problem: it is tried again later.
+    Offline,
+    /// See `status.problem`.
+    Problem,
+    /// Whether the repository is private could not be checked; nothing was sent.
+    CheckFailed,
+    /// Setup only: the repository holds other things.
+    NotForLearning,
+    /// Setup only: both sides have data; ask, then set up again with the answer.
+    NeedsChoice,
+    AlreadyRunning,
+    NotSetUp,
+    /// Something else went wrong; it is tried again later.
+    Failed,
+}
+
+#[derive(Debug, Clone)]
+pub struct SyncResult {
+    pub outcome: SyncOutcome,
+    pub status: SyncStatus,
+    /// The device's data changed: read the views again.
+    pub changed: bool,
+    /// With `NeedsChoice`.
+    pub device: Option<SyncSide>,
+    pub place: Option<SyncSide>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncNoticeKind {
+    Page,
+    Note,
+}
+
+/// "Your devices both changed …; I kept both", shown on Today until seen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncNotice {
+    pub id: String,
+    pub kind: SyncNoticeKind,
+    /// The topic's or note's name.
+    pub title: String,
+    /// For a page: where Look goes.
+    pub topic_id: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct DeviceCode {
+    pub user_code: String,
+    pub verification_url: String,
+    pub device_code: String,
+    pub interval_seconds: u32,
 }

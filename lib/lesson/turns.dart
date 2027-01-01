@@ -2,6 +2,7 @@
 /// and the reply limit. Nothing here runs without an active model.
 library;
 
+import '../knowledge/sharing_sheet.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
 import 'turn_text.dart';
@@ -55,6 +56,9 @@ class Turn {
   String text = '';
   bool running = false;
   bool stopped = false;
+
+  /// Held while the learner is asked what may be sent: no wait shows yet.
+  bool asking = false;
   TurnFailure? failure;
 
   /// Set when nothing was sent because of the reply limit.
@@ -218,6 +222,18 @@ class TeacherTurns {
       ..limit = null;
     study.notify();
     try {
+      // A server is asked about once before it may read pages and notes
+      // (R30.14). The turn goes whatever the answer; the question is saved.
+      final screen = study.app.navigatorKey.currentState?.overlay?.context;
+      if (hostClass != HostClass.thisDevice &&
+          screen != null &&
+          screen.mounted) {
+        turn.asking = true;
+        study.notify();
+        await askSharing(screen, study);
+        turn.asking = false;
+        study.notify();
+      }
       final key = await study.app.activeKey();
       // Stop may have been pressed while the key was being read.
       if (!turn.stopped && !_disposed) {

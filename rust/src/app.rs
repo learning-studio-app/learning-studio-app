@@ -16,7 +16,6 @@ use crate::download::{self, MediaFile, Pin};
 use crate::engine;
 use crate::error::{corrupt, err, invalid, io, Result};
 use crate::fsrs;
-use crate::notes;
 use crate::reducer::{self, Answer, AnswerOutcome, Draft, OpAction};
 use crate::sources::{CatalogSource, ContentSource, Entitlements, Identity, ProgressSink, Seams};
 use crate::storage::{atomic_write, read_object, sweep_temps, Faults, Layout, SeriesData};
@@ -42,6 +41,15 @@ pub struct Installed {
 pub(crate) struct Inner {
     courses: HashMap<String, Arc<Installed>>,
     data: HashMap<String, SeriesData>,
+}
+
+impl Inner {
+    /// After the learner's files were changed from outside a transaction: read them again.
+    #[cfg(all(feature = "sync-git", not(target_family = "wasm")))]
+    pub(crate) fn forget(&mut self) {
+        self.data.clear();
+        self.courses.clear();
+    }
 }
 
 #[derive(Default)]
@@ -74,6 +82,7 @@ pub struct Core {
     downloads: Mutex<Downloads>,
     /// Model turns running now and the failures seen in a row.
     pub(crate) turns: Mutex<crate::teacher_model::Turns>,
+    pub(crate) sync: crate::sync::SyncState,
     /// Held as long as the core lives, so that no second one writes the same files.
     _locks: Vec<File>,
 }
@@ -97,7 +106,7 @@ fn system_ms() -> i64 {
         .map_or(0, |d| d.as_millis() as i64)
 }
 
-fn check_series(series: &str) -> Result<()> {
+pub(crate) fn check_series(series: &str) -> Result<()> {
     if course::is_series_id(series) {
         Ok(())
     } else {
@@ -266,6 +275,7 @@ impl Core {
             turns: Mutex::default(),
             layout,
             _locks: held,
+            sync: Default::default(),
         };
         core.sweep();
         Ok(core)
@@ -1467,54 +1477,6 @@ impl Core {
     pub fn dismiss_gap(&self, series: &str, gap_id: &str) -> Result<()> {
         let installed = self.installed(series)?;
         self.transact(series, &installed, |draft| draft.dismiss_gap(gap_id))
-    }
-
-    // ------------------------------------------------------------ notes
-
-    pub fn save_note(
-        &self,
-        series: &str,
-        lecture_id: &str,
-        segment_id: &str,
-        note_id: Option<&str>,
-        title: &str,
-        body_md: &str,
-    ) -> Result<NoteView> {
-        let installed = self.installed(series)?;
-        segment_of(lecture_of(&installed.course, lecture_id)?, segment_id)?;
-        if note_id.is_some_and(|id| !notes::is_note_id(id)) {
-            return Err(invalid("invalid note id"));
-        }
-        let _guard = lock(&self.inner);
-        notes::save(
-            &self.layout.notes_file(series),
-            &notes::NoteInput {
-                series_id: series,
-                lecture_id,
-                segment_id,
-                note_id,
-                title,
-                body_md,
-            },
-            self.now_ms(),
-            &self.faults,
-        )
-    }
-
-    pub(crate) fn raw_notes(&self, series: &str) -> Result<Vec<Value>> {
-        check_series(series)?;
-        let _guard = lock(&self.inner);
-        notes::read(&self.layout.notes_file(series))
-    }
-
-    pub fn notes(&self, series: &str, lecture: &str) -> Result<Vec<NoteView>> {
-        Ok(notes::for_lecture(&self.raw_notes(series)?, lecture))
-    }
-
-    pub fn delete_note(&self, series: &str, note_id: &str) -> Result<()> {
-        check_series(series)?;
-        let _guard = lock(&self.inner);
-        notes::delete(&self.layout.notes_file(series), note_id, &self.faults)
     }
 
     // ------------------------------------------------------------ data

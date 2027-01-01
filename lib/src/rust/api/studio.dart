@@ -511,6 +511,41 @@ abstract class Studio implements RustOpaqueInterface {
   /// **Settings → Teacher → Suggestions**.
   Future<bool> suggestions();
 
+  /// GitHub's device sign-in, when `sync_info().device_sign_in`.
+  Future<DeviceCode> syncDeviceCode();
+
+  /// The token once the learner has entered the code; none while waiting.
+  Future<String?> syncDeviceToken({required String deviceCode});
+
+  SyncInfo syncInfo();
+
+  Future<void> syncNoticeSeen({required String id});
+
+  Future<List<SyncNotice>> syncNotices();
+
+  /// On opening, after a lesson, going to the background, and "Sync now".
+  Future<SyncResult> syncNow({required String token});
+
+  /// The repositories the token can see, for "Use one I have".
+  Future<List<SyncRepository>> syncRepositories({required String token});
+
+  Future<void> syncSetIncludeConversations({required bool include});
+
+  /// Checks the repository and syncs for the first time. With `NeedsChoice`, nothing was
+  /// kept or sent: call again with `first`; `UsePlace` needs `export_path`.
+  Future<SyncResult> syncSetup({
+    required String repository,
+    required String token,
+    FirstSync? first,
+    String? exportPath,
+  });
+
+  /// No network.
+  Future<SyncStatus> syncStatus();
+
+  /// Keeps everything on the device and in the place. The shell removes the token.
+  Future<void> syncStop();
+
   /// Whether the model in use needs the learner's yes before it may read pages and notes,
   /// and what they chose (R30.14).
   Future<TeacherSharing> teacherSharing();

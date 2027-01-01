@@ -14,7 +14,7 @@ export LC_ALL=C
 app=$(cd "$(dirname "$0")/.." && pwd)
 dest="$app/rust/core"
 sums=SHA256SUMS
-parts=(Cargo.toml LICENSE rustfmt.toml crates/core crates/proto gen/rust vectors prompts skills)
+parts=(Cargo.toml LICENSE rustfmt.toml crates/core crates/proto crates/remote-git gen/rust vectors prompts skills)
 
 if command -v sha256sum >/dev/null; then sha=(sha256sum); else sha=(shasum -a 256); fi
 
@@ -39,7 +39,7 @@ trap 'rm -rf "$new"' EXIT
 git -C "$1" archive "$commit" -- "${parts[@]}" | tar -x -C "$new"
 # The workspace root stays, for the settings the crates inherit; only the
 # crates copied here are its members.
-sed 's|^members = .*|members = ["crates/core", "crates/proto"]|' "$new/Cargo.toml" >"$new/Cargo.toml.new"
+sed 's|^members = .*|members = ["crates/core", "crates/proto", "crates/remote-git"]|' "$new/Cargo.toml" >"$new/Cargo.toml.new"
 mv "$new/Cargo.toml.new" "$new/Cargo.toml"
 echo "$commit" >"$new/CORE_COMMIT"
 checksums "$new" >"$new/$sums"

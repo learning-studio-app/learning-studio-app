@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import '../app/context.dart';
 import '../knowledge/belief_line.dart';
 import '../knowledge/fluency_question.dart';
-import '../knowledge/refresher_run.dart';
 import '../knowledge/topic_actions.dart';
 import '../knowledge/topic_page.dart';
 import '../src/rust/api/types.dart';
@@ -107,17 +106,7 @@ class KnowledgeLead extends StatelessWidget {
             AppButton(
               'Do it now',
               kind: ButtonKind.outlined,
-              onPressed: () async {
-                final done = await RefresherRunScreen.open(
-                  context,
-                  seriesId: study.seriesId,
-                  refresherId: card.refresherId,
-                );
-                // Left half way, the offer is still there.
-                if (!done) return;
-                knowledge.offered = true;
-                study.notify();
-              },
+              onPressed: () => knowledge.doRefresher(context),
             ),
             AppButton(
               'Later',

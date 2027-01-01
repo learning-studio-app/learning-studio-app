@@ -12,6 +12,7 @@ import '../knowledge/refresher_run.dart';
 import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
 import '../theme/theme.dart';
+import '../sync/sync_widgets.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
@@ -200,10 +201,12 @@ class _TopBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        AppIconButton(
-          Icons.settings_outlined,
-          label: 'Settings',
-          onPressed: () => app.push(Screen.settings),
+        SyncDot(
+          child: AppIconButton(
+            Icons.settings_outlined,
+            label: 'Settings',
+            onPressed: () => app.push(Screen.settings),
+          ),
         ),
       ],
     );
@@ -345,7 +348,12 @@ class _Today extends StatelessWidget {
           const SizedBox(height: 16),
           BeliefLineView(line, seriesId: today.seriesId),
         ],
-        const SizedBox(height: 24),
+        const SizedBox(height: 8),
+        SyncOnToday(
+          seriesId: today.seriesId,
+          offer: (AppScope.of(context).overview?.lecturesCompleted ?? 0) == 1,
+        ),
+        const SizedBox(height: 16),
         if (stacked)
           for (final (i, button) in buttons.indexed)
             Padding(

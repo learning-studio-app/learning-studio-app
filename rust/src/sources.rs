@@ -255,3 +255,67 @@ pub mod paper_hosts {
         .then(|| format!("https://aclanthology.org/{slug}.pdf"))
     }
 }
+
+// ---------------------------------------------------------------- where learning is synced
+
+/// The app's GitHub client id, for signing in with a code. Empty until the app is
+/// registered there: then only a token signs in.
+pub const GITHUB_CLIENT_ID: &str = "";
+
+/// GitHub's addresses. Tests put a server on this machine here.
+#[derive(Debug, Clone)]
+pub struct SyncHosts {
+    /// The REST API.
+    pub api: String,
+    /// Where repositories are cloned from.
+    pub git: String,
+    /// The pages a learner is sent to, and device sign-in.
+    pub web: String,
+}
+
+impl Default for SyncHosts {
+    fn default() -> SyncHosts {
+        SyncHosts {
+            api: "https://api.github.com".to_string(),
+            git: GITHUB.trim_end_matches('/').to_string(),
+            web: GITHUB.trim_end_matches('/').to_string(),
+        }
+    }
+}
+
+impl SyncHosts {
+    /// `owner/name`, from what the learner typed: that, or the repository's address.
+    pub fn repository(&self, typed: &str) -> Result<String> {
+        let typed = typed.trim();
+        let path = typed.strip_prefix(GITHUB).unwrap_or(typed);
+        let path = path.trim_end_matches('/');
+        let path = path.strip_suffix(".git").unwrap_or(path);
+        let part = |p: &str| {
+            !p.is_empty()
+                && p != "."
+                && p != ".."
+                && p.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        };
+        path.split_once('/')
+            .filter(|(owner, name)| part(owner) && part(name))
+            .map(|_| path.to_string())
+            .ok_or_else(|| invalid("not a repository name"))
+    }
+
+    pub fn clone_url(&self, repository: &str) -> String {
+        format!("{}/{repository}.git", self.git)
+    }
+
+    pub fn new_repository_url(&self) -> String {
+        format!("{}/new?name=my-learning&visibility=private", self.web)
+    }
+
+    pub fn token_url(&self) -> String {
+        format!("{}/settings/personal-access-tokens/new", self.web)
+    }
+
+    pub fn access_url(&self) -> String {
+        format!("{}/settings/tokens", self.web)
+    }
+}

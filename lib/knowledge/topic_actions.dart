@@ -24,6 +24,12 @@ const _notSaved = 'That could not be saved.';
 const _gitHistory =
     'If you keep your learning in Git, older versions there still hold it.';
 
+/// What an erasure can't reach, in the words for where the data is kept.
+String _stillThere(AppController app) => app.sync.connected
+    ? "GitHub keeps earlier versions, so this is still in the repository's "
+          'history.'
+    : _gitHistory;
+
 /// A lesson left open forgets the lines and checks it was showing.
 Future<void> _forgetInLesson(AppController app) async {
   final study = app.study;
@@ -445,7 +451,7 @@ Future<bool> eraseTopic(
     message:
         'Erase $title? Your answers on it, what I worked out and its page all '
         "go. Your notes and highlights stay. Your place in the course doesn't "
-        'change. $_gitHistory',
+        'change. ${_stillThere(app)}',
     action: 'Erase',
   );
   if (!yes) return false;
@@ -512,11 +518,7 @@ class _EraseAllState extends State<_EraseAll> {
           style: text.body,
         ),
         const SizedBox(height: 16),
-        Text(
-          'If you keep your learning in Git, older versions there still hold '
-          'what is erased.',
-          style: text.body,
-        ),
+        Text(_stillThere(AppScope.of(context)), style: text.body),
         const SizedBox(height: 24),
         if (typing) ...[
           TextField(

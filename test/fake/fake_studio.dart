@@ -535,6 +535,101 @@ class FakeStudio implements Studio {
     required String conceptId,
   }) async => beliefs.where((b) => b.topicId == conceptId).firstOrNull;
 
+  // ------------------------------------------------------------ sync (R31)
+  // Nothing goes anywhere: a test sets [syncState] and what the next calls answer.
+  SyncStatus syncState = const SyncStatus(
+    includeConversations: true,
+    syncing: false,
+  );
+  SyncResult? syncAnswer;
+  bool deviceSignIn = false;
+  List<SyncRepository> syncRepos = const [
+    SyncRepository(name: 'learner/my-learning', private: true),
+    SyncRepository(name: 'learner/public-notes', private: false),
+  ];
+  List<SyncNotice> notices = [];
+
+  SyncStatus _syncedTo(String? repository, {bool? conversations}) => SyncStatus(
+    repository: repository,
+    includeConversations: conversations ?? syncState.includeConversations,
+    syncing: false,
+    lastSuccessMs: repository == null ? null : _now.millisecondsSinceEpoch,
+  );
+
+  SyncResult _syncResult(SyncOutcome outcome) =>
+      SyncResult(outcome: outcome, status: syncState, changed: false);
+
+  @override
+  SyncInfo syncInfo() => SyncInfo(
+    deviceSignIn: deviceSignIn,
+    newRepositoryUrl:
+        'https://github.com/new?name=my-learning&visibility=private',
+    tokenUrl: 'https://github.com/settings/personal-access-tokens/new',
+    accessUrl: 'https://github.com/settings/tokens',
+  );
+
+  @override
+  Future<SyncStatus> syncStatus() async => syncState;
+
+  @override
+  Future<List<SyncRepository>> syncRepositories({
+    required String token,
+  }) async => syncRepos;
+
+  @override
+  Future<SyncResult> syncSetup({
+    required String repository,
+    required String token,
+    FirstSync? first,
+    String? exportPath,
+  }) async {
+    calls.add('syncSetup $repository ${first?.name ?? ''}'.trim());
+    final answer = syncAnswer;
+    if (answer != null) return answer;
+    syncState = _syncedTo(repository);
+    return _syncResult(SyncOutcome.inStep);
+  }
+
+  @override
+  Future<SyncResult> syncNow({required String token}) async {
+    calls.add('syncNow');
+    final answer = syncAnswer;
+    if (answer != null) return answer;
+    final repository = syncState.repository;
+    if (repository == null) return _syncResult(SyncOutcome.notSetUp);
+    syncState = _syncedTo(repository);
+    return _syncResult(SyncOutcome.inStep);
+  }
+
+  @override
+  Future<void> syncStop() async {
+    calls.add('syncStop');
+    syncState = _syncedTo(null);
+  }
+
+  @override
+  Future<void> syncSetIncludeConversations({required bool include}) async =>
+      syncState = _syncedTo(syncState.repository, conversations: include);
+
+  @override
+  Future<List<SyncNotice>> syncNotices() async => notices;
+
+  @override
+  Future<void> syncNoticeSeen({required String id}) async =>
+      notices = notices.where((n) => n.id != id).toList();
+
+  @override
+  Future<DeviceCode> syncDeviceCode() async => const DeviceCode(
+    userCode: 'WXYZ-1234',
+    verificationUrl: 'https://github.com/login/device',
+    deviceCode: 'device',
+    intervalSeconds: 5,
+  );
+
+  @override
+  Future<String?> syncDeviceToken({required String deviceCode}) async =>
+      'device-token';
+
   // Increment 2 contract members that the fake does not model yet.
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -2118,7 +2213,11 @@ class FakeStudio implements Studio {
     host: hostClass(baseUrl: appSettings.providers.first.baseUrl),
     inputTokens: BigInt.from(1240),
     outputTokens: BigInt.from(182),
+    readPages: readPages,
   );
+
+  /// The next replies' tag says pages or notes were sent.
+  bool readPages = false;
 
   @override
   Stream<TurnEvent> teacherTurn({

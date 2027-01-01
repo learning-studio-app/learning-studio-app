@@ -754,6 +754,59 @@ impl Studio {
     ) -> Result<Vec<RecapSentence>> {
         self.core.recap_sentences(&series_id, &lecture_id)
     }
+    // ------------------------------------------------------------ sync (R31)
+    // The token comes from the secure store with each call and is never kept or logged.
+
+    #[frb(sync)]
+    pub fn sync_info(&self) -> SyncInfo {
+        self.core.sync_info()
+    }
+    /// No network.
+    pub fn sync_status(&self) -> Result<SyncStatus> {
+        self.core.sync_status()
+    }
+    /// The repositories the token can see, for "Use one I have".
+    pub fn sync_repositories(&self, token: String) -> Result<Vec<SyncRepository>> {
+        self.core.sync_repositories(&token)
+    }
+    /// Checks the repository and syncs for the first time. With `NeedsChoice`, nothing was
+    /// kept or sent: call again with `first`; `UsePlace` needs `export_path`.
+    pub fn sync_setup(
+        &self,
+        repository: String,
+        token: String,
+        first: Option<FirstSync>,
+        export_path: Option<String>,
+    ) -> Result<SyncResult> {
+        self.core
+            .sync_setup(&repository, &token, first, export_path.as_deref())
+    }
+    /// On opening, after a lesson, going to the background, and "Sync now".
+    pub fn sync_now(&self, token: String) -> Result<SyncResult> {
+        self.core.sync_now(&token)
+    }
+    /// Keeps everything on the device and in the place. The shell removes the token.
+    pub fn sync_stop(&self) -> Result<()> {
+        self.core.sync_stop()
+    }
+    pub fn sync_set_include_conversations(&self, include: bool) -> Result<()> {
+        self.core.sync_set_include_conversations(include)
+    }
+    pub fn sync_notices(&self) -> Result<Vec<SyncNotice>> {
+        self.core.sync_notices()
+    }
+    pub fn sync_notice_seen(&self, id: String) -> Result<()> {
+        self.core.sync_notice_seen(&id)
+    }
+    /// GitHub's device sign-in, when `sync_info().device_sign_in`.
+    pub fn sync_device_code(&self) -> Result<DeviceCode> {
+        self.core.sync_device_code()
+    }
+    /// The token once the learner has entered the code; none while waiting.
+    pub fn sync_device_token(&self, device_code: String) -> Result<Option<String>> {
+        self.core.sync_device_token(&device_code)
+    }
+
     /// R30.U10: the teacher stops using and adding to what it knows. Courses go on.
     pub fn paused(&self) -> bool {
         self.core.paused()

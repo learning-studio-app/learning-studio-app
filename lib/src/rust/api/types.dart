@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -967,6 +967,37 @@ class CourseStorage {
           mediaBytesTotal == other.mediaBytesTotal;
 }
 
+class DeviceCode {
+  final String userCode;
+  final String verificationUrl;
+  final String deviceCode;
+  final int intervalSeconds;
+
+  const DeviceCode({
+    required this.userCode,
+    required this.verificationUrl,
+    required this.deviceCode,
+    required this.intervalSeconds,
+  });
+
+  @override
+  int get hashCode =>
+      userCode.hashCode ^
+      verificationUrl.hashCode ^
+      deviceCode.hashCode ^
+      intervalSeconds.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DeviceCode &&
+          runtimeType == other.runtimeType &&
+          userCode == other.userCode &&
+          verificationUrl == other.verificationUrl &&
+          deviceCode == other.deviceCode &&
+          intervalSeconds == other.intervalSeconds;
+}
+
 /// Progress of an install or media download. The stream closes after `done` is true, or
 /// with an error.
 class DownloadProgress {
@@ -1224,6 +1255,14 @@ enum FailureKind {
   /// The model declined to answer.
   refused,
   server,
+}
+
+enum FirstSync {
+  join,
+
+  /// This device's data is first written to the export path.
+  usePlace,
+  useDevice,
 }
 
 /// What the learner said, or has shown, about a subject.
@@ -1937,6 +1976,9 @@ class NoteView {
   final String bodyMd;
   final String updatedAt;
 
+  /// On a lecture whose course no longer holds the place: **Place not found**.
+  final bool placeLost;
+
   const NoteView({
     required this.noteId,
     this.lectureId,
@@ -1944,6 +1986,7 @@ class NoteView {
     required this.title,
     required this.bodyMd,
     required this.updatedAt,
+    this.placeLost = false,
   });
 
   @override
@@ -1953,7 +1996,8 @@ class NoteView {
       segmentId.hashCode ^
       title.hashCode ^
       bodyMd.hashCode ^
-      updatedAt.hashCode;
+      updatedAt.hashCode ^
+      placeLost.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1965,7 +2009,8 @@ class NoteView {
           segmentId == other.segmentId &&
           title == other.title &&
           bodyMd == other.bodyMd &&
-          updatedAt == other.updatedAt;
+          updatedAt == other.updatedAt &&
+          placeLost == other.placeLost;
 }
 
 enum NudgeKind {
@@ -3847,6 +3892,235 @@ class SubjectFluency {
           shown == other.shown;
 }
 
+/// Fixed things the setup screens need.
+class SyncInfo {
+  /// False until the app's GitHub client id exists: then only a token signs in.
+  final bool deviceSignIn;
+
+  /// GitHub's page for a new repository, name and Private filled in.
+  final String newRepositoryUrl;
+  final String tokenUrl;
+
+  /// Where the learner removes the app's access.
+  final String accessUrl;
+
+  const SyncInfo({
+    required this.deviceSignIn,
+    required this.newRepositoryUrl,
+    required this.tokenUrl,
+    required this.accessUrl,
+  });
+
+  @override
+  int get hashCode =>
+      deviceSignIn.hashCode ^
+      newRepositoryUrl.hashCode ^
+      tokenUrl.hashCode ^
+      accessUrl.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncInfo &&
+          runtimeType == other.runtimeType &&
+          deviceSignIn == other.deviceSignIn &&
+          newRepositoryUrl == other.newRepositoryUrl &&
+          tokenUrl == other.tokenUrl &&
+          accessUrl == other.accessUrl;
+}
+
+/// "Your devices both changed …; I kept both", shown on Today until seen.
+class SyncNotice {
+  final String id;
+  final SyncNoticeKind kind;
+
+  /// The topic's or note's name.
+  final String title;
+
+  /// For a page: where Look goes.
+  final String? topicId;
+
+  const SyncNotice({
+    required this.id,
+    required this.kind,
+    required this.title,
+    this.topicId,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ kind.hashCode ^ title.hashCode ^ topicId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncNotice &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          kind == other.kind &&
+          title == other.title &&
+          topicId == other.topicId;
+}
+
+enum SyncNoticeKind { page, note }
+
+enum SyncOutcome {
+  inStep,
+
+  /// Not a problem: it is tried again later.
+  offline,
+
+  /// See `status.problem`.
+  problem,
+
+  /// Whether the repository is private could not be checked; nothing was sent.
+  checkFailed,
+
+  /// Setup only: the repository holds other things.
+  notForLearning,
+
+  /// Setup only: both sides have data; ask, then set up again with the answer.
+  needsChoice,
+  alreadyRunning,
+  notSetUp,
+
+  /// Something else went wrong; it is tried again later.
+  failed,
+}
+
+/// The four things that stop syncing until the learner does something (UX 7.11).
+enum SyncProblem { signInEnded, repositoryPublic, repositoryMissing, placeFull }
+
+class SyncRepository {
+  /// `owner/name`.
+  final String name;
+
+  /// A public one is shown struck through.
+  final bool private;
+
+  const SyncRepository({required this.name, required this.private});
+
+  @override
+  int get hashCode => name.hashCode ^ private.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncRepository &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          private == other.private;
+}
+
+class SyncResult {
+  final SyncOutcome outcome;
+  final SyncStatus status;
+
+  /// The device's data changed: read the views again.
+  final bool changed;
+
+  /// With `NeedsChoice`.
+  final SyncSide? device;
+  final SyncSide? place;
+
+  const SyncResult({
+    required this.outcome,
+    required this.status,
+    required this.changed,
+    this.device,
+    this.place,
+  });
+
+  @override
+  int get hashCode =>
+      outcome.hashCode ^
+      status.hashCode ^
+      changed.hashCode ^
+      device.hashCode ^
+      place.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncResult &&
+          runtimeType == other.runtimeType &&
+          outcome == other.outcome &&
+          status == other.status &&
+          changed == other.changed &&
+          device == other.device &&
+          place == other.place;
+}
+
+/// What one side holds, for the question of the first connection (R31.9).
+class SyncSide {
+  final int lessons;
+  final int topics;
+  final int notes;
+  final PlatformInt64? lastUsedMs;
+
+  const SyncSide({
+    required this.lessons,
+    required this.topics,
+    required this.notes,
+    this.lastUsedMs,
+  });
+
+  static Future<SyncSide> default_() =>
+      RustLib.instance.api.crateApiTypesSyncSideDefault();
+
+  @override
+  int get hashCode =>
+      lessons.hashCode ^ topics.hashCode ^ notes.hashCode ^ lastUsedMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncSide &&
+          runtimeType == other.runtimeType &&
+          lessons == other.lessons &&
+          topics == other.topics &&
+          notes == other.notes &&
+          lastUsedMs == other.lastUsedMs;
+}
+
+class SyncStatus {
+  /// `owner/name`; none when nothing is set up.
+  final String? repository;
+  final bool includeConversations;
+  final bool syncing;
+
+  /// When the device and the place last agreed, in milliseconds since 1970 UTC.
+  final PlatformInt64? lastSuccessMs;
+  final SyncProblem? problem;
+
+  const SyncStatus({
+    this.repository,
+    required this.includeConversations,
+    required this.syncing,
+    this.lastSuccessMs,
+    this.problem,
+  });
+
+  @override
+  int get hashCode =>
+      repository.hashCode ^
+      includeConversations.hashCode ^
+      syncing.hashCode ^
+      lastSuccessMs.hashCode ^
+      problem.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncStatus &&
+          runtimeType == other.runtimeType &&
+          repository == other.repository &&
+          includeConversations == other.includeConversations &&
+          syncing == other.syncing &&
+          lastSuccessMs == other.lastSuccessMs &&
+          problem == other.problem;
+}
+
 /// A scripted line, assembled from authored course text and engine state.
 class TeacherLine {
   final String textMd;
@@ -4232,6 +4506,34 @@ class TopicBelief {
           reasons == other.reasons;
 }
 
+class TopicHighlight {
+  final String paperId;
+  final String paperTitle;
+  final int page;
+  final String quote;
+
+  const TopicHighlight({
+    required this.paperId,
+    required this.paperTitle,
+    required this.page,
+    required this.quote,
+  });
+
+  @override
+  int get hashCode =>
+      paperId.hashCode ^ paperTitle.hashCode ^ page.hashCode ^ quote.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopicHighlight &&
+          runtimeType == other.runtimeType &&
+          paperId == other.paperId &&
+          paperTitle == other.paperTitle &&
+          page == other.page &&
+          quote == other.quote;
+}
+
 /// A topic's page, or `about-me`.
 class TopicPage {
   final String topicId;
@@ -4255,6 +4557,9 @@ class TopicPage {
   final List<PageBlock> blocks;
   final List<NoteView> myNotes;
 
+  /// Passages highlighted in papers about this topic.
+  final List<TopicHighlight> highlights;
+
   /// The whole file for the editor, and the `base` to save against. A page not yet
   /// written has its header here.
   final String text;
@@ -4276,6 +4581,7 @@ class TopicPage {
     this.refresher,
     required this.blocks,
     required this.myNotes,
+    this.highlights = const [],
     required this.text,
   });
 
@@ -4297,6 +4603,7 @@ class TopicPage {
       refresher.hashCode ^
       blocks.hashCode ^
       myNotes.hashCode ^
+      highlights.hashCode ^
       text.hashCode;
 
   @override
@@ -4320,6 +4627,7 @@ class TopicPage {
           refresher == other.refresher &&
           blocks == other.blocks &&
           myNotes == other.myNotes &&
+          highlights == other.highlights &&
           text == other.text;
 }
 

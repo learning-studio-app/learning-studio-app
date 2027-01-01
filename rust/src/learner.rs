@@ -130,6 +130,20 @@ impl Files for LearnerFiles<'_> {
     }
 }
 
+impl learning_studio_core::sync::Store for LearnerFiles<'_> {
+    fn read_bytes(&self, path: &str) -> learning_studio_core::Result<Option<Vec<u8>>> {
+        match fs::read(self.at(path)?) {
+            Ok(bytes) => Ok(Some(bytes)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(files_error(e)),
+        }
+    }
+
+    fn write_bytes(&mut self, path: &str, bytes: &[u8]) -> learning_studio_core::Result<()> {
+        atomic_write(&self.at(path)?, bytes, self.faults).map_err(files_error)
+    }
+}
+
 // ------------------------------------------------------------------ topics
 
 /// The concept id as a topic id: as it is, unless it has what a topic id can't.

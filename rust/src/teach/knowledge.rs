@@ -548,15 +548,8 @@ impl Core {
         let state = self.snapshot(series, &installed)?.state.unwrap_or_default();
         let (next, _) = self.next_lesson(series)?;
         let (names, believed) = (self.names(), self.believed()?);
-        let lectures: Vec<String> = installed
-            .course
-            .lectures()
-            .map(|l| l.lecture_id.clone())
-            .collect();
-        let mut notes = Vec::new();
-        for lecture in &lectures {
-            notes.extend(self.notes(series, lecture)?);
-        }
+        let notes = self.course_notes(series)?;
+        let highlights = self.highlights_on(topic_id)?;
         self.knowing(series, |known| {
             let about = topic_id == pages::ABOUT_ME;
             let page = match pages::load(&self.learner_files(), topic_id).map_err(failed)? {
@@ -579,22 +572,25 @@ impl Core {
             let why = if about { Vec::new() } else { view.reasons };
             let concept_id = topic.and_then(|t| known.concept_of(t));
             let (waiting, _) = known.cards(&next);
+            // Notes tied to the topic, or on a step that is about it now.
+            let on_step = |n: &NoteView| {
+                let lecture = n.lecture_id.as_deref();
+                let step = lecture.and_then(|l| known.course().lecture(l));
+                let step = step.and_then(|l| l.segment(n.segment_id.as_deref()?));
+                step.is_some_and(|s| {
+                    known
+                        .topic_ids(&s.concept_ids)
+                        .iter()
+                        .any(|t| t == topic_id)
+                })
+            };
             let my_notes = notes
                 .iter()
                 .filter(|n| {
-                    let step = n
-                        .lecture_id
-                        .as_deref()
-                        .and_then(|l| known.course().lecture(l));
-                    let step = step.and_then(|l| l.segment(n.segment_id.as_deref()?));
-                    step.is_some_and(|s| {
-                        known
-                            .topic_ids(&s.concept_ids)
-                            .iter()
-                            .any(|t| t == topic_id)
-                    })
+                    n.topic_ids.iter().any(|t| t == topic_id)
+                        || (n.series == series && on_step(&n.view))
                 })
-                .cloned()
+                .map(|n| n.view.clone())
                 .collect();
             let labels = page
                 .labels()
@@ -635,6 +631,7 @@ impl Core {
                 refresher: waiting.into_iter().find(|c| c.topic_id == topic_id),
                 blocks,
                 my_notes,
+                highlights: highlights.clone(),
                 text: page.text().to_string(),
             })
         })
@@ -841,11 +838,14 @@ impl Core {
         if query_words.is_empty() {
             return Ok(Vec::new());
         }
-        let installed = self.installed(series)?;
-        let mut notes = Vec::new();
-        for lecture in installed.course.lectures() {
-            notes.extend(self.notes(series, &lecture.lecture_id)?);
-        }
+        self.installed(series)?;
+        // This course's notes and those of no course.
+        let notes: Vec<NoteView> = self
+            .course_notes(series)?
+            .into_iter()
+            .filter(|n| n.series == series || n.series.is_empty())
+            .map(|n| n.view)
+            .collect();
         let mut highlights = Vec::new();
         for paper in self.papers()?.into_iter().filter(|p| !p.unreadable) {
             let view = self.paper(&paper.paper_id)?;
@@ -876,7 +876,7 @@ impl Core {
                         step_id: context.map(|c| c.step_id.clone()),
                         ..hit(SearchKind::Question, &plain(&found.snippet), "")
                     }),
-                    // The app's notes and highlights are not on the core's store yet (9f).
+                    // Notes and highlights are matched below, with their places.
                     search::Kind::Note | search::Kind::Highlight => {}
                 }
             }

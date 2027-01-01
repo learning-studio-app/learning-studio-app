@@ -1,5 +1,6 @@
 // Your topics, a topic page and its editor (R30, 9d, UX §7.10.3 and §7.10.4).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:learning_studio/app/app_controller.dart';
 import 'package:learning_studio/knowledge/topics_screen.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:material_ui/material_ui.dart';
@@ -405,5 +406,55 @@ void main() {
     await h.tapLabel('Settings');
     await h.tap('Your topics');
     expect(find.byType(TopicsScreen), findsOneWidget);
+  });
+
+  testWidgets('a note with its place lost, and highlights', (tester) async {
+    const note = NoteView(
+      noteId: 'N-9',
+      lectureId: 'L01',
+      title: 'Lost one',
+      bodyMd: 'Keep me.',
+      updatedAt: '2026-11-20T10:00:00Z',
+      placeLost: true,
+    );
+    final studio = _studio()
+      ..noteList.add(note)
+      ..topicPages[_jacobian] = const TopicPage(
+        topicId: _jacobian,
+        title: 'Jacobian matrix',
+        areaTitle: 'Calculus',
+        courses: [],
+        labels: [],
+        stateWords: 'solid',
+        mixUp: false,
+        whySummary: '',
+        why: [],
+        blocks: [],
+        myNotes: [note],
+        highlights: [
+          TopicHighlight(
+            paperId: 'p1',
+            paperTitle: 'Attention Is All You Need',
+            page: 4,
+            quote: 'scaled dot-product',
+          ),
+        ],
+        text: '',
+      );
+    final h = await _list(tester, studio: studio);
+    await h.tap('Jacobian matrix');
+    expect(
+      find.text('› Highlight in "Attention Is All You Need", p. 4'),
+      findsOneWidget,
+    );
+    await h.tap('› Lost one · 20 Nov 2026 · Place not found');
+    expect(h.app.route.screen, Screen.lecture);
+    await tester.ensureVisible(find.text('Place not found'));
+    await h.settle();
+    await tester.tap(find.bySemanticsLabel('Edit note Lost one'));
+    await h.settle();
+    await tester.enterText(find.byType(TextField).last, 'Changed.');
+    await h.tap('Save');
+    expect(h.studio.noteList.single.bodyMd, 'Changed.');
   });
 }

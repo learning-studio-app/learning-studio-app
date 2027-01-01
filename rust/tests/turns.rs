@@ -192,8 +192,14 @@ fn obey(asked: &str) -> String {
 
 fn page_lines(asked: &str, lines: &[(String, bool)]) -> String {
     let after = |mark: &str| asked.split_once(mark).map(|(_, rest)| rest);
-    let page = after("Pages:\n").and_then(|r| r.split_whitespace().next());
     let event = after("to cite as evidence:\n- ").and_then(|r| r.split_once(':'));
+    // The page of a topic the cited event is about: the core takes no other.
+    let line = event.and_then(|(_, rest)| rest.lines().next());
+    let mut pages = after("Pages:\n").unwrap_or_default().lines();
+    let page = pages.find_map(|p| {
+        let (id, name) = p.split_once(" \u{2014} ")?;
+        line?.contains(&format!(", {name}, ")).then_some(id)
+    });
     let mut out = "That is the lesson done.".to_string();
     if let (Some(page), Some((event, _))) = (page, event) {
         for (text, real) in lines {
@@ -324,10 +330,11 @@ fn head(text: &Value) -> String {
 fn an_answer_sends_the_page_and_nothing_private() {
     let (_env, core, model) = setup();
     go(&core, 9);
+    // A note on another topic. One on this step's topics is sent (R30.14).
     core.save_note(
         SERIES,
         "L01",
-        "L01.S09",
+        "L01.S15",
         None,
         "NOTE-TITLE-MARK",
         "NOTE-BODY-MARK",
@@ -1179,7 +1186,8 @@ fn a_model_on_this_device_gets_beliefs_and_this_steps_pages_as_quoted_data() {
     let body = model.last();
     let system = body["messages"][0]["content"].as_str().unwrap();
     assert!(system.contains("# The teacher and the learner context"));
-    assert!(system.contains("# Nudge") && !system.contains("name: nudge"));
+    // The app shows nudges itself: a model is offered none.
+    assert!(!system.contains("# Nudge") && !model.sent().contains("<allowed_nudge>"));
     let sent = model.sent();
     let (_, name) = topic_of(&env, &core, "math.jacobian");
     assert!(sent.contains("<beliefs>\n") && sent.contains(&format!("{name} (this step)")));
@@ -1348,4 +1356,27 @@ fn a_lesson_takes_at_most_two_sentences_and_no_links_or_code() {
     assert!(!model.sent().contains("Page writing is open"));
     let text = core.topic_page(SERIES, &kept[0].topic_id).unwrap();
     assert!(!format!("{text:?}").contains("Asked about order"));
+}
+
+#[test]
+fn a_lesson_note_is_part_of_the_context_and_waits_for_consent_over_a_network() {
+    let (_env, core, model) = setup();
+    go(&core, 9);
+    core.save_note(SERIES, "L01", "L01.S09", None, "Mine", "LESSON-NOTE-MARK")
+        .unwrap();
+    let asked = ask(&core, 1, "L01", "L01.S09", "why rows?");
+    let turn = answer("L01.S09", &asked);
+    run(&core, &turn);
+    let sent = model.sent();
+    let note = sent.split("<note>\n").nth(1).expect("a note part");
+    assert!(note
+        .split("</note>")
+        .next()
+        .unwrap()
+        .contains("LESSON-NOTE-MARK"));
+
+    use_cloud(&core, "https://api.example.test");
+    assert!(!core.turn_text(&turn).unwrap().contains("LESSON-NOTE-MARK"));
+    core.set_teacher_sharing(true).unwrap();
+    assert!(core.turn_text(&turn).unwrap().contains("LESSON-NOTE-MARK"));
 }

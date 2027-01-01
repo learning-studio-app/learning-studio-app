@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../app/shell.dart';
+import '../knowledge/note_places.dart';
 import '../lesson/transcript_page.dart';
 import '../review/outcome.dart';
 import '../src/rust/api/types.dart';
@@ -154,6 +155,13 @@ class _Detail extends StatelessWidget {
                             note.bodyMd,
                             style: context.text.bodySmall,
                           ),
+                          if (note.placeLost)
+                            LostNoteActions(
+                              note: note,
+                              segmentId:
+                                  detail.resumeSegmentId ??
+                                  '${row.lectureId}.S01',
+                            ),
                         ],
                       ),
                     ),

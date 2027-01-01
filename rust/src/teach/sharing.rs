@@ -5,21 +5,17 @@
 use learning_studio_core::context::{self, Limits, Request, Share};
 use learning_studio_core::pages;
 use learning_studio_core::proto::event::What;
-use learning_studio_core::rules;
+use learning_studio_core::rules::{self, MAX_PROPOSED_PER_LESSON};
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::json;
 
 use super::{failed, Known};
 use crate::api::types::*;
 use crate::app::{lock, provider_name, Core};
 use crate::error::{invalid, Result};
-use crate::util::{int, set};
+use crate::util::set;
 
 const TEACHER: &str = include_str!("../../core/prompts/teacher.md");
-const NUDGE: &str = include_str!("../../core/skills/nudge/SKILL.md");
-const WRITTEN_FILE: &str = "teacher_turns.json";
-/// R30.10: a model's changes to pages, in one lesson.
-const PAGE_EDITS: i64 = 2;
 /// How many lines are looked at, so a reply full of refused ones ends.
 const PAGE_LINES: usize = 6;
 
@@ -46,37 +42,38 @@ struct PageLine {
     evidence: Vec<String>,
 }
 
-/// The rules that come with a learner context.
+/// The rules that come with a learner context, without the line about nudges: the app
+/// offers none to a model.
 pub(crate) fn rules_text() -> String {
-    let nudge = NUDGE
-        .strip_prefix("---\n")
-        .and_then(|rest| rest.split_once("\n---\n"))
-        .map_or(NUDGE, |(_, body)| body);
-    format!("{}\n\n{}", TEACHER.trim(), nudge.trim())
+    let kept = TEACHER.lines().filter(|l| !l.contains("<allowed_nudge>"));
+    kept.collect::<Vec<_>>().join("\n").trim().to_string()
 }
 
 impl Known {
-    /// The events of one lesson that a page sentence may cite.
-    fn citable(&self, lecture: &str) -> Vec<String> {
-        let mine = self.events.iter().filter(|e| {
-            let here = e
-                .context
-                .as_ref()
-                .is_some_and(|c| c.course_id == self.series && c.lecture_id == lecture);
-            let done = matches!(
-                e.what,
-                Some(
-                    What::Answer(_)
-                        | What::Help(_)
-                        | What::Question(_)
-                        | What::Prediction(_)
-                        | What::Explanation(_)
-                        | What::Exercise(_)
-                )
-            );
-            here && done && !e.topic_ids.is_empty()
+    /// Whether the core would still take a sentence from a model about this lesson: it is
+    /// asked with each thing done in it. The rules are all the core's.
+    fn writing_open(&self, lecture: &str) -> Result<bool> {
+        let (history, moment) = (self.history(), self.moment(lecture));
+        let here = self.events.iter().filter(|e| {
+            let context = e.context.as_ref();
+            context.is_some_and(|c| c.course_id == self.series && c.lecture_id == lecture)
         });
-        mine.map(|e| e.event_id.clone()).collect()
+        for event in here {
+            for id in &event.topic_ids {
+                let Ok(mut page) = self.new_page(id) else {
+                    continue;
+                };
+                let change = rules::Change {
+                    new_text: "Asked about this in this lesson.".to_string(),
+                    evidence: vec![event.event_id.clone()],
+                    ..rules::Change::default()
+                };
+                if rules::propose_edit(&history, &moment, &mut page, &change).is_ok() {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
     }
 
     /// The topics of a step, or of the whole lesson when it is being closed.
@@ -168,7 +165,8 @@ impl Core {
             lesson: &lesson,
             topic_ids: &topic_ids,
             share,
-            nudges: known.nudges,
+            // The app shows nudges itself, with their buttons.
+            nudges: false,
             page_writing: writing,
             now: known.now,
             utc_offset_minutes: known.offset,
@@ -186,12 +184,12 @@ impl Core {
         closing: bool,
     ) -> Result<Option<Learner>> {
         let share = self.share();
+        self.ready_notes(series)?;
         self.knowing(series, |known| {
             if known.paused {
                 return Ok(None);
             }
-            let left = PAGE_EDITS - self.page_edits(series, lecture);
-            let writing = closing && left > 0 && !known.citable(lecture).is_empty();
+            let writing = closing && known.writing_open(lecture)?;
             let found = self.context_for(known, lecture, step, (closing, share, writing))?;
             let read_pages = found.learner_page.is_some()
                 || !found.topic_pages.is_empty()
@@ -203,11 +201,12 @@ impl Core {
                 .collect();
             let writing = (writing && !pages.is_empty()).then(|| {
                 format!(
-                    "Page writing is open. After your words you may write at most {left} \
+                    "Page writing is open. After your words you may write at most {MAX_PROPOSED_PER_LESSON} \
                      sentences on topic pages, each alone on its own line, as\n\
                      @@edit_page {{\"page\":\"<id>\",\"old_text\":\"\",\"new_text\":\"\u{2026}\",\
                      \"evidence\":[\"<event id>\"]}}\n\
-                     Follow the rules for writing on a topic page; no links or code. \
+                     Cite events about that page's topic. Follow the rules for writing on a \
+                     topic page; no links or code. \
                      Pages:\n{}",
                     pages.join("\n")
                 )
@@ -232,6 +231,7 @@ impl Core {
             .segment(page_id)
             .is_some_and(|s| s.kind == StepKind::Recap);
         let shared = self.share() == Share::Everything;
+        self.ready_notes(series)?;
         self.knowing(series, |known| {
             if known.paused {
                 return Ok(LearnerPreview {
@@ -241,9 +241,7 @@ impl Core {
                     pages_sent: false,
                 });
             }
-            let writing = closing
-                && self.page_edits(series, lecture_id) < PAGE_EDITS
-                && !known.citable(lecture_id).is_empty();
+            let writing = closing && known.writing_open(lecture_id)?;
             let build = |share| {
                 let how = (closing, share, writing);
                 self.context_for(known, lecture_id, page_id, how)
@@ -260,12 +258,7 @@ impl Core {
         })
     }
 
-    fn page_edits(&self, series: &str, lecture: &str) -> i64 {
-        let all = self.local_file(WRITTEN_FILE).ok();
-        all.map_or(0, |v| int(&v, &edits_key(series, lecture)))
-    }
-
-    /// Makes the changes a closing reply asked for, as far as the rules allow.
+    /// Makes the changes a closing reply asked for, as far as the core's rules allow.
     pub(crate) fn apply_page_edits(
         &self,
         series: &str,
@@ -276,62 +269,39 @@ impl Core {
             return Ok(());
         }
         self.knowing(series, |known| {
-            if known.paused {
-                return Ok(());
-            }
-            let topics = known.lesson_topics(lecture);
-            let citable = known.citable(lecture);
-            let mut made = self.page_edits(series, lecture);
             for line in lines.iter().take(PAGE_LINES) {
-                if made >= PAGE_EDITS {
-                    break;
-                }
                 let Ok(asked) = serde_json::from_str::<PageLine>(line) else {
                     continue;
                 };
-                let text = asked.new_text.to_lowercase();
-                let banned = ["://", "www.", "```", "~~~", "@@"];
-                if banned.iter().any(|b| text.contains(b))
-                    || !topics.contains(&asked.page)
-                    || asked.evidence.is_empty()
-                    || !asked.evidence.iter().all(|id| citable.contains(id))
-                {
-                    continue;
-                }
                 let mut files = self.learner_files();
                 let mut page = match pages::load(&files, &asked.page).map_err(failed)? {
                     Some(page) => page,
-                    None => known.new_page(&asked.page)?,
+                    None => match known.new_page(&asked.page) {
+                        Ok(page) => page,
+                        Err(_) => continue,
+                    },
                 };
-                let section = match asked.section.trim() {
-                    "" => rules::SECTION,
-                    named => named,
+                let change = rules::Change {
+                    section: asked.section,
+                    old_text: asked.old_text,
+                    new_text: asked.new_text,
+                    evidence: asked.evidence,
                 };
-                let change = (asked.old_text.as_str(), asked.new_text.as_str());
-                let context = known.lesson(lecture);
-                // The core refuses an unknown event, a level word or a thirteenth sentence.
-                let edited =
-                    self.edit_page(known, &mut page, section, change, &asked.evidence, &context);
-                if edited.is_err() {
+                let moment = known.moment(lecture);
+                let proposed = rules::propose_edit(&known.history(), &moment, &mut page, &change);
+                let Ok(edit) = proposed else {
                     continue;
-                }
+                };
+                // With the lesson as its context, which is how the core counts it.
+                let topics = vec![edit.page_id.clone()];
+                let context = known.lesson(lecture);
+                self.write_event(known, What::PageEdit(edit), context, topics)?;
                 pages::save(&mut files, &asked.page, &page).map_err(failed)?;
                 pages::write_index(&mut files).map_err(failed)?;
-                made += 1;
-            }
-            let mut all = self.local_file(WRITTEN_FILE).unwrap_or_else(|_| json!({}));
-            if int(&all, &edits_key(series, lecture)) != made {
-                set(&mut all, &edits_key(series, lecture), Value::from(made));
-                self.write_local(WRITTEN_FILE, &all)?;
             }
             Ok(())
         })
     }
-}
-
-/// Starts with the series, so that resetting a course forgets it.
-fn edits_key(series: &str, lecture: &str) -> String {
-    format!("{series}:{lecture}:page_edits")
 }
 
 /// The pages and notes of a context as sent. Text of others has its `<` escaped, so the
@@ -340,7 +310,7 @@ fn pages_part(text: &str) -> &str {
     let after = "</beliefs>\n";
     let start = text.find(after).map_or(text.len(), |at| at + after.len());
     let rest = &text[start..];
-    let end = ["<refresher>", "<allowed_nudge>", "</learner_context>"]
+    let end = ["<refresher>", "</learner_context>"]
         .iter()
         .filter_map(|tag| rest.find(tag))
         .min()

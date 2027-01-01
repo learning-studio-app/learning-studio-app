@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
 import '../theme/theme.dart';
+import 'controls.dart';
 import 'markdown/markdown_view.dart';
 
 /// The teacher's and learner's type: UI sans, one step above a label.
@@ -28,6 +29,7 @@ class TeacherVoice extends StatelessWidget {
     super.key,
     required this.child,
     this.tag = fromCourse,
+    this.onTag,
     this.style,
     this.footnote,
     this.trailing,
@@ -37,6 +39,9 @@ class TeacherVoice extends StatelessWidget {
   /// Beside the attribution, such as the button that reads the words aloud.
   final Widget? trailing;
   final String? tag;
+
+  /// Opens what stands behind the [tag].
+  final VoidCallback? onTag;
 
   /// Under the attribution, such as what the reply cost.
   final String? footnote;
@@ -66,7 +71,15 @@ class TeacherVoice extends StatelessWidget {
           ),
           if (tag != null) ...[
             const SizedBox(height: 4),
-            if (trailing == null)
+            if (onTag != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Tappable(
+                  onTap: onTag,
+                  child: Text(tag!, style: context.text.small),
+                ),
+              )
+            else if (trailing == null)
               Text(tag!, textAlign: TextAlign.end, style: context.text.small)
             else
               Row(

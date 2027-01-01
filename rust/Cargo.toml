@@ -25,7 +25,17 @@ iana-time-zone = "0.1"
 # Its default `search` feature brings bundled SQLite.
 learning-studio-core = { path = "core/crates/core" }
 
+[features]
+default = ["sync-git"]
+sync-git = ["dep:learning-studio-remote-git"]
+
+# Sync with a Git repository: libgit2, compiled from its C source. Not built for wasm,
+# which has no C; `--no-default-features` leaves it out elsewhere.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+learning-studio-remote-git = { path = "core/crates/remote-git", optional = true }
+
 [dev-dependencies]
+base64 = "0.22"
 log = { version = "0.4", features = ["std"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 jsonschema = { version = "0.33", default-features = false }

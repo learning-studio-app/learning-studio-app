@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../knowledge/sharing_sheet.dart';
 import '../app/keys.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
@@ -677,13 +678,7 @@ class _ProviderFormState extends State<_ProviderForm> {
       if (line != null) ...[
         const SizedBox(height: 8),
         Text(line, style: context.text.label),
-        LinkText(
-          'What is sent?',
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (context) => const _Sent(),
-          ),
-        ),
+        LinkText('What is sent?', onTap: () => showWhatIsSent(context)),
       ],
       if (local)
         Disclosure(
@@ -722,33 +717,6 @@ class _Outcome extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(child: Text(line, style: context.text.label)),
         ],
-      ),
-    ),
-  );
-}
-
-class _Sent extends StatelessWidget {
-  const _Sent();
-
-  @override
-  Widget build(BuildContext context) => Dialog(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 420),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(whatIsSent, style: context.text.body),
-            const SizedBox(height: 16),
-            AppButton(
-              'Close',
-              autofocus: true,
-              onPressed: () => Navigator.pop(context),
-            ),
-          ],
-        ),
       ),
     ),
   );

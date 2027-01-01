@@ -1,3 +1,5 @@
+import '../knowledge/topics_screen.dart';
+
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -311,6 +313,7 @@ class _PanelMenu extends StatelessWidget {
           ),
         ),
         item("Clear this lesson's conversation", () => _clear(context)),
+        item('Your topics', () => TopicsScreen.open(context, study.seriesId)),
         item('Teacher model', () => study.app.push(Screen.settings)),
         if (study.app.services.speech.canSpeak)
           item('Voice', () => study.app.push(Screen.settings)),

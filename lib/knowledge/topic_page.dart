@@ -12,6 +12,7 @@ import '../widgets/loader.dart';
 import '../widgets/markdown/inline.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/marks.dart';
+import 'note_places.dart';
 import 'page.dart';
 import 'refresher_run.dart';
 import 'topic_actions.dart' as actions;
@@ -462,8 +463,40 @@ class _TopicViewState extends State<TopicView> {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                '› ${note.title} · ${date(note.updatedAt)}',
+                [
+                  '› ${note.title} · ${date(note.updatedAt)}',
+                  if (note.placeLost) placeNotFound,
+                ].join(' · '),
                 style: text.label,
+              ),
+            ),
+          ),
+      ],
+      if (page.highlights.isNotEmpty) ...[
+        const SectionTitle('Highlights', top: 16),
+        for (final mark in page.highlights)
+          Tappable(
+            onTap: () => _openHighlight(mark),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '› Highlight in "${mark.paperTitle}", p. ${mark.page}',
+                      style: text.label,
+                    ),
+                    if (mark.quote.isNotEmpty)
+                      Text(
+                        mark.quote,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: quiet,
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -486,7 +519,13 @@ class _TopicViewState extends State<TopicView> {
   void _openNote(String lectureId, String? segmentId) {
     final app = AppScope.of(context);
     Navigator.of(context).popUntil((route) => route.isFirst);
-    unawaited(app.openStudy(lectureId, segmentId: segmentId));
+    openNotePlace(app, lectureId, segmentId);
+  }
+
+  void _openHighlight(TopicHighlight mark) {
+    final app = AppScope.of(context);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    unawaited(app.openPaper(mark.paperId, page: mark.page));
   }
 
   void _toggle(int number) => setState(

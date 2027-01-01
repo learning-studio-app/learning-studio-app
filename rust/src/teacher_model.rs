@@ -19,6 +19,7 @@ use crate::providers::{
     Cancel, ChatRequest, End, Failure, Message, Provider, Reply, Role, TURN_MAX_TOKENS,
 };
 use crate::reducer;
+use crate::teach::rules_text;
 use crate::teacher::{check_concept, lost_concept, open_gaps};
 use crate::util::{entries, flag, int, list, s, set, string, strs, uuid_v4};
 use crate::views::{concept_row, LectureData};
@@ -97,6 +98,12 @@ struct Pack {
     /// What a `Concept` card may name; `concepts` is what `@@concept` may.
     listed: Vec<String>,
     figures: Vec<String>,
+    /// The request held text of the learner's pages or notes.
+    read_pages: bool,
+    /// A closing reply may write on topic pages.
+    writing: bool,
+    /// The system text: the teacher's rules, and the learner context's when there is one.
+    system: String,
 }
 
 /// The lesson's page a turn happens on.
@@ -677,9 +684,33 @@ impl Core {
                 parts.push(data("record", &lines.join("\n")));
             }
         }
+        // What the app knows of the learner, if they have not paused it (R30.14).
+        let closing = request.kind == TurnKind::LessonClose;
+        let learner = self
+            .learner_for_turn(series, &lecture.lecture_id, page.id, closing)
+            .unwrap_or_else(|e| {
+                log::warn!("no learner context: {e:?}");
+                None
+            });
+        let mut system = SYSTEM.to_string();
+        let (mut read_pages, mut writing) = (false, false);
+        if let Some(learner) = learner {
+            system = format!("{SYSTEM}\n\n{}", rules_text());
+            read_pages = learner.read_pages;
+            parts.push(learner.text);
+            writing = learner.writing.is_some();
+            parts.extend(learner.writing);
+        }
         parts.push(format!("Your task: {}", task(request.kind)));
 
-        let mut turns = history(records, page.id, question);
+        // A reply made from the learner's pages is not passed on once they may not be.
+        let may_repeat = read_pages || self.may_share_pages();
+        let earlier: Vec<Value> = records
+            .iter()
+            .filter(|m| may_repeat || !flag(m, "read_pages"))
+            .cloned()
+            .collect();
+        let mut turns = history(&earlier, page.id, question);
         turns.push((Role::User, parts.join("\n\n")));
         Ok(Pack {
             messages: messages(turns),
@@ -696,7 +727,27 @@ impl Core {
             },
             checks,
             steps,
+            read_pages,
+            writing,
+            system,
         })
+    }
+
+    /// The system and message text a turn would send to the model in use, without sending
+    /// anything. For tests of what leaves the device.
+    #[doc(hidden)]
+    pub fn turn_text(&self, request: &TurnRequest) -> Result<String> {
+        let series = request.series_id.as_str();
+        let installed = self.installed(series)?;
+        let lecture = lecture_of(&installed.course, &request.lecture_id)?;
+        let page = page_of(lecture, &request.page_id)?;
+        let records = self.conversation(series, &request.lecture_id)?;
+        let pack = self.context_pack(request, &installed, &page, &records)?;
+        let messages = pack.messages.iter().map(|m| m.text.as_str());
+        let all: Vec<&str> = std::iter::once(pack.system.as_str())
+            .chain(messages)
+            .collect();
+        Ok(all.join("\n"))
     }
 
     /// One model turn. Events are any number of `Text`, then exactly one other. The two lesson
@@ -794,7 +845,7 @@ impl Core {
             msg_id: msg_id.clone(),
         });
         let chat = ChatRequest {
-            system: SYSTEM.to_string(),
+            system: pack.system.clone(),
             messages: pack.messages.clone(),
             max_tokens: TURN_MAX_TOKENS,
         };
@@ -862,6 +913,12 @@ impl Core {
             msg_id,
         )?;
         let (messages, extra) = messages;
+        if pack.writing && cut == Cut::No {
+            let lines = directives::page_edits(&reply.text);
+            if let Err(e) = self.apply_page_edits(series, &request.lecture_id, &lines) {
+                log::warn!("a page was not written: {e:?}");
+            }
+        }
         // Explaining again is help on the step's topics (R30.2).
         if request.kind == TurnKind::Reexplain && !messages.is_empty() {
             self.record_help(
@@ -957,6 +1014,9 @@ impl Core {
             HostClass::Internet => "internet",
         };
         set(&mut message, "host", host);
+        if pack.read_pages {
+            set(&mut message, "read_pages", true);
+        }
         set(
             &mut message,
             "usage",
@@ -1148,7 +1208,8 @@ impl Core {
         let _guard = lock(&self.inner);
         let mut all = self.local_file(ONCE_FILE).unwrap_or_else(|_| json!({}));
         let (mut tries, mut delivered) = (0, false);
-        if s(&all[&key], "day") == Some(&today) {
+        // The whole instant is kept; the day is read from it.
+        if s(&all[&key], "at").is_some_and(|at| at.starts_with(&today)) {
             tries = int(&all[&key], "tries");
             delivered = flag(&all[&key], "delivered");
         }
@@ -1161,7 +1222,8 @@ impl Core {
         if delivered || tries >= most {
             return Ok(false);
         }
-        let entry = json!({ "day": today, "tries": tries + 1, "delivered": false });
+        let at = crate::util::iso(self.now_ms());
+        let entry = json!({ "at": at, "tries": tries + 1, "delivered": false });
         set(&mut all, &key, entry);
         self.write_local(ONCE_FILE, &all)?;
         Ok(true)

@@ -5,6 +5,7 @@ import '../app/context.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/loader.dart';
+import 'topic_page.dart';
 
 String standingWords(TopicStanding state) => switch (state) {
   TopicStanding.notSeen => 'new here',
@@ -36,6 +37,24 @@ Future<void> showWhyThis(
         ),
       ),
       actions: [
+        FutureBuilder<TopicBelief?>(
+          future: app.studio.whyThis(seriesId: seriesId, conceptId: conceptId),
+          builder: (context, found) => switch (found.data) {
+            final belief? => AppButton(
+              'Open topic',
+              onPressed: () {
+                final navigator = Navigator.of(context)..pop();
+                openTopic(
+                  navigator.context,
+                  seriesId,
+                  belief.topicId,
+                  why: true,
+                );
+              },
+            ),
+            null => const SizedBox.shrink(),
+          },
+        ),
         AppButton('Close', onPressed: () => Navigator.of(context).pop()),
       ],
     ),

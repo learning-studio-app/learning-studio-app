@@ -2,6 +2,7 @@
 // (R30.U6, U7, R30.13).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
+import 'package:learning_studio/widgets/controls.dart';
 
 import 'fake/fake_studio.dart';
 import 'helpers.dart';
@@ -80,5 +81,26 @@ void main() {
     await h.app.study!.goTo(h.app.study!.index - 1);
     await h.settle();
     expect(studio.knowledgeCalls, ['answerNudge plan ignored']);
+  });
+
+  testWidgets('another explanation that has helped comes first', (
+    tester,
+  ) async {
+    final studio = FakeStudio()..useModel();
+    final h = await pumpApp(tester, size: phone, studio: studio);
+    await h.study(9);
+    studio
+      ..helpNote = const BeliefLine(
+        id: LineId.h1,
+        text: 'this has helped before',
+      )
+      ..helpKind = HelpKind.anotherWay;
+    await h.app.study!.openLost();
+    await h.settle();
+    final again = find.widgetWithText(Tappable, 'Explain it differently');
+    final idea = find.text(h.app.study!.lost!.rows.first.title).last;
+    expect(again, findsOneWidget);
+    expect(find.text('this has helped before'), findsOneWidget);
+    expect(tester.getTopLeft(again).dy, lessThan(tester.getTopLeft(idea).dy));
   });
 }

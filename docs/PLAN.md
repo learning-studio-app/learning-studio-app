@@ -279,6 +279,49 @@ A teacher that knows this learner and teaches differently because of it (R30; UX
 
 **Risks.** Two sources of truth while `learner_state.json` and events both exist: the course's records drive the course, beliefs drive only R30, and step 1 of 9a guards it · the core is being built in parallel: 9a starts against its interfaces with the vectors as the contract · too many teacher lines: the one-line rule, one refresher and one nudge per lesson are each tested, and learner 4 is the guard · a cloud model reading learner text: quoted-data wrapping and step 3 of 9e · the folded explanation must not hide anything a prediction gate has not released.
 
+## Increment 10: sync to a place you own (after increment 9, before paper slices 8b and 8c)
+
+The same learning on laptop, iPad, iPhone and in the plugin, kept in a place the learner owns (R31; UX §7.11). The engine and merging are `learning-studio-core`'s `sync`; the app adds setup, timing, status and words. Each slice ships on its own. Two devices below are two app data folders with their own clocks in the test harness, then two real devices for sign-off.
+
+**10a · A private GitHub repository.** Token sign-in first (works today); device flow switched on when the GitHub App's client id exists · create-for-me through GitHub's page · private check before every sync · what syncs list · timing (open, lesson end, background, Sync now) · first connection with data on both sides · status line and the four problems · both-kept sentence on Today · stop syncing, move · erase wording and **Also clear the history**.
+1. Device A: finish L01, write a note, set up GitHub in three steps. The repository holds `knowledge/`, `notes/`, `state/`, and no `local/`, no key, no PDF.
+2. Device B: fresh install, connect the same repository: no question is asked; Today shows L01 finished, the note and the topics.
+3. Both offline: A answers three checks in L02, B edits a topic page and answers two others. Both online, sync each twice: both show five new answers, the page edit, and the further place in L02; `learner_state.json` passes the plugin's strict reader.
+4. Both offline, both change the same paragraph of one topic page: after sync each Today says so once; the page shows both under "Both kept".
+5. A public repository is refused at step 2 of setup with nothing pushed. Make the connected repository public: the next sync pushes nothing and the problem line appears; private again: syncing resumes.
+6. Airplane mode for a whole lesson: no message, no spinner, no delay compared with sync off (frame timings within noise); the status reads "Last in step …".
+7. B has its own three lessons before connecting: the question of R31.9 appears with the right counts; **Join them** keeps all of both; **Use what is in GitHub** first writes an export.
+8. Erase a topic on A; sync A then B: gone on B; reconnecting a stale copy of B does not bring it back. **Also clear the history**: the repository has one version; B rejoins on its next sync and keeps a change it had not yet synced.
+9. Expired token: the problem line and **Sign in again**; no token in any file or export.
+10. The plugin, on a clone of the same repository, reads the lesson progress and adds an answer that the app shows after its next sync.
+
+**10b · A folder, and iCloud Drive.** System folder picker (security-scoped access kept across launches on iPhone and iPad) · the core's folder remote · waiting for files not yet downloaded · provider duplicates merged.
+1. iPad: choose a folder in iCloud Drive in two steps; Mac: choose the same folder. Steps 2, 3, 4, 7 and 8 of 10a pass with iCloud in place of GitHub (step 8 without history).
+2. A file in the folder is still in the cloud only: sync waits for it and finishes; no "missing" message.
+3. Put a file "… 2.md" beside a page (as iCloud does on a clash): after sync there is one page with both texts kept.
+4. The request log shows no host beyond R18.1's.
+5. Remove the folder: after 7 days (clock moved) the problem line "The folder can't be found."; **Choose it again** resumes without a question when the contents match.
+
+**10c · Google Drive.** Sign-in in the system browser with the permission limited to files the app creates · the app's own "Learning Studio" folder · the folder remote over Drive's API.
+1. iPhone: sign in and done in two steps; a second device signs in to the same account and shows the same learning.
+2. Steps 3, 4 and 7 of 10a pass.
+3. The Drive account shows only the "Learning Studio" folder as touched by the app; the app cannot list any other file (request log).
+4. Revoke access in the Google account: the problem line and **Sign in again**.
+
+**10d · Box.** As 10c with Box's sign-in and the app's own folder. Steps 1–4 of 10c pass with Box.
+
+| Dev | 10a | 10b | 10c / 10d |
+|---|---|---|---|
+| A (Rust) | wire the core's Git remote, secure-store bridge, private check, timing, first-connection counts | folder remote wiring, not-downloaded and duplicate handling | Drive then Box file layer under the folder remote |
+| B (Flutter) | the Settings screen, three-step sheet, status and problem lines, Today sentence, erase additions | folder picker and bookmarks on each platform | sign-in sheets |
+| C (QA) | two-device harness, a local Git server for tests, the plugin round trip | iCloud on iPad and Mac by hand | test accounts |
+
+**Screenshots:** the Settings screen before and after (laptop, phone) · the code screen · repository choice with a public one struck through · both sides have something · a problem line · Today with the both-kept sentence · erase with the history switch.
+
+**Later.** Other Git hosts by address · Dropbox and OneDrive sign-in · syncing added PDFs · sync while the app is closed · end-to-end encryption of the place.
+
+**Risks.** Course progress (`learner_state.json`) was not designed to merge: the core must rebuild it from both journals, and step 3 of 10a with the plugin's reader is the guard; if that is not ready, 10a ships with "latest device wins for course progress, answers never lost from Your topics" stated in the UI · background time on iPhone is short: sync must be resumable and is never relied on · Google requires the app to be verified before strangers can sign in, so 10c may be limited to test users at first · clearing history while another device is offline: covered by step 8.
+
 ## 9. If time runs short, cut in this order
 
 1. Say it back (R23.2e). 2. `@@step` links. 3. Lesson usage totals in the menu. 4. Lesson transcript page (keep the file). 5. Reasoning follow-up. 6. R26 refactor beyond the profile root and `ProgressSink`. Never cut: the scripted teacher's honesty rule, the never-send list, the conformance suite, the provider Test flow.

@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -1023,6 +1023,23 @@ class DueCard {
           quiz == other.quiz;
 }
 
+class EraseOutcome {
+  /// Notes that stay and no longer belong to a topic.
+  final int notesLeft;
+
+  const EraseOutcome({required this.notesLeft});
+
+  @override
+  int get hashCode => notesLeft.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EraseOutcome &&
+          runtimeType == other.runtimeType &&
+          notesLeft == other.notesLeft;
+}
+
 enum ErrorKind {
   /// Another running copy of the app holds the data directory.
   alreadyOpen,
@@ -1327,6 +1344,88 @@ class HelpNote {
 }
 
 enum HostClass { thisDevice, yourNetwork, internet }
+
+class KnowledgeOverview {
+  final bool paused;
+
+  /// The first words of `about-me.md`.
+  final String? aboutMe;
+  final int refreshers;
+  final String? nextRefresher;
+
+  /// Topics with evidence. Empty, with no `about_me`, is the empty state.
+  final List<OverviewSubject> subjects;
+  final List<NotStartedTopic> notStarted;
+
+  const KnowledgeOverview({
+    required this.paused,
+    this.aboutMe,
+    required this.refreshers,
+    this.nextRefresher,
+    required this.subjects,
+    required this.notStarted,
+  });
+
+  @override
+  int get hashCode =>
+      paused.hashCode ^
+      aboutMe.hashCode ^
+      refreshers.hashCode ^
+      nextRefresher.hashCode ^
+      subjects.hashCode ^
+      notStarted.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KnowledgeOverview &&
+          runtimeType == other.runtimeType &&
+          paused == other.paused &&
+          aboutMe == other.aboutMe &&
+          refreshers == other.refreshers &&
+          nextRefresher == other.nextRefresher &&
+          subjects == other.subjects &&
+          notStarted == other.notStarted;
+}
+
+/// The About you part of **What is sent?**: the exact text for one step.
+class LearnerPreview {
+  /// Then nothing about the learner is sent, and both texts are empty.
+  final bool paused;
+
+  /// What the app has worked out: sent with every model request.
+  final String workedOut;
+
+  /// The pages and notes for this step; empty when there are none.
+  final String pagesAndNotes;
+
+  /// Whether `pages_and_notes` goes to the model in use now.
+  final bool pagesSent;
+
+  const LearnerPreview({
+    required this.paused,
+    required this.workedOut,
+    required this.pagesAndNotes,
+    required this.pagesSent,
+  });
+
+  @override
+  int get hashCode =>
+      paused.hashCode ^
+      workedOut.hashCode ^
+      pagesAndNotes.hashCode ^
+      pagesSent.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LearnerPreview &&
+          runtimeType == other.runtimeType &&
+          paused == other.paused &&
+          workedOut == other.workedOut &&
+          pagesAndNotes == other.pagesAndNotes &&
+          pagesSent == other.pagesSent;
+}
 
 class LectureDetail {
   final LectureRow row;
@@ -1775,6 +1874,9 @@ class ModelTag {
   /// Only when the server itself reported a cost.
   final double? costUsd;
 
+  /// The request held text of the learner's pages or notes (UX 7.10.7).
+  final bool readPages;
+
   const ModelTag({
     required this.provider,
     required this.model,
@@ -1782,6 +1884,7 @@ class ModelTag {
     this.inputTokens,
     this.outputTokens,
     this.costUsd,
+    this.readPages = false,
   });
 
   @override
@@ -1791,7 +1894,8 @@ class ModelTag {
       host.hashCode ^
       inputTokens.hashCode ^
       outputTokens.hashCode ^
-      costUsd.hashCode;
+      costUsd.hashCode ^
+      readPages.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1803,7 +1907,26 @@ class ModelTag {
           host == other.host &&
           inputTokens == other.inputTokens &&
           outputTokens == other.outputTokens &&
-          costUsd == other.costUsd;
+          costUsd == other.costUsd &&
+          readPages == other.readPages;
+}
+
+class NotStartedTopic {
+  final String topicId;
+  final String name;
+
+  const NotStartedTopic({required this.topicId, required this.name});
+
+  @override
+  int get hashCode => topicId.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NotStartedTopic &&
+          runtimeType == other.runtimeType &&
+          topicId == other.topicId &&
+          name == other.name;
 }
 
 class NoteView {
@@ -2040,7 +2163,176 @@ class OutlineEntry {
           page == other.page;
 }
 
+class OverviewSubject {
+  final String areaId;
+  final String title;
+  final FluencyLevel declared;
+
+  /// `Unsaid` is "Not enough answers yet".
+  final FluencyLevel shown;
+
+  /// What "Shown so far" rests on, for the tap on it.
+  final String? shownReason;
+
+  /// "In this subject, what you learn has been lasting about five weeks".
+  final String? paceText;
+  final List<OverviewTopic> topics;
+
+  const OverviewSubject({
+    required this.areaId,
+    required this.title,
+    required this.declared,
+    required this.shown,
+    this.shownReason,
+    this.paceText,
+    required this.topics,
+  });
+
+  @override
+  int get hashCode =>
+      areaId.hashCode ^
+      title.hashCode ^
+      declared.hashCode ^
+      shown.hashCode ^
+      shownReason.hashCode ^
+      paceText.hashCode ^
+      topics.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OverviewSubject &&
+          runtimeType == other.runtimeType &&
+          areaId == other.areaId &&
+          title == other.title &&
+          declared == other.declared &&
+          shown == other.shown &&
+          shownReason == other.shownReason &&
+          paceText == other.paceText &&
+          topics == other.topics;
+}
+
+/// A topic's row under its subject.
+class OverviewTopic {
+  final String topicId;
+  final String name;
+
+  /// The course's concept, when this course teaches the topic.
+  final String? conceptId;
+
+  /// The course's mastery, for the ladder left of the title.
+  final ConceptStatus? status;
+
+  /// "solid", "still settling", "has gone wrong lately", "new here", ...
+  final String stateWords;
+
+  /// "has caught you more than once".
+  final bool mixUp;
+  final bool correctedToday;
+
+  /// The core's words, such as "3 days ago".
+  final String? lastUsed;
+
+  /// "refresher around now", "refresher around 14 Feb".
+  final String? expectedText;
+
+  /// Names of the courses, when more than one teaches it.
+  final List<String> courses;
+
+  const OverviewTopic({
+    required this.topicId,
+    required this.name,
+    this.conceptId,
+    this.status,
+    required this.stateWords,
+    required this.mixUp,
+    required this.correctedToday,
+    this.lastUsed,
+    this.expectedText,
+    required this.courses,
+  });
+
+  @override
+  int get hashCode =>
+      topicId.hashCode ^
+      name.hashCode ^
+      conceptId.hashCode ^
+      status.hashCode ^
+      stateWords.hashCode ^
+      mixUp.hashCode ^
+      correctedToday.hashCode ^
+      lastUsed.hashCode ^
+      expectedText.hashCode ^
+      courses.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OverviewTopic &&
+          runtimeType == other.runtimeType &&
+          topicId == other.topicId &&
+          name == other.name &&
+          conceptId == other.conceptId &&
+          status == other.status &&
+          stateWords == other.stateWords &&
+          mixUp == other.mixUp &&
+          correctedToday == other.correctedToday &&
+          lastUsed == other.lastUsed &&
+          expectedText == other.expectedText &&
+          courses == other.courses;
+}
+
 enum Pace { withTeacher, onMyOwn }
+
+class PageBlock {
+  final PageBlockKind kind;
+  final String markdown;
+  final PageSentence? sentence;
+
+  const PageBlock({required this.kind, required this.markdown, this.sentence});
+
+  @override
+  int get hashCode => kind.hashCode ^ markdown.hashCode ^ sentence.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PageBlock &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          markdown == other.markdown &&
+          sentence == other.sentence;
+}
+
+enum PageBlockKind {
+  /// The learner's Markdown: render `markdown`.
+  markdown,
+
+  /// One of the teacher's sentences: `sentence`, with the rule at the left.
+  teacher,
+
+  /// Two devices changed one place: "Both kept. Delete the one you don't want."
+  bothKept,
+}
+
+/// A header line of a page, shown as written.
+class PageLabel {
+  final String key;
+  final List<String> values;
+
+  const PageLabel({required this.key, required this.values});
+
+  @override
+  int get hashCode => key.hashCode ^ values.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PageLabel &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          values == other.values;
+}
 
 /// Fractions (0..1) of the page's width and height, from its top left corner.
 class PageRect {
@@ -2069,6 +2361,37 @@ class PageRect {
           top == other.top &&
           width == other.width &&
           height == other.height;
+}
+
+/// A sentence the teacher wrote, with what it came from.
+class PageSentence {
+  final String section;
+  final String text;
+
+  /// The superscript, from 1 down the page.
+  final int number;
+  final List<Evidence> evidence;
+
+  const PageSentence({
+    required this.section,
+    required this.text,
+    required this.number,
+    required this.evidence,
+  });
+
+  @override
+  int get hashCode =>
+      section.hashCode ^ text.hashCode ^ number.hashCode ^ evidence.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PageSentence &&
+          runtimeType == other.runtimeType &&
+          section == other.section &&
+          text == other.text &&
+          number == other.number &&
+          evidence == other.evidence;
 }
 
 @freezed
@@ -2802,6 +3125,35 @@ class RecapFacts {
           leftOpen == other.leftOpen;
 }
 
+/// A sentence added to a topic page in this lesson, for the recap.
+class RecapSentence {
+  final String topicId;
+  final String topicName;
+  final String section;
+  final String text;
+
+  const RecapSentence({
+    required this.topicId,
+    required this.topicName,
+    required this.section,
+    required this.text,
+  });
+
+  @override
+  int get hashCode =>
+      topicId.hashCode ^ topicName.hashCode ^ section.hashCode ^ text.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecapSentence &&
+          runtimeType == other.runtimeType &&
+          topicId == other.topicId &&
+          topicName == other.topicName &&
+          section == other.section &&
+          text == other.text;
+}
+
 class RefresherBacklog {
   /// The lecture under "Before `<Lxx>`".
   final String? nextLectureId;
@@ -3125,9 +3477,69 @@ class ReviewStop {
           replyCount == other.replyCount;
 }
 
+class SearchHit {
+  final SearchKind kind;
+  final String title;
+  final String snippet;
+  final String? topicId;
+
+  /// The lesson step of a note or question.
+  final String? lectureId;
+  final String? stepId;
+
+  /// The paper and page of a highlight.
+  final String? paperId;
+  final int? page;
+
+  const SearchHit({
+    required this.kind,
+    required this.title,
+    required this.snippet,
+    this.topicId,
+    this.lectureId,
+    this.stepId,
+    this.paperId,
+    this.page,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      title.hashCode ^
+      snippet.hashCode ^
+      topicId.hashCode ^
+      lectureId.hashCode ^
+      stepId.hashCode ^
+      paperId.hashCode ^
+      page.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SearchHit &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          title == other.title &&
+          snippet == other.snippet &&
+          topicId == other.topicId &&
+          lectureId == other.lectureId &&
+          stepId == other.stepId &&
+          paperId == other.paperId &&
+          page == other.page;
+}
+
+enum SearchKind { topic, note, highlight, question }
+
 enum SelfRating { hadIt, partly, missedIt }
 
 enum Severity { tangent, stretch, onLevel, minor, moderate, severe }
+
+enum ShareChoice {
+  /// Nothing from a page or note is sent until the learner answers.
+  notAsked,
+  yes,
+  no,
+}
 
 /// One base step as drawn on the spine.
 class SpineStep {
@@ -3454,6 +3866,41 @@ class TeacherLine {
           runtimeType == other.runtimeType &&
           textMd == other.textMd &&
           includesBody == other.includesBody;
+}
+
+/// Whether the model in use may read the pages and notes of the lesson.
+class TeacherSharing {
+  /// `None` when no model is set up.
+  final ProviderKind? provider;
+  final HostClass? host;
+
+  /// A provider over a network, which needs the learner's yes. A model on this device does not.
+  final bool needsChoice;
+  final ShareChoice choice;
+
+  const TeacherSharing({
+    this.provider,
+    this.host,
+    required this.needsChoice,
+    required this.choice,
+  });
+
+  @override
+  int get hashCode =>
+      provider.hashCode ^
+      host.hashCode ^
+      needsChoice.hashCode ^
+      choice.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TeacherSharing &&
+          runtimeType == other.runtimeType &&
+          provider == other.provider &&
+          host == other.host &&
+          needsChoice == other.needsChoice &&
+          choice == other.choice;
 }
 
 enum ThemeChoice { system, light, dark }
@@ -3783,6 +4230,97 @@ class TopicBelief {
           recallNow == other.recallNow &&
           expectedBy == other.expectedBy &&
           reasons == other.reasons;
+}
+
+/// A topic's page, or `about-me`.
+class TopicPage {
+  final String topicId;
+  final String title;
+  final String areaTitle;
+  final List<String> courses;
+  final List<PageLabel> labels;
+  final String? conceptId;
+  final ConceptStatus? status;
+
+  /// Empty on `about-me`.
+  final String stateWords;
+  final bool mixUp;
+  final String? lastUsed;
+  final String? expectedText;
+
+  /// "4 answers · 3 right without help · wrong once when sure".
+  final String whySummary;
+  final List<BeliefReason> why;
+  final RefresherCard? refresher;
+  final List<PageBlock> blocks;
+  final List<NoteView> myNotes;
+
+  /// The whole file for the editor, and the `base` to save against. A page not yet
+  /// written has its header here.
+  final String text;
+
+  const TopicPage({
+    required this.topicId,
+    required this.title,
+    required this.areaTitle,
+    required this.courses,
+    required this.labels,
+    this.conceptId,
+    this.status,
+    required this.stateWords,
+    required this.mixUp,
+    this.lastUsed,
+    this.expectedText,
+    required this.whySummary,
+    required this.why,
+    this.refresher,
+    required this.blocks,
+    required this.myNotes,
+    required this.text,
+  });
+
+  @override
+  int get hashCode =>
+      topicId.hashCode ^
+      title.hashCode ^
+      areaTitle.hashCode ^
+      courses.hashCode ^
+      labels.hashCode ^
+      conceptId.hashCode ^
+      status.hashCode ^
+      stateWords.hashCode ^
+      mixUp.hashCode ^
+      lastUsed.hashCode ^
+      expectedText.hashCode ^
+      whySummary.hashCode ^
+      why.hashCode ^
+      refresher.hashCode ^
+      blocks.hashCode ^
+      myNotes.hashCode ^
+      text.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopicPage &&
+          runtimeType == other.runtimeType &&
+          topicId == other.topicId &&
+          title == other.title &&
+          areaTitle == other.areaTitle &&
+          courses == other.courses &&
+          labels == other.labels &&
+          conceptId == other.conceptId &&
+          status == other.status &&
+          stateWords == other.stateWords &&
+          mixUp == other.mixUp &&
+          lastUsed == other.lastUsed &&
+          expectedText == other.expectedText &&
+          whySummary == other.whySummary &&
+          why == other.why &&
+          refresher == other.refresher &&
+          blocks == other.blocks &&
+          myNotes == other.myNotes &&
+          text == other.text;
 }
 
 enum TopicStanding { notSeen, developing, strong, shaky, fading }

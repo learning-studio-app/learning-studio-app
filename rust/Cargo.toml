@@ -19,9 +19,11 @@ ureq = { version = "3", default-features = false, features = ["rustls-no-provide
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 getrandom = "0.3"
+# The zone's IANA name, for events.
+iana-time-zone = "0.1"
 # What the learner knows (PLAN increment 9), copied here by tool/vendor_core.sh.
-# Search, and with it bundled SQLite, is off until a screen searches.
-learning-studio-core = { path = "core/crates/core", default-features = false }
+# Its default `search` feature brings bundled SQLite.
+learning-studio-core = { path = "core/crates/core" }
 
 [dev-dependencies]
 log = { version = "0.4", features = ["std"] }

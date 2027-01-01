@@ -9,6 +9,8 @@ import '../app/context.dart';
 import '../knowledge/belief_line.dart';
 import '../knowledge/fluency_question.dart';
 import '../knowledge/refresher_run.dart';
+import '../knowledge/topic_actions.dart';
+import '../knowledge/topic_page.dart';
 import '../src/rust/api/types.dart';
 import '../study/quiz_question.dart';
 import '../study/study_controller.dart';
@@ -276,6 +278,14 @@ class KnowledgeEnd extends StatelessWidget {
             ),
           ),
       ],
+      if (step.kind == StepKind.recap)
+        for (final sentence in knowledge.added)
+          _Added(
+            // Held by what it says: Undo keeps its own row.
+            key: ValueKey((sentence.topicId, sentence.text)),
+            study: study,
+            sentence: sentence,
+          ),
       if (plan != null) ...[
         BeliefLineView(plan, seriesId: study.seriesId),
         _actions([
@@ -292,6 +302,82 @@ class KnowledgeEnd extends StatelessWidget {
         ]),
       ],
     ], const EdgeInsets.only(top: 24, bottom: 8));
+  }
+}
+
+/// A sentence the teacher added to a topic page, with **Edit** and **Remove**.
+class _Added extends StatefulWidget {
+  const _Added({super.key, required this.study, required this.sentence});
+  final StudyController study;
+  final RecapSentence sentence;
+
+  @override
+  State<_Added> createState() => _AddedState();
+}
+
+class _AddedState extends State<_Added> {
+  /// Off the page at once; removed when Undo has passed.
+  bool _removed = false;
+
+  Future<void> _edit() async {
+    final changed = await editSentence(
+      context,
+      seriesId: widget.study.seriesId,
+      topicId: widget.sentence.topicId,
+      text: widget.sentence.text,
+    );
+    if (changed) await widget.study.knowledge.readAdded();
+  }
+
+  Future<void> _openTopic() async {
+    final study = widget.study;
+    await openTopic(context, study.seriesId, widget.sentence.topicId);
+    await study.knowledge.readAdded();
+  }
+
+  Future<void> _remove() async {
+    final study = widget.study, sentence = widget.sentence;
+    setState(() => _removed = true);
+    final removed = await removeSentence(
+      context,
+      seriesId: study.seriesId,
+      topicId: sentence.topicId,
+      section: sentence.section,
+      text: sentence.text,
+    );
+    if (removed) {
+      await study.knowledge.readAdded();
+    } else if (mounted) {
+      setState(() => _removed = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_removed) return const SizedBox.shrink();
+    final sentence = widget.sentence;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TeacherVoice(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Added to your page on ${sentence.topicName}',
+                style: context.text.small,
+              ),
+              MarkdownView(sentence.text, style: voiceStyle(context)),
+            ],
+          ),
+        ),
+        _actions([
+          AppButton('Edit', onPressed: _edit),
+          AppButton('Remove', onPressed: _remove),
+          AppButton('Open topic', onPressed: _openTopic),
+        ]),
+      ],
+    );
   }
 }
 

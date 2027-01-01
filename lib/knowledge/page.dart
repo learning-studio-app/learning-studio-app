@@ -15,8 +15,16 @@ Future<T?> openScreen<T>(BuildContext context, Widget screen) =>
 
 /// A title with **Back** over one scrolling column.
 class KnowledgePage extends StatelessWidget {
-  const KnowledgePage({super.key, required this.title, required this.children});
+  const KnowledgePage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.actions = const [],
+  });
   final String title;
+
+  /// At the right of the title.
+  final List<Widget> actions;
   final List<Widget> children;
 
   @override
@@ -45,6 +53,7 @@ class KnowledgePage extends StatelessWidget {
                       child: Text(title, style: context.text.label),
                     ),
                   ),
+                  ...actions,
                 ],
               ),
             ),

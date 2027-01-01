@@ -270,6 +270,10 @@ class TeacherTurns {
     }
     // Re-read before the stream is replaced, so nothing flickers away.
     await study.afterTurn();
+    // The close may have written on a topic page; the recap lists what it added.
+    if (turn.kind == TurnKind.lessonClose && !_disposed) {
+      await study.knowledge.readAdded();
+    }
     if (_disposed) return;
     turn.running = false;
     active = null;

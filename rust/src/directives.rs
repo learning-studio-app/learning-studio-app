@@ -98,6 +98,18 @@ fn may_open(head: &str) -> bool {
                 .is_some_and(|after| after.trim().is_empty()))
 }
 
+/// What follows `@@edit_page` on each such line, in reading order.
+pub fn page_edits(reply: &str) -> Vec<String> {
+    let mut filter = DisplayFilter::default();
+    filter.push(reply);
+    filter.finish();
+    let asked = filter.asked.iter();
+    asked
+        .filter_map(|line| line.strip_prefix("@@edit_page "))
+        .map(str::to_string)
+        .collect()
+}
+
 /// Removes directive lines and the `a2ui` block from streamed text without ever showing part
 /// of one. Blank space is held back until something visible follows it, so a reply never ends
 /// in empty lines.

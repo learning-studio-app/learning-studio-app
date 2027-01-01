@@ -71,16 +71,38 @@ class LessonKnowledge {
   bool _recapAsked = false;
   String? recapPage;
 
+  /// The sentences added to topic pages, shown at the recap.
+  List<RecapSentence> added = [];
+
   /// M1 or M2 was replied to; `changing` asks the four choices again.
   final Set<String> mismatchAnswered = {};
   final Set<String> changing = {};
 
   /// H1 under **That lost me**, by page.
-  final Map<String, BeliefLine> help = {};
+  final Map<String, HelpNote> help = {};
 
   /// The core keeps a lesson's lines in its conversation: read them in.
   Future<void> _said([BeliefLine? line]) async {
     if (line != null) await study.reloadThread();
+  }
+
+  /// Something was erased, corrected or paused: nothing shown here stands on
+  /// what is known any more. The opening is not asked a second time.
+  void forget() {
+    opening = null;
+    fluencyDone = true;
+    fluencyReply = null;
+    steps.clear();
+    recap = null;
+    recapAnswered = false;
+    added = [];
+    help.clear();
+    changing.clear();
+    for (final state in study.quizzes.values) {
+      state
+        ..certainty = null
+        ..note = null;
+    }
   }
 
   StepKnowledge? of(String segmentId) =>
@@ -104,8 +126,23 @@ class LessonKnowledge {
     }
   }
 
+  /// The recap's sentences, as they now stand.
+  Future<void> readAdded() async {
+    added =
+        await _try(
+          () => study.studio.recapSentences(
+            seriesId: study.seriesId,
+            lectureId: study.lectureId,
+          ),
+        ) ??
+        [];
+    study.notify();
+  }
+
   Future<void> arrive(StepView step) async {
     if (!study.withTeacher) return;
+    // **Pause**: the lesson is the same for everyone (R30.U10).
+    if (await _try(study.studio.paused) == true) return;
     final page = step.segmentId;
     final series = study.seriesId, lecture = study.lectureId;
     if (openingPage == null) {
@@ -132,6 +169,7 @@ class LessonKnowledge {
         await _said(plan.line);
       }
     }
+    if (step.kind == StepKind.recap) await readAdded();
     if (step.kind == StepKind.recap && !_recapAsked) {
       _recapAsked = true;
       recap = await _try(
@@ -294,6 +332,8 @@ class LessonKnowledge {
       () => study.studio.answerMismatch(
         seriesId: study.seriesId,
         areaId: area,
+        // The reply holds for the lesson it was said in.
+        lectureId: study.lectureId,
         reply: reply,
       ),
     );
@@ -308,7 +348,7 @@ class LessonKnowledge {
         stepId: stepId,
       ),
     );
-    if (note != null) help[page] = note.line;
+    if (note != null) help[page] = note;
   }
 
   Future<void> planReturn(PlanWhen when) async {

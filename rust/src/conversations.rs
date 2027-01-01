@@ -351,6 +351,7 @@ pub(crate) fn view(record: &Value, resolve: &Resolver, chosen: Option<&str>) -> 
             input_tokens: usage["input_tokens"].as_u64(),
             output_tokens: usage["output_tokens"].as_u64(),
             cost_usd: f(usage, "cost_usd"),
+            read_pages: flag(record, "read_pages"),
         });
     let step_link = s(record, "step_link").and_then(|id| {
         Some(StepLink {

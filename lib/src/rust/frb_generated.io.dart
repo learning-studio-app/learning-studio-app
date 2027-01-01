@@ -127,6 +127,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConceptRow dco_decode_box_autoadd_concept_row(dynamic raw);
 
   @protected
+  ConceptStatus dco_decode_box_autoadd_concept_status(dynamic raw);
+
+  @protected
   Confidence dco_decode_box_autoadd_confidence(dynamic raw);
 
   @protected
@@ -145,6 +148,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HelpNote dco_decode_box_autoadd_help_note(dynamic raw);
 
   @protected
+  HostClass dco_decode_box_autoadd_host_class(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_i_32(dynamic raw);
 
   @protected
@@ -161,6 +167,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OpenSteps dco_decode_box_autoadd_open_steps(dynamic raw);
+
+  @protected
+  PageSentence dco_decode_box_autoadd_page_sentence(dynamic raw);
 
   @protected
   PaperInput dco_decode_box_autoadd_paper_input(dynamic raw);
@@ -289,6 +298,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DueCard dco_decode_due_card(dynamic raw);
 
   @protected
+  EraseOutcome dco_decode_erase_outcome(dynamic raw);
+
+  @protected
   ErrorKind dco_decode_error_kind(dynamic raw);
 
   @protected
@@ -329,6 +341,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_i_32(dynamic raw);
+
+  @protected
+  KnowledgeOverview dco_decode_knowledge_overview(dynamic raw);
+
+  @protected
+  LearnerPreview dco_decode_learner_preview(dynamic raw);
 
   @protected
   LectureDetail dco_decode_lecture_detail(dynamic raw);
@@ -406,6 +424,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ModelInfo> dco_decode_list_model_info(dynamic raw);
 
   @protected
+  List<NotStartedTopic> dco_decode_list_not_started_topic(dynamic raw);
+
+  @protected
   List<NoteView> dco_decode_list_note_view(dynamic raw);
 
   @protected
@@ -416,6 +437,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<OutlineEntry> dco_decode_list_outline_entry(dynamic raw);
+
+  @protected
+  List<OverviewSubject> dco_decode_list_overview_subject(dynamic raw);
+
+  @protected
+  List<OverviewTopic> dco_decode_list_overview_topic(dynamic raw);
+
+  @protected
+  List<PageBlock> dco_decode_list_page_block(dynamic raw);
+
+  @protected
+  List<PageLabel> dco_decode_list_page_label(dynamic raw);
 
   @protected
   List<PageRect> dco_decode_list_page_rect(dynamic raw);
@@ -448,10 +481,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<QuizView> dco_decode_list_quiz_view(dynamic raw);
 
   @protected
+  List<RecapSentence> dco_decode_list_recap_sentence(dynamic raw);
+
+  @protected
   List<RefresherCard> dco_decode_list_refresher_card(dynamic raw);
 
   @protected
   List<ResourceView> dco_decode_list_resource_view(dynamic raw);
+
+  @protected
+  List<SearchHit> dco_decode_list_search_hit(dynamic raw);
 
   @protected
   List<SpineStep> dco_decode_list_spine_step(dynamic raw);
@@ -488,6 +527,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ModelTag dco_decode_model_tag(dynamic raw);
+
+  @protected
+  NotStartedTopic dco_decode_not_started_topic(dynamic raw);
 
   @protected
   NoteView dco_decode_note_view(dynamic raw);
@@ -541,6 +583,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConceptRef? dco_decode_opt_box_autoadd_concept_ref(dynamic raw);
 
   @protected
+  ConceptStatus? dco_decode_opt_box_autoadd_concept_status(dynamic raw);
+
+  @protected
   Confidence? dco_decode_opt_box_autoadd_confidence(dynamic raw);
 
   @protected
@@ -554,6 +599,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   HelpNote? dco_decode_opt_box_autoadd_help_note(dynamic raw);
+
+  @protected
+  HostClass? dco_decode_opt_box_autoadd_host_class(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
@@ -572,6 +620,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OpenSteps? dco_decode_opt_box_autoadd_open_steps(dynamic raw);
+
+  @protected
+  PageSentence? dco_decode_opt_box_autoadd_page_sentence(dynamic raw);
 
   @protected
   PaperProblem? dco_decode_opt_box_autoadd_paper_problem(dynamic raw);
@@ -634,10 +685,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OutlineEntry dco_decode_outline_entry(dynamic raw);
 
   @protected
+  OverviewSubject dco_decode_overview_subject(dynamic raw);
+
+  @protected
+  OverviewTopic dco_decode_overview_topic(dynamic raw);
+
+  @protected
   Pace dco_decode_pace(dynamic raw);
 
   @protected
+  PageBlock dco_decode_page_block(dynamic raw);
+
+  @protected
+  PageBlockKind dco_decode_page_block_kind(dynamic raw);
+
+  @protected
+  PageLabel dco_decode_page_label(dynamic raw);
+
+  @protected
   PageRect dco_decode_page_rect(dynamic raw);
+
+  @protected
+  PageSentence dco_decode_page_sentence(dynamic raw);
 
   @protected
   PaperAddEvent dco_decode_paper_add_event(dynamic raw);
@@ -712,6 +781,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecapFacts dco_decode_recap_facts(dynamic raw);
 
   @protected
+  RecapSentence dco_decode_recap_sentence(dynamic raw);
+
+  @protected
   RefresherBacklog dco_decode_refresher_backlog(dynamic raw);
 
   @protected
@@ -742,10 +814,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReviewStop dco_decode_review_stop(dynamic raw);
 
   @protected
+  SearchHit dco_decode_search_hit(dynamic raw);
+
+  @protected
+  SearchKind dco_decode_search_kind(dynamic raw);
+
+  @protected
   SelfRating dco_decode_self_rating(dynamic raw);
 
   @protected
   Severity dco_decode_severity(dynamic raw);
+
+  @protected
+  ShareChoice dco_decode_share_choice(dynamic raw);
 
   @protected
   SpineStep dco_decode_spine_step(dynamic raw);
@@ -778,6 +859,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TeacherLine dco_decode_teacher_line(dynamic raw);
 
   @protected
+  TeacherSharing dco_decode_teacher_sharing(dynamic raw);
+
+  @protected
   ThemeChoice dco_decode_theme_choice(dynamic raw);
 
   @protected
@@ -800,6 +884,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TopicBelief dco_decode_topic_belief(dynamic raw);
+
+  @protected
+  TopicPage dco_decode_topic_page(dynamic raw);
 
   @protected
   TopicStanding dco_decode_topic_standing(dynamic raw);
@@ -946,6 +1033,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConceptRow sse_decode_box_autoadd_concept_row(SseDeserializer deserializer);
 
   @protected
+  ConceptStatus sse_decode_box_autoadd_concept_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Confidence sse_decode_box_autoadd_confidence(SseDeserializer deserializer);
 
   @protected
@@ -966,6 +1058,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HelpNote sse_decode_box_autoadd_help_note(SseDeserializer deserializer);
 
   @protected
+  HostClass sse_decode_box_autoadd_host_class(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
@@ -982,6 +1077,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OpenSteps sse_decode_box_autoadd_open_steps(SseDeserializer deserializer);
+
+  @protected
+  PageSentence sse_decode_box_autoadd_page_sentence(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PaperInput sse_decode_box_autoadd_paper_input(SseDeserializer deserializer);
@@ -1126,6 +1226,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DueCard sse_decode_due_card(SseDeserializer deserializer);
 
   @protected
+  EraseOutcome sse_decode_erase_outcome(SseDeserializer deserializer);
+
+  @protected
   ErrorKind sse_decode_error_kind(SseDeserializer deserializer);
 
   @protected
@@ -1166,6 +1269,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  KnowledgeOverview sse_decode_knowledge_overview(SseDeserializer deserializer);
+
+  @protected
+  LearnerPreview sse_decode_learner_preview(SseDeserializer deserializer);
 
   @protected
   LectureDetail sse_decode_lecture_detail(SseDeserializer deserializer);
@@ -1251,6 +1360,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ModelInfo> sse_decode_list_model_info(SseDeserializer deserializer);
 
   @protected
+  List<NotStartedTopic> sse_decode_list_not_started_topic(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<NoteView> sse_decode_list_note_view(SseDeserializer deserializer);
 
   @protected
@@ -1263,6 +1377,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<OutlineEntry> sse_decode_list_outline_entry(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<OverviewSubject> sse_decode_list_overview_subject(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<OverviewTopic> sse_decode_list_overview_topic(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PageBlock> sse_decode_list_page_block(SseDeserializer deserializer);
+
+  @protected
+  List<PageLabel> sse_decode_list_page_label(SseDeserializer deserializer);
 
   @protected
   List<PageRect> sse_decode_list_page_rect(SseDeserializer deserializer);
@@ -1303,6 +1433,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<QuizView> sse_decode_list_quiz_view(SseDeserializer deserializer);
 
   @protected
+  List<RecapSentence> sse_decode_list_recap_sentence(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<RefresherCard> sse_decode_list_refresher_card(
     SseDeserializer deserializer,
   );
@@ -1311,6 +1446,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ResourceView> sse_decode_list_resource_view(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<SearchHit> sse_decode_list_search_hit(SseDeserializer deserializer);
 
   @protected
   List<SpineStep> sse_decode_list_spine_step(SseDeserializer deserializer);
@@ -1353,6 +1491,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ModelTag sse_decode_model_tag(SseDeserializer deserializer);
+
+  @protected
+  NotStartedTopic sse_decode_not_started_topic(SseDeserializer deserializer);
 
   @protected
   NoteView sse_decode_note_view(SseDeserializer deserializer);
@@ -1416,6 +1557,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ConceptStatus? sse_decode_opt_box_autoadd_concept_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Confidence? sse_decode_opt_box_autoadd_confidence(
     SseDeserializer deserializer,
   );
@@ -1433,6 +1579,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   HelpNote? sse_decode_opt_box_autoadd_help_note(SseDeserializer deserializer);
+
+  @protected
+  HostClass? sse_decode_opt_box_autoadd_host_class(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
@@ -1457,6 +1608,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OpenSteps? sse_decode_opt_box_autoadd_open_steps(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PageSentence? sse_decode_opt_box_autoadd_page_sentence(
     SseDeserializer deserializer,
   );
 
@@ -1545,10 +1701,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OutlineEntry sse_decode_outline_entry(SseDeserializer deserializer);
 
   @protected
+  OverviewSubject sse_decode_overview_subject(SseDeserializer deserializer);
+
+  @protected
+  OverviewTopic sse_decode_overview_topic(SseDeserializer deserializer);
+
+  @protected
   Pace sse_decode_pace(SseDeserializer deserializer);
 
   @protected
+  PageBlock sse_decode_page_block(SseDeserializer deserializer);
+
+  @protected
+  PageBlockKind sse_decode_page_block_kind(SseDeserializer deserializer);
+
+  @protected
+  PageLabel sse_decode_page_label(SseDeserializer deserializer);
+
+  @protected
   PageRect sse_decode_page_rect(SseDeserializer deserializer);
+
+  @protected
+  PageSentence sse_decode_page_sentence(SseDeserializer deserializer);
 
   @protected
   PaperAddEvent sse_decode_paper_add_event(SseDeserializer deserializer);
@@ -1623,6 +1797,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecapFacts sse_decode_recap_facts(SseDeserializer deserializer);
 
   @protected
+  RecapSentence sse_decode_recap_sentence(SseDeserializer deserializer);
+
+  @protected
   RefresherBacklog sse_decode_refresher_backlog(SseDeserializer deserializer);
 
   @protected
@@ -1653,10 +1830,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReviewStop sse_decode_review_stop(SseDeserializer deserializer);
 
   @protected
+  SearchHit sse_decode_search_hit(SseDeserializer deserializer);
+
+  @protected
+  SearchKind sse_decode_search_kind(SseDeserializer deserializer);
+
+  @protected
   SelfRating sse_decode_self_rating(SseDeserializer deserializer);
 
   @protected
   Severity sse_decode_severity(SseDeserializer deserializer);
+
+  @protected
+  ShareChoice sse_decode_share_choice(SseDeserializer deserializer);
 
   @protected
   SpineStep sse_decode_spine_step(SseDeserializer deserializer);
@@ -1689,6 +1875,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TeacherLine sse_decode_teacher_line(SseDeserializer deserializer);
 
   @protected
+  TeacherSharing sse_decode_teacher_sharing(SseDeserializer deserializer);
+
+  @protected
   ThemeChoice sse_decode_theme_choice(SseDeserializer deserializer);
 
   @protected
@@ -1711,6 +1900,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TopicBelief sse_decode_topic_belief(SseDeserializer deserializer);
+
+  @protected
+  TopicPage sse_decode_topic_page(SseDeserializer deserializer);
 
   @protected
   TopicStanding sse_decode_topic_standing(SseDeserializer deserializer);
@@ -1890,6 +2082,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_concept_status(
+    ConceptStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_confidence(
     Confidence self,
     SseSerializer serializer,
@@ -1916,6 +2114,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_help_note(
     HelpNote self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_host_class(
+    HostClass self,
     SseSerializer serializer,
   );
 
@@ -1949,6 +2153,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_open_steps(
     OpenSteps self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_page_sentence(
+    PageSentence self,
     SseSerializer serializer,
   );
 
@@ -2154,6 +2364,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_due_card(DueCard self, SseSerializer serializer);
 
   @protected
+  void sse_encode_erase_outcome(EraseOutcome self, SseSerializer serializer);
+
+  @protected
   void sse_encode_error_kind(ErrorKind self, SseSerializer serializer);
 
   @protected
@@ -2197,6 +2410,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_knowledge_overview(
+    KnowledgeOverview self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_learner_preview(
+    LearnerPreview self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_lecture_detail(LectureDetail self, SseSerializer serializer);
@@ -2301,6 +2526,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_not_started_topic(
+    List<NotStartedTopic> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_note_view(List<NoteView> self, SseSerializer serializer);
 
   @protected
@@ -2315,6 +2546,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_outline_entry(
     List<OutlineEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_overview_subject(
+    List<OverviewSubject> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_overview_topic(
+    List<OverviewTopic> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_page_block(
+    List<PageBlock> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_page_label(
+    List<PageLabel> self,
     SseSerializer serializer,
   );
 
@@ -2367,6 +2622,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_quiz_view(List<QuizView> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_recap_sentence(
+    List<RecapSentence> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_refresher_card(
     List<RefresherCard> self,
     SseSerializer serializer,
@@ -2375,6 +2636,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_resource_view(
     List<ResourceView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_search_hit(
+    List<SearchHit> self,
     SseSerializer serializer,
   );
 
@@ -2431,6 +2698,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_model_tag(ModelTag self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_not_started_topic(
+    NotStartedTopic self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_note_view(NoteView self, SseSerializer serializer);
@@ -2505,6 +2778,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_concept_status(
+    ConceptStatus? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_confidence(
     Confidence? self,
     SseSerializer serializer,
@@ -2528,6 +2807,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_help_note(
     HelpNote? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_host_class(
+    HostClass? self,
     SseSerializer serializer,
   );
 
@@ -2561,6 +2846,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_open_steps(
     OpenSteps? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_page_sentence(
+    PageSentence? self,
     SseSerializer serializer,
   );
 
@@ -2673,10 +2964,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_outline_entry(OutlineEntry self, SseSerializer serializer);
 
   @protected
+  void sse_encode_overview_subject(
+    OverviewSubject self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_overview_topic(OverviewTopic self, SseSerializer serializer);
+
+  @protected
   void sse_encode_pace(Pace self, SseSerializer serializer);
 
   @protected
+  void sse_encode_page_block(PageBlock self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_page_block_kind(PageBlockKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_page_label(PageLabel self, SseSerializer serializer);
+
+  @protected
   void sse_encode_page_rect(PageRect self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_page_sentence(PageSentence self, SseSerializer serializer);
 
   @protected
   void sse_encode_paper_add_event(PaperAddEvent self, SseSerializer serializer);
@@ -2763,6 +3075,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_recap_facts(RecapFacts self, SseSerializer serializer);
 
   @protected
+  void sse_encode_recap_sentence(RecapSentence self, SseSerializer serializer);
+
+  @protected
   void sse_encode_refresher_backlog(
     RefresherBacklog self,
     SseSerializer serializer,
@@ -2805,10 +3120,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_review_stop(ReviewStop self, SseSerializer serializer);
 
   @protected
+  void sse_encode_search_hit(SearchHit self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_search_kind(SearchKind self, SseSerializer serializer);
+
+  @protected
   void sse_encode_self_rating(SelfRating self, SseSerializer serializer);
 
   @protected
   void sse_encode_severity(Severity self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_share_choice(ShareChoice self, SseSerializer serializer);
 
   @protected
   void sse_encode_spine_step(SpineStep self, SseSerializer serializer);
@@ -2844,6 +3168,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_teacher_line(TeacherLine self, SseSerializer serializer);
 
   @protected
+  void sse_encode_teacher_sharing(
+    TeacherSharing self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_theme_choice(ThemeChoice self, SseSerializer serializer);
 
   @protected
@@ -2869,6 +3199,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_topic_belief(TopicBelief self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_topic_page(TopicPage self, SseSerializer serializer);
 
   @protected
   void sse_encode_topic_standing(TopicStanding self, SseSerializer serializer);

@@ -7,6 +7,7 @@ import '../widgets/controls.dart';
 import '../widgets/loader.dart';
 import 'page.dart';
 import 'refresher_run.dart';
+import 'topic_page.dart';
 
 /// The whole list of waiting refreshers (UX §7.10.5).
 class BacklogScreen extends StatefulWidget {
@@ -143,16 +144,19 @@ class _Row extends StatelessWidget {
             refresherId: card.refresherId,
           ),
         ),
-        PopupMenuButton<RefresherChoice>(
+        PopupMenuButton<Object>(
           tooltip: 'More for ${card.title}',
           icon: Icon(Icons.more_vert, color: context.colors.ink2),
-          onSelected: (choice) => _respond(app, choice),
+          onSelected: (choice) => choice is RefresherChoice
+              ? _respond(app, choice)
+              : openTopic(context, seriesId, card.topicId),
           itemBuilder: (context) => const [
             PopupMenuItem(value: RefresherChoice.later, child: Text('Later')),
             PopupMenuItem(
               value: RefresherChoice.dontSuggest,
               child: Text("Don't suggest this"),
             ),
+            PopupMenuItem(value: 'topic', child: Text('Open topic')),
           ],
         ),
       ],

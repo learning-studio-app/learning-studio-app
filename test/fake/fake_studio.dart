@@ -174,6 +174,7 @@ class FakeStudio implements Studio {
   List<SubjectFluency> subjects = [];
   BeliefLine? fluencyReply;
   BeliefLine? helpNote;
+  HelpKind helpKind = HelpKind.shortBridge;
   BeliefLine? recapPlan;
   bool suggestionsOn = true;
 
@@ -342,6 +343,7 @@ class FakeStudio implements Studio {
   Future<void> answerMismatch({
     required String seriesId,
     required String areaId,
+    String? lectureId,
     required MismatchReply reply,
   }) async => knowledgeCalls.add('answerMismatch $areaId ${reply.name}');
 
@@ -350,9 +352,8 @@ class FakeStudio implements Studio {
     required String seriesId,
     required String lectureId,
     required String stepId,
-  }) async => helpNote == null
-      ? null
-      : HelpNote(line: helpNote!, kind: HelpKind.shortBridge);
+  }) async =>
+      helpNote == null ? null : HelpNote(line: helpNote!, kind: helpKind);
 
   @override
   Future<BeliefLine?> recapNudge({
@@ -373,6 +374,154 @@ class FakeStudio implements Studio {
   @override
   Future<void> setSuggestions({required bool enabled}) async =>
       suggestionsOn = enabled;
+
+  // 9d: Your topics and topic pages. Set the fields to what a test needs.
+  bool isPaused = false;
+  KnowledgeOverview overview = const KnowledgeOverview(
+    paused: false,
+    refreshers: 0,
+    subjects: [],
+    notStarted: [],
+  );
+  List<SearchHit> searchHits = [];
+  final Map<String, TopicPage> topicPages = {};
+  List<ConceptQuestion> topicQuestions = [];
+  List<RecapSentence> recapAdded = [];
+
+  TopicPage _page(String topicId) =>
+      topicPages[topicId] ??
+      TopicPage(
+        topicId: topicId,
+        title: topicId,
+        areaTitle: '',
+        courses: const [],
+        labels: const [],
+        stateWords: '',
+        mixUp: false,
+        whySummary: '',
+        why: const [],
+        blocks: const [],
+        myNotes: const [],
+        text: '---\nid: $topicId\n---\n',
+      );
+
+  @override
+  Future<KnowledgeOverview> knowledgeOverview({
+    required String seriesId,
+  }) async => overview;
+
+  @override
+  Future<List<SearchHit>> searchKnowledge({
+    required String seriesId,
+    required String query,
+  }) async {
+    knowledgeCalls.add('searchKnowledge $query');
+    return searchHits;
+  }
+
+  @override
+  Future<TopicPage> topicPage({
+    required String seriesId,
+    required String topicId,
+  }) async => _page(topicId);
+
+  @override
+  Future<TopicPage> saveTopicPage({
+    required String seriesId,
+    required String topicId,
+    required String base,
+    required String text,
+  }) async {
+    knowledgeCalls.add('saveTopicPage $topicId $text');
+    return _page(topicId);
+  }
+
+  @override
+  Future<TopicPage> removePageSentence({
+    required String seriesId,
+    required String topicId,
+    required String section,
+    required String text,
+  }) async {
+    knowledgeCalls.add('removePageSentence $topicId $text');
+    return _page(topicId);
+  }
+
+  @override
+  Future<void> deleteTopicPage({required String topicId}) async =>
+      knowledgeCalls.add('deleteTopicPage $topicId');
+
+  @override
+  Future<EraseOutcome> eraseTopic({required String topicId}) async {
+    knowledgeCalls.add('eraseTopic $topicId');
+    return const EraseOutcome(notesLeft: 0);
+  }
+
+  @override
+  Future<EraseOutcome> eraseKnowledge() async {
+    knowledgeCalls.add('eraseKnowledge');
+    return const EraseOutcome(notesLeft: 0);
+  }
+
+  @override
+  Future<void> startFreshOn({
+    required String seriesId,
+    required String topicId,
+  }) async => knowledgeCalls.add('startFreshOn $topicId');
+
+  @override
+  Future<List<ConceptQuestion>> topicChecks({
+    required String seriesId,
+    required String topicId,
+  }) async => topicQuestions;
+
+  @override
+  Future<List<RecapSentence>> recapSentences({
+    required String seriesId,
+    required String lectureId,
+  }) async => recapAdded;
+
+  @override
+  Future<bool> paused() async => isPaused;
+
+  @override
+  Future<void> setPaused({required bool paused}) async {
+    isPaused = paused;
+    knowledgeCalls.add('setPaused $paused');
+  }
+
+  // 9e: what a model sees.
+  TeacherSharing sharing = const TeacherSharing(
+    needsChoice: false,
+    choice: ShareChoice.notAsked,
+  );
+  LearnerPreview preview = const LearnerPreview(
+    paused: false,
+    workedOut: '',
+    pagesAndNotes: '',
+    pagesSent: false,
+  );
+
+  @override
+  Future<TeacherSharing> teacherSharing() async => sharing;
+
+  @override
+  Future<void> setTeacherSharing({required bool share}) async {
+    sharing = TeacherSharing(
+      provider: sharing.provider,
+      host: sharing.host,
+      needsChoice: sharing.needsChoice,
+      choice: share ? ShareChoice.yes : ShareChoice.no,
+    );
+    knowledgeCalls.add('setTeacherSharing $share');
+  }
+
+  @override
+  Future<LearnerPreview> learnerPreview({
+    required String seriesId,
+    required String lectureId,
+    required String pageId,
+  }) async => preview;
 
   /// What `whyThis` and `topicBeliefs` give.
   List<TopicBelief> beliefs = [];

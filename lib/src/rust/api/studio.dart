@@ -33,6 +33,7 @@ abstract class Studio implements RustOpaqueInterface {
   Future<void> answerMismatch({
     required String seriesId,
     required String areaId,
+    String? lectureId,
     required MismatchReply reply,
   });
 
@@ -123,6 +124,8 @@ abstract class Studio implements RustOpaqueInterface {
   /// Deletes the paper's folder and its PDF.
   Future<void> deletePaper({required String paperId});
 
+  Future<void> deleteTopicPage({required String topicId});
+
   /// Dismisses the gap and every active op it owns.
   Future<void> dismissGap({required String seriesId, required String gapId});
 
@@ -147,6 +150,11 @@ abstract class Studio implements RustOpaqueInterface {
   });
 
   Future<List<DueCard>> dueCards({required String seriesId});
+
+  /// **Erase everything my teacher knows.**
+  Future<EraseOutcome> eraseKnowledge();
+
+  Future<EraseOutcome> eraseTopic({required String topicId});
 
   /// Writes a zip of the learner's data to `path`. Works on corrupt data too.
   Future<void> exportData({required String path});
@@ -175,6 +183,15 @@ abstract class Studio implements RustOpaqueInterface {
 
   /// Downloads the course text at its pinned commit. Nothing is visible until it is complete.
   Stream<DownloadProgress> installCourse({required String seriesId});
+
+  Future<KnowledgeOverview> knowledgeOverview({required String seriesId});
+
+  /// The About you part of **What is sent?** for one step (UX 7.10.7).
+  Future<LearnerPreview> learnerPreview({
+    required String seriesId,
+    required String lectureId,
+    required String pageId,
+  });
 
   Future<LectureDetail> lectureDetail({
     required String seriesId,
@@ -273,6 +290,9 @@ abstract class Studio implements RustOpaqueInterface {
   /// Saved papers, most recently changed first.
   Future<List<PaperSummary>> papers();
 
+  /// R30.U10: the teacher stops using and adding to what it knows. Courses go on.
+  Future<bool> paused();
+
   /// `quote` is empty to pin the page.
   Future<PaperPin> pinPassage({
     required String paperId,
@@ -306,6 +326,11 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
   });
 
+  Future<List<RecapSentence>> recapSentences({
+    required String seriesId,
+    required String lectureId,
+  });
+
   /// The waiting refreshers (UX §7.10.5).
   Future<RefresherBacklog> refresherBacklog({required String seriesId});
 
@@ -319,6 +344,14 @@ abstract class Studio implements RustOpaqueInterface {
   Future<void> removeCourse({required String seriesId});
 
   Future<void> removeMedia({required String seriesId});
+
+  /// **Remove** on a teacher sentence. For Undo, call it when the five seconds are over.
+  Future<TopicPage> removePageSentence({
+    required String seriesId,
+    required String topicId,
+    required String section,
+    required String text,
+  });
 
   /// Deletes the saved PDF; the record, pins and notes stay.
   Future<void> removePaperPdf({required String paperId});
@@ -381,9 +414,24 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<void> saveSettings({required AppSettings settings});
 
+  /// **Done** in the editor. `base` is the `text` the editor opened with; a page changed
+  /// since is merged with it, never overwritten.
+  Future<TopicPage> saveTopicPage({
+    required String seriesId,
+    required String topicId,
+    required String base,
+    required String text,
+  });
+
   Future<double> scrollOffset({
     required String seriesId,
     required String itemId,
+  });
+
+  /// Topic pages, notes, highlights and questions. The screen groups by `kind`.
+  Future<List<SearchHit>> searchKnowledge({
+    required String seriesId,
+    required String query,
   });
 
   Future<void> setExerciseStatus({
@@ -397,6 +445,8 @@ abstract class Studio implements RustOpaqueInterface {
     required String paperId,
     required ReadingStatus status,
   });
+
+  Future<void> setPaused({required bool paused});
 
   /// Saves where the learner is. Opening a lecture's first step starts the lecture.
   Future<void> setPosition({
@@ -424,6 +474,9 @@ abstract class Studio implements RustOpaqueInterface {
   /// Turns all nudges on or off.
   Future<void> setSuggestions({required bool enabled});
 
+  /// The learner's answer for the model in use; kept on this device only.
+  Future<void> setTeacherSharing({required bool share});
+
   /// Where the learner is, in minutes ahead of UTC. Call after `open`, and before
   /// anything that records what the learner did.
   void setUtcOffset({required int utcOffsetMinutes});
@@ -435,6 +488,12 @@ abstract class Studio implements RustOpaqueInterface {
 
   /// Recovery from `CorruptState`: moves the unreadable tree aside.
   Future<void> startFresh();
+
+  /// **Start fresh on this.**
+  Future<void> startFreshOn({
+    required String seriesId,
+    required String topicId,
+  });
 
   /// What the step does differently (U3–U5, U9).
   Future<StepPlan> stepPlan({
@@ -451,6 +510,10 @@ abstract class Studio implements RustOpaqueInterface {
 
   /// **Settings → Teacher → Suggestions**.
   Future<bool> suggestions();
+
+  /// Whether the model in use needs the learner's yes before it may read pages and notes,
+  /// and what they chose (R30.14).
+  Future<TeacherSharing> teacherSharing();
 
   /// Runs one model turn with the active provider. Closes the stream after the final event;
   /// model failures arrive as `TurnEvent::Failed`, never as a stream error. A request that
@@ -478,6 +541,19 @@ abstract class Studio implements RustOpaqueInterface {
 
   /// What is believed about every topic with evidence, computed now.
   Future<List<TopicBelief>> topicBeliefs();
+
+  /// **Check me now**: two or three checks, answered with `answer_concept_check` and no
+  /// `lecture_id`. Empty when the course has none.
+  Future<List<ConceptQuestion>> topicChecks({
+    required String seriesId,
+    required String topicId,
+  });
+
+  /// `topic_id` is a topic's, or `about-me`.
+  Future<TopicPage> topicPage({
+    required String seriesId,
+    required String topicId,
+  });
 
   /// "Why this?" for a course concept. `None` when it has no topic.
   Future<TopicBelief?> whyThis({

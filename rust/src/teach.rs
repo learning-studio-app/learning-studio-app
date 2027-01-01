@@ -21,8 +21,12 @@ use crate::api::types::*;
 use crate::app::{confidence_name, lecture_of, lock, segment_of, Core, Installed};
 use crate::course::{Concept, Course, Lecture, PopQuestion};
 use crate::error::{err, invalid, Result};
-use crate::learner::{area_titles, confidence, course_topics, event_id, fluency};
+use crate::learner::{area_titles, confidence, course_topics, event_id, fluency, time_zone};
 use crate::util::{s, sha256_hex, strs, uuid_v4};
+
+mod knowledge;
+mod sharing;
+pub(crate) use sharing::rules_text;
 
 const RUNS: &str = "local/refresher_runs.json";
 /// The most checks of one refresher (R30.7).
@@ -49,6 +53,8 @@ struct Known {
     now: i64,
     offset: Option<i32>,
     nudges: bool,
+    /// R30.U10: nothing is said from what is known, and the teacher adds nothing to it.
+    paused: bool,
     params: Params,
 }
 
@@ -103,8 +109,7 @@ impl Known {
             now: self.now,
             utc_offset_minutes: self.offset,
             nudges: self.nudges,
-            // Pause comes with increment 9d.
-            paused: false,
+            paused: self.paused,
         }
     }
 
@@ -136,8 +141,8 @@ impl Known {
         Some(summary).filter(|s| !s.is_empty())
     }
 
-    /// The questions about a concept, the ones answered longest ago first: its own pop
-    /// questions, then the course's checks on it up to `lecture`.
+    /// The questions about a concept in the core's order: its own pop questions and the
+    /// course's checks on it up to `lecture`.
     fn questions<'a>(&'a self, concept: &'a Concept, lecture: &str) -> Vec<&'a PopQuestion> {
         let course = self.course();
         let until = course.index_of(lecture).unwrap_or_default();
@@ -153,17 +158,11 @@ impl Known {
                 out.push(q);
             }
         }
-        out.sort_by_key(|q| self.last_answered(&q.quiz_id));
-        out
-    }
-
-    fn last_answered(&self, quiz: &str) -> i64 {
-        self.events
-            .iter()
-            .filter(|e| matches!(&e.what, Some(What::Answer(a)) if a.check_id == quiz))
-            .filter_map(event_time)
-            .max()
-            .unwrap_or(0)
+        let ids: Vec<String> = out.iter().map(|q| q.quiz_id.clone()).collect();
+        teach::check_order(&self.history(), &ids)
+            .into_iter()
+            .filter_map(|id| out.iter().find(|q| q.quiz_id == id).copied())
+            .collect()
     }
 
     fn question(&self, quiz: &str) -> Option<&PopQuestion> {
@@ -329,6 +328,9 @@ impl Known {
 
     /// Every card of the list, waiting ones in the order shown, then the done ones.
     fn cards(&self, next: &str) -> (Vec<RefresherCard>, Vec<RefresherCard>) {
+        if self.paused {
+            return Default::default();
+        }
         let list = context::refresher_list(
             &self.history(),
             &self.lesson_topics(next),
@@ -414,6 +416,7 @@ impl Core {
     fn knowing<T>(&self, series: &str, work: impl FnOnce(&mut Known) -> Result<T>) -> Result<T> {
         let installed = self.installed(series)?;
         let nudges = self.suggestions();
+        let paused = self.paused();
         let _guard = lock(&self.inner);
         let mut files = self.learner_files();
         let ids = course_topics(&mut files, series, &installed.course).map_err(failed)?;
@@ -426,6 +429,7 @@ impl Core {
             now: self.now_ms(),
             offset: self.utc_offset(),
             nudges,
+            paused,
             params: Params::default(),
         };
         work(&mut known)
@@ -449,6 +453,7 @@ impl Core {
             context: Some(context),
             topic_ids,
             utc_offset_minutes: known.offset,
+            time_zone: time_zone(),
             what: Some(what),
         };
         events::append_all(&mut self.learner_files(), std::slice::from_ref(&event))
@@ -499,6 +504,9 @@ impl Core {
 
     /// R30.7: every refresher the core proposes goes into the backlog as planned.
     fn propose(&self, known: &mut Known, next: &str) -> Result<()> {
+        if known.paused {
+            return Ok(());
+        }
         let found = known
             .history()
             .propose_refreshers(&known.lesson_topics(next), known.now);
@@ -728,7 +736,10 @@ impl Core {
             self.propose(known, &next)?;
             let moment = known.moment(&next);
             match teach::closing(&known.history(), &moment, &topic) {
-                Some(line) => self.tell(known, &line, &lesson, &next).map(Some),
+                Some(line) => {
+                    self.keep_pages(known, std::slice::from_ref(&topic), Some(&line), &lesson);
+                    self.tell(known, &line, &lesson, &next).map(Some)
+                }
                 None => Ok(None),
             }
         })
@@ -813,11 +824,14 @@ impl Core {
                 }
                 None => None,
             };
-            // One more go after the short version, once.
-            let again = note.show_bridge && before == 0;
-            let bridge = (again || line.as_ref().is_some_and(|l| l.id == LineId::V2))
-                .then(|| known.bridge(&topic))
-                .flatten();
+            self.keep_pages(
+                known,
+                std::slice::from_ref(&topic),
+                note.line.as_ref(),
+                &context,
+            );
+            let again = note.ask_again;
+            let bridge = note.show_bridge.then(|| known.bridge(&topic)).flatten();
             if let Some(run) = answer.refresher_id.as_deref().filter(|_| !again) {
                 let mut runs = self.local_runs();
                 let checks = strs(&runs[run], "quizzes");
@@ -969,8 +983,9 @@ impl Core {
                 }
                 None => None,
             };
-            let faded = line.as_ref().is_some_and(|l| l.id == LineId::V2);
-            let bridge_md = (note.show_bridge || faded)
+            self.keep_pages(known, &topics, note.line.as_ref(), &context);
+            let bridge_md = note
+                .show_bridge
                 .then(|| topics.iter().find_map(|t| known.bridge(t)))
                 .flatten();
             Ok(AnswerNote {
@@ -991,6 +1006,9 @@ impl Core {
         text: &str,
         response: NudgeResponse,
     ) -> Result<()> {
+        if known.paused {
+            return Ok(());
+        }
         let lesson = known.lesson(lecture);
         let already = known.events.iter().any(|e| {
             matches!(&e.what, Some(What::Nudge(_)))
@@ -1130,7 +1148,14 @@ impl Core {
         })
     }
 
-    pub fn answer_mismatch(&self, series: &str, area_id: &str, reply: MismatchReply) -> Result<()> {
+    /// `lecture_id` is the lesson the line was said in, which the reply holds for.
+    pub fn answer_mismatch(
+        &self,
+        series: &str,
+        area_id: &str,
+        lecture_id: Option<&str>,
+        reply: MismatchReply,
+    ) -> Result<()> {
         let (id, choice) = match reply {
             MismatchReply::KeepWhatISaid => ("M1", "keep"),
             MismatchReply::ChangeIt => ("M1", "change"),
@@ -1143,7 +1168,7 @@ impl Core {
                 area_id: area_id.to_string(),
                 choice: choice.to_string(),
             };
-            let context = known.lesson("");
+            let context = known.lesson(lecture_id.unwrap_or_default());
             self.write_event(known, What::Told(told), context, Vec::new())?;
             Ok(())
         })

@@ -418,9 +418,11 @@ impl Studio {
         &self,
         series_id: String,
         area_id: String,
+        lecture_id: Option<String>,
         reply: MismatchReply,
     ) -> Result<()> {
-        self.core.answer_mismatch(&series_id, &area_id, reply)
+        self.core
+            .answer_mismatch(&series_id, &area_id, lecture_id.as_deref(), reply)
     }
 
     /// H1, and the kind of help to list first (U8).
@@ -663,6 +665,101 @@ impl Studio {
     }
     pub fn clear_conversation(&self, series_id: String, lecture_id: String) -> Result<()> {
         self.core.clear_conversation(&series_id, &lecture_id)
+    }
+
+    // ------------------------------------------------- Your topics (UX 7.10.3 to 7.10.5)
+
+    pub fn knowledge_overview(&self, series_id: String) -> Result<KnowledgeOverview> {
+        self.core.knowledge_overview(&series_id)
+    }
+    /// Topic pages, notes, highlights and questions. The screen groups by `kind`.
+    pub fn search_knowledge(&self, series_id: String, query: String) -> Result<Vec<SearchHit>> {
+        self.core.search_knowledge(&series_id, &query)
+    }
+    /// `topic_id` is a topic's, or `about-me`.
+    pub fn topic_page(&self, series_id: String, topic_id: String) -> Result<TopicPage> {
+        self.core.topic_page(&series_id, &topic_id)
+    }
+    /// **Done** in the editor. `base` is the `text` the editor opened with; a page changed
+    /// since is merged with it, never overwritten.
+    pub fn save_topic_page(
+        &self,
+        series_id: String,
+        topic_id: String,
+        base: String,
+        text: String,
+    ) -> Result<TopicPage> {
+        self.core
+            .save_topic_page(&series_id, &topic_id, &base, &text)
+    }
+    /// **Remove** on a teacher sentence. For Undo, call it when the five seconds are over.
+    pub fn remove_page_sentence(
+        &self,
+        series_id: String,
+        topic_id: String,
+        section: String,
+        text: String,
+    ) -> Result<TopicPage> {
+        self.core
+            .remove_page_sentence(&series_id, &topic_id, &section, &text)
+    }
+    pub fn delete_topic_page(&self, topic_id: String) -> Result<()> {
+        self.core.delete_topic_page(&topic_id)
+    }
+    pub fn erase_topic(&self, topic_id: String) -> Result<EraseOutcome> {
+        self.core.erase_topic(&topic_id)
+    }
+    /// **Erase everything my teacher knows.**
+    pub fn erase_knowledge(&self) -> Result<EraseOutcome> {
+        self.core.erase_knowledge()
+    }
+    /// **Start fresh on this.**
+    pub fn start_fresh_on(&self, series_id: String, topic_id: String) -> Result<()> {
+        self.core.start_fresh_on(&series_id, &topic_id)
+    }
+    /// **Check me now**: two or three checks, answered with `answer_concept_check` and no
+    /// `lecture_id`. Empty when the course has none.
+    pub fn topic_checks(
+        &self,
+        series_id: String,
+        topic_id: String,
+    ) -> Result<Vec<ConceptQuestion>> {
+        self.core.topic_checks(&series_id, &topic_id)
+    }
+    /// Whether the model in use needs the learner's yes before it may read pages and notes,
+    /// and what they chose (R30.14).
+    pub fn teacher_sharing(&self) -> Result<TeacherSharing> {
+        self.core.teacher_sharing()
+    }
+
+    /// The learner's answer for the model in use; kept on this device only.
+    pub fn set_teacher_sharing(&self, share: bool) -> Result<()> {
+        self.core.set_teacher_sharing(share)
+    }
+
+    /// The About you part of **What is sent?** for one step (UX 7.10.7).
+    pub fn learner_preview(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        page_id: String,
+    ) -> Result<LearnerPreview> {
+        self.core.learner_preview(&series_id, &lecture_id, &page_id)
+    }
+
+    pub fn recap_sentences(
+        &self,
+        series_id: String,
+        lecture_id: String,
+    ) -> Result<Vec<RecapSentence>> {
+        self.core.recap_sentences(&series_id, &lecture_id)
+    }
+    /// R30.U10: the teacher stops using and adding to what it knows. Courses go on.
+    pub fn paused(&self) -> bool {
+        self.core.paused()
+    }
+    pub fn set_paused(&self, paused: bool) -> Result<()> {
+        self.core.set_paused(paused)
     }
 
     // ------------------------------------------------------------ model providers

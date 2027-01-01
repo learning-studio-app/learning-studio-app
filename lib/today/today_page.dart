@@ -7,6 +7,7 @@ import '../app/context.dart';
 import '../knowledge/backlog_screen.dart';
 import '../knowledge/belief_line.dart';
 import '../knowledge/fluency_question.dart';
+import '../knowledge/topics_screen.dart';
 import '../knowledge/refresher_run.dart';
 import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
@@ -365,6 +366,13 @@ class _Today extends StatelessWidget {
               ),
             ),
           ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: LinkText(
+            'Your topics',
+            onTap: () => TopicsScreen.open(context, today.seriesId),
+          ),
+        ),
         const SizedBox(height: 24),
         if (today.lesson case final lesson?) ...[
           const Rule(),

@@ -962,6 +962,61 @@ The first time a network provider is about to be used after this increment, one 
 - Every chip, switch and ⋯ is at least 48 high. The fluency chips are a radio group. A teacher sentence is read "Teacher's note, <sentence>, evidence: <n> answers"; a topic row "<title>, <state words>". **Why this?** is read "Why the teacher said this".
 - Voice (R27): while the fluency question is pending its labels and "skip" are commands; "what makes you sure?" takes a spoken reason or "just show me"; a refresher offer takes "do it now", "later".
 
+### 7.11 Where your learning is kept (increment 10, R31)
+
+Settings → **Where your learning is kept** (first row of Settings once any lesson is finished). One column, max 560.
+
+```
+ ‹ Settings           Where your learning is kept
+ ● This device only
+   Nothing leaves this device. Use Export to make a copy.
+
+ Keep it in step with your other devices, in a place you own:
+ ┌ A private GitHub repository ────────────────────────────── Set up › ┐
+ │ Works on every device and with the plugin. Keeps a history.         │
+ ├ A folder · iCloud Drive ────────────────────────────────── Choose › ┤
+ │ The simplest on iPhone, iPad and Mac.                               │
+ ├ Google Drive ───────────────────────────────────────────── Sign in › ┤
+ ├ Box ────────────────────────────────────────────────────── Sign in › ┘
+ What is kept in step, and what never is ›
+```
+On laptops the folder row reads "A folder · any folder, such as one in iCloud Drive, Google Drive or Dropbox". Rows for places not built yet are absent, not greyed.
+
+**What is kept in step** (a sheet, two columns): *Kept in step*: your answers and progress · your topics and their pages · your notes, highlights and handwriting · your papers list · your conversations with the teacher (switch). *Stays on this device*: keys and sign-ins · the model you chose and what it may see · PDF files · downloaded courses · Pause and other settings.
+
+**GitHub, three steps** (a sheet; each step one screen):
+1. "Sign in to GitHub" → a code in large mono digits, **Copy code and open GitHub**, "Waiting for you to finish in the browser…", **Use a token instead** (opens a field for a token, with four numbered lines on how to make one limited to one private repository).
+2. "Which repository?" **Create one for me** (opens GitHub's page, filled in as private; on return "Found my-learning") · **Use one I have** (list, private ones only; public ones shown struck through with "public").
+3. "Done. In step with GitHub." **Back to Today**.
+
+**Folder, two steps:** the system folder picker, then "Done. In step with <folder name>." On iPhone and iPad a line under the button: "Pick a folder in iCloud Drive or On My iPad. For Google Drive or Box use their own rows."
+
+**Both sides have something** (only then):
+```
+ ▏This device has 3 lessons, 41 topics and 12 notes, last used today.
+ ▏GitHub has 5 lessons, 58 topics and 20 notes, last used on 28 Dec.
+   [ Join them ]     Use what is in GitHub     Use what is on this device
+ Joining keeps everything from both. Nothing is thrown away.
+```
+Each of the other two choices has a confirmation with the consequence in one sentence (R31.9).
+
+**Connected:**
+```
+ ● A private GitHub repository · yourname/my-learning
+   In step · 4 minutes ago                                   Sync now
+   Include conversations with your teacher                       [on]
+   Move to another place ›        Stop syncing ›
+```
+Status lines: "In step · <time> ago" · "Catching up…" (only while this screen is open) · "Last in step <time> ago. Will try when you're online." · a problem line in `ink` with one button: "GitHub sign-in has ended." **Sign in again** · "This repository is now public. Syncing has stopped so your answers aren't published." **Open on GitHub** · "The folder can't be found." **Choose it again** · "<Place> is full." **Open <place>**. The same status line sits at the foot of Your topics. A dot on ⚙ only for problem lines.
+
+**Both kept.** After a sync that kept two versions, Today's greeting gains one sentence, once: "Your iPad and this Mac both changed the same paragraph about Jacobian matrix. I kept both." **Look** opens the page at the "Both kept" label (§7.10.4). For a note: "…both changed the note "Rows and columns". I kept both as two notes."
+
+**Stop syncing:** "Everything stays on this device and in GitHub. This device forgets its sign-in." **Stop** · Cancel, then a link "Remove Learning Studio's access on GitHub".
+
+**Erase (additions to §7.10.8):** with GitHub, the sentence "GitHub keeps earlier versions, so this is still in the repository's history." and, on Erase everything, a switch **Also clear the history on GitHub** with "Your other devices will pick up the cleared version next time they sync." With a folder, Drive or Box: "<Provider> may keep deleted files in its bin for a while. Empty it there."
+
+Nothing about sync ever appears inside a lesson. Compact: all of the above are full screens; the code in step 1 is at least 28 pt and read digit by digit by screen readers.
+
 ## 8. Copy
 
 Voice: plain, second person, no exclamation marks, no praise inflation. Sentence case everywhere. "Gap" never "weakness"; "review" never "remedial"; "check" for questions inside lessons; "lesson" for a lecture; "teacher", never "AI", "bot", "assistant" or "tutor"; "model" for the language model and always by its name where known. The teacher says "I" sparingly and never claims feelings.

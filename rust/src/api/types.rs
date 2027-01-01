@@ -1137,6 +1137,7 @@ pub struct StepLink {
 }
 
 /// Who wrote a model reply, where it ran and what it used.
+#[frb]
 #[derive(Debug, Clone)]
 pub struct ModelTag {
     pub provider: ProviderKind,
@@ -1146,6 +1147,9 @@ pub struct ModelTag {
     pub output_tokens: Option<u64>,
     /// Only when the server itself reported a cost.
     pub cost_usd: Option<f64>,
+    /// The request held text of the learner's pages or notes (UX 7.10.7).
+    #[frb(default = false)]
+    pub read_pages: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1617,4 +1621,191 @@ pub enum PlanWhen {
     Tomorrow,
     InThreeDays,
     NotSure,
+}
+
+// ------------------------------------------------- Your topics and topic pages (R30, 9d)
+
+/// A topic's row under its subject.
+#[derive(Debug, Clone)]
+pub struct OverviewTopic {
+    pub topic_id: String,
+    pub name: String,
+    /// The course's concept, when this course teaches the topic.
+    pub concept_id: Option<String>,
+    /// The course's mastery, for the ladder left of the title.
+    pub status: Option<ConceptStatus>,
+    /// "solid", "still settling", "has gone wrong lately", "new here", ...
+    pub state_words: String,
+    /// "has caught you more than once".
+    pub mix_up: bool,
+    pub corrected_today: bool,
+    /// The core's words, such as "3 days ago".
+    pub last_used: Option<String>,
+    /// "refresher around now", "refresher around 14 Feb".
+    pub expected_text: Option<String>,
+    /// Names of the courses, when more than one teaches it.
+    pub courses: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct OverviewSubject {
+    pub area_id: String,
+    pub title: String,
+    pub declared: FluencyLevel,
+    /// `Unsaid` is "Not enough answers yet".
+    pub shown: FluencyLevel,
+    /// What "Shown so far" rests on, for the tap on it.
+    pub shown_reason: Option<String>,
+    /// "In this subject, what you learn has been lasting about five weeks".
+    pub pace_text: Option<String>,
+    pub topics: Vec<OverviewTopic>,
+}
+
+#[derive(Debug, Clone)]
+pub struct NotStartedTopic {
+    pub topic_id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct KnowledgeOverview {
+    pub paused: bool,
+    /// The first words of `about-me.md`.
+    pub about_me: Option<String>,
+    pub refreshers: u32,
+    pub next_refresher: Option<String>,
+    /// Topics with evidence. Empty, with no `about_me`, is the empty state.
+    pub subjects: Vec<OverviewSubject>,
+    pub not_started: Vec<NotStartedTopic>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SearchKind {
+    Topic,
+    Note,
+    Highlight,
+    Question,
+}
+
+#[derive(Debug, Clone)]
+pub struct SearchHit {
+    pub kind: SearchKind,
+    pub title: String,
+    pub snippet: String,
+    pub topic_id: Option<String>,
+    /// The lesson step of a note or question.
+    pub lecture_id: Option<String>,
+    pub step_id: Option<String>,
+    /// The paper and page of a highlight.
+    pub paper_id: Option<String>,
+    pub page: Option<u32>,
+}
+
+/// A header line of a page, shown as written.
+#[derive(Debug, Clone)]
+pub struct PageLabel {
+    pub key: String,
+    pub values: Vec<String>,
+}
+
+/// A sentence the teacher wrote, with what it came from.
+#[derive(Debug, Clone)]
+pub struct PageSentence {
+    pub section: String,
+    pub text: String,
+    /// The superscript, from 1 down the page.
+    pub number: u32,
+    pub evidence: Vec<Evidence>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PageBlockKind {
+    /// The learner's Markdown: render `markdown`.
+    Markdown,
+    /// One of the teacher's sentences: `sentence`, with the rule at the left.
+    Teacher,
+    /// Two devices changed one place: "Both kept. Delete the one you don't want."
+    BothKept,
+}
+
+#[derive(Debug, Clone)]
+pub struct PageBlock {
+    pub kind: PageBlockKind,
+    pub markdown: String,
+    pub sentence: Option<PageSentence>,
+}
+
+/// A topic's page, or `about-me`.
+#[derive(Debug, Clone)]
+pub struct TopicPage {
+    pub topic_id: String,
+    pub title: String,
+    pub area_title: String,
+    pub courses: Vec<String>,
+    pub labels: Vec<PageLabel>,
+    pub concept_id: Option<String>,
+    pub status: Option<ConceptStatus>,
+    /// Empty on `about-me`.
+    pub state_words: String,
+    pub mix_up: bool,
+    pub last_used: Option<String>,
+    pub expected_text: Option<String>,
+    /// "4 answers · 3 right without help · wrong once when sure".
+    pub why_summary: String,
+    pub why: Vec<BeliefReason>,
+    pub refresher: Option<RefresherCard>,
+    pub blocks: Vec<PageBlock>,
+    pub my_notes: Vec<NoteView>,
+    /// The whole file for the editor, and the `base` to save against. A page not yet
+    /// written has its header here.
+    pub text: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct EraseOutcome {
+    /// Notes that stay and no longer belong to a topic.
+    pub notes_left: u32,
+}
+
+/// A sentence added to a topic page in this lesson, for the recap.
+#[derive(Debug, Clone)]
+pub struct RecapSentence {
+    pub topic_id: String,
+    pub topic_name: String,
+    pub section: String,
+    pub text: String,
+}
+
+// ------------------------------------------------- what a model sees (R30.14)
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShareChoice {
+    /// Nothing from a page or note is sent until the learner answers.
+    NotAsked,
+    Yes,
+    No,
+}
+
+/// Whether the model in use may read the pages and notes of the lesson.
+#[derive(Debug, Clone)]
+pub struct TeacherSharing {
+    /// `None` when no model is set up.
+    pub provider: Option<ProviderKind>,
+    pub host: Option<HostClass>,
+    /// A provider over a network, which needs the learner's yes. A model on this device does not.
+    pub needs_choice: bool,
+    pub choice: ShareChoice,
+}
+
+/// The About you part of **What is sent?**: the exact text for one step.
+#[derive(Debug, Clone)]
+pub struct LearnerPreview {
+    /// Then nothing about the learner is sent, and both texts are empty.
+    pub paused: bool,
+    /// What the app has worked out: sent with every model request.
+    pub worked_out: String,
+    /// The pages and notes for this step; empty when there are none.
+    pub pages_and_notes: String,
+    /// Whether `pages_and_notes` goes to the model in use now.
+    pub pages_sent: bool,
 }

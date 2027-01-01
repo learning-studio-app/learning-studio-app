@@ -224,7 +224,7 @@ fn learner_1_says_expert_and_answers_as_a_beginner() {
     );
     learner
         .core
-        .answer_mismatch(SERIES, "jax", MismatchReply::KeepWhatISaid)
+        .answer_mismatch(SERIES, "jax", None, MismatchReply::KeepWhatISaid)
         .unwrap();
 
     let next = learner.step("L01.S09");
@@ -289,7 +289,7 @@ fn learner_2_is_a_modest_expert() {
     );
     learner
         .core
-        .answer_mismatch(SERIES, "jax", MismatchReply::SoundsRight)
+        .answer_mismatch(SERIES, "jax", None, MismatchReply::SoundsRight)
         .unwrap();
     assert_eq!(learner.subject("jax").shown, FluencyLevel::Uses);
 
@@ -548,4 +548,534 @@ fn learner_4_is_steady_and_hears_almost_nothing() {
         learner.env.state_path().exists(),
         learner.plain_env.state_path().exists()
     );
+}
+
+// ---------------------------------------------------------------- Your topics and pages (9d)
+
+use learning_studio_core::files::MemoryFiles;
+use learning_studio_core::proto::{event::What, Context, Event};
+use learning_studio_core::rules::teach::{self, Moment};
+use learning_studio_core::rules::{History, Params};
+use learning_studio_core::{events, pages, time, topics, Files};
+
+const FADED: &str = "math.probability_basics";
+
+fn teacher_sentences(page: &TopicPage) -> Vec<&PageSentence> {
+    page.blocks
+        .iter()
+        .filter_map(|b| b.sentence.as_ref())
+        .collect()
+}
+
+impl Learner {
+    fn page(&self, topic: &str) -> TopicPage {
+        self.core.topic_page(SERIES, topic).unwrap()
+    }
+
+    fn pop(&self, concept: &str, quiz: &str) -> usize {
+        let pops = &self.course.graph.get(concept).unwrap().pops;
+        pops.iter().position(|p| p.quiz_id == quiz).unwrap()
+    }
+
+    /// Every event on disk.
+    fn events(&self) -> Vec<Event> {
+        events::read(&self.files(), None, None).unwrap().items
+    }
+
+    /// The learner repo's knowledge, as the core reads it.
+    fn files(&self) -> MemoryFiles {
+        let mut files = MemoryFiles::default();
+        let mut folders = vec![self.env.path("learner_repo/knowledge")];
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+                if entry.path().is_dir() {
+                    folders.push(entry.path());
+                } else {
+                    let path = entry.path();
+                    let rel = path.strip_prefix(self.env.dir.path()).unwrap();
+                    let text = std::fs::read_to_string(&path).unwrap();
+                    files.write(rel.to_str().unwrap(), &text).unwrap();
+                }
+            }
+        }
+        files
+    }
+
+    fn put(&self, files: &MemoryFiles) {
+        for (path, text) in &files.0 {
+            let full = self.env.path(path);
+            std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+            std::fs::write(full, text).unwrap();
+        }
+    }
+
+    fn told(&self) -> usize {
+        let teacher = |e: &Event| {
+            matches!(
+                e.what,
+                Some(What::Told(_) | What::PageEdit(_) | What::Refresher(_) | What::Nudge(_))
+            )
+        };
+        self.events().iter().filter(|e| teacher(e)).count()
+    }
+}
+
+/// Learner 3's path two: the check in the lesson, wrong and then right after the bridge.
+fn returned() -> Learner {
+    let learner = six_weeks_away();
+    learner.opening("L03");
+    let check = learner.step("L03.S03").return_check.unwrap();
+    assert_eq!(check.concept_id, FADED);
+    let pop = learner.pop(FADED, &check.quiz_id);
+    learner.concept(FADED, pop, false, "L03", None);
+    let right = learner.concept(FADED, pop, true, "L03", None);
+    assert_eq!(id(&right.line), Some(LineId::V2));
+    learner
+}
+
+#[test]
+fn a_return_writes_one_sentence_with_its_two_answers() {
+    let learner = returned();
+    let page = learner.page(FADED);
+    let said = teacher_sentences(&page);
+    assert_eq!(said.len(), 1, "{:?}", page.text);
+    let text = &said[0].text;
+    assert!(text.starts_with("Came back after 6 weeks on "), "{text}");
+    assert!(
+        text.ends_with(": wrong first, right after the bridge. Faded, not lost."),
+        "{text}"
+    );
+    assert_eq!(said[0].section, "What I've seen");
+    let marks: Vec<Option<bool>> = said[0].evidence.iter().map(|e| e.correct).collect();
+    assert_eq!(marks, vec![Some(false), Some(true)]);
+    assert!(!page.why.is_empty());
+    let recap = learner.core.recap_sentences(SERIES, "L03").unwrap();
+    assert_eq!(recap.len(), 1);
+    assert_eq!(recap[0].topic_id, FADED);
+}
+
+#[test]
+fn a_reworded_sentence_is_the_learners_and_a_later_return_leaves_it() {
+    let learner = returned();
+    let page = learner.page(FADED);
+    let mine = "Came back after a while and it was fine.";
+    let old = teacher_sentences(&page)[0].text.clone();
+    let edited = page.text.replace(&old, mine);
+    let saved = learner
+        .core
+        .save_topic_page(SERIES, FADED, &page.text, &edited)
+        .unwrap();
+    assert!(teacher_sentences(&saved).is_empty(), "{:?}", saved.text);
+
+    // Right on two more days, then a long break.
+    for _ in 0..2 {
+        learner.advance(DAY);
+        learner.concept(FADED, 0, true, "L03", None);
+        learner.concept(FADED, 1, true, "L03", None);
+    }
+    learner.advance(90 * DAY);
+    let right = learner.concept(FADED, 0, true, "L04", None);
+    assert_eq!(id(&right.line), Some(LineId::V1), "{right:?}");
+    let page = learner.page(FADED);
+    let said = teacher_sentences(&page);
+    assert_eq!(said.len(), 1, "{:?}", page.text);
+    assert!(said[0].text.ends_with("Still there."), "{}", said[0].text);
+    assert!(page.text.contains(mine));
+
+    let section = said[0].section.clone();
+    let text = said[0].text.clone();
+    let after = learner
+        .core
+        .remove_page_sentence(SERIES, FADED, &section, &text)
+        .unwrap();
+    assert!(teacher_sentences(&after).is_empty() && !after.text.contains(&text));
+    assert!(after.text.contains(mine));
+}
+
+#[test]
+fn a_save_from_an_older_text_merges_and_keeps_unknown_labels() {
+    let learner = returned();
+    let opened = learner.page(FADED).text;
+    let labelled = opened.replacen("---\n", "---\nmood: curious\n", 1);
+    learner
+        .core
+        .save_topic_page(
+            SERIES,
+            FADED,
+            &opened,
+            &format!("{labelled}\nFrom the laptop.\n"),
+        )
+        .unwrap();
+    // The phone opened before that and saves its own line.
+    let merged = learner
+        .core
+        .save_topic_page(
+            SERIES,
+            FADED,
+            &opened,
+            &format!("{opened}\nFrom the phone.\n"),
+        )
+        .unwrap();
+    for part in ["mood: curious", "From the laptop.", "From the phone."] {
+        assert!(merged.text.contains(part), "{part} in {}", merged.text);
+    }
+    assert!(merged.labels.iter().any(|l| l.key == "mood"));
+    let other = learner
+        .core
+        .save_topic_page(SERIES, FADED, &merged.text, "no header\n");
+    assert!(other.is_err());
+    assert_eq!(learner.page(FADED).text, merged.text);
+}
+
+#[test]
+fn a_thirteenth_sentence_replaces_the_oldest() {
+    let learner = Learner::new();
+    learner.concept("math.gradient", 0, true, "L01", None);
+    let mut files = learner.files();
+    let answer = learner.events().pop().unwrap();
+    let mut known = learner.events();
+    let mut page = pages::create(&mut files, "math.mle", "MLE", "math").unwrap();
+    for n in 0..12 {
+        let text = format!("Fixture sentence number {n}.");
+        let edit = page
+            .edit(
+                "What I've seen",
+                "",
+                &text,
+                std::slice::from_ref(&answer.event_id),
+                &known,
+            )
+            .unwrap();
+        let event = Event {
+            event_id: format!("{}z{n:02}", &answer.event_id[..12]),
+            what: Some(What::PageEdit(edit)),
+            topic_ids: vec!["math.mle".into()],
+            ..answer.clone()
+        };
+        events::append(&mut files, &event).unwrap();
+        known.push(event);
+    }
+    pages::save(&mut files, "math.mle", &page).unwrap();
+    learner.put(&files);
+    assert_eq!(teacher_sentences(&learner.page("math.mle")).len(), 12);
+
+    // Sure and wrong on two days: a mix-up, which the teacher writes down.
+    for _ in 0..2 {
+        learner.advance(DAY);
+        learner.concept_marked("math.mle", 0, false, "L01", None, Confidence::High);
+    }
+    let page = learner.page("math.mle");
+    let said = teacher_sentences(&page);
+    assert_eq!(said.len(), 12, "{}", page.text);
+    assert!(said
+        .iter()
+        .any(|s| s.text.starts_with("Wrong when sure on ")));
+    assert!(!page.text.contains("Fixture sentence number 0."));
+    assert!(page.text.contains("Fixture sentence number 1."));
+}
+
+fn row<'a>(overview: &'a KnowledgeOverview, topic: &str) -> Option<&'a OverviewTopic> {
+    let mut all = overview.subjects.iter().flat_map(|s| &s.topics);
+    all.find(|t| t.topic_id == topic)
+}
+
+#[test]
+fn start_fresh_makes_a_topic_new_and_leaves_the_course() {
+    let learner = returned();
+    let before = learner.env.state();
+    let had = learner.core.knowledge_overview(SERIES).unwrap();
+    assert_eq!(row(&had, FADED).unwrap().courses, Vec::<String>::new());
+    assert!(!had.paused);
+    let checks = learner.core.topic_checks(SERIES, FADED).unwrap();
+    assert!((1..=3).contains(&checks.len()));
+
+    learner.core.start_fresh_on(SERIES, FADED).unwrap();
+    let after = learner.core.knowledge_overview(SERIES).unwrap();
+    let row = row(&after, FADED).unwrap();
+    assert_eq!(row.state_words, "new here");
+    assert!(row.corrected_today && row.last_used.is_none());
+    assert_eq!(learner.env.state(), before);
+}
+
+#[test]
+fn erasing_a_topic_and_everything_survives_an_older_import() {
+    let learner = returned();
+    learner
+        .core
+        .save_note(SERIES, "L01", "L01.S03", None, "Mine", "probability notes")
+        .unwrap();
+    let old = learner.env.path("old.zip");
+    learner.core.export_data(old.to_str().unwrap()).unwrap();
+    let state = learner.env.state();
+
+    learner.core.erase_topic(FADED).unwrap();
+    let overview = learner.core.knowledge_overview(SERIES).unwrap();
+    assert!(row(&overview, FADED).is_none());
+    assert!(overview.not_started.iter().all(|t| t.topic_id != FADED));
+    assert!(learner.core.topic_page(SERIES, FADED).is_err());
+    // Asking again writes the course's topics no further line.
+    let topics = learner.env.path("learner_repo/knowledge/topics.jsonl");
+    let lines = std::fs::read_to_string(&topics).unwrap();
+    learner.core.knowledge_overview(SERIES).unwrap();
+    assert_eq!(std::fs::read_to_string(&topics).unwrap(), lines);
+    let record =
+        std::fs::read_to_string(learner.env.path("learner_repo/knowledge/erased.jsonl")).unwrap();
+    assert!(record.contains(FADED));
+
+    learner.core.import_data(old.to_str().unwrap()).unwrap();
+    let overview = learner.core.knowledge_overview(SERIES).unwrap();
+    assert!(
+        row(&overview, FADED).is_none(),
+        "the import brought it back"
+    );
+    assert!(row(&overview, "math.gradient").is_some());
+    // The older copy's page file is swept, and search has none of it.
+    let page = format!("learner_repo/knowledge/wiki/topics/{FADED}.md");
+    assert!(!learner.env.path(&page).exists());
+    let hits = learner.core.search_knowledge(SERIES, "came back").unwrap();
+    assert!(
+        hits.iter().all(|h| h.topic_id.as_deref() != Some(FADED)),
+        "{hits:?}"
+    );
+
+    learner.core.erase_knowledge().unwrap();
+    let overview = learner.core.knowledge_overview(SERIES).unwrap();
+    assert!(overview.subjects.is_empty(), "{:?}", overview.subjects);
+    assert_eq!(overview.refreshers, 0);
+    assert_eq!(learner.env.state(), state);
+    assert_eq!(learner.core.notes(SERIES, "L01").unwrap().len(), 1);
+    learner.core.import_data(old.to_str().unwrap()).unwrap();
+    let overview = learner.core.knowledge_overview(SERIES).unwrap();
+    assert!(overview.subjects.is_empty(), "{:?}", overview.subjects);
+}
+
+#[test]
+fn paused_says_nothing_and_adds_nothing_while_the_course_goes_on() {
+    let learner = six_weeks_away();
+    learner.core.set_paused(true).unwrap();
+    assert!(learner.core.paused());
+    let told = learner.told();
+    let answers = learner.events().len();
+    let written = learner.page(FADED).text;
+
+    let today = learner.core.today_knowledge(SERIES).unwrap();
+    assert!(today.line.is_none() && today.refresher.is_none() && today.waiting == 0);
+    let opening = learner.opening("L03");
+    assert!(opening.lines.is_empty() && opening.fluency.is_none());
+    assert!(opening.refresher.is_none());
+    let step = learner.step("L03.S03");
+    assert!(step.line.is_none() && step.return_check.is_none() && !step.check_first);
+    assert!(step.before_this.is_none());
+    let backlog = learner.core.refresher_backlog(SERIES).unwrap();
+    assert!(backlog.waiting.is_empty());
+    assert!(learner.core.why_this(SERIES, FADED).unwrap().is_none());
+
+    let (before, note) = learner.check(Q5.0, Q5.1, false, Confidence::High);
+    assert!(before.is_none() && note.line.is_none());
+    let right = learner.concept(FADED, 0, true, "L03", None);
+    assert!(right.line.is_none());
+    learner
+        .core
+        .plan_return(SERIES, "L03", PlanWhen::Tomorrow)
+        .unwrap();
+    assert_eq!(learner.told(), told);
+    assert!(learner.events().len() > answers);
+    assert_eq!(learner.page(FADED).text, written);
+
+    learner.core.set_paused(false).unwrap();
+    assert!(learner.core.today_knowledge(SERIES).unwrap().line.is_some() || learner.told() > told);
+}
+
+#[test]
+fn search_finds_topics_notes_and_questions() {
+    let learner = returned();
+    learner
+        .core
+        .save_note(SERIES, "L01", "L01.S03", None, "Shapes", "rows are outputs")
+        .unwrap();
+    let page = learner.page(FADED);
+    learner
+        .core
+        .save_topic_page(
+            SERIES,
+            FADED,
+            &page.text,
+            &format!("{}\nThink of a hyperplane.\n", page.text),
+        )
+        .unwrap();
+    ask(&learner.core, 1, "L01", "L01.S03", "why a zebra jacobian?");
+    let find = |q: &str| learner.core.search_knowledge(SERIES, q).unwrap();
+    let topic = find("hyperpl");
+    assert_eq!(topic[0].kind, SearchKind::Topic);
+    assert_eq!(topic[0].topic_id.as_deref(), Some(FADED));
+    let note = find("outputs");
+    assert_eq!(note[0].kind, SearchKind::Note);
+    assert_eq!(note[0].step_id.as_deref(), Some("L01.S03"));
+    assert!(find("zebra").iter().any(|h| h.kind == SearchKind::Question));
+    assert!(find("  ").is_empty());
+    assert!(learner
+        .page("about-me")
+        .text
+        .starts_with("---\nid: about-me"));
+}
+
+#[test]
+fn keep_explaining_is_recorded_for_the_lesson_it_was_said_in() {
+    let learner = Learner::new();
+    learner
+        .core
+        .answer_mismatch(SERIES, "jax", Some("L01"), MismatchReply::KeepExplaining)
+        .unwrap();
+    let told = learner.events().into_iter().find_map(|e| match e.what {
+        Some(What::Told(t)) => Some((t.choice, e.context?.lecture_id)),
+        _ => None,
+    });
+    assert_eq!(told, Some(("keep_explaining".into(), "L01".into())));
+}
+
+#[test]
+fn events_carry_the_device_zone_and_the_offset() {
+    let learner = returned();
+    learner.core.hint_shown(SERIES, "L01", "L01.S05");
+    let zone = iana_time_zone::get_timezone().unwrap_or_default();
+    let events = learner.events();
+    assert!(!events.is_empty());
+    for e in events {
+        assert_eq!(e.time_zone, zone, "{e:?}");
+        assert_eq!(e.utc_offset_minutes, Some(0), "{e:?}");
+    }
+}
+
+#[test]
+fn keep_explaining_stops_the_check_first_for_that_lesson() {
+    let learner = Learner::new();
+    learner.declare("jax", FluencyLevel::Teaches);
+    assert_eq!(id(&learner.step("L01.S03").line), Some(LineId::S1));
+    learner
+        .core
+        .answer_mismatch(SERIES, "jax", Some("L01"), MismatchReply::KeepExplaining)
+        .unwrap();
+    let next = learner.step("L01.S03");
+    assert_ne!(id(&next.line), Some(LineId::S1));
+    assert!(!next.check_first);
+}
+
+#[test]
+fn nothing_erased_returns_through_the_editor_and_new_words_are_kept() {
+    let learner = returned();
+    let opened = learner.page(FADED).text;
+    learner.advance(MINUTE);
+    learner.core.erase_topic(FADED).unwrap();
+    // An editor left open from before the erasure.
+    assert!(learner
+        .core
+        .save_topic_page(SERIES, FADED, &opened, &opened)
+        .is_err());
+
+    // After erasing everything, what the learner writes anew is theirs and stays.
+    learner.core.erase_knowledge().unwrap();
+    learner.advance(MINUTE);
+    let about = learner.page("about-me");
+    assert!(about.labels.iter().all(|l| l.key != "erasedAt"));
+    let save = |add: &str| {
+        let text = format!("{}\n{add}\n", about.text);
+        learner
+            .core
+            .save_topic_page(SERIES, "about-me", &about.text, &text)
+            .unwrap()
+    };
+    save("I am a physicist.");
+    // The second was typed over the same text, and without the header's stamp.
+    let both = save("Linear algebra is home.");
+    for part in ["I am a physicist.", "Linear algebra is home."] {
+        assert!(both.text.contains(part), "{part} in {}", both.text);
+    }
+    let overview = learner.core.knowledge_overview(SERIES).unwrap();
+    assert!(overview.about_me.is_some());
+}
+
+#[test]
+fn a_subject_says_what_the_next_level_takes() {
+    let learner = Learner::new();
+    learner.concept("jax.tracing_jit", 0, true, "L01", None);
+    let overview = learner.core.knowledge_overview(SERIES).unwrap();
+    assert!(overview.subjects.is_empty() || overview.subjects[0].pace_text.is_none());
+    let jax = overview
+        .subjects
+        .iter()
+        .find(|s| s.area_id == "jax")
+        .unwrap();
+    let reason = jax.shown_reason.as_deref().expect("what is missing");
+    assert!(reason.starts_with("For a first reading: "), "{reason}");
+    assert!(reason.contains("more answer"), "{reason}");
+}
+
+// ------------------------------------------------------------------- nudges (PLAN 9e)
+
+#[test]
+fn a_lesson_gets_one_nudge_however_many_are_eligible() {
+    let learner = six_weeks_away();
+    let fresh = six_weeks_away();
+    assert!(fresh.core.recap_nudge(SERIES, "L03").unwrap().is_some());
+    assert_eq!(
+        learner.core.today_knowledge(SERIES).unwrap().nudge,
+        Some(NudgeKind::Default)
+    );
+    learner
+        .core
+        .answer_nudge(
+            SERIES,
+            Some("L03"),
+            NudgeKind::Default,
+            NudgeReply::Declined,
+        )
+        .unwrap();
+    assert!(learner.core.recap_nudge(SERIES, "L03").unwrap().is_none());
+    assert_eq!(learner.core.today_knowledge(SERIES).unwrap().nudge, None);
+}
+
+#[test]
+fn one_thing_first_needs_three_things_waiting() {
+    let learner = six_weeks_away();
+    learner.core.today_knowledge(SERIES).unwrap();
+    // Back today already, so the refresher no longer leads.
+    learner.concept("math.chain_rule", 0, true, "L02", None);
+    let files = learner.files();
+    let topics = topics::read(&files).unwrap().items;
+    let params = Params::default();
+    let line = |waiting: usize| {
+        let mut kept = 0;
+        let events: Vec<Event> = learner
+            .events()
+            .into_iter()
+            .filter(|e| match e.what {
+                Some(What::Refresher(_)) => {
+                    kept += 1;
+                    kept <= waiting
+                }
+                _ => true,
+            })
+            .collect();
+        let history = History::new(&events, &topics, &params);
+        let moment = Moment {
+            lesson: Context {
+                course_id: SERIES.into(),
+                lecture_id: "L03".into(),
+                ..Context::default()
+            },
+            lesson_topics: topics.iter().map(|t| t.topic_id.clone()).collect(),
+            now: events
+                .iter()
+                .filter_map(|e| e.at.as_ref().and_then(time::millis))
+                .max()
+                .unwrap()
+                + 1,
+            utc_offset_minutes: Some(0),
+            nudges: true,
+            paused: false,
+        };
+        teach::today(&history, &moment, 0).line.map(|l| l.id)
+    };
+    assert_eq!(line(3), Some(teach::LineId::NOne));
+    assert_eq!(line(2), Some(teach::LineId::A2));
 }

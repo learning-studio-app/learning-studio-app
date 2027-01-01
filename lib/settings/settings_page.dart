@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../knowledge/suggestions_switch.dart';
+import '../knowledge/topic_actions.dart';
+import '../knowledge/topics_screen.dart';
 import '../app/shell.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
@@ -45,7 +47,11 @@ class _SettingsPageState extends State<SettingsPage> {
         'Teacher model',
         const Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [TeacherModelSettings(), SuggestionsSwitch()],
+          children: [
+            TeacherModelSettings(),
+            SuggestionsSwitch(),
+            PauseSwitch(),
+          ],
         ),
       ),
       if (AppScope.of(context).services.speech.canSpeak)
@@ -61,7 +67,20 @@ class _SettingsPageState extends State<SettingsPage> {
         ? SingleChildScrollView(
             padding: const EdgeInsets.all(16).add(end),
             child: Column(
-              children: [for (final entry in sections) _titled(entry)],
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (AppScope.of(context).seriesId case final series?) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: LinkText(
+                      'Your topics',
+                      onTap: () => TopicsScreen.open(context, series),
+                    ),
+                  ),
+                  const Rule(space: 12),
+                ],
+                for (final entry in sections) _titled(entry),
+              ],
             ),
           )
         : Row(

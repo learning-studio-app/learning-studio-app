@@ -224,6 +224,11 @@ struct Record {
     value: Value,
 }
 
+/// The IANA name of the device's zone, such as `Europe/Berlin`; empty when it can't be told.
+pub(crate) fn time_zone() -> String {
+    iana_time_zone::get_timezone().unwrap_or_default()
+}
+
 /// Crockford base32 of the time and a hash of the record, so ids sort by time.
 pub(crate) fn event_id(at: i64, key: &str) -> String {
     const DIGITS: &[u8] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -650,6 +655,8 @@ impl Core {
                         context: Some(context),
                         topic_ids,
                         utc_offset_minutes: offset,
+                        // Where an older record was made is not known.
+                        time_zone: if just_now { time_zone() } else { String::new() },
                         what: Some(what),
                     };
                     known.push(event.clone());
@@ -721,6 +728,7 @@ impl Core {
                 }),
                 topic_ids,
                 utc_offset_minutes: offset,
+                time_zone: time_zone(),
                 what: Some(What::Help(proto::HelpUsed {
                     kind: kind.to_string(),
                 })),
@@ -784,7 +792,7 @@ impl Core {
     // ------------------------------------------------------------- beliefs
 
     /// The installed courses that have learner records, which loading them converts.
-    fn courses_with_records(&self) -> Vec<(String, Arc<Installed>)> {
+    pub(crate) fn courses_with_records(&self) -> Vec<(String, Arc<Installed>)> {
         fs::read_dir(self.layout.repo().join("state"))
             .into_iter()
             .flatten()
@@ -800,7 +808,7 @@ impl Core {
 
     /// Everything the events suggest, as of now: as saved in `local/beliefs.json` while that
     /// is current, and calculated and saved otherwise.
-    fn believed(&self) -> Result<Believed> {
+    pub(crate) fn believed(&self) -> Result<Believed> {
         let courses = self.courses_with_records();
         let _guard = lock(&self.inner);
         let mut files = self.learner_files();
@@ -871,6 +879,9 @@ impl Core {
     /// answered. `None` when the concept has no topic.
     pub fn why_this(&self, series: &str, concept_id: &str) -> Result<Option<TopicBelief>> {
         self.installed(series)?;
+        if self.paused() {
+            return Ok(None);
+        }
         let all = self.believed()?;
         let topic = all.topics.values().find(|t| {
             t.concepts
@@ -896,10 +907,10 @@ pub(crate) fn area_titles(installed: &Installed) -> BTreeMap<String, String> {
         .collect()
 }
 
-struct Believed {
+pub(crate) struct Believed {
     beliefs: Beliefs,
     topics: HashMap<String, Topic>,
-    events: HashMap<String, Event>,
+    pub(crate) events: HashMap<String, Event>,
     areas: BTreeMap<String, String>,
     /// Topics that have gone wrong on several days, and lately.
     weak: HashSet<String>,
@@ -908,7 +919,7 @@ struct Believed {
 }
 
 impl Believed {
-    fn view(&self, topic_id: &str) -> TopicBelief {
+    pub(crate) fn view(&self, topic_id: &str) -> TopicBelief {
         let topic = self.topics.get(topic_id);
         let area_id = topic.map(|t| t.area_id.clone()).unwrap_or_default();
         let belief = self.beliefs.topics.iter().find(|b| b.topic_id == topic_id);
@@ -949,7 +960,7 @@ impl Believed {
         }
     }
 
-    fn evidence(&self, event: &Event) -> Evidence {
+    pub(crate) fn evidence(&self, event: &Event) -> Evidence {
         let context = event.context.clone().unwrap_or_default();
         let course = self
             .courses

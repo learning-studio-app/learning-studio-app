@@ -245,9 +245,8 @@ void main() {
       again.app.study!.openAsk();
       await again.settle();
       // It keeps its place, out of use, while another question is answered.
-      AppButton button() => tester.widget<AppButton>(
-        find.widgetWithText(AppButton, 'Try again'),
-      );
+      AppButton button() =>
+          tester.widget<AppButton>(find.widgetWithText(AppButton, 'Try again'));
       expect(button().onPressed, isNotNull);
       studio.holdTurns = true;
       again.app.study!.reexplain();

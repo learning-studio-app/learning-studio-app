@@ -307,7 +307,11 @@ class _OpenReviews extends StatelessWidget {
       // The way to the reviews is still in the navigation.
       errorBuilder: (context) => const SizedBox.shrink(),
       builder: (context, reviews) {
-        final open = reviews.suggested;
+        // Only what can be started here.
+        final open = [
+          for (final g in reviews.suggested)
+            if (g.target != null) g,
+        ];
         if (open.length < 2) return const SizedBox.shrink();
         final minutes = open.fold(0.0, (sum, g) => sum + g.minutesLeft);
         return Padding(
@@ -334,14 +338,16 @@ class _Lesson extends StatelessWidget {
     final app = AppScope.of(context);
     final c = context.colors;
     final resume = today.stage == TodayStage.midLesson ? today.resume : null;
+    // How much is done, as the recap counts it, not where the learner stands.
+    final done = lesson.spine.where((s) => s.done).length;
     final position = resume == null
         ? '${plural(lesson.spine.length, 'step')} · ${clock(lesson.durationMin)}'
-        : '${resume.stepNumber} of ${resume.stepCount}';
+        : '$done of ${resume.stepCount} done';
     final heading = '${lesson.lectureId} · ${lesson.shortTitle}';
     final spoken = resume == null
         ? '${plural(lesson.spine.length, 'step')}, '
               '${mins(lesson.durationMin)}'
-        : 'step ${resume.stepNumber} of ${resume.stepCount}';
+        : 'step ${resume.stepNumber} of ${resume.stepCount}, $done done';
     return Tappable(
       onTap: () => app.openStudy(lesson.lectureId),
       label:

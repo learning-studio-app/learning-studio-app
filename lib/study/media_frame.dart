@@ -10,6 +10,7 @@ import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/markdown/markdown_view.dart';
+import '../widgets/track_slider.dart';
 import 'study_controller.dart';
 
 bool _unavailable(StudyController study, MediaView media) =>
@@ -196,10 +197,10 @@ class PlayerView extends StatelessWidget {
             onPressed: player.playing ? player.pause : player.play,
           ),
           Expanded(
-            child: Slider(
+            child: TrackSlider(
               value: total <= 0 ? 0 : at.clamp(0, total),
               max: total <= 0 ? 1 : total,
-              semanticFormatterCallback: timecode,
+              format: timecode,
               onChanged: total <= 0
                   ? null
                   : (v) =>

@@ -161,9 +161,12 @@ fn lost_on_the_jacobian_adds_a_six_minute_review_after_step_nine() {
         stop.opening.as_ref().unwrap().text_md,
         "You said **Jacobian matrix** lost you. Here is the short way back."
     );
-    assert!(line(&core, 9).starts_with(
-        "This step leans on **Jacobian matrix**, and your review of it is still open. This is where"
-    ));
+    // The step it was opened on does not say it; the next one that leans on it does, once.
+    assert!(!line(&core, 9).contains("still open"), "{}", line(&core, 9));
+    let told: Vec<usize> = (10..=27)
+        .filter(|n| line(&core, *n).contains("your review of it is still open"))
+        .collect();
+    assert_eq!(told.len(), 1, "{told:?}");
     let first = core.lost_candidates(SERIES, "L01", "L01.S09").unwrap();
     assert_eq!(first[0].concept_id, "math.jacobian");
     assert_eq!(first[0].open_gap_severity, Some(c.severity));
@@ -723,6 +726,18 @@ fn the_end_of_a_lesson_with_open_steps_offers_the_next_one() {
 }
 
 #[test]
+fn today_stays_with_the_lesson_the_learner_went_back_into() {
+    let (_env, core) = Env::installed();
+    go(&core, 27);
+    core.set_position(SERIES, "L02", "L02.S02", None, None)
+        .unwrap();
+    go(&core, 9);
+    let today = core.today(SERIES).unwrap();
+    assert_eq!(today.lesson.unwrap().lecture_id, "L01");
+    assert_eq!(today.resume.unwrap().segment_id.as_deref(), Some("L01.S09"));
+}
+
+#[test]
 fn the_reentry_line_comes_before_an_open_prediction() {
     let (env, core) = Env::installed();
     go(&core, 8);
@@ -987,8 +1002,12 @@ fn a_concept_under_review_is_named_once() {
     go(&core, 22);
     lost(&core, 1, "math.flop_counting");
     go(&core, 23);
-    let text = line(&core, 23);
+    // Step 18 is the first after the review opened to lean on it; 23 does not repeat it.
+    let text = line(&core, 18);
     assert!(text.contains("review of it is still open"), "{text}");
+    assert_eq!(text.matches("Operation counting").count(), 1, "{text}");
+    let text = line(&core, 23);
+    assert!(!text.contains("still open"), "{text}");
     assert_eq!(text.matches("Operation counting").count(), 1, "{text}");
 }
 
@@ -1045,9 +1064,12 @@ fn only_reviews_that_can_be_started_are_counted() {
         core.dismiss_ops(SERIES, "L01", std::slice::from_ref(&op.op_id))
             .unwrap();
     }
-    let left = overview().suggested;
-    assert!(left.iter().all(|g| g.target.is_some()), "{left:?}");
-    assert_eq!(badge() as usize, left.len());
+    let startable = overview()
+        .suggested
+        .iter()
+        .filter(|g| g.target.is_some())
+        .count();
+    assert_eq!(badge() as usize, startable);
 }
 
 #[test]

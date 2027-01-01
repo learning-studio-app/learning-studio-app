@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
@@ -140,7 +141,8 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
     final count = study.thread.length + (study.lost == null ? 0 : 1);
     if (count == _shown) return;
     _shown = count;
-    _anchor = true;
+    // Someone reading back while the reply came in stays where they are.
+    _anchor = _streamed == 0 || _follow;
     WidgetsBinding.instance.addPostFrameCallback((_) => _settle());
   }
 
@@ -321,7 +323,11 @@ class _ConversationDrawerState extends State<ConversationDrawer> {
                     },
                     child: NotificationListener<UserScrollNotification>(
                       onNotification: (n) {
-                        _follow = n.metrics.extentAfter < 24;
+                        // A scroll up stops following at once, before the
+                        // next words of the reply arrive.
+                        _follow =
+                            n.direction != ScrollDirection.forward &&
+                            n.metrics.extentAfter < 24;
                         _anchor = false;
                         return false;
                       },

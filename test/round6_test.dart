@@ -1,6 +1,7 @@
 // Shell and lesson round 6: the iPhone pass.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
+import 'package:learning_studio/lesson/conversation_drawer.dart';
 import 'package:learning_studio/lesson/dock_state.dart';
 import 'package:learning_studio/lesson/lost_me.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
@@ -136,6 +137,39 @@ void main() {
     final other = h.app.study!.thread.last.askResult!.alsoNamed.single;
     await h.tap(other.title);
     expect(h.app.study!.thread.last.askResult!.classification!.concept, other);
+  });
+
+  testWidgets('scrolling up while a reply streams is not pulled back', (
+    tester,
+  ) async {
+    final studio = FakeStudio()..useModel();
+    studio.replies[TurnKind.reexplain] = List.filled(
+      60,
+      'One more line.\n\n',
+    ).join(' ');
+    final h = await pumpApp(tester, size: const Size(402, 874), studio: studio);
+    await h.arrive(Screen.course, 9);
+    final study = h.app.study!;
+    study.reexplain();
+    await h.settle();
+    studio.holdTurns = true;
+    study.reexplain();
+    await h.settle();
+    final list = find.descendant(
+      of: find.byType(ConversationDrawer),
+      matching: find.byType(Scrollable),
+    );
+    double at() => tester.state<ScrollableState>(list.first).position.pixels;
+    final end = at();
+    final drag = await tester.startGesture(tester.getCenter(list.first));
+    await drag.moveBy(const Offset(0, 30));
+    await drag.moveBy(const Offset(0, 10));
+    await tester.pump();
+    studio.releaseTurn();
+    await h.settle();
+    await drag.up();
+    await h.settle();
+    expect(at(), lessThan(end));
   });
 
   testWidgets('Explain it differently is in the thread as the turn starts', (

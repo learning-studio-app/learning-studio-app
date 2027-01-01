@@ -205,6 +205,7 @@ class ThreadView extends StatelessWidget {
     final check = m.check;
     final link = m.stepLink;
     return TeacherVoice(
+      footnote: model == null ? null : usageLine(model),
       tag: switch (m.source) {
         MessageSource.model when model != null => sourceTag(
           model.model,
@@ -237,7 +238,6 @@ class ThreadView extends StatelessWidget {
               ),
             ),
           if (m.stopped) Text('stopped', style: context.text.small),
-          if (model != null) Text(usageLine(model), style: context.text.small),
         ],
       ),
     );

@@ -29,9 +29,13 @@ class TeacherVoice extends StatelessWidget {
     required this.child,
     this.tag = fromCourse,
     this.style,
+    this.footnote,
   });
   final Widget child;
   final String? tag;
+
+  /// Under the attribution, such as what the reply cost.
+  final String? footnote;
 
   /// Replaces [voiceStyle] for plain text children.
   final TextStyle? style;
@@ -60,6 +64,12 @@ class TeacherVoice extends StatelessWidget {
             const SizedBox(height: 4),
             Text(tag!, textAlign: TextAlign.end, style: context.text.small),
           ],
+          if (footnote != null)
+            Text(
+              footnote!,
+              textAlign: TextAlign.end,
+              style: context.text.small,
+            ),
         ],
       ),
     ),

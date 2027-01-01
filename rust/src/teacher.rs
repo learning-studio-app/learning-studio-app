@@ -113,9 +113,30 @@ fn split_sentences(text: &str) -> Vec<String> {
 }
 
 /// Authored text as the teacher says it: they do not call themselves "the tutor".
-fn spoken(text: &str) -> String {
-    text.replace("ask the tutor", "ask me")
-        .replace("Ask the tutor", "Ask me")
+/// Any case, and never inside code.
+pub(crate) fn spoken(text: &str) -> String {
+    const FROM: &str = "ask the tutor";
+    let mut out = String::with_capacity(text.len());
+    // Every other piece between backticks is code; a fence's three keep the count.
+    for (i, piece) in text.split('`').enumerate() {
+        if i > 0 {
+            out.push('`');
+        }
+        if i % 2 == 1 {
+            out.push_str(piece);
+            continue;
+        }
+        let lower = piece.to_ascii_lowercase();
+        let mut done = 0;
+        for (at, _) in lower.match_indices(FROM) {
+            out.push_str(&piece[done..at]);
+            let capital = piece[at..].starts_with('A');
+            out.push_str(if capital { "Ask me" } else { "ask me" });
+            done = at + FROM.len();
+        }
+        out.push_str(&piece[done..]);
+    }
+    out
 }
 
 fn bold(title: &str) -> String {
@@ -182,6 +203,25 @@ fn reviewable_gaps<'a>(view: &LectureData<'a>) -> Vec<&'a str> {
                 .any(|(id, g)| active.contains(id.as_str()) && s(g, "concept_id") == Some(concept))
         })
         .collect()
+}
+
+/// The number of the step after which the review of `concept` first stands.
+fn opened_after(view: &LectureData, concept: &str) -> usize {
+    list(view.overlay(), "ops")
+        .iter()
+        .filter(|o| s(o, "status") == Some("active"))
+        .filter(|o| {
+            s(&o["origin"], "gap_id").is_some_and(|id| {
+                entries(view.state, "gaps")
+                    .any(|(gap, g)| gap == id && s(g, "concept_id") == Some(concept))
+            })
+        })
+        .map(|o| {
+            let stop = crate::views::stop_id(view.lecture, &o["anchor"]);
+            crate::views::after_step_number(view.lecture, &stop) as usize
+        })
+        .min()
+        .unwrap_or(0)
 }
 
 /// The concept of the check behind a stored result key (`quiz` or `op[:quiz][:gN]`).
@@ -824,7 +864,19 @@ impl Core {
         let reentry = resume.and_then(|segment| {
             self.present(series, lecture, &segment, visited(view.progress()), false)
         });
-        let gaps = reviewable_gaps(view);
+        // Each open review is spoken of once: on the first step after it opened
+        // that leans on its concept.
+        let told: Vec<(&str, usize)> = reviewable_gaps(view)
+            .into_iter()
+            .filter_map(|concept| {
+                let after = opened_after(view, concept);
+                let leans = view.lecture.segments.iter().enumerate().skip(after);
+                leans
+                    .into_iter()
+                    .find(|(_, seg)| seg.concept_ids.iter().any(|c| c == concept))
+                    .map(|(at, _)| (concept, at))
+            })
+            .collect();
         let counts = crate::conversations::counts(&self.conversation(series, lecture)?);
         let opened = crate::util::iso(
             lock(&self.presence)
@@ -856,10 +908,10 @@ impl Core {
                     let segment = &view.lecture.segments[index];
                     let mut before: Vec<Vec<String>> =
                         prefix.iter().map(|line| vec![line.clone()]).collect();
-                    let gap = gaps
+                    let gap = told
                         .iter()
-                        .find(|g| segment.concept_ids.iter().any(|c| c == *g))
-                        .and_then(|g| title_of(view.course, g));
+                        .find(|(_, at)| *at == index)
+                        .and_then(|(g, _)| title_of(view.course, g));
                     let gap = gap.map(bold);
                     before.extend(gap.as_ref().map(|c| {
                         vec![if prefix.iter().any(|line| line.contains(c.as_str())) {
@@ -1059,21 +1111,28 @@ impl Core {
         let mut target = at
             .and_then(|i| playable[i..].iter().find(open))
             .or_else(|| playable.iter().find(open));
-        // A lesson whose end was reached gives way to the next one once that was opened.
+        let here = s(&state["current"], "segment_id");
+        fn last<'a>(t: &LectureData<'a>) -> Option<&'a str> {
+            t.lecture.segments.last().map(|s| s.segment_id.as_str())
+        }
         let reached_end = |t: &LectureData| {
-            let last = t.lecture.segments.last().map(|s| s.segment_id.as_str());
             current == Some(&t.lecture.lecture_id)
-                && (s(&state["current"], "segment_id") == last
+                && (here == last(t)
                     || list(t.progress(), "segments_visited")
                         .iter()
-                        .any(|v| v.as_str() == last))
+                        .any(|v| v.as_str() == last(t)))
         };
-        if let Some(t) = target.filter(|t| reached_end(t)) {
-            let opened = playable
+        let opened = target.filter(|t| reached_end(t)).and_then(|t| {
+            playable
                 .iter()
                 .skip_while(|l| l.lecture.lecture_id != t.lecture.lecture_id)
                 .nth(1)
-                .filter(|l| l.status() == LectureStatus::InProgress);
+                .filter(|l| l.status() == LectureStatus::InProgress)
+        });
+        // Left at its end, a lesson gives way to the next one once that was opened. Someone
+        // who came back into it from the next one is working in it again.
+        let went_back = opened.is_some() && target.is_some_and(|t| here != last(t));
+        if !went_back {
             target = opened.or(target);
         }
         // The finished lesson before the target, else the last finished one.
@@ -1135,7 +1194,7 @@ impl Core {
         }
 
         // Reaching the recap ends the lesson for Today, whatever is still open.
-        let ended = target.filter(|t| reached_end(t));
+        let ended = target.filter(|t| reached_end(t) && !went_back);
         let following = ended.and_then(|t| {
             let at = playable
                 .iter()
@@ -1275,6 +1334,18 @@ impl Core {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_tutor_is_me_in_any_case_but_not_in_code() {
+        assert_eq!(
+            spoken("Ask the Tutor, or ASK THE TUTOR: `ask the tutor` é ask the tutor."),
+            "Ask me, or Ask me: `ask the tutor` é ask me."
+        );
+        assert_eq!(
+            spoken("```\nask the tutor\n```\nask the tutor"),
+            "```\nask the tutor\n```\nask me"
+        );
+    }
 
     #[test]
     fn one_skipped_check_is_it() {

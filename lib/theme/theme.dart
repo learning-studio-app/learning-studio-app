@@ -228,13 +228,6 @@ ThemeData buildTheme(Brightness brightness) {
       enabledBorder: border(c.ruleStrong),
       focusedBorder: border(c.accent, 2),
     ),
-    sliderTheme: SliderThemeData(
-      activeTrackColor: c.accent,
-      inactiveTrackColor: c.rule,
-      thumbColor: c.accent,
-      overlayColor: c.accentTint,
-      trackHeight: 4,
-    ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: c.accent,
       linearTrackColor: c.rule,

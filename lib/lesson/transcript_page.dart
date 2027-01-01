@@ -264,6 +264,7 @@ class _TranscriptPageState extends State<TranscriptPage> {
             ].join('\n\n');
           }();
     return TeacherVoice(
+      footnote: model == null ? null : usageLine(model),
       tag: result != null
           ? onDeviceTag
           : model != null
@@ -284,7 +285,6 @@ class _TranscriptPageState extends State<TranscriptPage> {
               style: context.text.small,
             ),
           if (m.stopped) Text('stopped', style: context.text.small),
-          if (model != null) Text(usageLine(model), style: context.text.small),
         ],
       ),
     );

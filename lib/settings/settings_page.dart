@@ -8,6 +8,7 @@ import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
 import '../widgets/markdown/inline.dart';
+import '../widgets/track_slider.dart';
 import 'data_actions.dart';
 import 'provider_setup.dart';
 import 'providers.dart';
@@ -130,12 +131,11 @@ class _Appearance extends StatelessWidget {
           children: [
             ExcludeSemantics(child: Text('A', style: context.text.small)),
             Expanded(
-              child: Slider(
+              child: TrackSlider(
                 value: size.toDouble(),
                 max: 4,
                 divisions: 4,
-                semanticFormatterCallback: (v) =>
-                    'Reading size ${v.round() + 1} of 5',
+                format: (v) => 'Reading size ${v.round() + 1} of 5',
                 onChanged: (v) => app.saveSettings(readingSize: v.round()),
               ),
             ),

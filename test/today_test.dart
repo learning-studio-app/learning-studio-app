@@ -104,7 +104,8 @@ void main() {
         findsOneWidget,
       );
       expect(containing('Two things are waiting'), findsOneWidget);
-      expect(find.text('9 of 27'), findsOneWidget);
+      // What is done, not where the learner stands.
+      expect(find.text('8 of 27 done'), findsOneWidget);
       expect(find.text('+6 min review'), findsOneWidget);
       expect(tester.widget<Spine>(find.byType(Spine)).current, 8);
       expect(filled('Continue L01'), findsOneWidget);

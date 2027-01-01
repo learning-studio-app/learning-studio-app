@@ -188,7 +188,7 @@ pub(crate) fn stop_id(lecture: &Lecture, anchor: &Value) -> String {
     }
 }
 
-fn after_step_number(lecture: &Lecture, stop: &str) -> u32 {
+pub(crate) fn after_step_number(lecture: &Lecture, stop: &str) -> u32 {
     if let Some(id) = stop.strip_prefix("after:") {
         lecture.segment_number(id).unwrap_or(0)
     } else if let Some(id) = stop.strip_prefix("before:") {
@@ -1008,6 +1008,7 @@ impl Core {
             body_md: ["body_md", "notes_md", "excerpt_md"]
                 .iter()
                 .find_map(|k| text(k))
+                .map(|body| crate::teacher::spoken(&body))
                 .unwrap_or_default(),
             attribution: text("attribution"),
             paper_section: text("section"),
@@ -1305,11 +1306,9 @@ impl Core {
                 .filter_map(|g| self.gap_view(course, &data, g))
                 .collect()
         };
-        // A gap with nothing scheduled has no review to start, so none is suggested.
-        let mut suggested = views(open);
-        suggested.retain(|g| g.target.is_some());
         Ok(ReviewOverview {
-            suggested,
+            // A gap with nothing scheduled is listed too, and says why it has no review.
+            suggested: views(open),
             due_count: reviewable.iter().filter(|c| fsrs::is_due(c, now)).count() as u32,
             card_count: reviewable.len() as u32,
             upcoming: days

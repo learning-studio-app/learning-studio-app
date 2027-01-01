@@ -88,7 +88,11 @@ void main() {
     await ask(h, 'what is a jacobian');
     expect(containing(answer), findsOneWidget);
     expect(find.text(tag), findsOneWidget);
-    expect(find.text('1,240 in · 182 out tokens'), findsOneWidget);
+    // The cost sits behind the attribution, not in the reply.
+    expect(
+      tester.getTopLeft(find.text('1,240 in · 182 out tokens')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.text(tag)).dy),
+    );
     final request = h.studio.turnRequests.single;
     expect(request.kind, TurnKind.answer);
     expect(request.pageId, 'L01.S09');

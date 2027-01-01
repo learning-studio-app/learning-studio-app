@@ -1,0 +1,43 @@
+# Mock model server
+
+A local stand-in for every provider kind: Anthropic Messages and OpenAI-compatible Chat
+Completions, with scripted replies. Needs Node 18 or newer and nothing else. No model runs
+and nothing leaves the computer.
+
+```
+node tool/mock_provider/server.mjs [--port 11434] [--host 127.0.0.1] [--log FILE] [--delay 5000]
+```
+
+Port 11434 is Ollama's, so the app's Ollama preset reaches it unchanged. Use `--host 0.0.0.0`
+to reach it from a phone, iPad or another computer on your network.
+
+## Addresses to type in the app
+
+| Provider | Address |
+|---|---|
+| Local | `http://localhost:11434/v1` |
+| OpenAI, Gemini, OpenRouter (Advanced) | `http://localhost:11434/v1` |
+| Claude (Advanced) | `http://localhost:11434` |
+
+Any key works except `bad-key`, which is rejected (also when loading models).
+
+## Model names
+
+| Model | What happens |
+|---|---|
+| `normal` | A short streamed reply with usage |
+| `slow-first-token` | Keep-alives for `--delay` ms, then the reply. Above 60 000 ms (120 000 for Local) the app times out |
+| `slow-stream` | One piece every 400 ms, for trying Stop |
+| `drop` | The connection closes halfway |
+| `refusal`, `max-tokens` | Ends as declined, or cut at the token limit |
+| `concept`, `check`, `step`, `all-directives` | Ends with `@@concept math.partial_derivatives`, `@@check L01.Q03`, `@@step L01.S07`, or all three |
+| `malformed-directive`, `unknown-directive`, `unknown-id` | Directive lines the app must hide and ignore |
+| `error-401`, `error-404`, `error-429`, `error-500` | That status |
+| anything else | 404, model not found |
+
+For "unreachable", stop the server.
+
+## Log
+
+Each request's time, path and body goes to `mock_provider.log` in the system temp directory
+(or `--log`). Headers are never written, and the key is cut from everything else.

@@ -5,10 +5,14 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:learning_studio/app/app.dart';
 import 'package:learning_studio/app/app_controller.dart';
+import 'package:learning_studio/app/context.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
+import 'package:learning_studio/widgets/recap_facts.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../test/fake/fake_studio.dart';
 import '../test/flutter_test_config.dart';
 import '../test/helpers.dart';
 
@@ -42,6 +46,75 @@ Future<void> _shot(Harness h, String name) async {
   });
 }
 
+/// Today in each of its stages, and the recap block. Leaves the fake and the
+/// app where it found them.
+Future<void> _today(Harness h, String tag) async {
+  final studio = h.studio;
+  final done = {...studio.done};
+  final due = [...studio.dueQuizIds];
+  Future<void> show(TodayStage stage, String name) async {
+    studio.todayAt(stage);
+    h.app.go(Screen.today);
+    await h.app.refresh();
+    await _shot(h, '${tag}_$name');
+  }
+
+  studio.dueQuizIds = [];
+  await show(TodayStage.firstRun, '00a_today_first_run');
+  studio.dueQuizIds = due;
+  await studio.ask(
+    request: const AskRequest(
+      seriesId: seriesId,
+      lectureId: 'L01',
+      segmentId: 'L01.S09',
+      questionText: 'what is a Jacobian?',
+      requestId: 'today',
+    ),
+  );
+  await show(TodayStage.midLesson, '00b_today_mid_lesson');
+
+  final facts = await studio.recapFacts(seriesId: seriesId, lectureId: 'L01');
+  h.app.navigatorKey.currentState!.push(
+    PageRouteBuilder<void>(
+      pageBuilder: (context, _, _) => Scaffold(
+        body: SingleChildScrollView(
+          padding: EdgeInsets.all(context.layout.margin),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: RecapFactsBlock(
+                facts: facts,
+                body: Text('(authored recap)', style: context.text.body),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await _shot(h, '${tag}_00c_recap_facts');
+  h.app.navigatorKey.currentState!.pop();
+
+  await show(TodayStage.betweenLessons, '00d_today_between_lessons');
+  studio.ops.clear();
+  studio.gaps.clear();
+  studio.questions.clear();
+  studio.statuses.clear();
+  studio.dueQuizIds = [];
+  await show(TodayStage.complete, '00e_today_complete');
+  studio.todayFails = true;
+  await h.tester.pumpWidget(const SizedBox());
+  await h.tester.pumpWidget(LearningStudioApp(controller: h.app));
+  await _shot(h, '${tag}_00f_today_error');
+  studio
+    ..todayFails = false
+    ..todayAt(TodayStage.firstRun)
+    ..done.addAll(done)
+    ..dueQuizIds = due;
+  await h.app.refresh();
+  await h.settle();
+}
+
 Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   EditableText.debugDeterministicCursor = true;
@@ -61,6 +134,7 @@ Future<void> main() async {
         await h.settle();
 
         await _preload(tester);
+        await _today(h, tag);
         await h.study(9);
         await _shot(h, '${tag}_01_reading');
         await h.study(3);
@@ -97,7 +171,7 @@ Future<void> main() async {
         await h.study(11);
         await _shot(h, '${tag}_09_exercise');
         await h.study(8);
-        await h.tap('Skip and show');
+        await h.tap('Just show me');
         await _shot(h, '${tag}_10_animation');
 
         h.app.go(Screen.course);

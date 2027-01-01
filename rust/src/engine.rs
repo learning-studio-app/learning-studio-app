@@ -706,6 +706,48 @@ pub fn analyze(
     }
 }
 
+/// The analysis of a concept the learner named (R9.7), with no text detection.
+pub fn analyze_chosen(
+    course: &Course,
+    lecture_id: &str,
+    segment_id: Option<&str>,
+    concept_id: &str,
+    probe: &'static str,
+    mastery_of: &dyn Fn(&str) -> Option<f64>,
+) -> Analysis {
+    let record = classify(
+        course,
+        lecture_id,
+        segment_id,
+        Some(concept_id),
+        probe,
+        mastery_of(concept_id),
+    );
+    let plan = plan_ops(course, lecture_id, segment_id, &record, mastery_of);
+    let concept = course.graph.get(concept_id);
+    let title = concept.map_or_else(String::new, |c| c.title.clone());
+    let hit = Hit {
+        concept_id: concept_id.to_string(),
+        matched: title.clone(),
+        length: title.len(),
+        focus: true,
+        tier: concept.map_or(0.0, |c| c.tier),
+        confidence: 1.0,
+    };
+    Analysis {
+        probe,
+        actionable: !plan.ops.is_empty(),
+        candidates: vec![Candidate {
+            hit,
+            record: record.clone(),
+            title,
+        }],
+        record,
+        plan,
+        clear: true,
+    }
+}
+
 // ---------------------------------------------------------------- overlay arithmetic
 
 /// Minutes an overlay adds to its lecture (active and completed ops).

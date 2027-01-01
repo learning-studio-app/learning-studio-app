@@ -81,7 +81,18 @@ pub fn prediction_view(p: &Prediction, record: Option<&Value>) -> PredictionView
             .key_idea_md
             .clone()
             .filter(|_| status != PredictionStatus::Open),
-        self_rating: None,
+        self_rating: record
+            .and_then(|r| s(r, "self_rating"))
+            .and_then(self_rating),
+    }
+}
+
+fn self_rating(name: &str) -> Option<SelfRating> {
+    match name {
+        "had_it" => Some(SelfRating::HadIt),
+        "partly" => Some(SelfRating::Partly),
+        "missed_it" => Some(SelfRating::MissedIt),
+        _ => None,
     }
 }
 
@@ -213,7 +224,7 @@ fn quiz_view(quiz_id: &str, op_id: Option<&str>, key: &PopQuestion, record: &Val
 }
 
 /// The question a due card can be reviewed with.
-fn card_question<'a>(course: &'a Course, card: &Value) -> Option<&'a PopQuestion> {
+pub(crate) fn card_question<'a>(course: &'a Course, card: &Value) -> Option<&'a PopQuestion> {
     let quiz = s(card, "quiz_id")?;
     let lecture = card_lecture(course, card)?;
     let key = match course.lecture(&lecture).and_then(|l| l.quiz(quiz)) {
@@ -256,16 +267,16 @@ fn resource_view(r: &course::Resource) -> ResourceView {
 }
 
 /// Everything a lecture's views are computed from.
-struct LectureData<'a> {
-    course: &'a Course,
-    lecture: &'a Lecture,
-    data: &'a SeriesData,
-    state: &'a Value,
-    done: BTreeSet<String>,
+pub(crate) struct LectureData<'a> {
+    pub(crate) course: &'a Course,
+    pub(crate) lecture: &'a Lecture,
+    pub(crate) data: &'a SeriesData,
+    pub(crate) state: &'a Value,
+    pub(crate) done: BTreeSet<String>,
 }
 
 impl<'a> LectureData<'a> {
-    fn new(course: &'a Course, lecture: &'a Lecture, data: &'a SeriesData) -> Self {
+    pub(crate) fn new(course: &'a Course, lecture: &'a Lecture, data: &'a SeriesData) -> Self {
         let state = data.state.as_ref().unwrap_or(&Value::Null);
         LectureData {
             course,
@@ -276,18 +287,18 @@ impl<'a> LectureData<'a> {
         }
     }
 
-    fn overlay(&self) -> &'a Value {
+    pub(crate) fn overlay(&self) -> &'a Value {
         self.data
             .overlays
             .get(&self.lecture.lecture_id)
             .unwrap_or(&Value::Null)
     }
 
-    fn progress(&self) -> &'a Value {
+    pub(crate) fn progress(&self) -> &'a Value {
         reducer::progress(self.state, &self.lecture.lecture_id)
     }
 
-    fn status(&self) -> LectureStatus {
+    pub(crate) fn status(&self) -> LectureStatus {
         let progress = self.progress();
         match s(progress, "status") {
             Some("completed") => LectureStatus::Completed,
@@ -300,7 +311,7 @@ impl<'a> LectureData<'a> {
     }
 
     /// Where to continue: the saved position in this lecture, else the first step not done.
-    fn resume(&self) -> Option<&'a Segment> {
+    pub(crate) fn resume(&self) -> Option<&'a Segment> {
         let current = &self.state["current"];
         let saved = (s(current, "lecture_id") == Some(&self.lecture.lecture_id))
             .then(|| s(current, "segment_id").and_then(|id| self.lecture.segment(id)))
@@ -314,13 +325,13 @@ impl<'a> LectureData<'a> {
         })
     }
 
-    fn resume_number(&self) -> u32 {
+    pub(crate) fn resume_number(&self) -> u32 {
         self.resume()
             .and_then(|s| self.lecture.segment_number(&s.segment_id))
             .unwrap_or(1)
     }
 
-    fn minutes_left(&self) -> f64 {
+    pub(crate) fn minutes_left(&self) -> f64 {
         self.lecture
             .segments
             .iter()
@@ -337,7 +348,7 @@ impl<'a> LectureData<'a> {
             .sum()
     }
 
-    fn row(&self, media_cached: bool) -> LectureRow {
+    pub(crate) fn row(&self, media_cached: bool) -> LectureRow {
         let l = self.lecture;
         LectureRow {
             lecture_id: l.lecture_id.clone(),
@@ -515,7 +526,12 @@ fn question_view(course: &Course, q: &Value) -> QuestionView {
 }
 
 impl Core {
-    fn media_cached(&self, series: &str, installed: &Installed, lecture: &Lecture) -> bool {
+    pub(crate) fn media_cached(
+        &self,
+        series: &str,
+        installed: &Installed,
+        lecture: &Lecture,
+    ) -> bool {
         let dir = self.media_dir(series, installed);
         Core::media_files(&[lecture])
             .iter()
@@ -775,6 +791,7 @@ impl Core {
                 )
             })
             .unwrap_or(0) as u32;
+        self.add_teacher(series, &view, &mut items, &predictions)?;
         let next = course
             .index_of(lecture_id)
             .and_then(|i| course.lecture_ids.get(i + 1))
@@ -1047,7 +1064,12 @@ impl Core {
         })
     }
 
-    fn gap_view(&self, course: &Course, data: &SeriesData, gap: &Value) -> Option<GapView> {
+    pub(crate) fn gap_view(
+        &self,
+        course: &Course,
+        data: &SeriesData,
+        gap: &Value,
+    ) -> Option<GapView> {
         let state = data.state.as_ref()?;
         let concept = s(gap, "concept_id")?;
         // The most severe evidence explains the gap.
@@ -1243,7 +1265,7 @@ impl Core {
     }
 }
 
-fn concept_row(course: &Course, state: &Value, id: &str) -> ConceptRow {
+pub(crate) fn concept_row(course: &Course, state: &Value, id: &str) -> ConceptRow {
     let concept = course.graph.get(id);
     let entry = &state["concept_mastery"][id];
     let tier = concept.map_or(0, |c| c.tier.max(0.0) as u32);

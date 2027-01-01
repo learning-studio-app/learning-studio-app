@@ -11,7 +11,7 @@ String severityWord(Severity s) => switch (s) {
   Severity.moderate => 'Gap',
   Severity.severe => 'Deep gap',
   Severity.stretch => 'Ahead of the course',
-  Severity.tangent => 'Outside this lecture',
+  Severity.tangent => 'Outside this lesson',
   Severity.onLevel => 'On level',
 };
 
@@ -32,12 +32,12 @@ String probeWords(Probe p) => switch (p) {
 };
 
 String relationWords(Relation r, String? taughtIn) => switch (r) {
-  Relation.taught => 'taught in this lecture',
-  Relation.reviewed => 'reviewed in this lecture',
-  Relation.assumed => 'assumed by this lecture',
+  Relation.taught => 'taught in this lesson',
+  Relation.reviewed => 'reviewed in this lesson',
+  Relation.assumed => 'assumed by this lesson',
   Relation.ancestor => 'a prerequisite further back',
-  Relation.future => 'taught later, in ${taughtIn ?? 'a later lecture'}',
-  Relation.unrelated => "not on this lecture's path",
+  Relation.future => 'taught later, in ${taughtIn ?? 'a later lesson'}',
+  Relation.unrelated => "not on this lesson's path",
 };
 
 String conceptStatusWord(ConceptStatus s) => switch (s) {

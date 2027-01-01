@@ -1,0 +1,477 @@
+//! R22, R24 and R25 through the core, on the real course.
+
+mod common;
+
+use common::*;
+use rust_lib_learning_studio::api::types::*;
+use rust_lib_learning_studio::app::Core;
+use serde_json::{json, Value};
+
+const MIN: i64 = 60_000;
+const DAY: i64 = 86_400_000;
+const UNREADABLE: &str = "I can't read free text without a model. \
+    I looked for course concepts in your question and found none.";
+
+fn steps(view: &LectureView) -> Vec<StepView> {
+    view.items
+        .iter()
+        .filter_map(|i| match i {
+            TimelineItem::Step(s) => Some(s.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn stops(view: &LectureView) -> Vec<ReviewStop> {
+    view.items
+        .iter()
+        .filter_map(|i| match i {
+            TimelineItem::Stop(s) => Some(s.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn step(core: &Core, n: usize) -> StepView {
+    steps(&core.lecture_view(SERIES, "L01").unwrap())[n - 1].clone()
+}
+
+fn line(core: &Core, n: usize) -> String {
+    step(core, n).opening.map(|o| o.text_md).unwrap_or_default()
+}
+
+fn go(core: &Core, n: u32) {
+    let segment = format!("L01.S{n:02}");
+    core.set_position(SERIES, "L01", &segment, None, None)
+        .unwrap();
+}
+
+fn lost(core: &Core, n: u32, concept: &str) -> AskResult {
+    let request = format!("22222222-2222-4222-8222-{n:012}");
+    core.lost_on(&request, SERIES, "L01", "L01.S09", concept)
+        .unwrap()
+}
+
+fn finish(core: &Core, lecture: &str) {
+    for s in steps(&core.lecture_view(SERIES, lecture).unwrap()) {
+        core.set_step_done(SERIES, lecture, &s.segment_id, true)
+            .unwrap();
+    }
+}
+
+#[test]
+fn every_l01_step_opens_with_the_fixture_line() {
+    let (_env, core) = Env::installed();
+    let fixture: Vec<Value> =
+        serde_json::from_str(include_str!("fixtures/l01_opening.json")).unwrap();
+    let found = steps(&core.lecture_view(SERIES, "L01").unwrap());
+    assert_eq!(found.len(), 27);
+    assert_eq!(fixture.len(), 27);
+    for (step, want) in found.iter().zip(&fixture) {
+        assert_eq!(want["segment_id"], json!(step.segment_id));
+        let source = want["source"].as_str().unwrap();
+        assert_eq!(
+            step.opening.as_ref().map(|o| o.text_md.as_str()),
+            want["text"].as_str(),
+            "{} ({source})",
+            step.segment_id
+        );
+        let includes = step.opening.as_ref().is_some_and(|o| o.includes_body);
+        assert_eq!(json!(includes), want["includes_body"]);
+        // A line that carries the body carries all of it.
+        if includes {
+            assert!(step
+                .opening
+                .as_ref()
+                .unwrap()
+                .text_md
+                .contains(step.body_md.trim()));
+        }
+        if source == "prediction" {
+            let p = step.prediction.as_ref().unwrap();
+            assert_eq!(want["text"], json!(p.prompt_md));
+        }
+        assert_eq!(step.reply_count, 0);
+    }
+}
+
+#[test]
+fn a_resolved_prediction_gives_way_to_the_notes_and_keeps_its_rating() {
+    let (env, core) = Env::installed();
+    let unrated = core.rate_prediction(SERIES, "L01", "L01.S08", SelfRating::HadIt);
+    assert_eq!(unrated.unwrap_err().kind, ErrorKind::Invalid);
+
+    core.resolve_prediction(SERIES, "L01", "L01.S08", Some("one pass"), None)
+        .unwrap();
+    assert!(line(&core, 8).starts_with("Watch once"));
+    let rated = core
+        .rate_prediction(SERIES, "L01", "L01.S08", SelfRating::Partly)
+        .unwrap();
+    assert_eq!(rated.self_rating, Some(SelfRating::Partly));
+    core.rate_prediction(SERIES, "L01", "L01.S08", SelfRating::MissedIt)
+        .unwrap();
+    drop(core);
+    let core = env.core();
+    let again = step(&core, 8).prediction.unwrap();
+    assert_eq!(again.self_rating, Some(SelfRating::MissedIt));
+    assert_eq!(again.text.as_deref(), Some("one pass"));
+}
+
+#[test]
+fn lost_on_the_jacobian_adds_a_six_minute_review_after_step_nine() {
+    let (env, core) = Env::installed();
+    go(&core, 9);
+    let candidates = core.lost_candidates(SERIES, "L01", "L01.S09").unwrap();
+    let ids: Vec<&str> = candidates.iter().map(|c| c.concept_id.as_str()).collect();
+    // No evidence yet: equal mastery, so lower tier and then id.
+    assert_eq!(
+        ids,
+        [
+            "math.chain_rule",
+            "math.gradient",
+            "math.jacobian",
+            "math.partial_derivatives"
+        ]
+    );
+    assert!(core
+        .lost_candidates(SERIES, "L01", "L01.S01")
+        .unwrap()
+        .is_empty());
+
+    let result = lost(&core, 1, "math.jacobian");
+    let c = result.classification.clone().unwrap();
+    assert_eq!(c.concept.title, "Jacobian matrix");
+    assert_eq!(c.probe, Probe::Definitional);
+    assert_eq!(result.stop_id.as_deref(), Some("after:L01.S09"));
+    let here: f64 = result
+        .added
+        .iter()
+        .filter(|a| a.lecture_id == "L01")
+        .map(|a| a.est_min)
+        .sum();
+    assert_eq!(here, 6.0);
+    let state = env.state();
+    let question = &state["questions"][&result.question_id];
+    assert_eq!(question["origin"], "lost_me");
+    assert_eq!(question["question_text"], "What is Jacobian matrix?");
+    env.assert_schema_valid();
+
+    let view = core.lecture_view(SERIES, "L01").unwrap();
+    let stop = &stops(&view)[0];
+    assert_eq!(stop.stop_id, "after:L01.S09");
+    assert_eq!(stop.est_min, 6.0);
+    assert_eq!(
+        stop.opening.as_ref().unwrap().text_md,
+        "You asked \"What is Jacobian matrix?\". Here is the short way back to Jacobian matrix."
+    );
+    assert!(line(&core, 9).starts_with(
+        "This step leans on Jacobian matrix, and your review of it is still open. New here:"
+    ));
+    let first = core.lost_candidates(SERIES, "L01", "L01.S09").unwrap();
+    assert_eq!(first[0].concept_id, "math.jacobian");
+    assert_eq!(first[0].open_gap_severity, Some(c.severity));
+
+    let thread = core.thread(SERIES, "L01", "L01.S09").unwrap();
+    assert_eq!(thread.len(), 2);
+    assert_eq!(thread[0].role, MessageRole::Learner);
+    assert_eq!(thread[0].source, MessageSource::Learner);
+    assert_eq!(thread[0].text_md, "Jacobian matrix");
+    assert_eq!(thread[1].source, MessageSource::OnDeviceCheck);
+    let stored = thread[1].ask_result.as_ref().unwrap();
+    assert_eq!(format!("{stored:?}"), format!("{result:?}"));
+    assert_eq!(step(&core, 9).reply_count, 2);
+    assert_eq!(step(&core, 10).reply_count, 0);
+    assert!(core.thread(SERIES, "L01", "L01.S10").unwrap().is_empty());
+
+    // The same request adds neither a question nor a message.
+    let repeat = lost(&core, 1, "math.jacobian");
+    assert_eq!(repeat.question_id, result.question_id);
+    assert_eq!(core.lesson_transcript(SERIES, "L01").unwrap().len(), 2);
+}
+
+#[test]
+fn typed_questions_are_matched_or_plainly_not_read_and_the_thread_survives() {
+    let (env, core) = Env::installed();
+    go(&core, 9);
+    let matched = ask(&core, 1, "L01", "L01.S09", "what is a Jacobian?");
+    let unread = ask(&core, 2, "L01", "L01.S09", "asdf qwer");
+    assert!(unread.classification.is_none());
+    ask(&core, 2, "L01", "L01.S09", "asdf qwer");
+    let chosen = core
+        .choose_concept(SERIES, &unread.question_id, "math.gradient")
+        .unwrap();
+    core.choose_concept(SERIES, &unread.question_id, "math.gradient")
+        .unwrap();
+    drop(core);
+
+    let core = env.core();
+    let thread = core.thread(SERIES, "L01", "L01.S09").unwrap();
+    let texts: Vec<&str> = thread.iter().map(|m| m.text_md.as_str()).collect();
+    assert_eq!(
+        texts,
+        [
+            "what is a Jacobian?",
+            "I matched your question to **Jacobian matrix**.",
+            "asdf qwer",
+            UNREADABLE,
+            "Gradient of a scalar function",
+            &format!(
+                "I matched your question to **{}**.",
+                chosen.classification.unwrap().concept.title
+            ),
+        ]
+    );
+    assert_eq!(
+        thread[1].ask_result.as_ref().unwrap().question_id,
+        matched.question_id
+    );
+    assert!(thread[3]
+        .ask_result
+        .as_ref()
+        .unwrap()
+        .classification
+        .is_none());
+}
+
+#[test]
+fn clearing_exporting_and_resetting_conversations() {
+    let (env, core) = Env::installed();
+    go(&core, 9);
+    ask(&core, 1, "L01", "L01.S09", "what is a Jacobian?");
+    let file = env.path(&format!("learner_repo/conversations/{SERIES}/L01.jsonl"));
+    let whole = std::fs::read(&file).unwrap();
+    assert!(whole.ends_with(b"\n"));
+
+    // A line cut short by a crash is ignored, and the next message starts a fresh line.
+    let mut cut = whole.clone();
+    cut.extend_from_slice(b"{\"msg_id\":\"half");
+    std::fs::write(&file, &cut).unwrap();
+    assert_eq!(core.lesson_transcript(SERIES, "L01").unwrap().len(), 2);
+    ask(&core, 2, "L01", "L01.S10", "asdf qwer");
+    assert_eq!(core.lesson_transcript(SERIES, "L01").unwrap().len(), 4);
+    assert!(std::fs::read(&file).unwrap().starts_with(&cut));
+
+    let zip = env.path("export.zip");
+    let zip = zip.to_str().unwrap();
+    core.export_data(zip).unwrap();
+    let exported = std::fs::read(&file).unwrap();
+
+    let state = std::fs::read(env.state_path()).unwrap();
+    core.clear_conversation(SERIES, "L01").unwrap();
+    core.clear_conversation(SERIES, "L01").unwrap();
+    assert!(core.lesson_transcript(SERIES, "L01").unwrap().is_empty());
+    assert_eq!(std::fs::read(env.state_path()).unwrap(), state);
+
+    core.import_data(zip).unwrap();
+    assert_eq!(std::fs::read(&file).unwrap(), exported);
+    core.reset_progress(SERIES).unwrap();
+    assert!(!file.exists());
+    assert!(core.clear_conversation(SERIES, "../x").is_err());
+}
+
+#[test]
+fn a_return_to_the_lesson_picks_up_where_it_was_left() {
+    let (env, core) = Env::installed();
+    // A first visit has nothing to pick up.
+    assert_eq!(step(&core, 1).opening.map(|o| o.text_md), None);
+    go(&core, 1);
+    go(&core, 9);
+    assert!(!line(&core, 9).contains("Picking up"));
+    ask(&core, 1, "L01", "L01.S09", "asdf qwer");
+    drop(core);
+
+    let core = env.core();
+    let picked =
+        "Picking up at step 9 of 27: From the Jacobian to JVP, VJP and grad: one worked example. \
+        Last time you asked \"asdf qwer\".";
+    assert!(line(&core, 9).starts_with(picked), "{}", line(&core, 9));
+    // It stays while the page does.
+    go(&core, 9);
+    env.advance(MIN);
+    assert!(line(&core, 9).starts_with(picked));
+    go(&core, 10);
+    go(&core, 9);
+    assert!(!line(&core, 9).contains("Picking up"));
+
+    env.advance(29 * MIN);
+    assert!(!line(&core, 9).contains("Picking up"));
+    env.advance(30 * MIN);
+    assert!(line(&core, 9).starts_with("Picking up at step 9 of 27"));
+
+    let quiz = step(&core, 5).quizzes[0].clone();
+    env.advance(MIN);
+    let result = core
+        .answer_quiz(SERIES, "L01", &quiz.quiz_id, None, 0, None, None)
+        .unwrap();
+    assert!(!result.verdict.correct);
+    go(&core, 5);
+    env.advance(31 * MIN);
+    assert!(line(&core, 5).contains("Last time you missed the check on "));
+}
+
+#[test]
+fn recap_facts_count_the_lessons_records() {
+    let (env, core) = Env::installed();
+    let none = core.recap_facts(SERIES, "L01").unwrap();
+    assert_eq!(none.sentences.len(), 1);
+    assert!(none.sentences[0].starts_with("You worked through 0 of 27 steps and got 0 of "));
+    assert!(none.handoff_md.unwrap().starts_with("L02 builds"));
+
+    let course = course();
+    let quizzes = step(&core, 5).quizzes;
+    let keys = course.lecture("L01").unwrap();
+    for (i, quiz) in quizzes.iter().enumerate() {
+        let right = keys.quiz(&quiz.quiz_id).unwrap().key.answer_index as u32;
+        // The first is right at once; the second only on the second try.
+        if i == 1 {
+            let wrong = (right + 1) % quiz.choices.len() as u32;
+            core.answer_quiz(SERIES, "L01", &quiz.quiz_id, None, wrong, None, None)
+                .unwrap();
+        }
+        core.answer_quiz(SERIES, "L01", &quiz.quiz_id, None, right, None, None)
+            .unwrap();
+    }
+    for n in 1..=5 {
+        core.set_step_done(SERIES, "L01", &format!("L01.S{n:02}"), true)
+            .unwrap();
+    }
+    ask(&core, 1, "L01", "L01.S09", "what is a Jacobian?");
+    let facts = core.recap_facts(SERIES, "L01").unwrap().sentences;
+    let cards = env.state()["fsrs_cards"].as_object().unwrap().len();
+    assert!(
+        facts[0].starts_with("You worked through 5 of 27 steps and got 1 of "),
+        "{facts:?}"
+    );
+    assert_eq!(facts[1], "1 gap opened, 0 closed.");
+    assert_eq!(cards, 2);
+    assert!(
+        facts[2].starts_with("2 reviews are scheduled; the first is due "),
+        "{facts:?}"
+    );
+}
+
+#[test]
+fn today_greets_each_stage() {
+    let (env, core) = Env::installed();
+    let first = core.today(SERIES).unwrap();
+    assert_eq!(first.stage, TodayStage::FirstRun);
+    assert_eq!(
+        first.greeting,
+        [
+            "This course is 24 lessons of about two hours each.",
+            "I lead; you predict, read, check and build.",
+            "We start with L01: JAX, autodiff, tokens and napkin math.",
+        ]
+    );
+    assert_eq!(first.lesson.unwrap().lecture_id, "L01");
+    assert_eq!((first.due_count, first.top_gap.is_none()), (0, true));
+
+    go(&core, 9);
+    let mid = core.today(SERIES).unwrap();
+    assert_eq!(mid.stage, TodayStage::MidLesson);
+    let left = mid.resume.as_ref().unwrap().minutes_left;
+    assert_eq!(
+        mid.greeting,
+        [
+            "Welcome back.".to_string(),
+            "You stopped at step 9 of 27 in L01, on \"From the Jacobian to JVP, VJP and grad: one worked example\"."
+                .to_string(),
+            format!("{left} minutes of this lesson remain."),
+        ]
+    );
+
+    // A card falls due and a review is open.
+    let quiz = step(&core, 5).quizzes[0].clone();
+    core.answer_quiz(SERIES, "L01", &quiz.quiz_id, None, 0, None, None)
+        .unwrap();
+    ask(&core, 1, "L01", "L01.S09", "what is a Jacobian?");
+    env.advance(3 * DAY);
+    let waiting = core.today(SERIES).unwrap();
+    assert_eq!(waiting.due_count, 1);
+    assert_eq!(waiting.due_min, 1.0);
+    let gap = waiting.top_gap.unwrap();
+    assert_eq!(gap.classification.concept.title, "Jacobian matrix");
+    let expected = format!(
+        "Two things are waiting: 1 question is due (about 1 min), and your review of Jacobian matrix is still open ({} min).",
+        gap.minutes_left
+    );
+    assert!(
+        waiting.greeting.contains(&expected),
+        "{:?}",
+        waiting.greeting
+    );
+    assert!(waiting.greeting.contains(&format!(
+        "After that, {left} minutes of this lesson remain."
+    )));
+
+    finish(&core, "L01");
+    let between = core.today(SERIES).unwrap();
+    assert_eq!(between.stage, TodayStage::BetweenLessons);
+    assert_eq!(between.greeting[0], "You finished L01.");
+    assert!(between.greeting[1].starts_with("Next is L02: "));
+    assert!(between.greeting[2].starts_with("L02 builds"));
+    assert_eq!(between.lesson.unwrap().lecture_id, "L02");
+}
+
+#[test]
+fn outline_only_lectures_are_never_offered() {
+    let (env, core) = Env::installed();
+    drop(core);
+    let series = env.path(&format!("courses/{SERIES}"));
+    let dir = std::fs::read_dir(series)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let index = dir.join("course.json");
+    let mut course = json_of(&index);
+    for (i, entry) in course["lectures"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .enumerate()
+    {
+        if i != 1 {
+            entry["status"] = json!("roadmap");
+        }
+    }
+    std::fs::write(&index, course.to_string()).unwrap();
+
+    // Only L02 can be played.
+    let core = env.core();
+    let first = core.today(SERIES).unwrap();
+    assert_eq!(first.stage, TodayStage::FirstRun);
+    assert_eq!(first.lesson.unwrap().lecture_id, "L02");
+    core.lecture_view(SERIES, "L01").unwrap();
+    finish(&core, "L02");
+    let done = core.today(SERIES).unwrap();
+    assert_eq!(done.stage, TodayStage::Complete);
+    assert!(done.lesson.is_none() && done.resume.is_none());
+    assert_eq!(done.greeting[0], "You have finished the course.");
+}
+
+#[test]
+fn pace_and_provider_settings_persist() {
+    let (env, core) = Env::installed();
+    let mut settings = core.settings();
+    assert_eq!(settings.pace, Pace::WithTeacher);
+    assert_eq!(settings.reply_limit, Some(40));
+    let local = |model: &str| ProviderProfile {
+        kind: ProviderKind::Local,
+        base_url: "http://localhost:11434/v1".into(),
+        model: model.into(),
+    };
+    settings.pace = Pace::OnMyOwn;
+    settings.providers = vec![local("old"), local("llama3.2")];
+    settings.active_provider = Some(ProviderKind::Local);
+    settings.reply_limit = None;
+    core.save_settings(&settings).unwrap();
+    drop(core);
+    let saved = env.core().settings();
+    assert_eq!(saved.pace, Pace::OnMyOwn);
+    assert_eq!(saved.providers.len(), 1);
+    assert_eq!(saved.providers[0].model, "llama3.2");
+    assert_eq!(saved.active_provider, Some(ProviderKind::Local));
+    assert_eq!(saved.reply_limit, None);
+}

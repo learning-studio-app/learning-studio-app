@@ -1,18 +1,19 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../app/layout.dart';
 import '../app/shortcuts.dart';
-import '../ask/ask_container.dart';
+import '../lesson/conversation_drawer.dart';
+import '../lesson/reply_dock.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/spine.dart';
 import '../widgets/marks.dart';
-import 'action_bar.dart';
 import 'notes.dart';
 import 'outline.dart';
 import 'review_stop.dart';
@@ -20,12 +21,15 @@ import 'step_view.dart';
 import 'study_controller.dart';
 
 const outlineWidth = 280.0;
-const askDockWidth = 380.0;
 const marginWidth = 240.0;
 
+/// The lesson: spine, page, conversation and dock.
 class StudyPage extends StatefulWidget {
-  const StudyPage({super.key, required this.controller});
+  const StudyPage({super.key, required this.controller, this.recapBuilder});
   final StudyController controller;
+
+  /// Builds the lesson facts shown on the recap page (R22.6).
+  final Widget Function(BuildContext, StudyController)? recapBuilder;
 
   @override
   State<StudyPage> createState() => _StudyPageState();
@@ -35,9 +39,28 @@ class _StudyPageState extends State<StudyPage> {
   bool _headerHidden = false;
   String? _shown;
 
+  /// The end of the page is in view, so the teacher's prompt may show.
+  bool _atEnd = false;
+  bool _dockFocused = false;
+  double _promptHeight = 0;
+
   StudyController get study => widget.controller;
 
+  bool _onMetrics(ScrollMetrics metrics, int depth) {
+    if (depth != 0 || metrics.axis != Axis.vertical) return false;
+    final end = metrics.extentAfter <= 20;
+    if (end != _atEnd) {
+      // Metrics can change during layout.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _atEnd = end);
+      });
+      WidgetsBinding.instance.scheduleFrame();
+    }
+    return false;
+  }
+
   bool _onScroll(ScrollNotification n) {
+    _onMetrics(n.metrics, n.depth);
     if (n.metrics.axis != Axis.vertical || n is! ScrollUpdateNotification) {
       return false;
     }
@@ -59,7 +82,10 @@ class _StudyPageState extends State<StudyPage> {
       if (_shown != study.id) {
         _shown = study.id;
         _headerHidden = false;
+        _atEnd = false;
       }
+      // Pace and model settings live on the app.
+      AppScope.of(context);
       return LayoutBuilder(
         builder: (context, constraints) => _build(context, layout, constraints),
       );
@@ -72,36 +98,172 @@ class _StudyPageState extends State<StudyPage> {
     BoxConstraints constraints,
   ) {
     final short = layout.short;
-    final docked = study.askOpen && layout.expanded && !short;
-    final side =
-        study.askOpen &&
-        !docked &&
-        (short || (!layout.compact && layout.size.width >= 840));
-    final pane =
-        layout.expanded &&
-        !short &&
-        study.outlinePane &&
-        !study.focus &&
-        !(docked && layout.size.width < 1520);
+    final keyboard =
+        MediaQueryData.fromView(View.of(context)).viewInsets.bottom > 0;
+    final pane = layout.expanded && !short && study.outlinePane && !study.focus;
     final content =
-        constraints.maxWidth -
-        (pane ? outlineWidth : 0) -
-        (docked ? askDockWidth : 0) -
-        (short ? 56 : 0);
+        constraints.maxWidth - (pane ? outlineWidth : 0) - (short ? 56 : 0);
     final margin = layout.expanded && !short && content >= 1008;
+    final column = layout.compact ? content : math.min(680.0, content - 64);
 
-    final body = NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: AnimatedSwitcher(
-        duration: layout.motion(120),
-        layoutBuilder: (current, previous) =>
-            Stack(fit: StackFit.expand, children: [...previous, ?current]),
-        child: _ItemPage(
-          key: ValueKey(study.id),
-          study: study,
-          item: study.item,
-          width: content,
-          margin: margin,
+    /// The dock and the drawer are exactly as wide as the reading column.
+    Widget aligned(Widget child) => Align(
+      alignment: margin ? Alignment.bottomLeft : Alignment.bottomCenter,
+      heightFactor: 1,
+      child: Padding(
+        padding: EdgeInsets.only(left: margin ? 32 : 0),
+        child: SizedBox(width: column, child: child),
+      ),
+    );
+
+    final model = dockModel(study);
+    final hasPrompt =
+        !short &&
+        !study.askOpen &&
+        (model.prompt != null || model.replies.isNotEmpty);
+    // In the column, shrinking the page, while the learner is in the dock; over
+    // the page's bottom space otherwise, so it never covers the last line.
+    final pinned =
+        hasPrompt &&
+        (_dockFocused || MediaQuery.accessibleNavigationOf(context)) &&
+        !(keyboard && constraints.maxHeight < 360);
+    Widget prompt() => Container(
+      decoration: BoxDecoration(
+        color: context.colors.paper,
+        border: Border(top: BorderSide(color: context.colors.rule)),
+      ),
+      child: aligned(
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: constraints.maxHeight * .4),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: DockPrompt(study: study, model: model),
+          ),
+        ),
+      ),
+    );
+
+    final page = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _onMetrics(n.metrics, n.depth),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: AnimatedSwitcher(
+          duration: layout.motion(120),
+          layoutBuilder: (current, previous) =>
+              Stack(fit: StackFit.expand, children: [...previous, ?current]),
+          child: _ItemPage(
+            key: ValueKey(study.id),
+            study: study,
+            item: study.item,
+            width: content,
+            margin: margin,
+            bottom: hasPrompt && !pinned ? _promptHeight : 0,
+            recap: widget.recapBuilder?.call(context, study),
+          ),
+        ),
+      ),
+    );
+
+    final body = LayoutBuilder(
+      builder: (context, space) {
+        final most = space.maxHeight;
+        final full = study.drawerFull;
+        final height = keyboard
+            ? (full || most < 360 ? most : most * .65)
+            : math.min(
+                most,
+                full
+                    ? layout.size.height * .92
+                    : math.max(
+                        layout.size.height * (layout.largeText ? .6 : .46),
+                        280.0,
+                      ),
+              );
+        return Column(
+          children: [
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(child: page),
+                  if (hasPrompt && !pinned)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: _Measured(
+                        onHeight: (h) {
+                          if (mounted && h != _promptHeight) {
+                            setState(() => _promptHeight = h);
+                          }
+                        },
+                        child: Visibility(
+                          visible: _atEnd,
+                          maintainState: true,
+                          maintainAnimation: true,
+                          maintainSize: true,
+                          child: prompt(),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (study.askOpen && !short)
+              // The animation must not outgrow a region that just shrank.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: most),
+                child: aligned(
+                  AnimatedContainer(
+                    duration: layout.motion(200),
+                    curve: Curves.easeOut,
+                    height: height,
+                    child: ConversationDrawer(
+                      study: study,
+                      footer: !study.withTeacher,
+                      tight: keyboard,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+
+    final dock = Focus(
+      skipTraversal: true,
+      canRequestFocus: false,
+      onFocusChange: (focused) {
+        if (focused && !_dockFocused) study.pinReply();
+        setState(() => _dockFocused = focused);
+      },
+      child: TextFieldTapRegion(
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (pinned) prompt(),
+              Container(
+                constraints: const BoxConstraints(minHeight: 64),
+                decoration: BoxDecoration(
+                  color: context.colors.paper,
+                  border: Border(
+                    top: BorderSide(
+                      color: pinned ? Colors.transparent : context.colors.rule,
+                    ),
+                  ),
+                ),
+                child: aligned(
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: DockRow(study: study, model: model),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -117,12 +279,12 @@ class _StudyPageState extends State<StudyPage> {
             child: AnimatedAlign(
               duration: layout.motion(200),
               alignment: Alignment.bottomCenter,
-              heightFactor: _headerHidden ? 0 : 1,
+              heightFactor: _headerHidden || (keyboard && _dockFocused) ? 0 : 1,
               child: _CompactHeader(study: study),
             ),
           ),
         Expanded(child: body),
-        if (!short) ActionBar(study: study),
+        if (!short) dock,
       ],
     );
 
@@ -148,26 +310,22 @@ class _StudyPageState extends State<StudyPage> {
                   ),
                 ),
               Expanded(child: main),
-              if (short) ActionBar(study: study, vertical: true),
-              if (docked)
-                SizedBox(
-                  width: askDockWidth,
-                  child: AskContainer(study: study, mode: AskMode.docked),
-                ),
+              if (short) DockStrip(study: study, model: model),
             ],
           ),
         ),
-        if (study.askOpen && !docked && side)
+        if (study.askOpen && short)
           Positioned(
             top: 0,
             bottom: 0,
             right: 0,
-            width: short ? constraints.maxWidth / 2 : 360,
-            child: AskContainer(study: study, mode: AskMode.side),
-          ),
-        if (study.askOpen && !docked && !side)
-          Positioned.fill(
-            child: AskContainer(study: study, mode: AskMode.bottom),
+            width: math.max(constraints.maxWidth / 2, 280),
+            child: ConversationDrawer(
+              study: study,
+              footer: true,
+              side: true,
+              tight: keyboard,
+            ),
           ),
         if (study.noteOpen)
           Positioned.fill(child: NoteEditorOverlay(study: study)),
@@ -175,6 +333,35 @@ class _StudyPageState extends State<StudyPage> {
           Positioned.fill(child: OutlineSheet(study: study)),
       ],
     );
+  }
+}
+
+/// Reports its child's height after layout.
+class _Measured extends SingleChildRenderObjectWidget {
+  const _Measured({required this.onHeight, required super.child});
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _MeasuredBox(onHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, _MeasuredBox renderObject) =>
+      renderObject.onHeight = onHeight;
+}
+
+class _MeasuredBox extends RenderProxyBox {
+  _MeasuredBox(this.onHeight);
+  ValueChanged<double> onHeight;
+  double? _last;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final height = size.height;
+    if (height == _last) return;
+    _last = height;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onHeight(height));
   }
 }
 
@@ -186,12 +373,18 @@ class _ItemPage extends StatefulWidget {
     required this.item,
     required this.width,
     required this.margin,
+    required this.bottom,
+    this.recap,
   });
 
   final StudyController study;
   final TimelineItem item;
   final double width;
   final bool margin;
+
+  /// Room left under the page for the teacher's prompt.
+  final double bottom;
+  final Widget? recap;
 
   @override
   State<_ItemPage> createState() => _ItemPageState();
@@ -252,6 +445,7 @@ class _ItemPageState extends State<_ItemPage> {
             ? widget.width
             : math.min(960.0, widget.width - 64),
         height: layout.size.height,
+        recap: widget.recap,
       ),
       TimelineItem_Stop(:final field0) => ReviewStopView(
         study: study,
@@ -264,7 +458,12 @@ class _ItemPageState extends State<_ItemPage> {
     final total = widget.margin ? column + 24 + marginWidth : column;
     Widget page = SingleChildScrollView(
       controller: _scroll,
-      padding: EdgeInsets.fromLTRB(0, 16, 0, layout.short ? 16 : 32),
+      padding: EdgeInsets.fromLTRB(
+        0,
+        16,
+        0,
+        math.max(layout.short ? 16 : 32, widget.bottom + 16),
+      ),
       child: Align(
         alignment: widget.margin ? Alignment.topLeft : Alignment.topCenter,
         child: Padding(
@@ -423,7 +622,7 @@ class _SpineControlState extends State<_SpineControl> {
                     child: Text(
                       spineMeta(study),
                       style: context.text.meta,
-                      maxLines: layout.largeText ? null : 1,
+                      maxLines: layout.largeText ? null : 2,
                       overflow: layout.largeText ? null : TextOverflow.ellipsis,
                     ),
                   ),
@@ -440,13 +639,42 @@ class _SpineControlState extends State<_SpineControl> {
         );
       },
     );
-    return Semantics(
+    final spine = Semantics(
       liveRegion: true,
       child: Tappable(
         onTap: () => _openOutline(context, study),
         label: _spineLabel(study),
         child: inner,
       ),
+    );
+    final replies = study.replyCount;
+    if (replies == 0 || !widget.showMeta) return spine;
+    final count = replies == 1 ? '1 reply' : '$replies replies';
+    final link = Tappable(
+      onTap: study.openDrawer,
+      label: '$count, opens conversation',
+      alignment: Alignment.bottomRight,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 8, bottom: 6),
+        child: Text(
+          '· $count',
+          style: context.text.meta.copyWith(color: context.colors.accent),
+        ),
+      ),
+    );
+    // At large text the meta line needs the full width.
+    if (layout.largeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [spine, link],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(child: spine),
+        link,
+      ],
     );
   }
 }
@@ -457,7 +685,7 @@ class _Menu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PopupMenuButton<void Function()>(
-    tooltip: 'Lecture menu',
+    tooltip: 'Lesson menu',
     icon: const Icon(Icons.more_vert),
     onSelected: (action) => action(),
     itemBuilder: (context) {
@@ -466,6 +694,24 @@ class _Menu extends StatelessWidget {
           PopupMenuItem(value: run, child: Text(label));
       return [
         item('Outline', () => _openOutline(context, study)),
+        PopupMenuItem(
+          enabled: false,
+          height: 32,
+          child: Text('Pace', style: context.text.small),
+        ),
+        for (final (pace, label) in const [
+          (Pace.withTeacher, 'With teacher'),
+          (Pace.onMyOwn, 'On my own'),
+        ])
+          CheckedPopupMenuItem(
+            checked: study.pace == pace,
+            value: () {
+              app.saveSettings(pace: pace);
+              study.notify();
+            },
+            child: Text(label),
+          ),
+        const PopupMenuDivider(),
         item('Add note', study.openNote),
         if (study.stepNotes.isNotEmpty)
           for (final note in study.stepNotes)
@@ -473,10 +719,7 @@ class _Menu extends StatelessWidget {
               'Note: ${note.title.isEmpty ? note.bodyMd : note.title}',
               () => study.openNote(note),
             ),
-        item(
-          'Lecture details',
-          () => app.push(Screen.lecture, study.lectureId),
-        ),
+        item('Lesson details', () => app.push(Screen.lecture, study.lectureId)),
         if (context.layout.keys)
           item('Keyboard shortcuts', () => showShortcuts(context)),
       ];
@@ -505,7 +748,7 @@ class _CompactHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: context.text.label,
               semanticsLabel:
-                  'Lecture ${study.view.number}, ${study.view.title}',
+                  'Lesson ${study.view.number}, ${study.view.title}',
             ),
           ),
           _Menu(study: study),

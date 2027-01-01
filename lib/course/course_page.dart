@@ -83,28 +83,7 @@ class _CourseList extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (!layout.rail)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Tappable(
-                            onTap: () => app.push(Screen.library),
-                            label: '${overview.title}. Opens library.',
-                            child: Text(
-                              overview.title,
-                              style: context.text.display,
-                            ),
-                          ),
-                        ),
-                        AppIconButton(
-                          Icons.settings_outlined,
-                          label: 'Settings',
-                          onPressed: () => app.push(Screen.settings),
-                        ),
-                      ],
-                    )
-                  else
-                    title,
+                  title,
                   const SizedBox(height: 4),
                   Text(
                     overview.subtitle,

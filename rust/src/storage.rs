@@ -45,6 +45,13 @@ impl Layout {
     pub fn notes_file(&self, series: &str) -> PathBuf {
         self.repo().join("notes").join(format!("{series}.jsonl"))
     }
+    pub fn conversations_dir(&self, series: &str) -> PathBuf {
+        self.repo().join("conversations").join(series)
+    }
+    pub fn conversation_file(&self, series: &str, lecture: &str) -> PathBuf {
+        self.conversations_dir(series)
+            .join(format!("{lecture}.jsonl"))
+    }
     pub fn txn_file(&self, series: &str) -> PathBuf {
         self.local().join(format!("txn.{series}.json"))
     }

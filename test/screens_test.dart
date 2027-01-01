@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fake/fake_studio.dart';
 import 'helpers.dart';
+import 'lesson_helpers.dart';
 
 Finder containing(String text) => find.textContaining(text, findRichText: true);
 
@@ -21,7 +22,7 @@ void main() {
       expect(find.text('Get course · 2.4 MB'), findsOneWidget);
       studio.holdDownloads = false;
       await h.tap('Get course · 2.4 MB');
-      expect(h.app.route.screen, Screen.course);
+      expect(h.app.route.screen, Screen.today);
       expect(find.text('Start L01'), findsOneWidget);
     });
 
@@ -51,6 +52,8 @@ void main() {
     for (final size in sizes) {
       final studio = FakeStudio()..completedLectures.add('L01');
       final h = await pumpApp(tester, size: size, studio: studio);
+      h.app.go(Screen.course);
+      await h.settle();
       expect(find.text('1 of 24 lectures · 2 h of 48 h'), findsOneWidget);
       expect(containing('Phase 1 ·'), findsOneWidget);
       expect(containing('Transformer forward pass'), findsWidgets);
@@ -63,6 +66,7 @@ void main() {
 
   testWidgets('lecture detail: offline download', (tester) async {
     final h = await pumpApp(tester, size: laptop);
+    await h.tap('Course');
     await h.tapLabel(RegExp('^Lecture 1,'));
     await tester.ensureVisible(find.text('Download'));
     await h.tap('Download');
@@ -128,14 +132,14 @@ void main() {
       await h.study(9);
       h.app.study!.openAsk('what is a jacobian');
       await h.settle();
-      await h.tap('Ask');
+      await h.tapLabel('Send');
       h.app.go(Screen.review);
       await h.settle();
       expect(find.text('Suggested reviews (1)'), findsOneWidget);
       await h.tap('Why suggested?');
       expect(
         containing(
-          'asked what it is · reviewed in this lecture · gap. '
+          'asked what it is · reviewed in this lesson · gap. '
           'Score: 1 × 1.0 × (1 − 0.30) = 0.70.',
         ),
         findsOneWidget,
@@ -193,18 +197,14 @@ void main() {
     final h = await pumpApp(tester, size: laptop);
     await h.app.setApiKey('sk-ant-1');
     await h.study(9);
-    await h.tap('Ask about this');
-    expect(containing('then sent to Claude'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'what is a jacobian');
+    h.app.study!.openAsk();
     await h.settle();
-    await h.tap('Ask');
+    expect(containing('then sent to Claude'), findsOneWidget);
+    await h.reply('what is a jacobian');
     expect(containing('one partial derivative per output'), findsOneWidget);
     expect(find.text('Reviewed, no change'), findsOneWidget);
-    await h.tap('Ask another');
     h.studio.tutorFails = ErrorKind.rateLimited;
-    await tester.enterText(find.byType(TextField), 'why does vjp give a row');
-    await h.settle();
-    await h.tap('Ask');
+    await h.reply('why does vjp give a row');
     expect(find.text('The tutor is rate-limited right now.'), findsOneWidget);
     expect(containing('is what this step teaches.'), findsOneWidget);
   });
@@ -258,6 +258,6 @@ void main() {
     await h.tap('Export data');
     await h.tap('Start fresh');
     expect(studio.calls, contains('startFresh'));
-    expect(h.app.route.screen, Screen.course);
+    expect(h.app.route.screen, Screen.today);
   });
 }

@@ -37,6 +37,7 @@ class BreakTimerState {
   bool get running => timer != null;
 }
 
+/// A page's unsent reply and the pin it will be sent with.
 class AskState {
   AskState(this.requestId);
   String requestId;
@@ -49,14 +50,20 @@ class AskState {
   double? mediaTimeS;
 
   bool sending = false;
-  AskResult? result;
-  String? question;
-  bool moreExplanation = false;
+}
 
-  String tutorText = '';
+class TutorState {
+  String text = '';
   TutorOutcome? outcome;
-  ErrorKind? tutorError;
-  bool tutorRunning = false;
+  ErrorKind? error;
+  bool running = false;
+}
+
+/// **That lost me** on one page.
+class LostState {
+  LostState(this.rows);
+  final List<ConceptRow> rows;
+  bool none = false;
 }
 
 enum MediaPhase { idle, downloading, offline, failed }
@@ -92,7 +99,18 @@ class StudyController extends ChangeNotifier {
 
   bool outlineSheet = false;
   bool outlinePane = true;
+
+  /// The conversation drawer.
   bool askOpen = false;
+  bool drawerFull = false;
+  final replyFocus = FocusNode(debugLabel: 'reply');
+  final Map<String, List<ThreadMessage>> _threads = {};
+
+  /// Messages sent from a review stop: the core files them under the step the
+  /// stop follows, so the stop remembers them for this visit.
+  final Map<String, List<ThreadMessage>> _fromStop = {};
+  final Map<String, LostState> _lost = {};
+  final Map<String, TutorState> tutors = {};
   bool focus = false;
   bool noteOpen = false;
   NoteView? editingNote;
@@ -127,6 +145,21 @@ class StudyController extends ChangeNotifier {
     return steps.first;
   }
 
+  Pace get pace => app.settings.pace;
+  bool get withTeacher => pace == Pace.withTeacher;
+
+  /// The conversation of the page on screen, oldest first.
+  List<ThreadMessage> get thread => [...?_threads[id], ...?_fromStop[id]];
+
+  int get replyCount =>
+      switch (item) {
+        TimelineItem_Step(:final field0) => field0.replyCount,
+        TimelineItem_Stop(:final field0) => field0.replyCount,
+      } +
+      (_fromStop[id]?.length ?? 0);
+
+  LostState? get lost => _lost[id];
+
   void notify() {
     if (!_disposed) notifyListeners();
   }
@@ -141,6 +174,7 @@ class StudyController extends ChangeNotifier {
       seriesId: seriesId,
       lectureId: lectureId,
     );
+    final was = _loaded ? id : null;
     view = fresh;
     _loaded = true;
     final target = stopId ?? segmentId;
@@ -148,6 +182,12 @@ class StudyController extends ChangeNotifier {
         ? -1
         : items.indexWhere((i) => itemId(i) == target);
     index = (at >= 0 ? at : fresh.resumeIndex).clamp(0, items.length - 1);
+    // A conversation does not follow the learner to another page.
+    if (was != null && was != id) {
+      askOpen = false;
+      drawerFull = false;
+      _lost.remove(was);
+    }
     await _arrive();
   }
 
@@ -160,7 +200,17 @@ class StudyController extends ChangeNotifier {
     if (at < 0) at = items.indexWhere((i) => itemId(i) == anchor);
     index = (at < 0 ? index : at).clamp(0, items.length - 1);
     await _loadNotes();
+    await _loadThread();
     notify();
+  }
+
+  Future<void> _loadThread() async {
+    final page = id;
+    _threads[page] = await studio.thread(
+      seriesId: seriesId,
+      lectureId: lectureId,
+      pageId: page,
+    );
   }
 
   /// A mutation followed by a re-read.
@@ -187,6 +237,7 @@ class StudyController extends ChangeNotifier {
       itemId: _scrollKey(key),
     );
     await _loadNotes();
+    await _loadThread();
     if (item case TimelineItem_Step(:final field0)) {
       await studio.setPosition(
         seriesId: seriesId,
@@ -244,10 +295,13 @@ class StudyController extends ChangeNotifier {
   Future<void> goTo(int target) async {
     if (target < 0 || target >= items.length || target == index) return;
     leave();
+    _lost.remove(id);
     index = target;
     outlineSheet = false;
     noteOpen = false;
     askOpen = false;
+    drawerFull = false;
+    replyFocus.unfocus();
     notify();
     await _arrive();
     await reload();
@@ -263,7 +317,12 @@ class StudyController extends ChangeNotifier {
       kind != StepKind.quiz && kind != StepKind.exercise;
 
   /// R4.4: pressing Next marks passive steps done.
-  Future<void> next() async {
+  Future<void> next() => _advance(1);
+
+  /// **Not now**: past the review that follows, which stays active.
+  Future<void> skipReview() => _advance(2);
+
+  Future<void> _advance(int by) async {
     if (item case TimelineItem_Step(:final field0)) {
       final gated = field0.prediction?.status == PredictionStatus.open;
       if (!field0.done && _passive(field0.kind) && !gated) {
@@ -275,13 +334,13 @@ class StudyController extends ChangeNotifier {
         );
       }
     }
-    if (index == items.length - 1) {
+    if (index + by > items.length - 1) {
       final nextId = view.nextLectureId;
       await app.refresh();
       app.finishLecture(nextId);
       return;
     }
-    await goTo(index + 1);
+    await goTo(index + by);
   }
 
   void previous() => goTo(index - 1);
@@ -320,9 +379,6 @@ class StudyController extends ChangeNotifier {
         reasoning: state.reasoning.trim().isEmpty ? null : state.reasoning,
       );
       state.retrying = false;
-      for (final title in state.result!.closedGaps) {
-        app.toast('Gap closed: $title.');
-      }
     }, 'Your answer could not be saved.');
     state.busy = false;
     notify();
@@ -425,28 +481,58 @@ class StudyController extends ChangeNotifier {
     return _players.putIfAbsent(path, () => app.services.players(path));
   }
 
-  // ------------------------------------------------------------ ask
+  // ------------------------------------------------------------ prediction
+
+  Future<void> rate(StepView step, SelfRating rating) => act(
+    () => studio.ratePrediction(
+      seriesId: seriesId,
+      lectureId: lectureId,
+      segmentId: step.segmentId,
+      rating: rating,
+    ),
+    'Your rating could not be saved.',
+  );
+
+  // ------------------------------------------------------------ conversation
 
   AskState get askState =>
       asks.putIfAbsent(anchorStep.segmentId, () => AskState(uuidV4()));
 
-  void openAsk([String? prefill]) {
+  void setDraft(String text) {
+    askState.draft = text;
+    notify();
+  }
+
+  /// R9.1: where the learner is asking from. Pauses media.
+  void pinReply() {
     final step = anchorStep;
-    final state = askState;
-    if (state.result != null) {
-      if (prefill != null) another();
-    }
-    final fresh = asks[step.segmentId]!;
     final player = item is TimelineItem_Step ? playerFor(step) : null;
     player?.pause();
     final time = player?.position;
     final playhead = time != null && time > Duration.zero;
-    fresh
+    askState
       ..segmentId = step.segmentId
       ..mediaId = playhead ? step.media!.mediaId : null
       ..mediaTimeS = playhead ? (time.inMilliseconds / 100).round() / 10 : null
       ..pinLabel = 'Step ${step.number} · ${step.title}';
-    if (prefill != null) fresh.draft = prefill;
+  }
+
+  /// Opens the conversation, ready to type.
+  void openAsk([String? prefill]) {
+    pinReply();
+    if (prefill != null) askState.draft = prefill;
+    openDrawer();
+    focusReply();
+  }
+
+  void focusReply() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_disposed) replyFocus.requestFocus();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  void openDrawer() {
     askOpen = true;
     noteOpen = false;
     outlineSheet = false;
@@ -455,16 +541,14 @@ class StudyController extends ChangeNotifier {
 
   void closeAsk() {
     askOpen = false;
+    drawerFull = false;
+    _lost.remove(id);
+    replyFocus.unfocus();
     notify();
   }
 
-  void another() {
-    final old = askState;
-    asks[anchorStep.segmentId] = AskState(uuidV4())
-      ..segmentId = old.segmentId
-      ..mediaId = old.mediaId
-      ..mediaTimeS = old.mediaTimeS
-      ..pinLabel = old.pinLabel;
+  void setDrawerFull(bool full) {
+    drawerFull = full;
     notify();
   }
 
@@ -472,10 +556,12 @@ class StudyController extends ChangeNotifier {
     final state = askState;
     final question = state.draft.trim();
     if (question.isEmpty || state.sending) return;
+    pinReply();
     state.sending = true;
     notify();
-    final ok = await act(() async {
-      state.result = await studio.ask(
+    AskResult? result;
+    final ok = await _converse(
+      () async => result = await studio.ask(
         request: AskRequest(
           requestId: state.requestId,
           seriesId: seriesId,
@@ -485,52 +571,119 @@ class StudyController extends ChangeNotifier {
           mediaTimeS: state.mediaTimeS,
           questionText: question,
         ),
-      );
-      state.question = question;
-    }, 'Your question could not be saved. It is still in the box.');
+      ),
+      'Your question could not be saved. It is still in the box.',
+    );
     state.sending = false;
     if (ok) {
-      state.draft = '';
-      if (app.apiKey != null) unawaited(askTutor(state));
+      state
+        ..draft = ''
+        ..requestId = uuidV4();
+      _lost.remove(id);
+      openDrawer();
+      if (app.apiKey != null) unawaited(askTutor(result!.questionId));
     }
     notify();
   }
 
-  Future<void> chooseConcept(AskState state, String conceptId) => act(() async {
-    state.result = await studio.chooseConcept(
-      seriesId: seriesId,
-      questionId: state.result!.questionId,
-      conceptId: conceptId,
-    );
-  });
+  /// An action that adds to the conversation.
+  Future<bool> _converse(
+    Future<void> Function() action, [
+    String? message,
+  ]) async {
+    if (item is! TimelineItem_Stop) return act(action, message);
+    final page = id;
+    final under = anchorStep.segmentId;
+    Future<List<ThreadMessage>> there() =>
+        studio.thread(seriesId: seriesId, lectureId: lectureId, pageId: under);
+    final before = {for (final m in await there()) m.msgId};
+    return act(() async {
+      await action();
+      (_fromStop[page] ??= []).addAll([
+        for (final m in await there())
+          if (!before.contains(m.msgId)) m,
+      ]);
+    }, message);
+  }
 
-  Future<void> askTutor(AskState state) async {
+  Future<void> chooseConcept(String questionId, String conceptId) => _converse(
+    () => studio.chooseConcept(
+      seriesId: seriesId,
+      questionId: questionId,
+      conceptId: conceptId,
+    ),
+  );
+
+  Future<void> openLost() async {
+    final page = id;
+    pinReply();
+    try {
+      _lost[page] = LostState(
+        await studio.lostCandidates(
+          seriesId: seriesId,
+          lectureId: lectureId,
+          segmentId: anchorStep.segmentId,
+        ),
+      );
+    } on StudioError catch (e) {
+      app.handle(e);
+      return;
+    }
+    if (id != page) return;
+    openDrawer();
+    if (_lost[page]!.rows.isEmpty) focusReply();
+  }
+
+  void noneOfThese() {
+    lost?.none = true;
+    notify();
+    focusReply();
+  }
+
+  Future<void> chooseLost(String conceptId) async {
+    final page = id;
+    final ok = await _converse(
+      () => studio.lostOn(
+        requestId: uuidV4(),
+        seriesId: seriesId,
+        lectureId: lectureId,
+        segmentId: anchorStep.segmentId,
+        conceptId: conceptId,
+      ),
+      'That could not be saved.',
+    );
+    if (ok) _lost.remove(page);
+    notify();
+  }
+
+  Future<void> askTutor(String questionId) async {
     final key = app.apiKey;
-    if (key == null || state.tutorRunning) return;
+    final state = tutors.putIfAbsent(questionId, TutorState.new);
+    if (key == null || state.running) return;
     state
-      ..tutorRunning = true
-      ..tutorText = ''
-      ..tutorError = null
+      ..running = true
+      ..text = ''
+      ..error = null
       ..outcome = null;
     notify();
     try {
       await for (final event in studio.askTutor(
         seriesId: seriesId,
-        questionId: state.result!.questionId,
+        questionId: questionId,
         apiKey: key,
       )) {
         switch (event) {
           case TutorEvent_Text(:final field0):
-            state.tutorText += field0;
+            state.text += field0;
           case TutorEvent_Done(:final field0):
             state.outcome = field0;
         }
         notify();
       }
     } on StudioError catch (e) {
-      state.tutorError = e.kind;
+      state.error = e.kind;
     }
-    state.tutorRunning = false;
+    state.running = false;
     if (!_disposed) {
       await reload();
       await app.refresh();
@@ -548,6 +701,7 @@ class StudyController extends ChangeNotifier {
     editingNote = note;
     noteOpen = true;
     askOpen = false;
+    drawerFull = false;
     notify();
   }
 
@@ -605,6 +759,7 @@ class StudyController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    replyFocus.dispose();
     for (final player in _players.values) {
       player?.dispose();
     }

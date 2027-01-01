@@ -7,9 +7,39 @@ import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/marks.dart';
+import '../widgets/teacher_line.dart';
 import 'quiz_question.dart';
 import 'step_view.dart';
 import 'study_controller.dart';
+
+/// **Not needed**: asks once, then dismisses the stop's active items (R10.3).
+Future<void> dismissStop(
+  BuildContext context,
+  StudyController study,
+  ReviewStop stop,
+) async {
+  final yes = await confirm(
+    context,
+    message:
+        'Remove this review? It will not be suggested again for this '
+        'question.',
+    action: 'Remove',
+    cancel: 'Keep',
+  );
+  if (!yes) return;
+  final ids = [
+    for (final op in stop.items)
+      if (op.status == OpStatus.active) op.opId,
+  ];
+  final done = await study.act(
+    () => study.studio.dismissOps(
+      seriesId: study.seriesId,
+      lectureId: study.lectureId,
+      opIds: ids,
+    ),
+  );
+  if (done) study.notify();
+}
 
 /// All overlay ops at one anchor, as one page between steps (UX §5.10).
 class ReviewStopView extends StatelessWidget {
@@ -59,36 +89,14 @@ class ReviewStopView extends StatelessWidget {
     return 'You asked "$question"$where.';
   }
 
-  Future<void> _dismiss(BuildContext context) async {
-    final yes = await confirm(
-      context,
-      message:
-          'Remove this review? It will not be suggested again for this '
-          'question.',
-      action: 'Remove',
-      cancel: 'Keep',
-    );
-    if (!yes) return;
-    final ids = [
-      for (final op in stop.items)
-        if (op.status == OpStatus.active) op.opId,
-    ];
-    final done = await study.act(
-      () => study.studio.dismissOps(
-        seriesId: study.seriesId,
-        lectureId: study.lectureId,
-        opIds: ids,
-      ),
-    );
-    if (done) study.notify();
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final whyKey = 'why:${stop.stopId}';
     final collapsed = study.collapsedStops.contains(stop.stopId);
-    final origin = _origin;
+    final line = study.withTeacher ? stop.opening : null;
+    // The teacher's line already says where the review came from.
+    final origin = line == null ? _origin : null;
     Widget pad(Widget child) => Padding(
       padding: EdgeInsets.symmetric(horizontal: inset),
       child: child,
@@ -146,6 +154,10 @@ class ReviewStopView extends StatelessWidget {
               padding: const EdgeInsets.only(top: 12),
               child: Text('Review complete ✓', style: context.text.heading),
             ),
+          if (line != null) ...[
+            const SizedBox(height: 20),
+            TeacherLineView(line.textMd),
+          ],
           for (final op in _items) ...[
             const Rule(space: 20),
             _OpView(study: study, op: op),
@@ -159,23 +171,15 @@ class ReviewStopView extends StatelessWidget {
                 '${gate.gatePassed! ? "You're set." : 'A short bridge is below.'}',
                 style: context.text.heading,
               ),
-          if (stop.place == StopPlace.start)
+          // With the teacher this reply is in the dock, which short windows
+          // do not have room to show.
+          if ((!study.withTeacher || context.layout.short) && !stop.complete)
             Align(
               alignment: Alignment.centerLeft,
               child: AppButton(
-                'Continue to step 1',
-                kind: ButtonKind.outlined,
-                onPressed: study.next,
+                'Not needed',
+                onPressed: () => dismissStop(context, study, stop),
               ),
-            ),
-          if (!stop.complete)
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 16,
-              children: [
-                AppButton('Skip for now', onPressed: study.next),
-                AppButton('Not needed', onPressed: () => _dismiss(context)),
-              ],
             ),
         ],
       ),

@@ -10,7 +10,8 @@ import 'context.dart';
 const _shortcuts = [
   ('→ or N, ← or P', 'Next and previous step'),
   ('O', 'Outline'),
-  ('/', 'Ask about this'),
+  ('/', 'Reply or ask'),
+  ('Shift + Esc', 'Full-height conversation'),
   ('F', 'Focus'),
   ('Space or K', 'Play or pause an animation'),
   ('J, L', 'Back and forward 5 s'),
@@ -19,8 +20,7 @@ const _shortcuts = [
   ('T', 'Try again'),
   ('Ctrl/⌘ + Enter', 'Send, commit or save'),
   ('Esc', 'Close'),
-  ('Ctrl/⌘ + 1, 2, 3', 'Course, Review, Concepts'),
-  ('Ctrl/⌘ + R', 'Resume lecture'),
+  ('Ctrl/⌘ + 1, 2, 3, 4', 'Today, Course, Review, Concepts'),
   ('Ctrl/⌘ + F', 'Search concepts'),
   ('Ctrl/⌘ + ,', 'Settings'),
   ('Ctrl/⌘ + / − 0', 'Reading size'),
@@ -73,6 +73,14 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
       focused?.context?.findAncestorWidgetOfExactType<EditableText>() != null;
   final study = app.route.screen == Screen.study ? app.study : null;
 
+  if (key == LogicalKeyboardKey.escape &&
+      keyboard.isShiftPressed &&
+      study != null) {
+    study.drawerFull = !(study.askOpen && study.drawerFull);
+    study.openDrawer();
+    return true;
+  }
+
   if (key == LogicalKeyboardKey.escape) {
     if (editing) focused!.unfocus();
     if (study != null) {
@@ -104,13 +112,13 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
     final size = app.settings.readingSize;
     switch (key) {
       case LogicalKeyboardKey.digit1:
-        app.go(Screen.course);
+        app.go(Screen.today);
       case LogicalKeyboardKey.digit2:
-        app.go(Screen.review);
+        app.go(Screen.course);
       case LogicalKeyboardKey.digit3:
+        app.go(Screen.review);
+      case LogicalKeyboardKey.digit4:
         app.go(Screen.concepts);
-      case LogicalKeyboardKey.keyR:
-        app.resume();
       case LogicalKeyboardKey.keyF:
         if (app.destination != Screen.concepts) return false;
         app.conceptSearch?.requestFocus();

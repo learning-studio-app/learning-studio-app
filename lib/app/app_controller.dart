@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../src/rust/api/studio.dart';
@@ -7,6 +9,7 @@ import 'services.dart';
 
 enum Screen {
   library,
+  today,
   course,
   lecture,
   study,
@@ -158,7 +161,7 @@ class AppController extends ChangeNotifier {
       handle(e);
       return;
     }
-    stack = const [AppRoute(Screen.course)];
+    stack = const [AppRoute(Screen.today)];
     version++;
     notifyListeners();
     if (settings.lastSeriesId != id) {
@@ -199,11 +202,18 @@ class AppController extends ChangeNotifier {
 
   // ------------------------------------------------------------ navigation
 
-  static const destinations = [Screen.course, Screen.review, Screen.concepts];
+  static const destinations = [
+    Screen.today,
+    Screen.course,
+    Screen.review,
+    Screen.concepts,
+  ];
 
   Screen get destination {
     for (final r in stack.reversed) {
       switch (r.screen) {
+        case Screen.today:
+          return Screen.today;
         case Screen.course || Screen.lecture:
           return Screen.course;
         case Screen.review || Screen.session:
@@ -214,7 +224,7 @@ class AppController extends ChangeNotifier {
           continue;
       }
     }
-    return Screen.course;
+    return Screen.today;
   }
 
   void go(Screen screen) {
@@ -222,15 +232,19 @@ class AppController extends ChangeNotifier {
     study?.leave();
     stack = [AppRoute(screen)];
     notifyListeners();
+    // Today states what is waiting now, so it reads again on arrival.
+    if (screen == Screen.today) unawaited(refresh());
   }
 
   void push(Screen screen, [String? id]) {
     final next = AppRoute(screen, id);
     if (route == next) return;
-    // One lecture detail at a time; concepts keep their history (R13.4).
+    // One lecture detail and one Settings at a time; concepts keep their
+    // history (R13.4).
+    const single = {Screen.lecture, Screen.settings};
     stack = [
       for (final r in stack)
-        if (screen != Screen.lecture || r.screen != Screen.lecture) r,
+        if (!single.contains(screen) || r.screen != screen) r,
       next,
     ];
     notifyListeners();
@@ -243,6 +257,7 @@ class AppController extends ChangeNotifier {
     if (!canBack) return;
     stack = stack.sublist(0, stack.length - 1);
     notifyListeners();
+    if (route.screen == Screen.today) unawaited(refresh());
   }
 
   Future<void> openStudy(
@@ -268,11 +283,8 @@ class AppController extends ChangeNotifier {
       study?.dispose();
       study = controller;
     }
-    stack = [
-      for (final r in stack)
-        if (r.screen != Screen.study) r,
-      AppRoute(Screen.study, lectureId),
-    ];
+    // A lesson is left for Today, wherever it was entered from (UX §3).
+    stack = [const AppRoute(Screen.today), AppRoute(Screen.study, lectureId)];
     version++;
     notifyListeners();
     await refresh();
@@ -288,8 +300,9 @@ class AppController extends ChangeNotifier {
     highlightLecture = nextLectureId;
     phasesSeeded = false;
     openPhases.clear();
-    stack = const [AppRoute(Screen.course)];
+    stack = const [AppRoute(Screen.today)];
     notifyListeners();
+    unawaited(refresh());
   }
 
   // ------------------------------------------------------------ downloads

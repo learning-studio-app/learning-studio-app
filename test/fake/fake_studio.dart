@@ -138,6 +138,135 @@ class FakeStudio implements Studio {
   @override
   bool get isDisposed => false;
 
+  // ------------------------------------------------------------ today, recap
+  // Both are derived from the switchable state above. [todayAt] moves the fake
+  // to each stage; [todayFails] makes `today` throw.
+
+  bool todayFails = false;
+  bool remedialNote = false;
+
+  void todayAt(TodayStage stage) {
+    done.clear();
+    completedLectures.clear();
+    position = null;
+    switch (stage) {
+      case TodayStage.firstRun:
+        break;
+      case TodayStage.midLesson:
+        done.addAll([for (var i = 1; i <= 8; i++) 'L01.S0$i']);
+        position = 'L01.S09';
+      case TodayStage.betweenLessons:
+        completedLectures.add('L01');
+      case TodayStage.complete:
+        completedLectures.addAll([
+          for (var i = 1; i <= 24; i++) 'L${'$i'.padLeft(2, '0')}',
+        ]);
+    }
+  }
+
+  TodayStage get _stage {
+    if (completedLectures.length >= 24) return TodayStage.complete;
+    if (_resume().started) return TodayStage.midLesson;
+    return completedLectures.isEmpty
+        ? TodayStage.firstRun
+        : TodayStage.betweenLessons;
+  }
+
+  @override
+  Future<TodayView> today({required String seriesId}) async {
+    _check();
+    if (todayFails) {
+      throw const StudioError(kind: ErrorKind.io, message: 'today');
+    }
+    final stage = _stage;
+    final complete = stage == TodayStage.complete;
+    final resume = complete ? null : _resume();
+    final lesson = resume == null ? null : _row(resume.lectureId);
+    final due = dueQuizIds.length;
+    final gap = (await reviewOverview(seriesId: seriesId))
+        .suggested
+        .firstOrNull;
+    final concept = gap?.classification.concept.title;
+    final gapMin = gap?.minutesLeft.round();
+    final waiting = [
+      if (due > 0 && concept != null)
+        'Two things are waiting: $due questions are due (about $due min), and '
+            'your review of $concept is still open ($gapMin min).'
+      else if (due > 0)
+        '$due questions are due (about $due min).'
+      else if (concept != null)
+        'Your review of $concept is still open ($gapMin min).',
+    ];
+    final left = resume?.minutesLeft.round();
+    final greeting = switch (stage) {
+      TodayStage.firstRun => [
+        'This course is 24 lessons of about two hours each. I lead; you '
+            'predict, read, check and build. We start with L01: '
+            '${lesson!.shortTitle}.',
+        ...waiting,
+      ],
+      TodayStage.midLesson => [
+        'Welcome back. You stopped at step ${resume!.stepNumber} of '
+            '${resume.stepCount} in ${resume.lectureId}, on '
+            '"${resume.lectureId == 'L01' ? segments[resume.stepNumber - 1]['title'] : lesson!.shortTitle}".',
+        ...waiting,
+        waiting.isEmpty
+            ? '$left minutes of this lesson remain.'
+            : 'After that, $left minutes of this lesson remain.',
+      ],
+      TodayStage.betweenLessons => [
+        'You finished L${'${lesson!.number - 1}'.padLeft(2, '0')}. Next is '
+            '${lesson.lectureId}: ${lesson.shortTitle}.',
+        ...waiting,
+      ],
+      TodayStage.complete => [
+        'You have finished the course. Reviews will keep what you learned.',
+        ...waiting,
+      ],
+    };
+    return TodayView(
+      seriesId: seriesId,
+      courseTitle: _course['title'] as String,
+      stage: stage,
+      greeting: [
+        ...greeting,
+        if (remedialNote) "We're taking it slower while a deep gap is open.",
+      ],
+      lesson: lesson,
+      resume: resume,
+      dueCount: due,
+      dueMin: due.toDouble(),
+      topGap: gap,
+    );
+  }
+
+  @override
+  Future<RecapFacts> recapFacts({
+    required String seriesId,
+    required String lectureId,
+  }) async {
+    _check();
+    final first = verdicts.entries.where(
+      (v) => v.key.startsWith(lectureId) && v.value.correct,
+    );
+    final checked = verdicts.keys.where((k) => k.startsWith(lectureId)).length;
+    final opened = gaps.length;
+    final closed = gaps.where((g) => g.resolvedAt != null).length;
+    final spine = _spine(lectureId);
+    return RecapFacts(
+      sentences: [
+        'You worked through ${spine.where((s) => s.done).length} of '
+            '${spine.length} steps and got ${first.length} of $checked checks '
+            'right on the first try.',
+        if (opened > 0 || closed > 0) '$opened gap opened, $closed closed.',
+        if (dueQuizIds.isNotEmpty)
+          '${dueQuizIds.length} reviews are scheduled; the first is due '
+              'tomorrow.',
+      ],
+      handoffMd: (_l01['feeds_into'] as Map?)?['handoff_md'] as String?,
+    );
+  }
+
   // ------------------------------------------------------------ library
 
   @override
@@ -485,7 +614,8 @@ class FakeStudio implements Studio {
           _list<String>(content['resource_ids']).contains(r['resource_id']),
     );
     return StepView(
-      replyCount: 0,
+      opening: _opening(s, kind),
+      replyCount: _threadOf(id).length,
       segmentId: id,
       number: number,
       kind: kind,
@@ -515,6 +645,7 @@ class FakeStudio implements Studio {
               keyIdeaMd: gate == null
                   ? null
                   : prediction['expected_key_idea_md'] as String,
+              selfRating: ratings[id],
             ),
       quizzes: [for (final q in _list<String>(content['quiz_ids'])) _quiz(q)],
       exercise: exerciseId == null ? null : _exercise(exerciseId),
@@ -559,9 +690,11 @@ class FakeStudio implements Studio {
   ReviewStop _stop(String lecture, String? after, List<FakeOp> list) {
     final number = after == null ? 0 : int.parse(after.split('.S').last);
     final live = list.where((o) => o.status != OpStatus.dismissed).toList();
+    final stopId = after == null ? 'start' : 'after:$after';
     return ReviewStop(
-      replyCount: 0,
-      stopId: after == null ? 'start' : 'after:$after',
+      opening: _stopOpening(live),
+      replyCount: _threadOf(stopId).length,
+      stopId: stopId,
       place: after == null ? StopPlace.start : StopPlace.afterStep,
       afterStepNumber: number,
       estMin: live.fold(0.0, (a, o) => a + o.est),
@@ -899,7 +1032,7 @@ class FakeStudio implements Studio {
         classification: c,
       ),
     );
-    return _asked[request.requestId] = AskResult(
+    final result = AskResult(
       questionId: qid,
       classification: c,
       lowConfidence: false,
@@ -911,20 +1044,11 @@ class FakeStudio implements Studio {
       alreadyInPlace: inPlace,
       stopId: stop,
     );
+    _pageOf[qid] = request.segmentId ?? '';
+    _say(_pageOf[qid]!, MessageRole.learner, request.questionText);
+    _say(_pageOf[qid]!, MessageRole.teacher, '', result: result);
+    return _asked[request.requestId] = result;
   }
-
-  @override
-  Future<AskResult> chooseConcept({
-    required String seriesId,
-    required String questionId,
-    required String conceptId,
-  }) async => AskResult(
-    questionId: questionId,
-    classification: _classify(conceptId, Severity.onLevel, Relation.assumed),
-    lowConfidence: false,
-    added: const [],
-    alreadyInPlace: false,
-  );
 
   @override
   Future<void> completeOp({
@@ -950,6 +1074,279 @@ class FakeStudio implements Studio {
     required String lectureId,
     required String opId,
   }) async => ops.firstWhere((o) => o.opId == opId).status = OpStatus.active;
+
+  // ==========================================================================
+  // Conversation, lost-me, predictions and teacher lines (increment 2, dev C).
+  // ==========================================================================
+
+  /// Threads by page id, oldest first. They outlive the app, like the core's.
+  final Map<String, List<ThreadMessage>> threads = {};
+  final Map<String, SelfRating> ratings = {};
+  final Map<String, String> _pageOf = {};
+  int _messages = 0;
+
+  List<ThreadMessage> _threadOf(String page) => threads[page] ?? const [];
+
+  void _say(
+    String page,
+    MessageRole role,
+    String text, {
+    AskResult? result,
+    MessageSource? source,
+  }) => (threads[page] ??= []).add(
+    ThreadMessage(
+      msgId: 'M-${++_messages}',
+      at: _now.toIso8601String(),
+      pageId: page,
+      role: role,
+      source:
+          source ??
+          (role == MessageRole.learner
+              ? MessageSource.learner
+              : MessageSource.onDeviceCheck),
+      textMd: text,
+      askResult: result,
+      stopped: false,
+    ),
+  );
+
+  @override
+  Future<List<ThreadMessage>> thread({
+    required String seriesId,
+    required String lectureId,
+    required String pageId,
+  }) async => List.of(_threadOf(pageId));
+
+  @override
+  Future<List<ThreadMessage>> lessonTranscript({
+    required String seriesId,
+    required String lectureId,
+  }) async => [for (final thread in threads.values) ...thread];
+
+  @override
+  Future<void> clearConversation({
+    required String seriesId,
+    required String lectureId,
+  }) async => threads.clear();
+
+  @override
+  Future<List<ConceptRow>> lostCandidates({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+  }) async {
+    final step = segments.firstWhere((s) => s['segment_id'] == segmentId);
+    final ids = {
+      for (final id in _list<String>(step['concept_ids']))
+        ..._list<String>(_concepts[id]?['prerequisites']),
+    };
+    final rows = [
+      for (final id in ids)
+        if (statuses[id] != ConceptStatus.mastered) _conceptRow(id),
+    ];
+    int open(ConceptRow r) => r.status == ConceptStatus.gapOpen ? 0 : 1;
+    rows.sort((a, b) {
+      var by = open(a) - open(b);
+      if (by == 0) by = a.tier - b.tier;
+      return by != 0 ? by : a.conceptId.compareTo(b.conceptId);
+    });
+    return rows.take(4).toList();
+  }
+
+  AskResult _planned(
+    String questionId,
+    String conceptId, {
+    required String? segmentId,
+    required String questionText,
+  }) {
+    if (conceptId != 'math.jacobian') {
+      return AskResult(
+        questionId: questionId,
+        classification: _classify(
+          conceptId,
+          Severity.onLevel,
+          Relation.assumed,
+        ),
+        lowConfidence: false,
+        added: const [],
+        alreadyInPlace: false,
+      );
+    }
+    final c = _classify(conceptId, Severity.moderate, Relation.reviewed);
+    final gap = 'G-${gaps.length + 1}';
+    final added = [
+      FakeOp(
+        '$gap-b',
+        OpKind.bridge,
+        'L01',
+        segmentId,
+        title: 'Bridge: ${c.concept.title}',
+        est: 4,
+        body: _concepts[conceptId]!['remedial_bridge_summary'] as String,
+        conceptId: conceptId,
+        gapId: gap,
+        question: questionText,
+      ),
+      for (final n in [1, 2])
+        FakeOp(
+          '$gap-c$n',
+          OpKind.check,
+          'L01',
+          segmentId,
+          title: 'Check',
+          quizzes: ['math.jacobian.RQ$n'],
+          conceptId: conceptId,
+          gapId: gap,
+          question: questionText,
+        ),
+    ];
+    ops.addAll(added);
+    gaps.add(FakeGap(gap, c, null));
+    statuses[conceptId] = ConceptStatus.gapOpen;
+    return AskResult(
+      questionId: questionId,
+      classification: c,
+      lowConfidence: false,
+      shortExplanationMd:
+          _concepts[conceptId]?['remedial_bridge_summary'] as String?,
+      added: [for (final o in added) _addedOp(o)],
+      alreadyInPlace: false,
+      stopId: 'after:$segmentId',
+    );
+  }
+
+  @override
+  Future<AskResult> lostOn({
+    required String requestId,
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    required String conceptId,
+  }) async {
+    calls.add('lostOn $segmentId $conceptId');
+    final title = _ref(conceptId).title;
+    final result = _planned(
+      'Q-lost-${_messages + 1}',
+      conceptId,
+      segmentId: segmentId,
+      questionText: 'What is $title?',
+    );
+    _say(segmentId, MessageRole.learner, title);
+    _say(segmentId, MessageRole.teacher, '', result: result);
+    return result;
+  }
+
+  @override
+  Future<AskResult> chooseConcept({
+    required String seriesId,
+    required String questionId,
+    required String conceptId,
+  }) async {
+    final result = AskResult(
+      questionId: questionId,
+      classification: _classify(conceptId, Severity.onLevel, Relation.assumed),
+      lowConfidence: false,
+      added: const [],
+      alreadyInPlace: false,
+    );
+    _say(_pageOf[questionId] ?? '', MessageRole.teacher, '', result: result);
+    return result;
+  }
+
+  @override
+  Future<PredictionView> ratePrediction({
+    required String seriesId,
+    required String lectureId,
+    required String segmentId,
+    required SelfRating rating,
+  }) async {
+    ratings[segmentId] = rating;
+    final s = segments.firstWhere((s) => s['segment_id'] == segmentId);
+    return _step(s, 1).prediction!;
+  }
+
+  /// A small version of R22.1; the exact rules are the core's.
+  TeacherLine? _opening(Map<String, dynamic> s, StepKind kind) {
+    final id = s['segment_id'] as String;
+    final content = s['content'] as Map<String, dynamic>;
+    final prediction = s['prediction'] as Map<String, dynamic>?;
+    if (prediction != null && !gates.containsKey(id)) {
+      return TeacherLine(
+        textMd: prediction['prompt_md'] as String,
+        includesBody: false,
+      );
+    }
+    TeacherLine line(String text, {bool body = false}) =>
+        TeacherLine(textMd: text, includesBody: body);
+    final verbatim =
+        (content['notes_md'] ?? content['body_md'] ?? '') as String;
+    final at = segments.indexOf(s);
+    String? objective(Map<String, dynamic> s) =>
+        _list<String>(s['objective_ids']).firstOrNull;
+    final mine = objective(s);
+    final goal =
+        mine != null &&
+            segments.take(at).every((other) => objective(other) != mine)
+        ? 'Next goal: ${_objectives.firstWhere((o) => o.objectiveId == mine).text}'
+        : null;
+    switch (kind) {
+      case StepKind.video ||
+          StepKind.manim ||
+          StepKind.diagram ||
+          StepKind.break_:
+        if (verbatim.isEmpty) return goal == null ? null : line(goal);
+        return line(goal == null ? verbatim : '$goal $verbatim', body: true);
+      case StepKind.quiz:
+        final n = _list<String>(content['quiz_ids']).length;
+        return line(
+          n == 1
+              ? 'One quick check on what you just covered.'
+              : '$n quick checks on what you just covered.',
+        );
+      case StepKind.exercise:
+        final e = _exercise(content['exercise_id'] as String);
+        return line(
+          'Lab: ${s['title']}. About ${e.estMin.round()} minutes in class.',
+        );
+      case StepKind.paper:
+        return line(
+          'A short excerpt from ${s['title']}. Read it for the claim; the '
+          'details can wait.',
+        );
+      case StepKind.reading:
+        if (goal != null) return line(goal);
+        final earlier = {
+          for (final other in segments.take(at))
+            ..._list<String>(other['concept_ids']),
+        };
+        final teaches = _list<String>(_l01['teaches']);
+        final fresh = [
+          for (final c in _list<String>(s['concept_ids']))
+            if (teaches.contains(c) && !earlier.contains(c)) _ref(c).title,
+        ].take(3).toList();
+        if (fresh.isEmpty) return null;
+        final list = fresh.length == 1
+            ? fresh.single
+            : '${fresh.sublist(0, fresh.length - 1).join(', ')} and '
+                  '${fresh.last}';
+        return line('New here: $list.');
+      case StepKind.recap:
+        return null;
+    }
+  }
+
+  TeacherLine? _stopOpening(List<FakeOp> live) {
+    final op = live.where((o) => o.question != null).firstOrNull;
+    if (op == null || op.conceptId == null) return null;
+    return TeacherLine(
+      textMd:
+          'You asked "${op.question}". Here is the short way back to '
+          '${_ref(op.conceptId!).title}.',
+      includesBody: false,
+    );
+  }
+
+  // ===================================================== end of dev C section
 
   // ------------------------------------------------------------ review
 

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../app/shell.dart';
-import '../ask/ask_text.dart';
+import '../lesson/ask_text.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
@@ -28,6 +28,22 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   int _section = 0;
+  final _tutor = GlobalKey();
+  bool _opened = false;
+
+  /// "Set up a model" on Today arrives at the teacher's section.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_opened) return;
+    _opened = true;
+    if (AppScope.of(context).route.id != 'tutor') return;
+    _section = 2;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _tutor.currentContext;
+      if (target != null) Scrollable.ensureVisible(target);
+    });
+  }
 
   Widget _build(int index) => switch (index) {
     0 => const _Appearance(),
@@ -53,7 +69,10 @@ class _SettingsPageState extends State<SettingsPage> {
         ? SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Column(
-              children: [for (var i = 0; i < _sections.length; i++) _titled(i)],
+              children: [
+                for (var i = 0; i < _sections.length; i++)
+                  KeyedSubtree(key: i == 2 ? _tutor : null, child: _titled(i)),
+              ],
             ),
           )
         : Row(

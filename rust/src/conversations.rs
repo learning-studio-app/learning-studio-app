@@ -1,0 +1,390 @@
+//! The conversation record (R24): one JSON line per message in
+//! `learner_repo/conversations/<series_id>/<lecture_id>.jsonl`. Lines are only ever added,
+//! and the file is replaced atomically, so a crash leaves the previous thread whole.
+//! Scripted opening lines are regenerated from the course, never stored.
+
+use std::fs;
+use std::path::Path;
+
+use serde_json::{json, Value};
+
+use crate::api::types::*;
+use crate::app::{lecture_of, lock, provider_kind, Core, Installed};
+use crate::course::{is_lecture_id, Lecture};
+use crate::error::{err, invalid, io, Result};
+use crate::storage::{atomic_write, Faults};
+use crate::util::{f, flag, list, s, set, string, uuid_v4};
+
+const UNREADABLE: &str = "I can't read free text without a model. \
+    I looked for course concepts in your question and found none.";
+
+/// Every readable message, oldest first. A damaged line is skipped, not fatal.
+pub fn read(path: &Path) -> Result<Vec<Value>> {
+    let bytes = match fs::read(path) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(io(e)),
+    };
+    Ok(bytes
+        .split(|&b| b == b'\n')
+        .filter_map(|line| serde_json::from_slice::<Value>(line).ok())
+        .filter(|v| s(v, "msg_id").is_some())
+        .collect())
+}
+
+/// Adds messages to the end of a thread file; what is already there is kept byte for byte.
+pub fn append(path: &Path, messages: &[Value], faults: &Faults) -> Result<()> {
+    if messages.is_empty() {
+        return Ok(());
+    }
+    let mut bytes = match fs::read(path) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => return Err(io(e)),
+    };
+    if bytes.last().is_some_and(|&b| b != b'\n') {
+        bytes.push(b'\n');
+    }
+    for message in messages {
+        bytes.extend_from_slice(format!("{message}\n").as_bytes());
+    }
+    atomic_write(path, &bytes, faults).map_err(io)
+}
+
+/// The page a message belongs to: a segment id or a stop id.
+fn page_of(record: &Value) -> &str {
+    s(record, "segment_id")
+        .or_else(|| s(record, "op_stop"))
+        .unwrap_or_default()
+}
+
+/// Messages per page id.
+pub fn counts(records: &[Value]) -> std::collections::HashMap<String, u32> {
+    let mut out = std::collections::HashMap::new();
+    for record in records {
+        *out.entry(page_of(record).to_string()).or_insert(0) += 1;
+    }
+    out
+}
+
+fn op_kind_name(kind: OpKind) -> &'static str {
+    match kind {
+        OpKind::Bridge => "bridge",
+        OpKind::Check => "check",
+        OpKind::Warmup => "warmup",
+        OpKind::Gate => "gate",
+        OpKind::Stretch => "stretch",
+        OpKind::Annotation => "annotation",
+        OpKind::Resource => "resource",
+        OpKind::SuggestSkip => "suggest_skip",
+    }
+}
+
+const OP_KINDS: [OpKind; 8] = [
+    OpKind::Bridge,
+    OpKind::Check,
+    OpKind::Warmup,
+    OpKind::Gate,
+    OpKind::Stretch,
+    OpKind::Annotation,
+    OpKind::Resource,
+    OpKind::SuggestSkip,
+];
+
+fn probe_name(probe: Probe) -> &'static str {
+    match probe {
+        Probe::Definitional => "definitional",
+        Probe::Procedural => "procedural",
+        Probe::Conceptual => "conceptual",
+        Probe::Analytical => "analytical",
+    }
+}
+
+fn relation_name(relation: Relation) -> &'static str {
+    match relation {
+        Relation::Taught => "taught",
+        Relation::Reviewed => "reviewed",
+        Relation::Assumed => "assumed",
+        Relation::Ancestor => "ancestor",
+        Relation::Future => "future",
+        Relation::Unrelated => "unrelated",
+    }
+}
+
+fn severity_name(severity: Severity) -> &'static str {
+    match severity {
+        Severity::Tangent => "tangent",
+        Severity::Stretch => "stretch",
+        Severity::OnLevel => "on_level",
+        Severity::Minor => "minor",
+        Severity::Moderate => "moderate",
+        Severity::Severe => "severe",
+    }
+}
+
+/// The on-device result as it was shown, so a reopened thread does not change.
+fn result_to_json(r: &AskResult) -> Value {
+    let classification = r.classification.as_ref().map(|c| {
+        json!({
+            "concept_id": c.concept.concept_id, "title": c.concept.title,
+            "probe": probe_name(c.probe), "relation": relation_name(c.relation),
+            "severity": severity_name(c.severity), "depth": c.depth,
+            "probe_weight": c.probe_weight, "mastery_before": c.mastery_before,
+            "gap_score": c.gap_score, "taught_in": c.taught_in,
+        })
+    });
+    let added: Vec<Value> = r
+        .added
+        .iter()
+        .map(|a| {
+            json!({
+                "op_id": a.op_id, "kind": op_kind_name(a.kind), "lecture_id": a.lecture_id,
+                "est_min": a.est_min, "overflow": a.overflow, "diagnostic": a.diagnostic,
+            })
+        })
+        .collect();
+    json!({
+        "question_id": r.question_id, "classification": classification,
+        "low_confidence": r.low_confidence, "short_explanation_md": r.short_explanation_md,
+        "added": added, "already_in_place": r.already_in_place, "stop_id": r.stop_id,
+    })
+}
+
+fn result_from_json(v: &Value) -> Option<AskResult> {
+    let owned = |v: &Value, key: &str| s(v, key).map(str::to_string);
+    let c = &v["classification"];
+    let classification = s(c, "concept_id").map(|id| Classification {
+        concept: ConceptRef {
+            concept_id: id.to_string(),
+            title: string(c, "title"),
+        },
+        probe: [Probe::Definitional, Probe::Procedural, Probe::Conceptual]
+            .into_iter()
+            .find(|p| Some(probe_name(*p)) == s(c, "probe"))
+            .unwrap_or(Probe::Analytical),
+        relation: [
+            Relation::Taught,
+            Relation::Reviewed,
+            Relation::Assumed,
+            Relation::Ancestor,
+            Relation::Future,
+        ]
+        .into_iter()
+        .find(|r| Some(relation_name(*r)) == s(c, "relation"))
+        .unwrap_or(Relation::Unrelated),
+        severity: crate::views::severity(s(c, "severity").unwrap_or_default()),
+        depth: f(c, "depth").unwrap_or(0.0),
+        probe_weight: f(c, "probe_weight").unwrap_or(0.0),
+        mastery_before: f(c, "mastery_before").unwrap_or(0.0),
+        gap_score: f(c, "gap_score").unwrap_or(0.0),
+        taught_in: owned(c, "taught_in"),
+    });
+    Some(AskResult {
+        question_id: owned(v, "question_id")?,
+        classification,
+        low_confidence: flag(v, "low_confidence"),
+        short_explanation_md: owned(v, "short_explanation_md"),
+        added: list(v, "added")
+            .iter()
+            .filter_map(|a| {
+                Some(AddedOp {
+                    op_id: owned(a, "op_id")?,
+                    kind: OP_KINDS
+                        .into_iter()
+                        .find(|k| Some(op_kind_name(*k)) == s(a, "kind"))?,
+                    lecture_id: owned(a, "lecture_id")?,
+                    est_min: f(a, "est_min").unwrap_or(0.0),
+                    overflow: flag(a, "overflow"),
+                    diagnostic: flag(a, "diagnostic"),
+                })
+            })
+            .collect(),
+        already_in_place: flag(v, "already_in_place"),
+        stop_id: owned(v, "stop_id"),
+    })
+}
+
+fn view(record: &Value, lecture: &Lecture) -> ThreadMessage {
+    let role = match s(record, "role") {
+        Some("learner") => MessageRole::Learner,
+        _ => MessageRole::Teacher,
+    };
+    let source = match (role, s(record, "source")) {
+        (MessageRole::Learner, _) => MessageSource::Learner,
+        (_, Some("engine")) => MessageSource::OnDeviceCheck,
+        (_, Some("model")) => MessageSource::Model,
+        _ => MessageSource::Course,
+    };
+    let usage = &record["usage"];
+    let model = s(record, "provider_kind")
+        .and_then(provider_kind)
+        .map(|provider| ModelTag {
+            provider,
+            model: string(record, "model"),
+            host: match s(record, "host") {
+                Some("this_device") => HostClass::ThisDevice,
+                Some("your_network") => HostClass::YourNetwork,
+                _ => HostClass::Internet,
+            },
+            input_tokens: usage["input_tokens"].as_u64(),
+            output_tokens: usage["output_tokens"].as_u64(),
+            cost_usd: f(usage, "cost_usd"),
+        });
+    let step_link = s(record, "step_link").and_then(|id| {
+        Some(StepLink {
+            segment_id: id.to_string(),
+            number: lecture.segment_number(id)?,
+            title: lecture.segment(id)?.title.clone(),
+        })
+    });
+    ThreadMessage {
+        msg_id: string(record, "msg_id"),
+        at: string(record, "ts"),
+        page_id: page_of(record).to_string(),
+        role,
+        source,
+        text_md: string(record, "text_md"),
+        ask_result: record.get("ask_result").and_then(result_from_json),
+        plan_updated: record["plan_updated"].as_bool(),
+        check: None,
+        step_link,
+        model,
+        stopped: flag(record, "stopped"),
+    }
+}
+
+impl Core {
+    fn message(&self, page: Option<&str>, role: &str, kind: &str, text: &str) -> Value {
+        let mut out = json!({
+            "schema_version": 1, "msg_id": uuid_v4(),
+            "ts": crate::util::iso(self.now_ms()), "segment_id": null,
+            "role": role, "source": "course", "kind": kind, "text_md": text,
+        });
+        match page {
+            Some(p) if p == "start" || p == "end" || p.contains(':') => {
+                if let Value::Object(o) = &mut out {
+                    o.shift_remove("segment_id");
+                }
+                set(&mut out, "op_stop", p);
+            }
+            Some(p) => set(&mut out, "segment_id", p),
+            None => {}
+        }
+        out
+    }
+
+    fn result_message(&self, page: Option<&str>, result: &AskResult) -> Value {
+        let text = match &result.classification {
+            Some(c) if !result.low_confidence => {
+                format!("I matched your question to **{}**.", c.concept.title)
+            }
+            _ => UNREADABLE.to_string(),
+        };
+        let mut out = self.message(page, "teacher", "on_device_result", &text);
+        set(&mut out, "source", "engine");
+        set(&mut out, "question_id", result.question_id.clone());
+        set(&mut out, "ask_result", result_to_json(result));
+        out
+    }
+
+    /// The learner's turn and its on-device result, once per question: a repeated request
+    /// adds nothing, and one whose first write was lost is completed.
+    pub(crate) fn record_exchange(
+        &self,
+        series: &str,
+        lecture: &str,
+        page: Option<&str>,
+        kind: &str,
+        text: &str,
+        result: &AskResult,
+    ) -> Result<()> {
+        let path = self.layout.conversation_file(series, lecture);
+        let _guard = lock(&self.inner);
+        let known = read(&path)?
+            .iter()
+            .any(|m| s(m, "question_id") == Some(&result.question_id));
+        if known {
+            return Ok(());
+        }
+        let mut turn = self.message(page, "learner", kind, text);
+        set(&mut turn, "question_id", result.question_id.clone());
+        append(
+            &path,
+            &[turn, self.result_message(page, result)],
+            &self.faults,
+        )
+    }
+
+    /// After "Choose a concept": the choice and the revised result, on the question's page.
+    pub(crate) fn record_choice(
+        &self,
+        series: &str,
+        installed: &Installed,
+        result: &AskResult,
+        concept_id: &str,
+    ) -> Result<()> {
+        let data = self.snapshot(series, installed)?;
+        let state = data.state.as_ref().unwrap_or(&Value::Null);
+        let question = &state["questions"][&result.question_id];
+        let lecture = string(question, "lecture_id");
+        if !is_lecture_id(&lecture) {
+            return Ok(());
+        }
+        let page = s(&question["context"], "segment_id");
+        let title = installed
+            .course
+            .graph
+            .get(concept_id)
+            .map_or_else(String::new, |c| c.title.clone());
+        let mut turn = self.message(page, "learner", "concept_choice", &title);
+        set(&mut turn, "question_id", result.question_id.clone());
+        let _guard = lock(&self.inner);
+        append(
+            &self.layout.conversation_file(series, &lecture),
+            &[turn, self.result_message(page, result)],
+            &self.faults,
+        )
+    }
+
+    pub(crate) fn conversation(&self, series: &str, lecture: &str) -> Result<Vec<Value>> {
+        let _guard = lock(&self.inner);
+        read(&self.layout.conversation_file(series, lecture))
+    }
+
+    pub fn lesson_transcript(&self, series: &str, lecture_id: &str) -> Result<Vec<ThreadMessage>> {
+        let installed = self.installed(series)?;
+        let lecture = lecture_of(&installed.course, lecture_id)?;
+        Ok(self
+            .conversation(series, lecture_id)?
+            .iter()
+            .map(|m| view(m, lecture))
+            .collect())
+    }
+
+    pub fn thread(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        page_id: &str,
+    ) -> Result<Vec<ThreadMessage>> {
+        if page_id.is_empty() {
+            return Err(invalid("a thread belongs to a page"));
+        }
+        let mut all = self.lesson_transcript(series, lecture_id)?;
+        all.retain(|m| m.page_id == page_id);
+        Ok(all)
+    }
+
+    /// Removes one lesson's conversation; questions, gaps and progress are untouched.
+    pub fn clear_conversation(&self, series: &str, lecture_id: &str) -> Result<()> {
+        // The course need not be installed or readable to delete the learner's own words.
+        if !crate::course::is_series_id(series) || !is_lecture_id(lecture_id) {
+            return Err(err(ErrorKind::NotFound, "unknown lecture"));
+        }
+        let _guard = lock(&self.inner);
+        match fs::remove_file(self.layout.conversation_file(series, lecture_id)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(io(e)),
+            _ => Ok(()),
+        }
+    }
+}

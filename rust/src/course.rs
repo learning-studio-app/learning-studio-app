@@ -428,6 +428,8 @@ pub struct Lecture {
     pub objectives: Vec<(String, String)>,
     pub builds_on_math: Option<String>,
     pub builds_on_mental_model: Option<String>,
+    /// `feeds_into.handoff_md`, shown under "Next time".
+    pub handoff_md: Option<String>,
     pub segments: Vec<Segment>,
     pub media: Vec<Media>,
     pub resources: Vec<Resource>,
@@ -709,6 +711,11 @@ fn lecture(raw: &Value, index: &Value, number: u32, bytes: &[u8], status: &str) 
         objectives,
         builds_on_math: builds("math"),
         builds_on_mental_model: builds("mental_model"),
+        handoff_md: raw
+            .get("feeds_into")
+            .and_then(|f| s(f, "handoff_md"))
+            .filter(|h| !h.trim().is_empty())
+            .map(str::to_string),
         segments,
         media: list(raw, "media").iter().filter_map(media).collect(),
         resources,

@@ -167,7 +167,7 @@ class _OutlineListState extends State<OutlineList> {
           },
           alignment: Alignment.center,
           child: Text(
-            'Lecture details',
+            'Lesson details',
             style: context.text.label.copyWith(color: context.colors.accent),
           ),
         ),

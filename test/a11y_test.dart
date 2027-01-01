@@ -72,6 +72,8 @@ void main() {
         await h.app.saveSettings(theme: theme);
         h.studio.dueQuizIds = ['L01.Q01'];
         await h.app.refresh();
+        await check(h, 'today');
+        h.app.go(Screen.course);
         await check(h, 'course');
         h.app.push(Screen.lecture, 'L01');
         await check(h, 'lecture');

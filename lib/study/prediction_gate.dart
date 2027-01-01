@@ -4,6 +4,7 @@ import '../app/context.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
+import '../widgets/teacher_line.dart';
 import 'quiz_question.dart';
 import 'study_controller.dart';
 
@@ -35,7 +36,7 @@ class _PredictionGateState extends State<PredictionGate> {
     final study = widget.study;
     final media = widget.step.media != null && widget.step.media!.clip == null;
     final placeholder = Semantics(
-      label: 'Content hidden until you predict or skip.',
+      label: 'Content hidden until you predict.',
       excludeSemantics: true,
       child: Container(
         width: double.infinity,
@@ -45,7 +46,7 @@ class _PredictionGateState extends State<PredictionGate> {
         alignment: Alignment.center,
         padding: const EdgeInsets.all(16),
         child: Text(
-          'Hidden until you predict or skip',
+          'Hidden until you predict',
           textAlign: TextAlign.center,
           style: context.text.small,
         ),
@@ -54,24 +55,19 @@ class _PredictionGateState extends State<PredictionGate> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        TeacherLineView(prediction.promptMd),
+        const SizedBox(height: 16),
         OwnBlock(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Predict first',
-                style: context.text.button.copyWith(color: c.mark),
-              ),
-              const SizedBox(height: 8),
-              MarkdownView(prediction.promptMd),
-              const SizedBox(height: 12),
               TextField(
                 controller: _text,
                 autofocus: layout.pointer || layout.keys,
                 minLines: 3,
                 maxLines: 8,
                 maxLength: 600,
-                style: context.text.bodySmall,
+                style: voiceStyle(context),
                 decoration: const InputDecoration(hintText: 'Your prediction'),
                 onChanged: (v) => setState(() => _draft.text = v),
               ),
@@ -97,15 +93,19 @@ class _PredictionGateState extends State<PredictionGate> {
                 children: [
                   AppButton(
                     'Commit and reveal',
-                    kind: ButtonKind.outlined,
+                    kind: ButtonKind.filled,
                     onPressed: _draft.text.trim().isEmpty
                         ? null
                         : () => study.resolveGate(widget.step, skip: false),
                   ),
-                  AppButton(
-                    'Skip and show',
-                    onPressed: () => study.resolveGate(widget.step, skip: true),
-                  ),
+                  // With the teacher this reply is in the dock, which short
+                  // windows do not have room to show.
+                  if (!study.withTeacher || layout.short)
+                    AppButton(
+                      'Just show me',
+                      onPressed: () =>
+                          study.resolveGate(widget.step, skip: true),
+                    ),
                 ],
               ),
             ],
@@ -144,12 +144,12 @@ class PredictionOutcome extends StatelessWidget {
   const PredictionOutcome({
     super.key,
     required this.study,
-    required this.prediction,
+    required this.step,
     required this.showOwn,
   });
 
   final StudyController study;
-  final PredictionView prediction;
+  final StepView step;
 
   /// False when the margin column carries the learner's text.
   final bool showOwn;
@@ -157,6 +157,7 @@ class PredictionOutcome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final prediction = step.prediction!;
     final committed = prediction.status == PredictionStatus.committed;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,12 +182,41 @@ class PredictionOutcome extends StatelessWidget {
             ],
           ),
         ),
-        if (committed)
+        if (committed) ...[
+          const SizedBox(height: 16),
+          if (study.withTeacher) ...[
+            const TeacherLineView(
+              'Here is the key idea. Compare it with yours.',
+            ),
+            const SizedBox(height: 8),
+          ],
+          Semantics(
+            container: true,
+            explicitChildNodes: true,
+            label: 'How did yours compare?',
+            child: Segmented<SelfRating>(
+              options: const {
+                SelfRating.hadIt: 'Had it',
+                SelfRating.partly: 'Partly',
+                SelfRating.missedIt: 'Missed it',
+              },
+              value: prediction.selfRating,
+              onChanged: (rating) => study.rate(step, rating),
+            ),
+          ),
+          if (prediction.selfRating == SelfRating.missedIt && study.withTeacher)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: TeacherLineView(
+                'That is what this step is for. Read on, then try the check.',
+              ),
+            ),
           AppButton(
             'Ask about my prediction',
             onPressed: () =>
                 study.openAsk('My prediction: ${prediction.text ?? ''}'),
           ),
+        ],
       ],
     );
   }

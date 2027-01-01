@@ -6,6 +6,7 @@ import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/markdown/markdown_view.dart';
+import '../widgets/teacher_line.dart';
 import 'exercise_panel.dart';
 import 'media_frame.dart';
 import 'notes.dart';
@@ -26,7 +27,11 @@ class StepContent extends StatelessWidget {
     required this.margin,
     required this.maxMediaWidth,
     required this.height,
+    this.recap,
   });
+
+  /// The lesson facts at the top of the recap page (R22.6).
+  final Widget? recap;
 
   final StudyController study;
   final StepView step;
@@ -67,22 +72,33 @@ class StepContent extends StatelessWidget {
       const SizedBox(height: 16),
     ];
 
+    final facts = step.kind == StepKind.recap && study.withTeacher
+        ? recap
+        : null;
+    final line = study.withTeacher && facts == null ? step.opening : null;
     if (gated) {
       children.add(_pad(PredictionGate(study: study, step: step)));
     } else {
       if (prediction != null) {
+        if (study.withTeacher) {
+          children.add(_pad(TeacherLineView(prediction.promptMd)));
+          children.add(const SizedBox(height: 16));
+        }
         children.add(
-          _pad(
-            PredictionOutcome(
-              study: study,
-              prediction: prediction,
-              showOwn: !margin,
-            ),
-          ),
+          _pad(PredictionOutcome(study: study, step: step, showOwn: !margin)),
         );
         children.add(const SizedBox(height: 24));
       }
-      children.addAll(_content(context, media));
+      if (facts != null) {
+        children.add(_pad(facts));
+        children.add(const SizedBox(height: 24));
+      } else if (line != null && line.textMd != prediction?.promptMd) {
+        children.add(_pad(TeacherLineView(line.textMd)));
+        children.add(const SizedBox(height: 20));
+      }
+      children.addAll(
+        _content(context, media, said: line?.includesBody ?? false),
+      );
     }
 
     final body = Column(
@@ -126,7 +142,12 @@ class StepContent extends StatelessWidget {
     );
   }
 
-  List<Widget> _content(BuildContext context, MediaView? media) {
+  /// [said] means the teacher's line already holds the body.
+  List<Widget> _content(
+    BuildContext context,
+    MediaView? media, {
+    required bool said,
+  }) {
     const gap = SizedBox(height: 16);
     Widget frame() => Center(
       child: ConstrainedBox(
@@ -140,7 +161,7 @@ class StepContent extends StatelessWidget {
         child: MediaFrame(study: study, step: step, bleed: bleed),
       ),
     );
-    final body = step.bodyMd.trim().isEmpty
+    final body = said || step.bodyMd.trim().isEmpty
         ? const <Widget>[]
         : [_md(context, step.bodyMd)];
     switch (step.kind) {

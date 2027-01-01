@@ -26,6 +26,7 @@ use crate::util::{
 
 const DEFAULT_RAW: &str = "https://raw.githubusercontent.com";
 const DEFAULT_MODEL: &str = "claude-opus-5-6";
+const DEFAULT_REPLY_LIMIT: u32 = 40;
 const MAX_QUESTION_CHARS: usize = 4000;
 const MAX_REASONING_CHARS: usize = 600;
 
@@ -40,7 +41,7 @@ pub struct Installed {
 }
 
 #[derive(Default)]
-struct Inner {
+pub(crate) struct Inner {
     courses: HashMap<String, Arc<Installed>>,
     data: HashMap<String, SeriesData>,
 }
@@ -59,13 +60,22 @@ pub struct Core {
     base_url: String,
     http: Http,
     pub faults: Faults,
+    /// Since launch: what is on screen in each lecture, for the re-entry line.
+    pub(crate) presence: Mutex<HashMap<(String, String), Presence>>,
     clock: Clock,
     ids: IdSource,
-    inner: Mutex<Inner>,
+    pub(crate) inner: Mutex<Inner>,
     downloads: Mutex<Downloads>,
 }
 
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+/// When the learner was last active in a lecture, and which step opens with "Picking up".
+#[derive(Debug, Default, Clone)]
+pub(crate) struct Presence {
+    pub last_ms: i64,
+    pub reentry: Option<String>,
+}
+
+pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -92,7 +102,7 @@ pub(crate) fn lecture_of<'a>(course: &'a Course, lecture: &str) -> Result<&'a Le
         .ok_or_else(|| err(ErrorKind::Integrity, "this lecture cannot be read"))
 }
 
-fn segment_of<'a>(lecture: &'a Lecture, segment: &str) -> Result<&'a course::Segment> {
+pub(crate) fn segment_of<'a>(lecture: &'a Lecture, segment: &str) -> Result<&'a course::Segment> {
     lecture
         .segment(segment)
         .ok_or_else(|| err(ErrorKind::NotFound, "unknown step"))
@@ -104,6 +114,28 @@ pub fn confidence_name(c: Confidence) -> &'static str {
         Confidence::Medium => "medium",
         Confidence::High => "high",
     }
+}
+
+pub fn provider_name(kind: ProviderKind) -> &'static str {
+    match kind {
+        ProviderKind::Claude => "claude",
+        ProviderKind::OpenAi => "openai",
+        ProviderKind::Gemini => "gemini",
+        ProviderKind::OpenRouter => "openrouter",
+        ProviderKind::Local => "local",
+    }
+}
+
+pub fn provider_kind(name: &str) -> Option<ProviderKind> {
+    [
+        ProviderKind::Claude,
+        ProviderKind::OpenAi,
+        ProviderKind::Gemini,
+        ProviderKind::OpenRouter,
+        ProviderKind::Local,
+    ]
+    .into_iter()
+    .find(|k| provider_name(*k) == name)
 }
 
 fn clean_question(raw: &str) -> Result<String> {
@@ -160,6 +192,7 @@ impl Core {
             http: Http::new(&base_url),
             base_url,
             faults: Faults::default(),
+            presence: Mutex::default(),
             clock,
             ids,
             inner: Mutex::default(),
@@ -578,6 +611,8 @@ impl Core {
             "lecture_id": lecture_id, "segment_id": segment_id,
             "media_id": media_id, "media_time_s": media_time_s.map(num),
         });
+        let visited_before = self.visited(series, &installed, lecture_id)?;
+        self.present(series, lecture_id, segment_id, visited_before, true);
         self.transact(series, &installed, |draft| {
             let visited = strs(
                 reducer::progress(&draft.state, lecture_id),
@@ -718,7 +753,39 @@ impl Core {
             };
             set(&mut all, &key, entry);
             self.write_local("predictions.json", &all)?;
+            self.touch_presence(series, lecture_id);
         }
+        Ok(crate::views::prediction_view(prediction, all.get(&key)))
+    }
+
+    /// The learner's own comparison with the key idea (R7.3). Never touches mastery.
+    pub fn rate_prediction(
+        &self,
+        series: &str,
+        lecture_id: &str,
+        segment_id: &str,
+        rating: SelfRating,
+    ) -> Result<PredictionView> {
+        let installed = self.installed(series)?;
+        let lecture = lecture_of(&installed.course, lecture_id)?;
+        let prediction = segment_of(lecture, segment_id)?
+            .prediction
+            .as_ref()
+            .ok_or_else(|| invalid("this step has no prediction"))?;
+        let key = format!("{series}:{lecture_id}:{segment_id}");
+        let _guard = lock(&self.inner);
+        let mut all = self.predictions();
+        if s(&all[&key], "status") != Some("committed") {
+            return Err(invalid("commit a prediction before rating it"));
+        }
+        let name = match rating {
+            SelfRating::HadIt => "had_it",
+            SelfRating::Partly => "partly",
+            SelfRating::MissedIt => "missed_it",
+        };
+        set(at(&mut all, &key), "self_rating", name);
+        self.write_local("predictions.json", &all)?;
+        self.touch_presence(series, lecture_id);
         Ok(crate::views::prediction_view(prediction, all.get(&key)))
     }
 
@@ -757,10 +824,25 @@ impl Core {
                 .filter(|m| !m.is_empty())
                 .unwrap_or(DEFAULT_MODEL)
                 .to_string(),
-            pace: Pace::WithTeacher,
-            providers: Vec::new(),
-            active_provider: None,
-            reply_limit: Some(40),
+            pace: match s(&v, "pace") {
+                Some("on_my_own") => Pace::OnMyOwn,
+                _ => Pace::WithTeacher,
+            },
+            providers: list(&v, "providers")
+                .iter()
+                .filter_map(|p| {
+                    Some(ProviderProfile {
+                        kind: provider_kind(s(p, "kind")?)?,
+                        base_url: string(p, "base_url"),
+                        model: string(p, "model"),
+                    })
+                })
+                .collect(),
+            active_provider: s(&v, "active_provider").and_then(provider_kind),
+            reply_limit: match v.get("reply_limit") {
+                None => Some(DEFAULT_REPLY_LIMIT),
+                Some(n) => n.as_u64().map(|n| n.min(u32::MAX.into()) as u32),
+            },
             last_series_id: s(&v, "last_series_id").map(str::to_string),
         }
     }
@@ -779,6 +861,33 @@ impl Core {
         set(&mut v, "reading_size", settings.reading_size.min(4));
         set(&mut v, "tutor_model", settings.tutor_model.trim());
         set(&mut v, "last_series_id", settings.last_series_id.clone());
+        let pace = match settings.pace {
+            Pace::WithTeacher => "with_teacher",
+            Pace::OnMyOwn => "on_my_own",
+        };
+        set(&mut v, "pace", pace);
+        // At most one profile per kind; the later one wins. Keys are never stored.
+        let mut providers: Vec<&ProviderProfile> = Vec::new();
+        for profile in &settings.providers {
+            providers.retain(|p| p.kind != profile.kind);
+            providers.push(profile);
+        }
+        let providers: Vec<Value> = providers
+            .iter()
+            .map(|p| {
+                json!({
+                    "kind": provider_name(p.kind),
+                    "base_url": p.base_url.trim(), "model": p.model.trim(),
+                })
+            })
+            .collect();
+        set(&mut v, "providers", providers);
+        set(
+            &mut v,
+            "active_provider",
+            settings.active_provider.map(provider_name),
+        );
+        set(&mut v, "reply_limit", settings.reply_limit);
         self.write_local("settings.json", &v)
     }
 
@@ -810,6 +919,7 @@ impl Core {
                 reasoning: reasoning.as_deref(),
             })
         })?;
+        self.touch_presence(series, lecture_id);
         Ok(quiz_result(&installed.course, outcome))
     }
 
@@ -845,6 +955,69 @@ impl Core {
     // ------------------------------------------------------------ asking
 
     pub fn ask(&self, request: &AskRequest) -> Result<AskResult> {
+        let (question_id, text) = self.record_question(request, None)?;
+        let result = self.ask_result(
+            &request.series_id,
+            &*self.installed(&request.series_id)?,
+            &question_id,
+        )?;
+        self.record_exchange(
+            &request.series_id,
+            &request.lecture_id,
+            request.segment_id.as_deref(),
+            "question",
+            &text,
+            &result,
+        )?;
+        Ok(result)
+    }
+
+    /// R9.7: "What is <concept>?", classified and planned like any question.
+    pub fn lost_on(
+        &self,
+        request_id: &str,
+        series: &str,
+        lecture_id: &str,
+        segment_id: &str,
+        concept_id: &str,
+    ) -> Result<AskResult> {
+        let installed = self.installed(series)?;
+        let title = installed
+            .course
+            .graph
+            .get(concept_id)
+            .ok_or_else(|| err(ErrorKind::NotFound, "unknown concept"))?
+            .title
+            .clone();
+        let request = AskRequest {
+            request_id: request_id.to_string(),
+            series_id: series.to_string(),
+            lecture_id: lecture_id.to_string(),
+            segment_id: Some(segment_id.to_string()),
+            media_id: None,
+            media_time_s: None,
+            question_text: format!("What is {title}?"),
+        };
+        let (question_id, _) = self.record_question(&request, Some(concept_id))?;
+        let result = self.ask_result(series, &installed, &question_id)?;
+        self.record_exchange(
+            series,
+            lecture_id,
+            Some(segment_id),
+            "lost_me",
+            &title,
+            &result,
+        )?;
+        Ok(result)
+    }
+
+    /// Records one question, once per request id. `lost_on` names the concept; otherwise
+    /// it is detected from the text. Returns the question id and the cleaned text.
+    fn record_question(
+        &self,
+        request: &AskRequest,
+        lost_on: Option<&str>,
+    ) -> Result<(String, String)> {
         let series = request.series_id.as_str();
         let installed = self.installed(series)?;
         let course = &installed.course;
@@ -916,7 +1089,7 @@ impl Core {
                 "lecture_id": lecture_id, "segment_id": pin["segment_id"],
                 "media_id": pin["media_id"], "media_time_s": pin["media_time_s"],
             });
-            let question = json!({
+            let mut question = json!({
                 "question_id": id, "kind": "question", "series_id": series,
                 "request_id": key, "request_hash": hash, "lecture_id": lecture_id,
                 "context": context, "pin": pin, "question_text": text, "agent": "",
@@ -924,17 +1097,27 @@ impl Core {
                 "local": null, "tutor": null, "evidence": null, "gap_id": null, "op_refs": [],
                 "proposal_sig": null, "proposal_errors": null,
             });
-            let analysis = engine::analyze(
-                draft.course,
-                lecture_id,
-                request.segment_id.as_deref(),
-                &text,
-                &|c| reducer::evidence_mastery(&draft.state, c),
-            );
+            let mastery = |c: &str| reducer::evidence_mastery(&draft.state, c);
+            let segment_id = request.segment_id.as_deref();
+            let analysis = match lost_on {
+                Some(concept) => engine::analyze_chosen(
+                    draft.course,
+                    lecture_id,
+                    segment_id,
+                    concept,
+                    "definitional",
+                    &mastery,
+                ),
+                None => engine::analyze(draft.course, lecture_id, segment_id, &text, &mastery),
+            };
+            if lost_on.is_some() {
+                set(&mut question, "origin", "lost_me");
+            }
             draft.ask(question, &analysis);
             Ok(id)
         })?;
-        self.ask_result(series, &installed, &question_id)
+        self.touch_presence(series, lecture_id);
+        Ok((question_id, text))
     }
 
     pub fn choose_concept(
@@ -947,6 +1130,7 @@ impl Core {
         if !installed.course.graph.has(concept_id) {
             return Err(err(ErrorKind::NotFound, "unknown concept"));
         }
+        let mut changed = false;
         self.transact(series, &installed, |draft| {
             let q = &draft.state["questions"][question_id];
             if s(q, "kind") != Some("question") {
@@ -959,10 +1143,15 @@ impl Core {
             if !chosen {
                 draft.choose_concept(question_id, concept_id);
                 draft.touch();
+                changed = true;
             }
             Ok(())
         })?;
-        self.ask_result(series, &installed, question_id)
+        let result = self.ask_result(series, &installed, question_id)?;
+        if changed {
+            self.record_choice(series, &installed, &result, concept_id)?;
+        }
+        Ok(result)
     }
 
     // ------------------------------------------------------------ overlays
@@ -1108,6 +1297,7 @@ impl Core {
         });
         let _ = fs::remove_dir_all(&staging);
         inner.data.clear();
+        lock(&self.presence).clear();
         result
     }
 
@@ -1128,6 +1318,8 @@ impl Core {
         }
         remove_dir(self.layout.state_dir(series))?;
         remove_dir(self.layout.overlays_dir(series))?;
+        remove_dir(self.layout.conversations_dir(series))?;
+        lock(&self.presence).retain(|(s, _), _| s != series);
         let prefix = format!("{series}:");
         let mut predictions = self.predictions();
         obj(&mut predictions).retain(|k, _| !k.starts_with(&prefix));

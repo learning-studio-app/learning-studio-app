@@ -8,8 +8,8 @@ import '../review/review_page.dart';
 import '../review/review_session.dart';
 import '../settings/settings_page.dart';
 import '../study/study_page.dart';
+import '../today/today_page.dart';
 import '../widgets/controls.dart';
-import '../widgets/format.dart';
 import 'app_controller.dart';
 import 'context.dart';
 import 'shortcuts.dart';
@@ -76,6 +76,7 @@ class _AppShellState extends State<AppShell> {
       child: switch (route.screen) {
         Screen.library => const LibraryPage(),
         Screen.recovery => const RecoveryPage(),
+        Screen.today => const TodayPage(),
         Screen.course || Screen.lecture => const CoursePage(),
         Screen.study => StudyPage(controller: app.study!),
         Screen.review => const ReviewPage(),
@@ -102,6 +103,7 @@ class _AppShellState extends State<AppShell> {
               layout.rail &&
               !(study != null && (layout.short || study.focus));
           final primary = const {
+            Screen.today,
             Screen.course,
             Screen.lecture,
             Screen.review,
@@ -126,11 +128,7 @@ class _AppShellState extends State<AppShell> {
                             child: FocusTraversalGroup(child: content),
                           ),
                         ),
-                        if (bar) ...[
-                          if (app.overview?.resume != null)
-                            _ResumeBar(app: app),
-                          _BottomBar(app: app),
-                        ],
+                        if (bar) _BottomBar(app: app),
                       ],
                     ),
                   ),
@@ -145,6 +143,7 @@ class _AppShellState extends State<AppShell> {
 }
 
 const _destinations = [
+  (Screen.today, 'Today', Icons.wb_sunny_outlined),
   (Screen.course, 'Course', Icons.school_outlined),
   (Screen.review, 'Review', Icons.autorenew_outlined),
   (Screen.concepts, 'Concepts', Icons.hub_outlined),
@@ -158,7 +157,6 @@ class _NavItem extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.badge = 0,
-    this.semanticLabel,
   });
 
   final IconData icon;
@@ -167,7 +165,6 @@ class _NavItem extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final int badge;
-  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -177,8 +174,7 @@ class _NavItem extends StatelessWidget {
     return Tappable(
       onTap: onTap,
       selected: selected,
-      label:
-          '${semanticLabel ?? label}${badge > 0 ? ', $count to review' : ''}',
+      label: '$label${badge > 0 ? ', $count to review' : ''}',
       tooltip: showLabel ? null : label,
       alignment: Alignment.center,
       minHeight: 56,
@@ -269,48 +265,6 @@ class _BottomBar extends StatelessWidget {
   );
 }
 
-class _ResumeBar extends StatelessWidget {
-  const _ResumeBar({required this.app});
-  final AppController app;
-
-  @override
-  Widget build(BuildContext context) {
-    final point = app.overview!.resume!;
-    final text =
-        '${point.lectureId} · Step ${point.stepNumber} of '
-        '${point.stepCount} · ${mins(point.minutesLeft)} left';
-    return Container(
-      decoration: BoxDecoration(
-        color: context.colors.accentTint,
-        border: Border(top: BorderSide(color: context.colors.rule)),
-      ),
-      child: Tappable(
-        onTap: app.resume,
-        label: 'Resume $text',
-        minHeight: 56,
-        background: Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Icon(Icons.play_arrow_outlined, color: context.colors.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  text,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.label,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _Rail extends StatelessWidget {
   const _Rail({required this.app});
   final AppController app;
@@ -319,7 +273,6 @@ class _Rail extends StatelessWidget {
   Widget build(BuildContext context) {
     final layout = context.layout;
     final labels = layout.expanded && !layout.largeText;
-    final point = app.overview?.resume;
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -337,15 +290,6 @@ class _Rail extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: 8),
-                    if (point != null)
-                      _NavItem(
-                        icon: Icons.play_arrow_outlined,
-                        label: point.lectureId,
-                        semanticLabel: 'Resume lecture ${point.lectureId}',
-                        showLabel: true,
-                        selected: app.route.screen == Screen.study,
-                        onTap: app.resume,
-                      ),
                     for (final (screen, label, icon) in _destinations)
                       _NavItem(
                         icon: icon,

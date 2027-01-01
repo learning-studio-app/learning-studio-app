@@ -6,6 +6,7 @@ import '../theme/theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/inline.dart';
 import '../widgets/markdown/markdown_view.dart';
+import '../widgets/teacher_line.dart';
 import 'study_controller.dart';
 
 const _letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
@@ -46,8 +47,9 @@ class QuizQuestion extends StatelessWidget {
     super.key,
     required this.study,
     required this.quiz,
-    required this.number,
-    required this.total,
+    this.number = 1,
+    this.total = 1,
+    this.heading,
   });
 
   final StudyController study;
@@ -55,13 +57,19 @@ class QuizQuestion extends StatelessWidget {
   final int number;
   final int total;
 
+  /// Replaces "Check i of n".
+  final String? heading;
+
   @override
   Widget build(BuildContext context) {
     final state = study.quizState(quiz);
-    return QuizCard(
+    final closed = state.retrying
+        ? const <String>[]
+        : state.result?.closedGaps ?? const [];
+    final card = QuizCard(
       quiz: quiz,
       state: state,
-      heading: 'Check $number of $total',
+      heading: heading ?? 'Check $number of $total',
       changed: study.notify,
       onCheck: () => study.check(quiz),
       onRetry: () => study.retry(quiz),
@@ -73,6 +81,17 @@ class QuizQuestion extends StatelessWidget {
               .trim(),
         );
       },
+    );
+    if (closed.isEmpty) return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        card,
+        const SizedBox(height: 12),
+        // R22.5: said once, where the answer was given.
+        for (final title in closed)
+          TeacherLineView('That closes your gap on $title.'),
+      ],
     );
   }
 }

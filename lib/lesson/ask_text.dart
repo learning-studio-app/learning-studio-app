@@ -1,11 +1,16 @@
 import '../src/rust/api/types.dart';
 import '../widgets/marks.dart';
 
+/// R22.4: without a model the teacher never claims to have read free text.
+const unreadLine =
+    "I can't read free text without a model. I looked for course concepts in "
+    'your question and found none.';
+
 /// The verdict line of UX §6.3, as (bold concept, rest).
 (String?, String) verdictLine(AskResult result) {
   final c = result.classification;
   if (c == null || result.lowConfidence) {
-    return (null, "I couldn't match this to a concept in the course.");
+    return (null, unreadLine);
   }
   final title = c.concept.title;
   final relation = relationWords(c.relation, c.taughtIn);
@@ -21,9 +26,9 @@ import '../widgets/marks.dart';
     Severity.stretch => (
       title,
       ' is ahead of the course · taught in '
-          '${c.taughtIn ?? 'a later lecture'}.',
+          '${c.taughtIn ?? 'a later lesson'}.',
     ),
-    Severity.tangent => (title, " is outside this lecture's path."),
+    Severity.tangent => (title, " is outside this lesson's path."),
   };
 }
 
@@ -94,7 +99,7 @@ List<String> changeLines(AskResult result, String lectureId) {
   }
   if (overflow.isNotEmpty) {
     lines.add(
-      'This lecture already has 30 extra minutes. These are saved but not '
+      'This lesson already has 30 extra minutes. These are saved but not '
       'scheduled: ${_join(_phrases(overflow))}.',
     );
   }

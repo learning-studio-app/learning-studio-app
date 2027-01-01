@@ -25,6 +25,19 @@ fn extra_roots() -> Option<RootCerts> {
     (!certs.is_empty()).then(|| RootCerts::new_with_certs(&certs))
 }
 
+/// Bundled roots (plus `SSL_CERT_FILE`) over rustls with ring.
+pub(crate) fn tls_config() -> TlsConfig {
+    // Deprecated only for lacking post-quantum key exchange; aws-lc would add a C
+    // toolchain to every target.
+    #[allow(deprecated)]
+    let provider = rustls::crypto::ring::default_provider();
+    let mut tls = TlsConfig::builder().unversioned_rustls_crypto_provider(Arc::new(provider));
+    if let Some(roots) = extra_roots() {
+        tls = tls.root_certs(roots);
+    }
+    tls.build()
+}
+
 impl Http {
     pub fn new(base_url: &str) -> Http {
         let loopback =
@@ -39,15 +52,7 @@ impl Http {
         if loopback {
             config = config.proxy(None);
         }
-        // Deprecated only for lacking post-quantum key exchange; aws-lc would add a C
-        // toolchain to every target.
-        #[allow(deprecated)]
-        let provider = rustls::crypto::ring::default_provider();
-        let mut tls = TlsConfig::builder().unversioned_rustls_crypto_provider(Arc::new(provider));
-        if let Some(roots) = extra_roots() {
-            tls = tls.root_certs(roots);
-        }
-        config = config.tls_config(tls.build());
+        config = config.tls_config(tls_config());
         Http {
             agent: config.build().into(),
         }

@@ -1,0 +1,168 @@
+#!/usr/bin/env node
+// A stand-in model server speaking Anthropic Messages and OpenAI-compatible Chat
+// Completions. The model name picks the script. No dependencies. See README.md.
+
+import { appendFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const arg = (name, fallback) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 ? process.argv[i + 1] : fallback;
+};
+const port = Number(arg('port', 11434));
+const host = arg('host', '127.0.0.1');
+const log = arg('log', join(tmpdir(), 'mock_provider.log'));
+const delay = Number(arg('delay', 5000));
+
+const TEXT = 'A Jacobian collects every partial derivative: row i, column j holds ∂fᵢ/∂xⱼ. '
+  + 'Multiply a row vector uᵀ by it and you get the **vector–Jacobian product** uᵀ·J.';
+
+// model name -> script
+const SCRIPTS = {
+  'normal': {},
+  'slow-first-token': { firstToken: delay },
+  'slow-stream': { perChunk: 400 },
+  'drop': { drop: true },
+  'refusal': { ends: 'refusal' },
+  'max-tokens': { ends: 'max_tokens' },
+  'concept': { tail: '\n\n@@concept math.partial_derivatives' },
+  'check': { tail: '\n\n@@check L01.Q03' },
+  'step': { tail: '\n\n@@step L01.S07' },
+  'all-directives': {
+    tail: '\n\n@@concept math.partial_derivatives\n@@check L01.Q03\n@@step L01.S07',
+  },
+  'malformed-directive': { tail: '\n\n@@concept\n@@ check L01.Q03\n@@step L01.S07 now' },
+  'unknown-directive': { tail: '\n\n@@grade correct\n@@mastery 1.0' },
+  'unknown-id': { tail: '\n\n@@concept math.no_such_concept\n@@check L99.Q99' },
+  'error-401': { status: 401 },
+  'error-404': { status: 404 },
+  'error-429': { status: 429 },
+  'error-500': { status: 500 },
+};
+
+const ERRORS = {
+  401: ['authentication_error', 'invalid_api_key', 'Invalid API key.'],
+  404: ['not_found_error', 'model_not_found', 'Model not found.'],
+  429: ['rate_limit_error', 'rate_limit_exceeded', 'Rate limited.'],
+  500: ['api_error', 'server_error', 'Something failed.'],
+};
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function send(res, status, value) {
+  res.writeHead(status, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(value));
+}
+
+function fail(res, status, claude) {
+  const [type, code, message] = ERRORS[status];
+  send(res, status, claude
+    ? { type: 'error', error: { type, message } }
+    : { error: { type, code, message } });
+}
+
+// Small pieces, so that directive lines and characters arrive split.
+const pieces = (text) => Array.from(text).reduce((out, c, i) => {
+  if (i % 5 === 0) out.push('');
+  out[out.length - 1] += c;
+  return out;
+}, []);
+
+async function reply(res, claude, model, script) {
+  const text = TEXT + (script.tail ?? '');
+  const ends = script.ends ?? 'end';
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+  res.flushHeaders();
+  const emit = (data, event) => {
+    if (!res.destroyed) {
+      res.write(`${event ? `event: ${event}\n` : ''}data: ${JSON.stringify(data)}\n\n`);
+    }
+  };
+  const named = (data) => emit(data, data.type);
+  const chunk = (delta, finish = null) =>
+    emit({ model, choices: [{ index: 0, delta, finish_reason: finish }] });
+
+  for (let waited = 0; waited < (script.firstToken ?? 0) && !res.destroyed; waited += 500) {
+    res.write(': keepalive\n\n');
+    await sleep(500);
+  }
+  if (claude) {
+    named({ type: 'message_start', message: { model, usage: { input_tokens: 120, output_tokens: 1 } } });
+    named({ type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } });
+    named({ type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: 'not shown' } });
+    named({ type: 'content_block_stop', index: 0 });
+    named({ type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } });
+  } else {
+    chunk({ role: 'assistant', content: '' });
+  }
+  const all = pieces(text);
+  for (const [i, piece] of all.entries()) {
+    if (res.destroyed) return;
+    if (script.drop && i === Math.floor(all.length / 2)) {
+      res.destroy();
+      return;
+    }
+    if (claude) {
+      named({ type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: piece } });
+    } else {
+      chunk({ content: piece });
+    }
+    await sleep(script.perChunk ?? 20);
+  }
+  if (claude) {
+    named({ type: 'content_block_stop', index: 1 });
+    const stop = { end: 'end_turn', refusal: 'refusal', max_tokens: 'max_tokens' }[ends];
+    named({ type: 'message_delta', delta: { stop_reason: stop }, usage: { output_tokens: 48 } });
+    named({ type: 'message_stop' });
+  } else {
+    chunk({}, { end: 'stop', refusal: 'content_filter', max_tokens: 'length' }[ends]);
+    emit({ model, choices: [], usage: { prompt_tokens: 120, completion_tokens: 48 } });
+    if (!res.destroyed) res.write('data: [DONE]\n\n');
+  }
+  res.end();
+}
+
+const server = createServer((req, res) => {
+  const path = new URL(req.url, 'http://mock').pathname.replace(/\/+$/, '');
+  const claude = 'anthropic-version' in req.headers;
+  const key = (req.headers['x-api-key'] ?? req.headers.authorization?.replace(/^Bearer /i, '') ?? '').trim();
+  const chunks = [];
+  req.on('data', (c) => chunks.push(c));
+  req.on('end', () => {
+    let body = Buffer.concat(chunks).toString('utf8');
+    // Headers are never logged, and the key is cut from the rest.
+    const scrub = (s) => (key ? s.replaceAll(key, '***') : s);
+    appendFileSync(log, `${new Date().toISOString()} ${req.method} ${scrub(path)} ${scrub(body)}\n`);
+
+    if (key === 'bad-key') return fail(res, 401, claude);
+    if (req.method === 'GET' && path.endsWith('/models')) {
+      const ids = Object.keys(SCRIPTS);
+      return send(res, 200, claude
+        ? { data: ids.map((id) => ({ type: 'model', id, display_name: `Mock ${id}` })), has_more: false }
+        : { object: 'list', data: ids.map((id) => ({ object: 'model', id })) });
+    }
+    const chat = path.endsWith('/chat/completions');
+    if (req.method !== 'POST' || !(chat || path.endsWith('/messages'))) {
+      return send(res, 404, { error: { message: 'No such path.' } });
+    }
+    try {
+      body = JSON.parse(body);
+    } catch {
+      return send(res, 400, { error: { message: 'Not JSON.' } });
+    }
+    const script = SCRIPTS[body.model];
+    if (!script) return fail(res, 404, !chat);
+    if (script.status) return fail(res, script.status, !chat);
+    reply(res, !chat, body.model, script);
+  });
+});
+
+server.on('error', (e) => {
+  console.error(`mock_provider: ${e.message} (is Ollama already on this port? use --port)`);
+  process.exit(1);
+});
+server.listen(port, host, () => {
+  console.log(`mock_provider on http://${host}:${server.address().port}  requests logged to ${log}`);
+});

@@ -3,6 +3,9 @@
 //! Every call except `open` runs on a worker thread. Mutations are serialised inside the core
 //! and are on disk when the call returns; the shell re-reads the views it shows afterwards.
 
+// The provider calls are still stubs; remove once they are implemented.
+#![allow(unused_variables)]
+
 use super::types::*;
 use crate::app::Core;
 use crate::frb_generated::StreamSink;
@@ -298,10 +301,10 @@ impl Studio {
     // ------------------------------------------------------------ the teacher
 
     pub fn today(&self, series_id: String) -> Result<TodayView> {
-        todo!()
+        self.core.today(&series_id)
     }
     pub fn recap_facts(&self, series_id: String, lecture_id: String) -> Result<RecapFacts> {
-        todo!()
+        self.core.recap_facts(&series_id, &lecture_id)
     }
     pub fn rate_prediction(
         &self,
@@ -310,7 +313,8 @@ impl Studio {
         segment_id: String,
         rating: SelfRating,
     ) -> Result<PredictionView> {
-        todo!()
+        self.core
+            .rate_prediction(&series_id, &lecture_id, &segment_id, rating)
     }
     /// Concepts "That lost me" offers on this step, shakiest first; at most four (R22.3).
     pub fn lost_candidates(
@@ -319,7 +323,8 @@ impl Studio {
         lecture_id: String,
         segment_id: String,
     ) -> Result<Vec<ConceptRow>> {
-        todo!()
+        self.core
+            .lost_candidates(&series_id, &lecture_id, &segment_id)
     }
     /// The learner said this concept is the shaky one. Records and plans like a question.
     pub fn lost_on(
@@ -330,7 +335,13 @@ impl Studio {
         segment_id: String,
         concept_id: String,
     ) -> Result<AskResult> {
-        todo!()
+        self.core.lost_on(
+            &request_id,
+            &series_id,
+            &lecture_id,
+            &segment_id,
+            &concept_id,
+        )
     }
     /// A page's conversation, oldest first. `ask`, `lost_on`, `choose_concept` and model turns
     /// append to it themselves. `page_id` is a segment id or stop id.
@@ -340,17 +351,17 @@ impl Studio {
         lecture_id: String,
         page_id: String,
     ) -> Result<Vec<ThreadMessage>> {
-        todo!()
+        self.core.thread(&series_id, &lecture_id, &page_id)
     }
     pub fn lesson_transcript(
         &self,
         series_id: String,
         lecture_id: String,
     ) -> Result<Vec<ThreadMessage>> {
-        todo!()
+        self.core.lesson_transcript(&series_id, &lecture_id)
     }
     pub fn clear_conversation(&self, series_id: String, lecture_id: String) -> Result<()> {
-        todo!()
+        self.core.clear_conversation(&series_id, &lecture_id)
     }
 
     // ------------------------------------------------------------ model providers
@@ -358,7 +369,7 @@ impl Studio {
     /// Where a server address points, or `Invalid` when R17.3 refuses it.
     #[frb(sync)]
     pub fn host_class(&self, base_url: String) -> Result<HostClass> {
-        todo!()
+        crate::providers::host_class(&base_url)
     }
     pub fn list_models(
         &self,
@@ -366,14 +377,14 @@ impl Studio {
         base_url: String,
         api_key: Option<String>,
     ) -> Result<Vec<ModelInfo>> {
-        todo!()
+        crate::providers::list_models(kind, &base_url, api_key)
     }
     pub fn test_provider(
         &self,
         profile: ProviderProfile,
         api_key: Option<String>,
     ) -> Result<ProviderTest> {
-        todo!()
+        crate::providers::test_provider(&profile, api_key)
     }
     /// Runs one model turn with the active provider. Closes the stream after the final event;
     /// failures arrive as `TurnEvent::Failed`, never as a stream error.
@@ -393,8 +404,14 @@ impl Studio {
     pub fn retry_model(&self) {
         todo!()
     }
+    /// Nothing is counted until model turns exist.
+    #[allow(unused_variables)]
     pub fn lesson_usage(&self, series_id: String, lecture_id: String) -> Result<LessonUsage> {
-        todo!()
+        Ok(LessonUsage {
+            replies: 0,
+            input_tokens: 0,
+            output_tokens: 0,
+        })
     }
 
     // ------------------------------------------------------------ tutor

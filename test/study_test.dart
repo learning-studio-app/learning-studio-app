@@ -1,12 +1,14 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
+import 'package:learning_studio/lesson/reply_field.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/study/study_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fake/fake_studio.dart';
 import 'helpers.dart';
+import 'lesson_helpers.dart';
 
 const keyIdea = 'Forward mode needs n =';
 
@@ -16,12 +18,15 @@ void main() {
   testWidgets('R7: gated content is absent until commit', (tester) async {
     final h = await pumpApp(tester);
     await h.study(8);
-    expect(find.text('Predict first'), findsOneWidget);
+    expect(find.text('Commit and reveal'), findsOneWidget);
     expect(containing(keyIdea), findsNothing);
     expect(containing('Watch once, then replay'), findsNothing);
     expect(find.bySemanticsLabel(RegExp(keyIdea)), findsNothing);
 
-    await tester.enterText(find.byType(TextField), 'Many passes');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Your prediction'),
+      'Many passes',
+    );
     await h.settle();
     await h.tap('Commit and reveal');
     expect(containing(keyIdea), findsOneWidget);
@@ -37,7 +42,7 @@ void main() {
   testWidgets('R7: skipping reveals and stays revealed', (tester) async {
     final h = await pumpApp(tester);
     await h.study(8);
-    await h.tap('Skip and show');
+    await h.quick('Just show me');
     expect(find.text('Skipped prediction'), findsOneWidget);
     await h.study(9);
     await h.study(8);
@@ -47,11 +52,8 @@ void main() {
   testWidgets('J2: ask what a Jacobian is, do the review', (tester) async {
     final h = await pumpApp(tester, size: laptop);
     await h.study(9);
-    await h.tap('Ask about this');
-    await tester.enterText(find.byType(TextField), 'what is a Jacobian?');
-    await h.settle();
-    await h.tap('Ask');
-    expect(containing('· gap · reviewed in this lecture'), findsOneWidget);
+    await h.reply('what is a Jacobian?');
+    expect(containing('· gap · reviewed in this lesson'), findsOneWidget);
     expect(find.text('Short explanation'), findsOneWidget);
     expect(
       find.text('Added after this step: a 4 min bridge and 2 checks (+6 min).'),
@@ -76,18 +78,15 @@ void main() {
     expect(find.text('Review complete ✓'), findsOneWidget);
   });
 
-  testWidgets('the Next button turns into Review before a stop', (
+  testWidgets('the move-on reply turns into Review before a stop', (
     tester,
   ) async {
     final h = await pumpApp(tester);
     await h.study(9);
-    await h.tap('Ask about this');
-    await tester.enterText(find.byType(TextField), 'what is a jacobian');
-    await h.settle();
-    await h.tap('Ask');
+    await h.reply('what is a jacobian');
     await h.tap('Keep reading');
     await h.tap('Review · 6 min');
-    await h.tap('Not needed');
+    await h.quick('Not needed');
     expect(
       find.text(
         'Remove this review? It will not be suggested again for this '
@@ -102,8 +101,9 @@ void main() {
   testWidgets('R19.1: the draft survives class changes', (tester) async {
     final h = await pumpApp(tester);
     await h.study(9);
-    await h.tap('Ask about this');
-    await tester.enterText(find.byType(TextField), 'half a question');
+    await tester.enterText(find.byKey(replyFieldKey), 'half a question');
+    await h.settle();
+    h.app.study!.openAsk();
     await h.settle();
     for (final size in [tablet, laptop, const Size(700, 380), phone]) {
       await h.resize(size);
@@ -114,8 +114,9 @@ void main() {
         reason: '$size',
       );
     }
-    await h.tapLabel('Close Ask');
-    await h.tap('Ask about this');
+    await h.tapLabel('Close conversation');
+    h.app.study!.openAsk();
+    await h.settle();
     expect(find.widgetWithText(TextField, 'half a question'), findsOneWidget);
   });
 
@@ -124,7 +125,10 @@ void main() {
   ) async {
     final h = await pumpApp(tester);
     await h.study(8);
-    await tester.enterText(find.byType(TextField), 'kept');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Your prediction'),
+      'kept',
+    );
     await h.resize(laptop);
     expect(find.widgetWithText(TextField, 'kept'), findsOneWidget);
 
@@ -167,32 +171,34 @@ void main() {
     expect(find.text('✓ Correct'), findsOneWidget);
     expect(find.text('Why'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
-    // Choices are locked and Next still works.
+    // Choices are locked and moving on still works.
     await h.tap('4');
     expect(find.text('✓ Correct'), findsOneWidget);
-    await h.tap('Next');
+    // One of the two checks is still open.
+    await h.tap('Skip checks');
     expect(h.app.study!.anchorStep.number, 6);
   });
 
-  testWidgets('R4.4: Next marks passive steps done, quizzes need answers', (
-    tester,
-  ) async {
-    final h = await pumpApp(tester);
-    await h.study(1);
-    await h.tap('Next');
-    expect(h.studio.done, contains('L01.S01'));
-    await h.study(5);
-    await h.tap('Next');
-    expect(h.studio.done, isNot(contains('L01.S05')));
-    await h.study(5);
-    final study = h.app.study!;
-    for (final quiz in study.anchorStep.quizzes) {
-      study.quizState(quiz).selected = 0;
-      await study.check(quiz);
-      await h.settle();
-    }
-    expect(h.studio.done, contains('L01.S05'));
-  });
+  testWidgets(
+    'R4.4: moving on marks passive steps done, quizzes need answers',
+    (tester) async {
+      final h = await pumpApp(tester);
+      await h.study(1);
+      await h.tap('Continue');
+      expect(h.studio.done, contains('L01.S01'));
+      await h.study(5);
+      await h.tap('Skip checks');
+      expect(h.studio.done, isNot(contains('L01.S05')));
+      await h.study(5);
+      final study = h.app.study!;
+      for (final quiz in study.anchorStep.quizzes) {
+        study.quizState(quiz).selected = 0;
+        await study.check(quiz);
+        await h.settle();
+      }
+      expect(h.studio.done, contains('L01.S05'));
+    },
+  );
 
   testWidgets('R8: compact shows the note, expanded the commands', (
     tester,
@@ -234,7 +240,7 @@ void main() {
       final h = await pumpApp(tester);
       h.studio.offline = true;
       await h.study(8);
-      await h.tap('Skip and show');
+      await h.quick('Just show me');
       expect(find.text('Not downloaded'), findsOneWidget);
       expect(containing('Connect once to download'), findsOneWidget);
       expect(containing('A function from ℝⁿ to ℝᵐ'), findsOneWidget);
@@ -263,7 +269,7 @@ void main() {
       h.playerFails = true;
       h.studio.mediaCached.add('L01.M1');
       await h.study(8);
-      await h.tap('Skip and show');
+      await h.quick('Just show me');
       expect(containing('This animation cannot play here.'), findsOneWidget);
       expect(containing('When a neural network maps'), findsOneWidget);
     });
@@ -275,7 +281,7 @@ void main() {
     final h = await pumpApp(tester, size: laptop);
     h.studio.mediaCached.add('L01.M1');
     await h.study(8);
-    await h.tap('Skip and show');
+    await h.quick('Just show me');
     final player = h.players.single;
     expect(player.playing, isFalse);
     FocusManager.instance.primaryFocus?.unfocus();
@@ -304,15 +310,18 @@ void main() {
     expect(find.text('✓ Correct'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyO);
     await h.settle();
-    expect(find.text('Lecture details'), findsNothing);
+    expect(find.text('Lesson details'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.slash);
     await h.settle();
-    expect(find.text('What is unclear?'), findsOneWidget);
+    expect(h.app.study!.replyFocus.hasFocus, isTrue);
+    expect(find.text('Step 6 · conversation'), findsNothing);
+    expect(find.textContaining('· conversation'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await h.settle();
-    expect(find.text('What is unclear?'), findsNothing);
+    expect(find.textContaining('· conversation'), findsNothing);
+    expect(h.app.study!.replyFocus.hasFocus, isFalse);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit4);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await h.settle();
     expect(h.app.route.screen, Screen.concepts);
@@ -335,7 +344,7 @@ void main() {
   testWidgets('R16: add, count, edit and delete a note', (tester) async {
     final h = await pumpApp(tester);
     await h.study(9);
-    await tester.tap(find.byTooltip('Lecture menu'));
+    await tester.tap(find.byTooltip('Lesson menu'));
     await h.settle();
     await h.tap('Add note');
     await tester.enterText(find.byType(TextField).last, 'Rows are outputs');
@@ -355,15 +364,15 @@ void main() {
     final h = await pumpApp(tester);
     h.studio.failOpenLecture = true;
     await h.study(1);
-    expect(h.app.route.screen, Screen.course);
+    expect(h.app.route.screen, Screen.today);
     expect(find.text('Lecture L01 could not be opened.'), findsOneWidget);
   });
 
-  testWidgets('R4.8: finishing returns to the course', (tester) async {
+  testWidgets('R4.8: finishing returns to Today', (tester) async {
     final h = await pumpApp(tester);
     await h.study(27);
-    await h.tap('Finish lecture');
-    expect(h.app.route.screen, Screen.course);
+    await h.tap('Finish lesson');
+    expect(h.app.route.screen, Screen.today);
     expect(h.app.highlightLecture, 'L02');
   });
 

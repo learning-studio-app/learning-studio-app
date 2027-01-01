@@ -13,8 +13,9 @@ Future<void> walk(Harness h) async {
   for (var i = 1; i <= 27; i++) {
     expect(study.anchorStep.number, i);
     expect(find.byType(StepContent), findsOneWidget);
-    if (find.text('Skip and show').evaluate().isNotEmpty) {
-      await h.tap('Skip and show');
+    if (study.anchorStep.prediction?.status == PredictionStatus.open) {
+      await study.resolveGate(study.anchorStep, skip: true);
+      await h.settle();
     }
     // Down to the end, so that everything is laid out.
     final scroll = find
@@ -25,7 +26,7 @@ Future<void> walk(Harness h) async {
     await study.next();
     await h.settle();
   }
-  expect(h.app.route.screen, Screen.course);
+  expect(h.app.route.screen, Screen.today);
 }
 
 Future<void> tour(Harness h) async {
@@ -48,6 +49,7 @@ Future<void> tour(Harness h) async {
   h.studio.dueQuizIds = ['L01.Q01'];
   await h.app.refresh();
   for (final (screen, id) in [
+    (Screen.today, null),
     (Screen.course, null),
     (Screen.lecture, 'L01'),
     (Screen.review, null),

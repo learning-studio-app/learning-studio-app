@@ -15,12 +15,16 @@ class Loader<T> extends StatefulWidget {
     required this.version,
     required this.load,
     required this.builder,
+    this.errorBuilder,
   });
 
   final Object id;
   final int version;
   final Future<T> Function() load;
   final Widget Function(BuildContext context, T data) builder;
+
+  /// Shown instead of the default line when nothing could be read.
+  final WidgetBuilder? errorBuilder;
 
   @override
   State<Loader<T>> createState() => _LoaderState<T>();
@@ -87,6 +91,7 @@ class _LoaderState<T> extends State<Loader<T>> {
   @override
   Widget build(BuildContext context) {
     if (_error != null && !_has) {
+      if (widget.errorBuilder case final build?) return build(context);
       return Padding(
         padding: const EdgeInsets.all(32),
         child: Text('This could not be loaded.', style: context.text.label),

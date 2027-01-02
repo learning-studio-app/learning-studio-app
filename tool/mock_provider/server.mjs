@@ -120,6 +120,54 @@ L(w) &= \frac{1}{N} \sum_{i=1}^{N} \left( y_i - \operatorname{softmax}(W x_i + b
 
 Broken: $\frac{a$ and refused: $\def\a{b}$. Never closed: $x`;
 
+// Figures (R33.2): one of each that is sound, after one that breaks each limit. The app
+// shows the three sound ones and nothing for the rest.
+const plot = {
+  card: 'Plot', title: 'Two squashing functions', x_label: 'x', x: [-4, 4],
+  series: [{ label: 'tanh', expr: 'tanh(x)' }, { label: 'sigmoid', expr: 'sigmoid(x)' }],
+  marks: [{ x: 0, label: 'middle' }], alt: 'Both rise from a floor towards 1.',
+};
+const diagram = {
+  card: 'Diagram', title: 'Reading text', layout: 'flow',
+  nodes: ['Text', 'Tokeniser', 'Tokens', 'Embedding', 'Positions', 'Sum', 'Attention',
+    'Add and norm', 'Feed forward', 'Logits'].map((label, i) => ({ id: `n${i}`, label })),
+  edges: [[0, 1], [1, 2], [2, 3], [2, 4], [3, 5], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9],
+    [7, 9]].map(([a, b]) => ({ from: `n${a}`, to: `n${b}` })),
+  alt: 'Text becomes tokens, then vectors, then scores for the next token.',
+};
+const grid = {
+  card: 'Grid', title: 'Attention weights', columns: ['query', 'the', 'cat', 'sat', 'down'],
+  rows: [['the', 0.7, 0.1, 0.1, 0.1], ['cat', 0.2, 0.6, 0.1, 0.1], ['sat', 0.1, 0.5, 0.3, 0.1]],
+  highlight: [[0, 1], [1, 2], [2, 2]], alt: 'Each word attends most to one other word.',
+};
+const many = (n, item) => Array.from({ length: n }, (_, i) => item(i));
+const long = (n) => 'w'.repeat(n);
+const line = (series) => ({ ...plot, marks: [], series: [series] });
+const broken = [
+  line({ label: 'unknown name', expr: 'softplus(x)' }),
+  line({ label: 'too deep', expr: `${'('.repeat(33)}x${')'.repeat(33)}` }),
+  line({ label: 'too long', expr: `${'x+'.repeat(100)}x` }),
+  line({ label: 'a pole', expr: '1/x' }),
+  line({ label: 'not finite', expr: 'log(x)' }),
+  line({ label: '201 points', points: many(201, (i) => [i / 100, 1]) }),
+  line({ label: long(41), expr: 'x' }),
+  { ...plot, series: many(5, () => ({ label: 'x', expr: 'x' })) },
+  { ...plot, marks: many(7, () => ({ x: 1, label: 'm' })) },
+  { ...plot, alt: undefined },
+  { ...plot, alt: long(201) },
+  { ...plot, title: long(81) },
+  { ...plot, x: [1, 1] },
+  { ...diagram, nodes: many(13, (i) => ({ id: `n${i}`, label: 'N' })) },
+  { ...diagram, nodes: diagram.nodes.slice(0, 1), edges: [] },
+  { ...diagram, edges: many(21, () => ({ from: 'n0', to: 'n1' })) },
+  { ...diagram, edges: [{ from: 'n0', to: 'nowhere' }] },
+  { ...grid, columns: many(9, () => 'c'), rows: [many(9, () => 1)], highlight: [] },
+  { ...grid, rows: many(13, () => many(5, () => 1)) },
+  { ...grid, rows: [['short']], highlight: [] },
+  { ...grid, highlight: [[3, 0]] },
+];
+const figures = () => 'Three figures follow.' + a2ui(...broken, plot, diagram, grid);
+
 // model name -> script
 const SCRIPTS = {
   'normal': {},
@@ -127,6 +175,7 @@ const SCRIPTS = {
   'pages': { say: pages },
   'paper': { say: paper },
   'maths': { say: () => MATHS, perChunk: 80 },
+  'figures': { say: figures, perChunk: 1 },
   'ids': { say: ids },
   'paper-999': { say: beyond },
   'hostile': { say: () => HOSTILE },

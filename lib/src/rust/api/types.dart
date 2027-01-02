@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -450,6 +450,11 @@ sealed class Card with _$Card {
     required String code,
     String? caption,
   }) = Card_Code;
+
+  /// A line chart (R33.2).
+  const factory Card.plot({required PlotFigure figure}) = Card_Plot;
+  const factory Card.diagram({required DiagramFigure figure}) = Card_Diagram;
+  const factory Card.grid({required GridFigure figure}) = Card_Grid;
 
   /// The on-device result; `plan_updated` when it follows a model's suggestion.
   const factory Card.result({required AskResult result, bool? planUpdated}) =
@@ -1019,6 +1024,122 @@ class DeviceCode {
           intervalSeconds == other.intervalSeconds;
 }
 
+class DiagramEdge {
+  final String from;
+  final String to;
+  final String? label;
+
+  /// It closes a loop: it runs against the layers.
+  final bool back;
+
+  const DiagramEdge({
+    required this.from,
+    required this.to,
+    this.label,
+    required this.back,
+  });
+
+  @override
+  int get hashCode =>
+      from.hashCode ^ to.hashCode ^ label.hashCode ^ back.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiagramEdge &&
+          runtimeType == other.runtimeType &&
+          from == other.from &&
+          to == other.to &&
+          label == other.label &&
+          back == other.back;
+}
+
+class DiagramFigure {
+  final String title;
+  final DiagramLayout layout;
+  final List<DiagramNode> nodes;
+  final List<DiagramEdge> edges;
+  final String alt;
+
+  /// "5 parts".
+  final String summary;
+
+  /// "Tokens goes to Embedding", in the order of the edges.
+  final List<String> sentences;
+
+  const DiagramFigure({
+    required this.title,
+    required this.layout,
+    required this.nodes,
+    required this.edges,
+    required this.alt,
+    required this.summary,
+    required this.sentences,
+  });
+
+  @override
+  int get hashCode =>
+      title.hashCode ^
+      layout.hashCode ^
+      nodes.hashCode ^
+      edges.hashCode ^
+      alt.hashCode ^
+      summary.hashCode ^
+      sentences.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiagramFigure &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          layout == other.layout &&
+          nodes == other.nodes &&
+          edges == other.edges &&
+          alt == other.alt &&
+          summary == other.summary &&
+          sentences == other.sentences;
+}
+
+enum DiagramLayout {
+  /// Left to right, or top to bottom when narrow.
+  flow,
+  tree,
+  layers,
+}
+
+class DiagramNode {
+  final String id;
+  final String label;
+
+  /// 0-based, along the direction of the arrows.
+  final int layer;
+
+  /// 0-based, across it.
+  final int order;
+
+  const DiagramNode({
+    required this.id,
+    required this.label,
+    required this.layer,
+    required this.order,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ label.hashCode ^ layer.hashCode ^ order.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiagramNode &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          label == other.label &&
+          layer == other.layer &&
+          order == other.order;
+}
+
 /// Progress of an install or media download. The stream closes after `done` is true, or
 /// with an error.
 class DownloadProgress {
@@ -1278,6 +1399,27 @@ enum FailureKind {
   server,
 }
 
+/// What **Show the numbers** shows.
+class FigureTable {
+  final List<String> columns;
+
+  /// A cell is empty where a line has no value.
+  final List<List<String>> rows;
+
+  const FigureTable({required this.columns, required this.rows});
+
+  @override
+  int get hashCode => columns.hashCode ^ rows.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FigureTable &&
+          runtimeType == other.runtimeType &&
+          columns == other.columns &&
+          rows == other.rows;
+}
+
 /// Where one paper's or picture's file stands on this device.
 enum FileState {
   /// Here, and the repository holds it.
@@ -1391,6 +1533,25 @@ enum FirstSync {
 /// What the learner said, or has shown, about a subject.
 enum FluencyLevel { unsaid, new_, met, uses, teaches }
 
+/// A named number of a formula, as a slider sets it.
+class FormulaParam {
+  final String name;
+  final double value;
+
+  const FormulaParam({required this.name, required this.value});
+
+  @override
+  int get hashCode => name.hashCode ^ value.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FormulaParam &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          value == other.value;
+}
+
 class GapOp {
   final String opId;
   final String lectureId;
@@ -1481,6 +1642,65 @@ class GapView {
           ops == other.ops &&
           openedAt == other.openedAt &&
           resolvedAt == other.resolvedAt;
+}
+
+class GridCell {
+  final int row;
+  final int col;
+
+  const GridCell({required this.row, required this.col});
+
+  @override
+  int get hashCode => row.hashCode ^ col.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GridCell &&
+          runtimeType == other.runtimeType &&
+          row == other.row &&
+          col == other.col;
+}
+
+class GridFigure {
+  final String title;
+  final List<String> columns;
+  final List<List<String>> rows;
+  final List<GridCell> highlight;
+  final String alt;
+
+  /// "Table, 3 rows, 4 columns".
+  final String summary;
+
+  const GridFigure({
+    required this.title,
+    required this.columns,
+    required this.rows,
+    required this.highlight,
+    required this.alt,
+    required this.summary,
+  });
+
+  @override
+  int get hashCode =>
+      title.hashCode ^
+      columns.hashCode ^
+      rows.hashCode ^
+      highlight.hashCode ^
+      alt.hashCode ^
+      summary.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GridFigure &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          columns == other.columns &&
+          rows == other.rows &&
+          highlight == other.highlight &&
+          alt == other.alt &&
+          summary == other.summary;
 }
 
 /// The kinds of help the teacher keeps count of.
@@ -3515,6 +3735,147 @@ class PhaseView {
 
 enum PlanWhen { tomorrow, inThreeDays, notSure }
 
+class PlotFigure {
+  final String title;
+
+  /// Empty when the figure names none.
+  final String xLabel;
+  final String yLabel;
+  final double xMin;
+  final double xMax;
+  final double yMin;
+  final double yMax;
+
+  /// At most five each, inside the ranges.
+  final Float64List xTicks;
+  final Float64List yTicks;
+  final List<PlotSeries> series;
+  final List<PlotMark> marks;
+  final String alt;
+
+  /// "Line chart, 2 lines, x from −3 to 3", for a screen reader after `alt`.
+  final String summary;
+  final FigureTable table;
+
+  const PlotFigure({
+    required this.title,
+    required this.xLabel,
+    required this.yLabel,
+    required this.xMin,
+    required this.xMax,
+    required this.yMin,
+    required this.yMax,
+    required this.xTicks,
+    required this.yTicks,
+    required this.series,
+    required this.marks,
+    required this.alt,
+    required this.summary,
+    required this.table,
+  });
+
+  @override
+  int get hashCode =>
+      title.hashCode ^
+      xLabel.hashCode ^
+      yLabel.hashCode ^
+      xMin.hashCode ^
+      xMax.hashCode ^
+      yMin.hashCode ^
+      yMax.hashCode ^
+      xTicks.hashCode ^
+      yTicks.hashCode ^
+      series.hashCode ^
+      marks.hashCode ^
+      alt.hashCode ^
+      summary.hashCode ^
+      table.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlotFigure &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          xLabel == other.xLabel &&
+          yLabel == other.yLabel &&
+          xMin == other.xMin &&
+          xMax == other.xMax &&
+          yMin == other.yMin &&
+          yMax == other.yMax &&
+          xTicks == other.xTicks &&
+          yTicks == other.yTicks &&
+          series == other.series &&
+          marks == other.marks &&
+          alt == other.alt &&
+          summary == other.summary &&
+          table == other.table;
+}
+
+class PlotMark {
+  final double x;
+
+  /// On the first line, where it has a value there.
+  final double? y;
+  final String label;
+
+  const PlotMark({required this.x, this.y, required this.label});
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode ^ label.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlotMark &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          label == other.label;
+}
+
+class PlotPoint {
+  final double x;
+  final double y;
+
+  const PlotPoint({required this.x, required this.y});
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlotPoint &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y;
+}
+
+class PlotSeries {
+  final String label;
+
+  /// The formula, when the line is one.
+  final String? expr;
+
+  /// By rising x: 200 for a formula, else the data's own.
+  final List<PlotPoint> points;
+
+  const PlotSeries({required this.label, this.expr, required this.points});
+
+  @override
+  int get hashCode => label.hashCode ^ expr.hashCode ^ points.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlotSeries &&
+          runtimeType == other.runtimeType &&
+          label == other.label &&
+          expr == other.expr &&
+          points == other.points;
+}
+
 enum PredictionStatus { open, committed, skipped }
 
 class PredictionView {
@@ -4393,6 +4754,9 @@ class StepView {
   /// Teacher messages in this page's conversation; the learner's own are not replies.
   final int replyCount;
 
+  /// The figures the course put on this step (R33.2): `Plot`, `Diagram` and `Grid` cards.
+  final List<Card> figures;
+
   const StepView({
     required this.segmentId,
     required this.number,
@@ -4415,6 +4779,7 @@ class StepView {
     required this.noteCount,
     this.opening,
     required this.replyCount,
+    this.figures = const [],
   });
 
   @override
@@ -4439,7 +4804,8 @@ class StepView {
       concepts.hashCode ^
       noteCount.hashCode ^
       opening.hashCode ^
-      replyCount.hashCode;
+      replyCount.hashCode ^
+      figures.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -4466,7 +4832,8 @@ class StepView {
           concepts == other.concepts &&
           noteCount == other.noteCount &&
           opening == other.opening &&
-          replyCount == other.replyCount;
+          replyCount == other.replyCount &&
+          figures == other.figures;
 }
 
 enum StopPlace { start, afterStep, end }

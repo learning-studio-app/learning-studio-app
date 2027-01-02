@@ -239,6 +239,7 @@ pub enum TimelineItem {
     Stop(ReviewStop),
 }
 
+#[frb]
 #[derive(Debug, Clone)]
 pub struct StepView {
     pub segment_id: String,
@@ -268,6 +269,9 @@ pub struct StepView {
     pub opening: Option<TeacherLine>,
     /// Teacher messages in this page's conversation; the learner's own are not replies.
     pub reply_count: u32,
+    /// The figures the course put on this step (R33.2): `Plot`, `Diagram` and `Grid` cards.
+    #[frb(default = "const []")]
+    pub figures: Vec<Card>,
 }
 
 #[derive(Debug, Clone)]
@@ -1219,6 +1223,16 @@ pub enum Card {
         code: String,
         caption: Option<String>,
     },
+    /// A line chart (R33.2).
+    Plot {
+        figure: PlotFigure,
+    },
+    Diagram {
+        figure: DiagramFigure,
+    },
+    Grid {
+        figure: GridFigure,
+    },
     /// The on-device result; `plan_updated` when it follows a model's suggestion.
     Result {
         result: AskResult,
@@ -1240,7 +1254,10 @@ pub enum Card {
         done: bool,
     },
     /// In a paper: a page to go to.
-    PageLink { page: u32, label: String },
+    PageLink {
+        page: u32,
+        label: String,
+    },
     /// A pinned passage of the paper.
     Passage {
         pin_id: String,
@@ -2272,4 +2289,122 @@ pub struct SyncFiles {
     /// Show "Your repository is getting large. GitHub suggests staying under 1 GB." once,
     /// then call `sync_files_notice_seen`.
     pub large_notice: bool,
+}
+
+// ---------------------------------------------------------------- figures (R33.2)
+
+/// What **Show the numbers** shows.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FigureTable {
+    pub columns: Vec<String>,
+    /// A cell is empty where a line has no value.
+    pub rows: Vec<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlotFigure {
+    pub title: String,
+    /// Empty when the figure names none.
+    pub x_label: String,
+    pub y_label: String,
+    pub x_min: f64,
+    pub x_max: f64,
+    pub y_min: f64,
+    pub y_max: f64,
+    /// At most five each, inside the ranges.
+    pub x_ticks: Vec<f64>,
+    pub y_ticks: Vec<f64>,
+    pub series: Vec<PlotSeries>,
+    pub marks: Vec<PlotMark>,
+    pub alt: String,
+    /// "Line chart, 2 lines, x from −3 to 3", for a screen reader after `alt`.
+    pub summary: String,
+    pub table: FigureTable,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlotSeries {
+    pub label: String,
+    /// The formula, when the line is one.
+    pub expr: Option<String>,
+    /// By rising x: 200 for a formula, else the data's own.
+    pub points: Vec<PlotPoint>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlotPoint {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlotMark {
+    pub x: f64,
+    /// On the first line, where it has a value there.
+    pub y: Option<f64>,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DiagramLayout {
+    /// Left to right, or top to bottom when narrow.
+    Flow,
+    Tree,
+    Layers,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DiagramFigure {
+    pub title: String,
+    pub layout: DiagramLayout,
+    pub nodes: Vec<DiagramNode>,
+    pub edges: Vec<DiagramEdge>,
+    pub alt: String,
+    /// "5 parts".
+    pub summary: String,
+    /// "Tokens goes to Embedding", in the order of the edges.
+    pub sentences: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DiagramNode {
+    pub id: String,
+    pub label: String,
+    /// 0-based, along the direction of the arrows.
+    pub layer: u32,
+    /// 0-based, across it.
+    pub order: u32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DiagramEdge {
+    pub from: String,
+    pub to: String,
+    pub label: Option<String>,
+    /// It closes a loop: it runs against the layers.
+    pub back: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GridFigure {
+    pub title: String,
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    pub highlight: Vec<GridCell>,
+    pub alt: String,
+    /// "Table, 3 rows, 4 columns".
+    pub summary: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GridCell {
+    pub row: u32,
+    pub col: u32,
+}
+
+/// A named number of a formula, as a slider sets it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FormulaParam {
+    pub name: String,
+    pub value: f64,
 }

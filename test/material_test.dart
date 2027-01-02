@@ -121,9 +121,7 @@ void main() {
 
     await h.press(find.text('Back to the lesson'));
     expect(h.app.route.screen, Screen.study);
-    await h.pumpPdf(
-      () => find.text('Your material · 1').evaluate().isNotEmpty,
-    );
+    await h.pumpPdf(() => find.text('Your material · 1').evaluate().isNotEmpty);
 
     // The list, and deleting what is in it, the note named first.
     await h.press(find.text('Your material · 1'));
@@ -202,5 +200,38 @@ void main() {
     expect(find.text('board'), findsNothing);
     await h.press(find.widgetWithText(ChoiceChip, 'Yours'));
     expect(find.text('board'), findsOneWidget);
+  });
+
+  testWidgets('back to the lesson is back to the Your material row', (
+    tester,
+  ) async {
+    final files = FakeFiles()..material = await _png(tester, 'board.png');
+    // Short, so that the row is a scroll away.
+    final h = await pumpApp(tester, size: const Size(360, 420), files: files);
+    await h.study(1);
+    await h.addFile();
+    await h.pumpPdf(() => find.text('Use this').evaluate().isNotEmpty);
+    await h.press(find.text('Use this'));
+    await h.pumpPdf(() => h.app.route.screen == Screen.paper);
+    await h.press(find.text('Back to the lesson'));
+    final row = find.text('Your material · 1');
+    await h.pumpPdf(() => row.evaluate().isNotEmpty);
+    ScrollController page() => tester
+        .widget<SingleChildScrollView>(
+          find
+              .ancestor(of: row, matching: find.byType(SingleChildScrollView))
+              .first,
+        )
+        .controller!;
+    page().jumpTo(page().position.maxScrollExtent);
+    await h.pumpPdf();
+    final left = page().offset;
+    expect(left, greaterThan(0));
+    await h.press(row);
+    await h.press(find.text('board'));
+    await h.pumpPdf(() => h.app.route.screen == Screen.paper);
+    await h.press(find.text('Back to the lesson'));
+    await h.pumpPdf(() => row.evaluate().isNotEmpty);
+    expect(page().offset, left);
   });
 }

@@ -56,7 +56,7 @@ extension CardPatterns on Card {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( Card_Check value)?  check,TResult Function( Card_StepLink value)?  stepLink,TResult Function( Card_Concept value)?  concept,TResult Function( Card_Figure value)?  figure,TResult Function( Card_Steps value)?  steps,TResult Function( Card_Compare value)?  compare,TResult Function( Card_Code value)?  code,TResult Function( Card_Result value)?  result,TResult Function( Card_LostMe value)?  lostMe,TResult Function( Card_ReviewOffer value)?  reviewOffer,TResult Function( Card_PageLink value)?  pageLink,TResult Function( Card_Passage value)?  passage,TResult Function( Card_Section value)?  section,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( Card_Check value)?  check,TResult Function( Card_StepLink value)?  stepLink,TResult Function( Card_Concept value)?  concept,TResult Function( Card_Figure value)?  figure,TResult Function( Card_Steps value)?  steps,TResult Function( Card_Compare value)?  compare,TResult Function( Card_Code value)?  code,TResult Function( Card_Plot value)?  plot,TResult Function( Card_Diagram value)?  diagram,TResult Function( Card_Grid value)?  grid,TResult Function( Card_Result value)?  result,TResult Function( Card_LostMe value)?  lostMe,TResult Function( Card_ReviewOffer value)?  reviewOffer,TResult Function( Card_PageLink value)?  pageLink,TResult Function( Card_Passage value)?  passage,TResult Function( Card_Section value)?  section,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case Card_Check() when check != null:
@@ -66,7 +66,10 @@ return concept(_that);case Card_Figure() when figure != null:
 return figure(_that);case Card_Steps() when steps != null:
 return steps(_that);case Card_Compare() when compare != null:
 return compare(_that);case Card_Code() when code != null:
-return code(_that);case Card_Result() when result != null:
+return code(_that);case Card_Plot() when plot != null:
+return plot(_that);case Card_Diagram() when diagram != null:
+return diagram(_that);case Card_Grid() when grid != null:
+return grid(_that);case Card_Result() when result != null:
 return result(_that);case Card_LostMe() when lostMe != null:
 return lostMe(_that);case Card_ReviewOffer() when reviewOffer != null:
 return reviewOffer(_that);case Card_PageLink() when pageLink != null:
@@ -90,7 +93,7 @@ return section(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( Card_Check value)  check,required TResult Function( Card_StepLink value)  stepLink,required TResult Function( Card_Concept value)  concept,required TResult Function( Card_Figure value)  figure,required TResult Function( Card_Steps value)  steps,required TResult Function( Card_Compare value)  compare,required TResult Function( Card_Code value)  code,required TResult Function( Card_Result value)  result,required TResult Function( Card_LostMe value)  lostMe,required TResult Function( Card_ReviewOffer value)  reviewOffer,required TResult Function( Card_PageLink value)  pageLink,required TResult Function( Card_Passage value)  passage,required TResult Function( Card_Section value)  section,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( Card_Check value)  check,required TResult Function( Card_StepLink value)  stepLink,required TResult Function( Card_Concept value)  concept,required TResult Function( Card_Figure value)  figure,required TResult Function( Card_Steps value)  steps,required TResult Function( Card_Compare value)  compare,required TResult Function( Card_Code value)  code,required TResult Function( Card_Plot value)  plot,required TResult Function( Card_Diagram value)  diagram,required TResult Function( Card_Grid value)  grid,required TResult Function( Card_Result value)  result,required TResult Function( Card_LostMe value)  lostMe,required TResult Function( Card_ReviewOffer value)  reviewOffer,required TResult Function( Card_PageLink value)  pageLink,required TResult Function( Card_Passage value)  passage,required TResult Function( Card_Section value)  section,}){
 final _that = this;
 switch (_that) {
 case Card_Check():
@@ -100,7 +103,10 @@ return concept(_that);case Card_Figure():
 return figure(_that);case Card_Steps():
 return steps(_that);case Card_Compare():
 return compare(_that);case Card_Code():
-return code(_that);case Card_Result():
+return code(_that);case Card_Plot():
+return plot(_that);case Card_Diagram():
+return diagram(_that);case Card_Grid():
+return grid(_that);case Card_Result():
 return result(_that);case Card_LostMe():
 return lostMe(_that);case Card_ReviewOffer():
 return reviewOffer(_that);case Card_PageLink():
@@ -120,7 +126,7 @@ return section(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( Card_Check value)?  check,TResult? Function( Card_StepLink value)?  stepLink,TResult? Function( Card_Concept value)?  concept,TResult? Function( Card_Figure value)?  figure,TResult? Function( Card_Steps value)?  steps,TResult? Function( Card_Compare value)?  compare,TResult? Function( Card_Code value)?  code,TResult? Function( Card_Result value)?  result,TResult? Function( Card_LostMe value)?  lostMe,TResult? Function( Card_ReviewOffer value)?  reviewOffer,TResult? Function( Card_PageLink value)?  pageLink,TResult? Function( Card_Passage value)?  passage,TResult? Function( Card_Section value)?  section,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( Card_Check value)?  check,TResult? Function( Card_StepLink value)?  stepLink,TResult? Function( Card_Concept value)?  concept,TResult? Function( Card_Figure value)?  figure,TResult? Function( Card_Steps value)?  steps,TResult? Function( Card_Compare value)?  compare,TResult? Function( Card_Code value)?  code,TResult? Function( Card_Plot value)?  plot,TResult? Function( Card_Diagram value)?  diagram,TResult? Function( Card_Grid value)?  grid,TResult? Function( Card_Result value)?  result,TResult? Function( Card_LostMe value)?  lostMe,TResult? Function( Card_ReviewOffer value)?  reviewOffer,TResult? Function( Card_PageLink value)?  pageLink,TResult? Function( Card_Passage value)?  passage,TResult? Function( Card_Section value)?  section,}){
 final _that = this;
 switch (_that) {
 case Card_Check() when check != null:
@@ -130,7 +136,10 @@ return concept(_that);case Card_Figure() when figure != null:
 return figure(_that);case Card_Steps() when steps != null:
 return steps(_that);case Card_Compare() when compare != null:
 return compare(_that);case Card_Code() when code != null:
-return code(_that);case Card_Result() when result != null:
+return code(_that);case Card_Plot() when plot != null:
+return plot(_that);case Card_Diagram() when diagram != null:
+return diagram(_that);case Card_Grid() when grid != null:
+return grid(_that);case Card_Result() when result != null:
 return result(_that);case Card_LostMe() when lostMe != null:
 return lostMe(_that);case Card_ReviewOffer() when reviewOffer != null:
 return reviewOffer(_that);case Card_PageLink() when pageLink != null:
@@ -153,7 +162,7 @@ return section(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( QuizView quiz,  String? segmentId,  int? stepNumber)?  check,TResult Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)?  stepLink,TResult Function( ConceptRow concept,  Relation relation,  String summaryMd,  String? stateWords)?  concept,TResult Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)?  figure,TResult Function( String? title,  List<String> items)?  steps,TResult Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)?  compare,TResult Function( String? language,  String code,  String? caption)?  code,TResult Function( AskResult result,  bool? planUpdated)?  result,TResult Function( List<ConceptRow> concepts,  String? chosenConceptId)?  lostMe,TResult Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)?  reviewOffer,TResult Function( int page,  String label)?  pageLink,TResult Function( String pinId,  int page,  String quote)?  passage,TResult Function( String sectionId,  String title,  int? page)?  section,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( QuizView quiz,  String? segmentId,  int? stepNumber)?  check,TResult Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)?  stepLink,TResult Function( ConceptRow concept,  Relation relation,  String summaryMd,  String? stateWords)?  concept,TResult Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)?  figure,TResult Function( String? title,  List<String> items)?  steps,TResult Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)?  compare,TResult Function( String? language,  String code,  String? caption)?  code,TResult Function( PlotFigure figure)?  plot,TResult Function( DiagramFigure figure)?  diagram,TResult Function( GridFigure figure)?  grid,TResult Function( AskResult result,  bool? planUpdated)?  result,TResult Function( List<ConceptRow> concepts,  String? chosenConceptId)?  lostMe,TResult Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)?  reviewOffer,TResult Function( int page,  String label)?  pageLink,TResult Function( String pinId,  int page,  String quote)?  passage,TResult Function( String sectionId,  String title,  int? page)?  section,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case Card_Check() when check != null:
 return check(_that.quiz,_that.segmentId,_that.stepNumber);case Card_StepLink() when stepLink != null:
@@ -162,7 +171,10 @@ return concept(_that.concept,_that.relation,_that.summaryMd,_that.stateWords);ca
 return figure(_that.media,_that.stepKind,_that.caption,_that.segmentId,_that.stepNumber);case Card_Steps() when steps != null:
 return steps(_that.title,_that.items);case Card_Compare() when compare != null:
 return compare(_that.leftTitle,_that.left,_that.rightTitle,_that.right);case Card_Code() when code != null:
-return code(_that.language,_that.code,_that.caption);case Card_Result() when result != null:
+return code(_that.language,_that.code,_that.caption);case Card_Plot() when plot != null:
+return plot(_that.figure);case Card_Diagram() when diagram != null:
+return diagram(_that.figure);case Card_Grid() when grid != null:
+return grid(_that.figure);case Card_Result() when result != null:
 return result(_that.result,_that.planUpdated);case Card_LostMe() when lostMe != null:
 return lostMe(_that.concepts,_that.chosenConceptId);case Card_ReviewOffer() when reviewOffer != null:
 return reviewOffer(_that.lectureId,_that.stopId,_that.conceptTitle,_that.minutes,_that.done);case Card_PageLink() when pageLink != null:
@@ -186,7 +198,7 @@ return section(_that.sectionId,_that.title,_that.page);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( QuizView quiz,  String? segmentId,  int? stepNumber)  check,required TResult Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)  stepLink,required TResult Function( ConceptRow concept,  Relation relation,  String summaryMd,  String? stateWords)  concept,required TResult Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)  figure,required TResult Function( String? title,  List<String> items)  steps,required TResult Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)  compare,required TResult Function( String? language,  String code,  String? caption)  code,required TResult Function( AskResult result,  bool? planUpdated)  result,required TResult Function( List<ConceptRow> concepts,  String? chosenConceptId)  lostMe,required TResult Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)  reviewOffer,required TResult Function( int page,  String label)  pageLink,required TResult Function( String pinId,  int page,  String quote)  passage,required TResult Function( String sectionId,  String title,  int? page)  section,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( QuizView quiz,  String? segmentId,  int? stepNumber)  check,required TResult Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)  stepLink,required TResult Function( ConceptRow concept,  Relation relation,  String summaryMd,  String? stateWords)  concept,required TResult Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)  figure,required TResult Function( String? title,  List<String> items)  steps,required TResult Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)  compare,required TResult Function( String? language,  String code,  String? caption)  code,required TResult Function( PlotFigure figure)  plot,required TResult Function( DiagramFigure figure)  diagram,required TResult Function( GridFigure figure)  grid,required TResult Function( AskResult result,  bool? planUpdated)  result,required TResult Function( List<ConceptRow> concepts,  String? chosenConceptId)  lostMe,required TResult Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)  reviewOffer,required TResult Function( int page,  String label)  pageLink,required TResult Function( String pinId,  int page,  String quote)  passage,required TResult Function( String sectionId,  String title,  int? page)  section,}) {final _that = this;
 switch (_that) {
 case Card_Check():
 return check(_that.quiz,_that.segmentId,_that.stepNumber);case Card_StepLink():
@@ -195,7 +207,10 @@ return concept(_that.concept,_that.relation,_that.summaryMd,_that.stateWords);ca
 return figure(_that.media,_that.stepKind,_that.caption,_that.segmentId,_that.stepNumber);case Card_Steps():
 return steps(_that.title,_that.items);case Card_Compare():
 return compare(_that.leftTitle,_that.left,_that.rightTitle,_that.right);case Card_Code():
-return code(_that.language,_that.code,_that.caption);case Card_Result():
+return code(_that.language,_that.code,_that.caption);case Card_Plot():
+return plot(_that.figure);case Card_Diagram():
+return diagram(_that.figure);case Card_Grid():
+return grid(_that.figure);case Card_Result():
 return result(_that.result,_that.planUpdated);case Card_LostMe():
 return lostMe(_that.concepts,_that.chosenConceptId);case Card_ReviewOffer():
 return reviewOffer(_that.lectureId,_that.stopId,_that.conceptTitle,_that.minutes,_that.done);case Card_PageLink():
@@ -215,7 +230,7 @@ return section(_that.sectionId,_that.title,_that.page);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( QuizView quiz,  String? segmentId,  int? stepNumber)?  check,TResult? Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)?  stepLink,TResult? Function( ConceptRow concept,  Relation relation,  String summaryMd,  String? stateWords)?  concept,TResult? Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)?  figure,TResult? Function( String? title,  List<String> items)?  steps,TResult? Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)?  compare,TResult? Function( String? language,  String code,  String? caption)?  code,TResult? Function( AskResult result,  bool? planUpdated)?  result,TResult? Function( List<ConceptRow> concepts,  String? chosenConceptId)?  lostMe,TResult? Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)?  reviewOffer,TResult? Function( int page,  String label)?  pageLink,TResult? Function( String pinId,  int page,  String quote)?  passage,TResult? Function( String sectionId,  String title,  int? page)?  section,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( QuizView quiz,  String? segmentId,  int? stepNumber)?  check,TResult? Function( String segmentId,  int number,  String title,  StepKind kind,  double minutes,  bool done)?  stepLink,TResult? Function( ConceptRow concept,  Relation relation,  String summaryMd,  String? stateWords)?  concept,TResult? Function( MediaView media,  StepKind stepKind,  String caption,  String segmentId,  int stepNumber)?  figure,TResult? Function( String? title,  List<String> items)?  steps,TResult? Function( String leftTitle,  List<String> left,  String rightTitle,  List<String> right)?  compare,TResult? Function( String? language,  String code,  String? caption)?  code,TResult? Function( PlotFigure figure)?  plot,TResult? Function( DiagramFigure figure)?  diagram,TResult? Function( GridFigure figure)?  grid,TResult? Function( AskResult result,  bool? planUpdated)?  result,TResult? Function( List<ConceptRow> concepts,  String? chosenConceptId)?  lostMe,TResult? Function( String lectureId,  String stopId,  String conceptTitle,  double minutes,  bool done)?  reviewOffer,TResult? Function( int page,  String label)?  pageLink,TResult? Function( String pinId,  int page,  String quote)?  passage,TResult? Function( String sectionId,  String title,  int? page)?  section,}) {final _that = this;
 switch (_that) {
 case Card_Check() when check != null:
 return check(_that.quiz,_that.segmentId,_that.stepNumber);case Card_StepLink() when stepLink != null:
@@ -224,7 +239,10 @@ return concept(_that.concept,_that.relation,_that.summaryMd,_that.stateWords);ca
 return figure(_that.media,_that.stepKind,_that.caption,_that.segmentId,_that.stepNumber);case Card_Steps() when steps != null:
 return steps(_that.title,_that.items);case Card_Compare() when compare != null:
 return compare(_that.leftTitle,_that.left,_that.rightTitle,_that.right);case Card_Code() when code != null:
-return code(_that.language,_that.code,_that.caption);case Card_Result() when result != null:
+return code(_that.language,_that.code,_that.caption);case Card_Plot() when plot != null:
+return plot(_that.figure);case Card_Diagram() when diagram != null:
+return diagram(_that.figure);case Card_Grid() when grid != null:
+return grid(_that.figure);case Card_Result() when result != null:
 return result(_that.result,_that.planUpdated);case Card_LostMe() when lostMe != null:
 return lostMe(_that.concepts,_that.chosenConceptId);case Card_ReviewOffer() when reviewOffer != null:
 return reviewOffer(_that.lectureId,_that.stopId,_that.conceptTitle,_that.minutes,_that.done);case Card_PageLink() when pageLink != null:
@@ -770,6 +788,210 @@ language: freezed == language ? _self.language : language // ignore: cast_nullab
 as String?,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
 as String,caption: freezed == caption ? _self.caption : caption // ignore: cast_nullable_to_non_nullable
 as String?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class Card_Plot extends Card {
+  const Card_Plot({required this.figure}): super._();
+  
+
+ final  PlotFigure figure;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_PlotCopyWith<Card_Plot> get copyWith => _$Card_PlotCopyWithImpl<Card_Plot>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_Plot&&(identical(other.figure, figure) || other.figure == figure));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,figure);
+}
+
+@override
+String toString() {
+    return 'Card.plot(figure: $figure)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_PlotCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_PlotCopyWith(Card_Plot value, $Res Function(Card_Plot) _then) = _$Card_PlotCopyWithImpl;
+@useResult
+$Res call({
+ PlotFigure figure
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_PlotCopyWithImpl<$Res>
+    implements $Card_PlotCopyWith<$Res> {
+  _$Card_PlotCopyWithImpl(this._self, this._then);
+
+  final Card_Plot _self;
+  final $Res Function(Card_Plot) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? figure = null,}) {
+  return _then(Card_Plot(
+figure: null == figure ? _self.figure : figure // ignore: cast_nullable_to_non_nullable
+as PlotFigure,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class Card_Diagram extends Card {
+  const Card_Diagram({required this.figure}): super._();
+  
+
+ final  DiagramFigure figure;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_DiagramCopyWith<Card_Diagram> get copyWith => _$Card_DiagramCopyWithImpl<Card_Diagram>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_Diagram&&(identical(other.figure, figure) || other.figure == figure));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,figure);
+}
+
+@override
+String toString() {
+    return 'Card.diagram(figure: $figure)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_DiagramCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_DiagramCopyWith(Card_Diagram value, $Res Function(Card_Diagram) _then) = _$Card_DiagramCopyWithImpl;
+@useResult
+$Res call({
+ DiagramFigure figure
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_DiagramCopyWithImpl<$Res>
+    implements $Card_DiagramCopyWith<$Res> {
+  _$Card_DiagramCopyWithImpl(this._self, this._then);
+
+  final Card_Diagram _self;
+  final $Res Function(Card_Diagram) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? figure = null,}) {
+  return _then(Card_Diagram(
+figure: null == figure ? _self.figure : figure // ignore: cast_nullable_to_non_nullable
+as DiagramFigure,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class Card_Grid extends Card {
+  const Card_Grid({required this.figure}): super._();
+  
+
+ final  GridFigure figure;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$Card_GridCopyWith<Card_Grid> get copyWith => _$Card_GridCopyWithImpl<Card_Grid>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is Card_Grid&&(identical(other.figure, figure) || other.figure == figure));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,figure);
+}
+
+@override
+String toString() {
+    return 'Card.grid(figure: $figure)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $Card_GridCopyWith<$Res> implements $CardCopyWith<$Res> {
+  factory $Card_GridCopyWith(Card_Grid value, $Res Function(Card_Grid) _then) = _$Card_GridCopyWithImpl;
+@useResult
+$Res call({
+ GridFigure figure
+});
+
+
+
+
+}
+/// @nodoc
+class _$Card_GridCopyWithImpl<$Res>
+    implements $Card_GridCopyWith<$Res> {
+  _$Card_GridCopyWithImpl(this._self, this._then);
+
+  final Card_Grid _self;
+  final $Res Function(Card_Grid) _then;
+
+/// Create a copy of Card
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? figure = null,}) {
+  return _then(Card_Grid(
+figure: null == figure ? _self.figure : figure // ignore: cast_nullable_to_non_nullable
+as GridFigure,
   ));
 }
 

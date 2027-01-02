@@ -6,6 +6,7 @@ import '../material/remove_material.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/loader.dart';
+import '../sync/files_widgets.dart';
 import 'add_paper.dart';
 import 'copy.dart';
 import 'details.dart';
@@ -205,50 +206,60 @@ class _Row extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Tappable(
-            onTap: paper.unreadable ? null : () => app.openPaper(paper.paperId),
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    plainLabel(context, paper.title),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.heading,
-                  ),
-                  const SizedBox(height: 4),
-                  if (paper.unreadable)
-                    Text(
-                      'Its record cannot be read. It can only be removed.',
-                      style: context.text.label.copyWith(color: c.sevSevere),
-                    )
-                  else ...[
-                    if (byline.isNotEmpty)
-                      Text(byline, style: context.text.meta),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 16,
-                      children: [
-                        if (paper.kind == MaterialKind.pdf)
-                          Text(
-                            '${statusLabel(paper.status)}'
-                            '${reading ? ' p. ${paper.currentPage}' : ''}',
-                            style: context.text.label,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Tappable(
+                onTap: paper.unreadable
+                    ? null
+                    : () => app.openPaper(paper.paperId),
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        plainLabel(context, paper.title),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.heading,
+                      ),
+                      const SizedBox(height: 4),
+                      if (paper.unreadable)
+                        Text(
+                          'Its record cannot be read. It can only be removed.',
+                          style: context.text.label.copyWith(
+                            color: c.sevSevere,
                           ),
-                        if (paper.kind == MaterialKind.image)
-                          Text('Picture', style: faint)
-                        else
-                          Text(pdfSizeLine(paper), style: faint),
+                        )
+                      else ...[
+                        if (byline.isNotEmpty)
+                          Text(byline, style: context.text.meta),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 16,
+                          children: [
+                            if (paper.kind == MaterialKind.pdf)
+                              Text(
+                                '${statusLabel(paper.status)}'
+                                '${reading ? ' p. ${paper.currentPage}' : ''}',
+                                style: context.text.label,
+                              ),
+                            if (paper.kind == MaterialKind.image)
+                              Text('Picture', style: faint)
+                            else if (!_away(app, paper.paperId))
+                              Text(pdfSizeLine(paper), style: faint),
+                          ],
+                        ),
+                        if (paper.yours) _BelongsTo(paper),
                       ],
-                    ),
-                    if (paper.yours) _BelongsTo(paper),
-                  ],
-                ],
+                    ],
+                  ),
+                ),
               ),
-            ),
+              FileLine(paperId: paper.paperId),
+            ],
           ),
         ),
         PaperMenu(
@@ -271,6 +282,13 @@ class _Row extends StatelessWidget {
     );
   }
 }
+
+/// Its file is elsewhere, which the line below the row says.
+bool _away(AppController app, String paperId) => const [
+  FileState.toDownload,
+  FileState.notHere,
+  FileState.damaged,
+].contains(app.sync.stateOf(paperId));
 
 /// The lessons and steps one of the learner's own is attached to.
 class _BelongsTo extends StatelessWidget {

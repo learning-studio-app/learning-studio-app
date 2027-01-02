@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../cards/figure_cards.dart';
 import '../lesson/knowledge_lines.dart';
 import '../lesson/page_reply.dart';
 import '../lesson/turn_view.dart';
@@ -313,9 +314,20 @@ class StepContent extends StatelessWidget {
         child: MediaFrame(study: study, step: step, bleed: bleed),
       ),
     );
-    final body = said || step.bodyMd.trim().isEmpty
-        ? const <Widget>[]
-        : [_md(context, step.bodyMd)];
+    // The figures the course put on this step stay, whoever says the words.
+    final figures = [
+      for (final card in step.figures)
+        _pad(
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: PanelType(child: courseFigure(study, card)),
+          ),
+        ),
+    ];
+    final body = [
+      if (!said && step.bodyMd.trim().isNotEmpty) _md(context, step.bodyMd),
+      ...figures,
+    ];
     switch (step.kind) {
       case StepKind.reading || StepKind.recap:
         return [...body, ..._sources(context)];
@@ -418,6 +430,7 @@ class StepContent extends StatelessWidget {
         ];
       case StepKind.exercise:
         return [
+          ...figures,
           if (step.exercise != null)
             ExercisePanel(study: study, step: step, inset: inset, bleed: bleed),
         ];

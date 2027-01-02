@@ -118,6 +118,10 @@ class AppController extends ChangeNotifier {
   /// Bumped after every mutation; views re-read the core when it changes.
   int version = 0;
 
+  /// What each step's material was when last read, so that the row is there
+  /// from a lesson's first frame and the page comes back where it was.
+  final materialSeen = <String, List<MaterialItem>>{};
+
   List<AppRoute> stack = const [AppRoute(Screen.library)];
   AppRoute get route => stack.last;
 
@@ -162,7 +166,7 @@ class AppController extends ChangeNotifier {
     ready = true;
     notifyListeners();
     // After Today is drawn, never before it.
-    unawaited(sync.run());
+    unawaited(sync.start());
   }
 
   /// Lets go of the open lesson, for when its data is about to be replaced.
@@ -279,6 +283,7 @@ class AppController extends ChangeNotifier {
     }
     version++;
     notifyListeners();
+    if (sync.connected) unawaited(sync.loadFiles());
   }
 
   void togglePhase(String phaseId) {
@@ -566,6 +571,7 @@ class AppController extends ChangeNotifier {
     paper = controller;
     push(Screen.paper, paperId);
     notifyListeners();
+    if (sync.connected) unawaited(sync.loadFiles());
     if (old != null) {
       // The tree may still hold it until the next frame.
       WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());

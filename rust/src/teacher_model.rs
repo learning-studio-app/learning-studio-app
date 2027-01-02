@@ -15,6 +15,7 @@ use crate::conversations::{self, Under};
 use crate::course::{Course, Lecture, PopQuestion, Segment};
 use crate::directives::{self, DisplayFilter};
 use crate::error::{err, invalid, Result};
+use crate::figures;
 use crate::open_check::{from_the_course, OpenChecks};
 use crate::providers::{
     Cancel, ChatRequest, End, Failure, Message, Provider, Reply, Role, TURN_MAX_TOKENS,
@@ -82,6 +83,7 @@ A reply may also end with one fenced block labelled a2ui holding a JSON object \
 {\"card\":\"Code\",\"language\":\"\u{2026}\",\"text\":\"at most 40 lines\",\"caption\":\"\u{2026}\"}
 and one {\"card\":\"Suggestions\",\"items\":[1 to 3 things the learner might say next, at most 60 \
 characters each]}
+{figures}
 
 Use only ids listed for this turn. Add a directive or a card only when it helps. Never \
 mention directives, cards or ids in your text. When you attach a check, with @@check or a \
@@ -89,6 +91,10 @@ Check card, ask no other question in that reply.
 
 Never name a level, a state or a count about the learner unless you are quoting a line the \
 app gave you, and never speak of a declared or shown level.";
+
+fn system_text() -> String {
+    SYSTEM.replace("{figures}", figures::RULES)
+}
 
 /// Model turns running now and the errors seen in a row.
 #[derive(Debug, Default)]
@@ -963,10 +969,10 @@ impl Core {
                 log::warn!("no learner context: {e:?}");
                 None
             });
-        let mut system = SYSTEM.to_string();
+        let mut system = system_text();
         let (mut read_pages, mut writing) = (false, false);
         if let Some(learner) = learner {
-            system = format!("{SYSTEM}\n\n{}", rules_text());
+            system = format!("{system}\n\n{}", rules_text());
             read_pages = learner.read_pages;
             parts.push(learner.text);
             writing = learner.writing.is_some();
@@ -1506,7 +1512,9 @@ fn without_ids_in(value: &mut Value) {
         Value::Object(map) => {
             let code = map.get("card").and_then(Value::as_str) == Some("Code");
             for (key, child) in map {
-                if !key.ends_with("_id") && !(code && key == "text") && key != "card" {
+                // Names and formulas that the card points with or computes.
+                let named = matches!(key.as_str(), "card" | "id" | "from" | "to" | "expr");
+                if !key.ends_with("_id") && !(code && key == "text") && !named {
                     without_ids_in(child);
                 }
             }

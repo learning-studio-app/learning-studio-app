@@ -137,10 +137,14 @@ addresses and names ending in `.local`. Everything else needs `https`. If a
   from the course and sends nothing. It can miss one you have reworded.
 - Sync is off until you set it up. It then keeps your progress, answers, topic
   pages, notes, highlights and list of papers in a GitHub repository you choose,
-  and your conversations if you include them. The app checks before every sync
-  that the repository is private and stops if it is not. Keys, sign-ins, model
-  settings, PDF files and downloaded courses are never synced. What is in the
-  repository stays there, with its history, until you delete it on GitHub.
+  and your conversations if you include them. With **Keep PDFs and pictures in
+  step** on, your PDFs and pictures of up to 50 MB each go there too, on a branch
+  of their own; before the first upload the app asks, and you can keep them on
+  the device or send them on Wi-Fi only. The app checks before every sync that
+  the repository is private and stops if it is not. Keys, sign-ins, model
+  settings and downloaded courses are never synced. What is in the repository
+  stays there until you delete the repository on GitHub: its history keeps PDFs,
+  pictures and text you have since deleted.
 - API keys are kept in the system's secure store (Keychain, Android Keystore,
   Windows credential protection, or the Linux secret service). They are not
   written to app files, logs or exports. Each key is kept with the server

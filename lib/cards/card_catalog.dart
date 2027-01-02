@@ -8,6 +8,7 @@ import 'card_scope.dart';
 import 'content_cards.dart';
 import '../papers/paper_cards.dart';
 import 'course_cards.dart';
+import 'figure_cards.dart';
 import 'result_card.dart';
 
 const cardCatalogId = 'learningstudio.cards';
@@ -91,6 +92,10 @@ Map<String, Object?> cardComponent(Card card) {
       'Section',
       {'sectionId': sectionId, 'title': title, 'page': ?page},
     ),
+    // A figure's data stays typed, in [CardScope].
+    Card_Plot() => ('Plot', {}),
+    Card_Diagram() => ('Diagram', {}),
+    Card_Grid() => ('Grid', {}),
   };
   return {'id': 'root', 'component': type, ...data};
 }
@@ -120,6 +125,9 @@ final _list = S.list(items: S.string());
 final cardCatalog = Catalog<ComponentImplementation, FunctionImplementation>(
   id: cardCatalogId,
   components: [
+    _item('Plot', figureOf),
+    _item('Diagram', figureOf),
+    _item('Grid', figureOf),
     _item(
       'PageLink',
       pageLinkCard,

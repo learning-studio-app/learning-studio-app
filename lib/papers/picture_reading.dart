@@ -15,6 +15,7 @@ import '../material/picture_viewer.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
+import 'missing_file.dart';
 import 'paper_chat.dart';
 import 'paper_controller.dart';
 import 'paper_notes.dart';
@@ -117,15 +118,7 @@ class _PictureReadingState extends State<PictureReading> {
                 version: 0,
                 load: _bytes,
                 builder: (context, bytes) => bytes == null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            'The picture is not on this device.',
-                            style: context.text.body,
-                          ),
-                        ),
-                      )
+                    ? MissingFile(paper: paper)
                     : PictureViewer(
                         key: _viewer,
                         bytes: bytes,

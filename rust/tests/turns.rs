@@ -1503,3 +1503,30 @@ fn a_sentence_that_echoes_the_sent_entities_is_kept_as_characters() {
         "Asked about rows & columns with n < 4 on 11 Jan."
     );
 }
+
+#[test]
+fn a_figure_in_a_reply_is_kept_and_drawn_again() {
+    let (_env, core, model) = setup();
+    go(&core, 9);
+    let asked = ask(&core, 1, "L01", "L01.S09", "what does tanh look like?");
+    let cards = json!({"cards": [
+        {"card": "Plot", "title": "tanh", "x": [-4, 4],
+         "series": [{"label": "tanh", "expr": "tanh(x)"}], "alt": "It rises from -1 to 1."},
+        {"card": "Diagram", "title": "no alt", "nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]},
+    ]});
+    model.says(&format!("Like this.\n\n```a2ui\n{cards}\n```"));
+    let events = run(&core, &answer("L01.S09", &asked));
+    assert_eq!(streamed(&events), "Like this.");
+    let reply = &done(&events)[0];
+    assert_eq!(reply.text_md, "Like this.");
+    assert!(matches!(reply.cards.as_slice(), [Card::Plot { figure }]
+        if figure.series[0].points.len() == 200));
+    // The rules that went out name the figures.
+    assert!(model.sent().contains("\"card\":\"Diagram\""));
+    assert!(!model.sent().contains("{figures}"));
+    let kept = core.lesson_thread(SERIES, "L01", None, 20).unwrap();
+    assert!(kept
+        .messages
+        .iter()
+        .any(|m| matches!(m.cards.as_slice(), [Card::Plot { .. }])));
+}

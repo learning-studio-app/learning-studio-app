@@ -39,6 +39,7 @@ class _LearningStudioAppState extends State<LearningStudioApp> {
       onInactive: () => app.study?.leave(),
       onPause: () => app.study?.leave(),
       onHide: () => unawaited(app.sync.run()),
+      onResume: () => unawaited(app.sync.recheck()),
     );
     HardwareKeyboard.instance.addHandler(_watchKeys);
   }
@@ -60,6 +61,7 @@ class _LearningStudioAppState extends State<LearningStudioApp> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_watchKeys);
     _lifecycle.dispose();
+    app.sync.dispose();
     super.dispose();
   }
 

@@ -475,6 +475,17 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<ReviewOverview> reviewOverview({required String seriesId});
 
+  /// `count` values of `expr` from `x_min` to `x_max`, evenly spaced, with the named
+  /// numbers at these values. `None` when it is not in the language, or any value is not
+  /// finite or has a pole between. Quick enough to call on every frame of a slider.
+  Float64List? sampleFormula({
+    required String expr,
+    required double xMin,
+    required double xMax,
+    required int count,
+    required List<FormulaParam> params,
+  });
+
   /// Creates a note, or updates it when `note_id` is set.
   Future<NoteView> saveNote({
     required String seriesId,

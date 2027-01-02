@@ -214,6 +214,7 @@ class _SyncSetupScreenState extends State<SyncSetupScreen> {
     final done = result?.outcome == SyncOutcome.inStep;
     if (done) {
       await _app.sync.take(result!);
+      unawaited(_app.sync.moveFiles());
     } else {
       try {
         await secrets.write(syncTokenName, before);

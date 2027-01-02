@@ -983,7 +983,7 @@ Settings → **Where your learning is kept** (always the first row of Settings).
 ```
 On laptops the folder row reads "A folder · any folder, such as one in iCloud Drive, Google Drive or Dropbox". Rows for places not built yet are absent, not greyed: today only GitHub is shown; the iCloud folder is next, Google Drive is postponed.
 
-**What is kept in step** (a sheet, two columns): *Kept in step*: your answers and progress · your topics and their pages · your notes, highlights and handwriting · your papers list · your conversations with the teacher (switch). *Stays on this device*: keys and sign-ins · the model you chose and what it may see · PDF files (until slice 11s; after it they are kept in step, up to 50 MB each) · downloaded courses · Pause and other settings.
+**What is kept in step** (a sheet, two columns): *Kept in step*: your answers and progress · your topics and their pages · your notes, highlights and handwriting · your papers list · your PDFs and pictures, up to 50 MB each (switch; the repository's history keeps deleted ones) · your conversations with the teacher (switch). *Stays on this device*: keys and sign-ins · the model you chose and what it may see · PDF files and pictures over 50 MB · downloaded courses · Pause and other settings.
 
 **GitHub, three steps** (a sheet; each step one screen):
 1. "Make a private repository": **Create it on GitHub** (opens GitHub's page with the name my-learning and Private chosen) · **I've made it, or have one already**.

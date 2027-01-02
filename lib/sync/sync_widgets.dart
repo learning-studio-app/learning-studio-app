@@ -10,9 +10,12 @@ import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../knowledge/topic_page.dart';
 import '../widgets/controls.dart';
+import '../widgets/format.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/teacher_line.dart';
 import '../src/rust/api/types.dart';
+import 'files_copy.dart';
+import 'files_widgets.dart';
 import 'sync_page.dart';
 import 'sync_setup.dart';
 
@@ -79,14 +82,15 @@ class SyncStatusLine extends StatelessWidget {
     final when = at == null ? null : ago(at.toInt(), DateTime.now());
     final line = sync.storeMissing
         ? noSecureStoreLine
-        : here && (sync.busy || status.syncing)
+        : here && sync.progress != null
+        ? progressLine(sync.progress!)
+        : here && (sync.busy || sync.moving || status.syncing)
         ? 'Catching up…'
         : sync.behind || when == null
         ? '${when == null ? 'Not in step yet' : 'Last in step $when'}. '
               "Will try when you're online."
-        : here
-        ? 'In step · $when'
-        : 'In step with GitHub · $when';
+        : '${here ? 'In step · $when' : 'In step with GitHub · $when'}'
+              '${_waiting(sync.files)}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text(
@@ -95,6 +99,13 @@ class SyncStatusLine extends StatelessWidget {
       ),
     );
   }
+}
+
+/// " · 2 files waiting for Wi-Fi", which is never an error.
+String _waiting(SyncFiles? files) {
+  if (files == null || !files.onMobileData || files.useMobileData) return '';
+  final n = files.toUploadFiles + files.toDownloadFiles;
+  return n == 0 ? '' : ' · ${plural(n, 'file')} waiting for Wi-Fi';
 }
 
 const noSecureStoreLine =
@@ -187,6 +198,7 @@ class _SyncOnTodayState extends State<SyncOnToday> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const LargeRepositoryNotice(),
         for (final notice in sync.notices) ...[
           _line(context, notice),
           const SizedBox(height: 8),

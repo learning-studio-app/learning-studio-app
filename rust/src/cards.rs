@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 use crate::api::types::*;
 use crate::course::{MediaKind, Segment};
 use crate::engine;
+use crate::figures;
 use crate::util::{list, s, strs};
 use crate::views::{concept_ref, concept_row, media_view, quiz_view, relation, LectureData};
 
@@ -115,6 +116,7 @@ fn checked(card: &Value, offered: &Offered) -> Option<Value> {
                 "card": name, "language": language, "text": code.trim_end(), "caption": caption,
             }))
         }
+        "Plot" | "Diagram" | "Grid" => figures::checked(card),
         _ => None,
     }
 }
@@ -195,7 +197,7 @@ fn paper_checked(card: &Value, offered: &PaperOffered) -> Option<Value> {
         "Section" => {
             Some(json!({ "card": name, "section_id": id("section_id", offered.sections)? }))
         }
-        "Concept" | "Steps" | "Compare" | "Code" => checked(
+        "Concept" | "Steps" | "Compare" | "Code" | "Plot" | "Diagram" | "Grid" => checked(
             card,
             &Offered {
                 concepts: offered.concepts,
@@ -290,6 +292,7 @@ pub(crate) fn written_card(card: &Value) -> Option<Card> {
             code: text("text")?,
             caption: text("caption"),
         },
+        "Plot" | "Diagram" | "Grid" => return figures::drawn(card),
         _ => return None,
     })
 }
@@ -363,7 +366,7 @@ impl Resolver<'_> {
                     step_number,
                 }
             }
-            "Steps" | "Compare" | "Code" => written_card(card)?,
+            "Steps" | "Compare" | "Code" | "Plot" | "Diagram" | "Grid" => written_card(card)?,
             "Result" => Card::Result {
                 result: result?.clone(),
                 plan_updated: record["plan_updated"].as_bool(),

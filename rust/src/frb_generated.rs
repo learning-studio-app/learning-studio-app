@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -645892141;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2020459353;
 
 // Section: executor
 
@@ -5211,6 +5211,64 @@ fn wire__crate__api__studio__Studio_review_overview_impl(
         },
     )
 }
+fn wire__crate__api__studio__Studio_sample_formula_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_sample_formula",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_expr = <String>::sse_decode(&mut deserializer);
+            let api_x_min = <f64>::sse_decode(&mut deserializer);
+            let api_x_max = <f64>::sse_decode(&mut deserializer);
+            let api_count = <u32>::sse_decode(&mut deserializer);
+            let api_params = <Vec<crate::api::types::FormulaParam>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>(crate::api::studio::Studio::sample_formula(
+                    &*api_that_guard,
+                    api_expr,
+                    api_x_min,
+                    api_x_max,
+                    api_count,
+                    api_params,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__studio__Studio_save_note_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -8666,6 +8724,18 @@ impl SseDecode for crate::api::types::Card {
                 };
             }
             7 => {
+                let mut var_figure = <crate::api::types::PlotFigure>::sse_decode(deserializer);
+                return crate::api::types::Card::Plot { figure: var_figure };
+            }
+            8 => {
+                let mut var_figure = <crate::api::types::DiagramFigure>::sse_decode(deserializer);
+                return crate::api::types::Card::Diagram { figure: var_figure };
+            }
+            9 => {
+                let mut var_figure = <crate::api::types::GridFigure>::sse_decode(deserializer);
+                return crate::api::types::Card::Grid { figure: var_figure };
+            }
+            10 => {
                 let mut var_result = <crate::api::types::AskResult>::sse_decode(deserializer);
                 let mut var_planUpdated = <Option<bool>>::sse_decode(deserializer);
                 return crate::api::types::Card::Result {
@@ -8673,7 +8743,7 @@ impl SseDecode for crate::api::types::Card {
                     plan_updated: var_planUpdated,
                 };
             }
-            8 => {
+            11 => {
                 let mut var_concepts =
                     <Vec<crate::api::types::ConceptRow>>::sse_decode(deserializer);
                 let mut var_chosenConceptId = <Option<String>>::sse_decode(deserializer);
@@ -8682,7 +8752,7 @@ impl SseDecode for crate::api::types::Card {
                     chosen_concept_id: var_chosenConceptId,
                 };
             }
-            9 => {
+            12 => {
                 let mut var_lectureId = <String>::sse_decode(deserializer);
                 let mut var_stopId = <String>::sse_decode(deserializer);
                 let mut var_conceptTitle = <String>::sse_decode(deserializer);
@@ -8696,7 +8766,7 @@ impl SseDecode for crate::api::types::Card {
                     done: var_done,
                 };
             }
-            10 => {
+            13 => {
                 let mut var_page = <u32>::sse_decode(deserializer);
                 let mut var_label = <String>::sse_decode(deserializer);
                 return crate::api::types::Card::PageLink {
@@ -8704,7 +8774,7 @@ impl SseDecode for crate::api::types::Card {
                     label: var_label,
                 };
             }
-            11 => {
+            14 => {
                 let mut var_pinId = <String>::sse_decode(deserializer);
                 let mut var_page = <u32>::sse_decode(deserializer);
                 let mut var_quote = <String>::sse_decode(deserializer);
@@ -8714,7 +8784,7 @@ impl SseDecode for crate::api::types::Card {
                     quote: var_quote,
                 };
             }
-            12 => {
+            15 => {
                 let mut var_sectionId = <String>::sse_decode(deserializer);
                 let mut var_title = <String>::sse_decode(deserializer);
                 let mut var_page = <Option<u32>>::sse_decode(deserializer);
@@ -9019,6 +9089,73 @@ impl SseDecode for crate::api::types::DeviceCode {
     }
 }
 
+impl SseDecode for crate::api::types::DiagramEdge {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_from = <String>::sse_decode(deserializer);
+        let mut var_to = <String>::sse_decode(deserializer);
+        let mut var_label = <Option<String>>::sse_decode(deserializer);
+        let mut var_back = <bool>::sse_decode(deserializer);
+        return crate::api::types::DiagramEdge {
+            from: var_from,
+            to: var_to,
+            label: var_label,
+            back: var_back,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::DiagramFigure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_layout = <crate::api::types::DiagramLayout>::sse_decode(deserializer);
+        let mut var_nodes = <Vec<crate::api::types::DiagramNode>>::sse_decode(deserializer);
+        let mut var_edges = <Vec<crate::api::types::DiagramEdge>>::sse_decode(deserializer);
+        let mut var_alt = <String>::sse_decode(deserializer);
+        let mut var_summary = <String>::sse_decode(deserializer);
+        let mut var_sentences = <Vec<String>>::sse_decode(deserializer);
+        return crate::api::types::DiagramFigure {
+            title: var_title,
+            layout: var_layout,
+            nodes: var_nodes,
+            edges: var_edges,
+            alt: var_alt,
+            summary: var_summary,
+            sentences: var_sentences,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::DiagramLayout {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::types::DiagramLayout::Flow,
+            1 => crate::api::types::DiagramLayout::Tree,
+            2 => crate::api::types::DiagramLayout::Layers,
+            _ => unreachable!("Invalid variant for DiagramLayout: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::DiagramNode {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_label = <String>::sse_decode(deserializer);
+        let mut var_layer = <u32>::sse_decode(deserializer);
+        let mut var_order = <u32>::sse_decode(deserializer);
+        return crate::api::types::DiagramNode {
+            id: var_id,
+            label: var_label,
+            layer: var_layer,
+            order: var_order,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::DownloadProgress {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9201,6 +9338,18 @@ impl SseDecode for crate::api::types::FailureKind {
     }
 }
 
+impl SseDecode for crate::api::types::FigureTable {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_columns = <Vec<String>>::sse_decode(deserializer);
+        let mut var_rows = <Vec<Vec<String>>>::sse_decode(deserializer);
+        return crate::api::types::FigureTable {
+            columns: var_columns,
+            rows: var_rows,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::FileState {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9292,6 +9441,18 @@ impl SseDecode for crate::api::types::FluencyLevel {
     }
 }
 
+impl SseDecode for crate::api::types::FormulaParam {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_value = <f64>::sse_decode(deserializer);
+        return crate::api::types::FormulaParam {
+            name: var_name,
+            value: var_value,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::GapOp {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9332,6 +9493,38 @@ impl SseDecode for crate::api::types::GapView {
             ops: var_ops,
             opened_at: var_openedAt,
             resolved_at: var_resolvedAt,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::GridCell {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_row = <u32>::sse_decode(deserializer);
+        let mut var_col = <u32>::sse_decode(deserializer);
+        return crate::api::types::GridCell {
+            row: var_row,
+            col: var_col,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::GridFigure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_columns = <Vec<String>>::sse_decode(deserializer);
+        let mut var_rows = <Vec<Vec<String>>>::sse_decode(deserializer);
+        let mut var_highlight = <Vec<crate::api::types::GridCell>>::sse_decode(deserializer);
+        let mut var_alt = <String>::sse_decode(deserializer);
+        let mut var_summary = <String>::sse_decode(deserializer);
+        return crate::api::types::GridFigure {
+            title: var_title,
+            columns: var_columns,
+            rows: var_rows,
+            highlight: var_highlight,
+            alt: var_alt,
+            summary: var_summary,
         };
     }
 }
@@ -9752,6 +9945,30 @@ impl SseDecode for Vec<crate::api::types::CourseStorage> {
     }
 }
 
+impl SseDecode for Vec<crate::api::types::DiagramEdge> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::DiagramEdge>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::DiagramNode> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::DiagramNode>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::types::DueCard> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9771,6 +9988,18 @@ impl SseDecode for Vec<crate::api::types::Evidence> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::types::Evidence>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::FormulaParam> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::FormulaParam>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -9800,6 +10029,18 @@ impl SseDecode for Vec<crate::api::types::GapView> {
     }
 }
 
+impl SseDecode for Vec<crate::api::types::GridCell> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::GridCell>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::types::LectureRow> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9819,6 +10060,18 @@ impl SseDecode for Vec<crate::api::types::LibraryCourse> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::types::LibraryCourse>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<Vec<String>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<Vec<String>>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -10077,6 +10330,54 @@ impl SseDecode for Vec<crate::api::types::PhaseView> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::types::PhaseView>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::PlotMark> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::PlotMark>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::PlotPoint> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::PlotPoint>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::PlotSeries> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::PlotSeries>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<f64>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -11245,6 +11546,17 @@ impl SseDecode for Option<u64> {
     }
 }
 
+impl SseDecode for Option<Vec<f64>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<Vec<f64>>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for crate::api::types::OutlineEntry {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11849,6 +12161,79 @@ impl SseDecode for crate::api::types::PlanWhen {
     }
 }
 
+impl SseDecode for crate::api::types::PlotFigure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_xLabel = <String>::sse_decode(deserializer);
+        let mut var_yLabel = <String>::sse_decode(deserializer);
+        let mut var_xMin = <f64>::sse_decode(deserializer);
+        let mut var_xMax = <f64>::sse_decode(deserializer);
+        let mut var_yMin = <f64>::sse_decode(deserializer);
+        let mut var_yMax = <f64>::sse_decode(deserializer);
+        let mut var_xTicks = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_yTicks = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_series = <Vec<crate::api::types::PlotSeries>>::sse_decode(deserializer);
+        let mut var_marks = <Vec<crate::api::types::PlotMark>>::sse_decode(deserializer);
+        let mut var_alt = <String>::sse_decode(deserializer);
+        let mut var_summary = <String>::sse_decode(deserializer);
+        let mut var_table = <crate::api::types::FigureTable>::sse_decode(deserializer);
+        return crate::api::types::PlotFigure {
+            title: var_title,
+            x_label: var_xLabel,
+            y_label: var_yLabel,
+            x_min: var_xMin,
+            x_max: var_xMax,
+            y_min: var_yMin,
+            y_max: var_yMax,
+            x_ticks: var_xTicks,
+            y_ticks: var_yTicks,
+            series: var_series,
+            marks: var_marks,
+            alt: var_alt,
+            summary: var_summary,
+            table: var_table,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::PlotMark {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <Option<f64>>::sse_decode(deserializer);
+        let mut var_label = <String>::sse_decode(deserializer);
+        return crate::api::types::PlotMark {
+            x: var_x,
+            y: var_y,
+            label: var_label,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::PlotPoint {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f64>::sse_decode(deserializer);
+        let mut var_y = <f64>::sse_decode(deserializer);
+        return crate::api::types::PlotPoint { x: var_x, y: var_y };
+    }
+}
+
+impl SseDecode for crate::api::types::PlotSeries {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_label = <String>::sse_decode(deserializer);
+        let mut var_expr = <Option<String>>::sse_decode(deserializer);
+        let mut var_points = <Vec<crate::api::types::PlotPoint>>::sse_decode(deserializer);
+        return crate::api::types::PlotSeries {
+            label: var_label,
+            expr: var_expr,
+            points: var_points,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::PredictionStatus {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -12429,6 +12814,7 @@ impl SseDecode for crate::api::types::StepView {
         let mut var_noteCount = <u32>::sse_decode(deserializer);
         let mut var_opening = <Option<crate::api::types::TeacherLine>>::sse_decode(deserializer);
         let mut var_replyCount = <u32>::sse_decode(deserializer);
+        let mut var_figures = <Vec<crate::api::types::Card>>::sse_decode(deserializer);
         return crate::api::types::StepView {
             segment_id: var_segmentId,
             number: var_number,
@@ -12451,6 +12837,7 @@ impl SseDecode for crate::api::types::StepView {
             note_count: var_noteCount,
             opening: var_opening,
             reply_count: var_replyCount,
+            figures: var_figures,
         };
     }
 }
@@ -13411,181 +13798,181 @@ fn pde_ffi_dispatcher_primary_impl(
         94 => {
             wire__crate__api__studio__Studio_review_overview_impl(port, ptr, rust_vec_len, data_len)
         }
-        95 => wire__crate__api__studio__Studio_save_note_impl(port, ptr, rust_vec_len, data_len),
-        96 => {
+        96 => wire__crate__api__studio__Studio_save_note_impl(port, ptr, rust_vec_len, data_len),
+        97 => {
             wire__crate__api__studio__Studio_save_paper_note_impl(port, ptr, rust_vec_len, data_len)
         }
-        97 => wire__crate__api__studio__Studio_save_paper_outline_impl(
+        98 => wire__crate__api__studio__Studio_save_paper_outline_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        98 => wire__crate__api__studio__Studio_save_paper_position_impl(
+        99 => wire__crate__api__studio__Studio_save_paper_position_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        99 => {
+        100 => {
             wire__crate__api__studio__Studio_save_settings_impl(port, ptr, rust_vec_len, data_len)
         }
-        100 => {
+        101 => {
             wire__crate__api__studio__Studio_save_topic_page_impl(port, ptr, rust_vec_len, data_len)
         }
-        101 => {
+        102 => {
             wire__crate__api__studio__Studio_scroll_offset_impl(port, ptr, rust_vec_len, data_len)
         }
-        102 => wire__crate__api__studio__Studio_search_knowledge_impl(
+        103 => wire__crate__api__studio__Studio_search_knowledge_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        103 => wire__crate__api__studio__Studio_set_exercise_status_impl(
+        104 => wire__crate__api__studio__Studio_set_exercise_status_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        104 => wire__crate__api__studio__Studio_set_paper_status_impl(
+        105 => wire__crate__api__studio__Studio_set_paper_status_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        105 => wire__crate__api__studio__Studio_set_paused_impl(port, ptr, rust_vec_len, data_len),
-        106 => {
+        106 => wire__crate__api__studio__Studio_set_paused_impl(port, ptr, rust_vec_len, data_len),
+        107 => {
             wire__crate__api__studio__Studio_set_position_impl(port, ptr, rust_vec_len, data_len)
         }
-        107 => wire__crate__api__studio__Studio_set_scroll_offset_impl(
+        108 => wire__crate__api__studio__Studio_set_scroll_offset_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        108 => {
+        109 => {
             wire__crate__api__studio__Studio_set_step_done_impl(port, ptr, rust_vec_len, data_len)
         }
-        109 => {
+        110 => {
             wire__crate__api__studio__Studio_set_suggestions_impl(port, ptr, rust_vec_len, data_len)
         }
-        110 => wire__crate__api__studio__Studio_set_teacher_sharing_impl(
+        111 => wire__crate__api__studio__Studio_set_teacher_sharing_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        112 => wire__crate__api__studio__Studio_settings_impl(port, ptr, rust_vec_len, data_len),
-        113 => {
+        113 => wire__crate__api__studio__Studio_settings_impl(port, ptr, rust_vec_len, data_len),
+        114 => {
             wire__crate__api__studio__Studio_skip_fluency_impl(port, ptr, rust_vec_len, data_len)
         }
-        114 => wire__crate__api__studio__Studio_start_fresh_impl(port, ptr, rust_vec_len, data_len),
-        115 => {
+        115 => wire__crate__api__studio__Studio_start_fresh_impl(port, ptr, rust_vec_len, data_len),
+        116 => {
             wire__crate__api__studio__Studio_start_fresh_on_impl(port, ptr, rust_vec_len, data_len)
         }
-        116 => {
+        117 => {
             wire__crate__api__studio__Studio_step_material_impl(port, ptr, rust_vec_len, data_len)
         }
-        117 => wire__crate__api__studio__Studio_step_plan_impl(port, ptr, rust_vec_len, data_len),
-        118 => wire__crate__api__studio__Studio_stop_turn_impl(port, ptr, rust_vec_len, data_len),
-        119 => wire__crate__api__studio__Studio_storage_impl(port, ptr, rust_vec_len, data_len),
-        120 => wire__crate__api__studio__Studio_suggestions_impl(port, ptr, rust_vec_len, data_len),
-        121 => wire__crate__api__studio__Studio_sync_answer_files_impl(
+        118 => wire__crate__api__studio__Studio_step_plan_impl(port, ptr, rust_vec_len, data_len),
+        119 => wire__crate__api__studio__Studio_stop_turn_impl(port, ptr, rust_vec_len, data_len),
+        120 => wire__crate__api__studio__Studio_storage_impl(port, ptr, rust_vec_len, data_len),
+        121 => wire__crate__api__studio__Studio_suggestions_impl(port, ptr, rust_vec_len, data_len),
+        122 => wire__crate__api__studio__Studio_sync_answer_files_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        122 => wire__crate__api__studio__Studio_sync_device_code_impl(
+        123 => wire__crate__api__studio__Studio_sync_device_code_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        123 => wire__crate__api__studio__Studio_sync_device_token_impl(
+        124 => wire__crate__api__studio__Studio_sync_device_token_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        124 => wire__crate__api__studio__Studio_sync_files_impl(port, ptr, rust_vec_len, data_len),
-        125 => wire__crate__api__studio__Studio_sync_files_notice_seen_impl(
+        125 => wire__crate__api__studio__Studio_sync_files_impl(port, ptr, rust_vec_len, data_len),
+        126 => wire__crate__api__studio__Studio_sync_files_notice_seen_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        126 => {
+        127 => {
             wire__crate__api__studio__Studio_sync_files_now_impl(port, ptr, rust_vec_len, data_len)
         }
-        129 => wire__crate__api__studio__Studio_sync_notice_seen_impl(
+        130 => wire__crate__api__studio__Studio_sync_notice_seen_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        130 => {
+        131 => {
             wire__crate__api__studio__Studio_sync_notices_impl(port, ptr, rust_vec_len, data_len)
         }
-        131 => wire__crate__api__studio__Studio_sync_now_impl(port, ptr, rust_vec_len, data_len),
-        132 => wire__crate__api__studio__Studio_sync_repositories_impl(
+        132 => wire__crate__api__studio__Studio_sync_now_impl(port, ptr, rust_vec_len, data_len),
+        133 => wire__crate__api__studio__Studio_sync_repositories_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        134 => wire__crate__api__studio__Studio_sync_set_files_on_mobile_data_impl(
+        135 => wire__crate__api__studio__Studio_sync_set_files_on_mobile_data_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        135 => wire__crate__api__studio__Studio_sync_set_include_conversations_impl(
+        136 => wire__crate__api__studio__Studio_sync_set_include_conversations_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        136 => wire__crate__api__studio__Studio_sync_set_keep_files_impl(
+        137 => wire__crate__api__studio__Studio_sync_set_keep_files_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        137 => wire__crate__api__studio__Studio_sync_setup_impl(port, ptr, rust_vec_len, data_len),
-        138 => wire__crate__api__studio__Studio_sync_status_impl(port, ptr, rust_vec_len, data_len),
-        139 => wire__crate__api__studio__Studio_sync_stop_impl(port, ptr, rust_vec_len, data_len),
-        140 => {
+        138 => wire__crate__api__studio__Studio_sync_setup_impl(port, ptr, rust_vec_len, data_len),
+        139 => wire__crate__api__studio__Studio_sync_status_impl(port, ptr, rust_vec_len, data_len),
+        140 => wire__crate__api__studio__Studio_sync_stop_impl(port, ptr, rust_vec_len, data_len),
+        141 => {
             wire__crate__api__studio__Studio_teacher_sharing_impl(port, ptr, rust_vec_len, data_len)
         }
-        141 => {
+        142 => {
             wire__crate__api__studio__Studio_teacher_turn_impl(port, ptr, rust_vec_len, data_len)
         }
-        142 => {
+        143 => {
             wire__crate__api__studio__Studio_test_provider_impl(port, ptr, rust_vec_len, data_len)
         }
-        143 => wire__crate__api__studio__Studio_thread_impl(port, ptr, rust_vec_len, data_len),
-        144 => wire__crate__api__studio__Studio_today_impl(port, ptr, rust_vec_len, data_len),
-        145 => {
+        144 => wire__crate__api__studio__Studio_thread_impl(port, ptr, rust_vec_len, data_len),
+        145 => wire__crate__api__studio__Studio_today_impl(port, ptr, rust_vec_len, data_len),
+        146 => {
             wire__crate__api__studio__Studio_today_knowledge_impl(port, ptr, rust_vec_len, data_len)
         }
-        146 => {
+        147 => {
             wire__crate__api__studio__Studio_topic_beliefs_impl(port, ptr, rust_vec_len, data_len)
         }
-        147 => {
+        148 => {
             wire__crate__api__studio__Studio_topic_checks_impl(port, ptr, rust_vec_len, data_len)
         }
-        148 => wire__crate__api__studio__Studio_topic_page_impl(port, ptr, rust_vec_len, data_len),
-        149 => {
+        149 => wire__crate__api__studio__Studio_topic_page_impl(port, ptr, rust_vec_len, data_len),
+        150 => {
             wire__crate__api__studio__Studio_unlink_material_impl(port, ptr, rust_vec_len, data_len)
         }
-        150 => wire__crate__api__studio__Studio_why_this_impl(port, ptr, rust_vec_len, data_len),
-        151 => wire__crate__api__studio__init_app_impl(port, ptr, rust_vec_len, data_len),
-        152 => {
+        151 => wire__crate__api__studio__Studio_why_this_impl(port, ptr, rust_vec_len, data_len),
+        152 => wire__crate__api__studio__init_app_impl(port, ptr, rust_vec_len, data_len),
+        153 => {
             wire__crate__api__types__material_kind_default_impl(port, ptr, rust_vec_len, data_len)
         }
-        153 => wire__crate__api__types__sync_side_default_impl(port, ptr, rust_vec_len, data_len),
+        154 => wire__crate__api__types__sync_side_default_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -13602,12 +13989,13 @@ fn pde_ffi_dispatcher_sync_impl(
         58 => wire__crate__api__studio__Studio_math_parse_impl(ptr, rust_vec_len, data_len),
         59 => wire__crate__api__studio__Studio_math_plain_impl(ptr, rust_vec_len, data_len),
         60 => wire__crate__api__studio__Studio_math_speakable_impl(ptr, rust_vec_len, data_len),
-        111 => wire__crate__api__studio__Studio_set_utc_offset_impl(ptr, rust_vec_len, data_len),
-        127 => {
+        95 => wire__crate__api__studio__Studio_sample_formula_impl(ptr, rust_vec_len, data_len),
+        112 => wire__crate__api__studio__Studio_set_utc_offset_impl(ptr, rust_vec_len, data_len),
+        128 => {
             wire__crate__api__studio__Studio_sync_files_progress_impl(ptr, rust_vec_len, data_len)
         }
-        128 => wire__crate__api__studio__Studio_sync_info_impl(ptr, rust_vec_len, data_len),
-        133 => {
+        129 => wire__crate__api__studio__Studio_sync_info_impl(ptr, rust_vec_len, data_len),
+        134 => {
             wire__crate__api__studio__Studio_sync_set_connection_impl(ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -13925,11 +14313,20 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Card {
                 caption.into_into_dart().into_dart(),
             ]
             .into_dart(),
+            crate::api::types::Card::Plot { figure } => {
+                [7.into_dart(), figure.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::Card::Diagram { figure } => {
+                [8.into_dart(), figure.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::types::Card::Grid { figure } => {
+                [9.into_dart(), figure.into_into_dart().into_dart()].into_dart()
+            }
             crate::api::types::Card::Result {
                 result,
                 plan_updated,
             } => [
-                7.into_dart(),
+                10.into_dart(),
                 result.into_into_dart().into_dart(),
                 plan_updated.into_into_dart().into_dart(),
             ]
@@ -13938,7 +14335,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Card {
                 concepts,
                 chosen_concept_id,
             } => [
-                8.into_dart(),
+                11.into_dart(),
                 concepts.into_into_dart().into_dart(),
                 chosen_concept_id.into_into_dart().into_dart(),
             ]
@@ -13950,7 +14347,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Card {
                 minutes,
                 done,
             } => [
-                9.into_dart(),
+                12.into_dart(),
                 lecture_id.into_into_dart().into_dart(),
                 stop_id.into_into_dart().into_dart(),
                 concept_title.into_into_dart().into_dart(),
@@ -13959,7 +14356,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Card {
             ]
             .into_dart(),
             crate::api::types::Card::PageLink { page, label } => [
-                10.into_dart(),
+                13.into_dart(),
                 page.into_into_dart().into_dart(),
                 label.into_into_dart().into_dart(),
             ]
@@ -13969,7 +14366,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Card {
                 page,
                 quote,
             } => [
-                11.into_dart(),
+                14.into_dart(),
                 pin_id.into_into_dart().into_dart(),
                 page.into_into_dart().into_dart(),
                 quote.into_into_dart().into_dart(),
@@ -13980,7 +14377,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::Card {
                 title,
                 page,
             } => [
-                12.into_dart(),
+                15.into_dart(),
                 section_id.into_into_dart().into_dart(),
                 title.into_into_dart().into_dart(),
                 page.into_into_dart().into_dart(),
@@ -14347,6 +14744,100 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::DeviceCode>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::DiagramEdge {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.from.into_into_dart().into_dart(),
+            self.to.into_into_dart().into_dart(),
+            self.label.into_into_dart().into_dart(),
+            self.back.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::DiagramEdge
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::DiagramEdge>
+    for crate::api::types::DiagramEdge
+{
+    fn into_into_dart(self) -> crate::api::types::DiagramEdge {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::DiagramFigure {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.title.into_into_dart().into_dart(),
+            self.layout.into_into_dart().into_dart(),
+            self.nodes.into_into_dart().into_dart(),
+            self.edges.into_into_dart().into_dart(),
+            self.alt.into_into_dart().into_dart(),
+            self.summary.into_into_dart().into_dart(),
+            self.sentences.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::DiagramFigure
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::DiagramFigure>
+    for crate::api::types::DiagramFigure
+{
+    fn into_into_dart(self) -> crate::api::types::DiagramFigure {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::DiagramLayout {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Flow => 0.into_dart(),
+            Self::Tree => 1.into_dart(),
+            Self::Layers => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::DiagramLayout
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::DiagramLayout>
+    for crate::api::types::DiagramLayout
+{
+    fn into_into_dart(self) -> crate::api::types::DiagramLayout {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::DiagramNode {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.label.into_into_dart().into_dart(),
+            self.layer.into_into_dart().into_dart(),
+            self.order.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::DiagramNode
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::DiagramNode>
+    for crate::api::types::DiagramNode
+{
+    fn into_into_dart(self) -> crate::api::types::DiagramNode {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::DownloadProgress {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -14568,6 +15059,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::FailureKind>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::FigureTable {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.columns.into_into_dart().into_dart(),
+            self.rows.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::FigureTable
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::FigureTable>
+    for crate::api::types::FigureTable
+{
+    fn into_into_dart(self) -> crate::api::types::FigureTable {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::FileState {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -14703,6 +15215,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::FluencyLevel>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::FormulaParam {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.value.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::FormulaParam
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::FormulaParam>
+    for crate::api::types::FormulaParam
+{
+    fn into_into_dart(self) -> crate::api::types::FormulaParam {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::GapOp {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -14741,6 +15274,46 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::GapView {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::GapView {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::types::GapView> for crate::api::types::GapView {
     fn into_into_dart(self) -> crate::api::types::GapView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::GridCell {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.row.into_into_dart().into_dart(),
+            self.col.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::GridCell {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::GridCell>
+    for crate::api::types::GridCell
+{
+    fn into_into_dart(self) -> crate::api::types::GridCell {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::GridFigure {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.title.into_into_dart().into_dart(),
+            self.columns.into_into_dart().into_dart(),
+            self.rows.into_into_dart().into_dart(),
+            self.highlight.into_into_dart().into_dart(),
+            self.alt.into_into_dart().into_dart(),
+            self.summary.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::GridFigure {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::GridFigure>
+    for crate::api::types::GridFigure
+{
+    fn into_into_dart(self) -> crate::api::types::GridFigure {
         self
     }
 }
@@ -16262,6 +16835,92 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PlanWhen>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PlotFigure {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.title.into_into_dart().into_dart(),
+            self.x_label.into_into_dart().into_dart(),
+            self.y_label.into_into_dart().into_dart(),
+            self.x_min.into_into_dart().into_dart(),
+            self.x_max.into_into_dart().into_dart(),
+            self.y_min.into_into_dart().into_dart(),
+            self.y_max.into_into_dart().into_dart(),
+            self.x_ticks.into_into_dart().into_dart(),
+            self.y_ticks.into_into_dart().into_dart(),
+            self.series.into_into_dart().into_dart(),
+            self.marks.into_into_dart().into_dart(),
+            self.alt.into_into_dart().into_dart(),
+            self.summary.into_into_dart().into_dart(),
+            self.table.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::PlotFigure {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PlotFigure>
+    for crate::api::types::PlotFigure
+{
+    fn into_into_dart(self) -> crate::api::types::PlotFigure {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PlotMark {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.label.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::PlotMark {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PlotMark>
+    for crate::api::types::PlotMark
+{
+    fn into_into_dart(self) -> crate::api::types::PlotMark {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PlotPoint {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::PlotPoint {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PlotPoint>
+    for crate::api::types::PlotPoint
+{
+    fn into_into_dart(self) -> crate::api::types::PlotPoint {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::PlotSeries {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.label.into_into_dart().into_dart(),
+            self.expr.into_into_dart().into_dart(),
+            self.points.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::types::PlotSeries {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::PlotSeries>
+    for crate::api::types::PlotSeries
+{
+    fn into_into_dart(self) -> crate::api::types::PlotSeries {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::PredictionStatus {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -17012,6 +17671,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::StepView {
             self.note_count.into_into_dart().into_dart(),
             self.opening.into_into_dart().into_dart(),
             self.reply_count.into_into_dart().into_dart(),
+            self.figures.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -18088,11 +18748,23 @@ impl SseEncode for crate::api::types::Card {
                 <String>::sse_encode(code, serializer);
                 <Option<String>>::sse_encode(caption, serializer);
             }
+            crate::api::types::Card::Plot { figure } => {
+                <i32>::sse_encode(7, serializer);
+                <crate::api::types::PlotFigure>::sse_encode(figure, serializer);
+            }
+            crate::api::types::Card::Diagram { figure } => {
+                <i32>::sse_encode(8, serializer);
+                <crate::api::types::DiagramFigure>::sse_encode(figure, serializer);
+            }
+            crate::api::types::Card::Grid { figure } => {
+                <i32>::sse_encode(9, serializer);
+                <crate::api::types::GridFigure>::sse_encode(figure, serializer);
+            }
             crate::api::types::Card::Result {
                 result,
                 plan_updated,
             } => {
-                <i32>::sse_encode(7, serializer);
+                <i32>::sse_encode(10, serializer);
                 <crate::api::types::AskResult>::sse_encode(result, serializer);
                 <Option<bool>>::sse_encode(plan_updated, serializer);
             }
@@ -18100,7 +18772,7 @@ impl SseEncode for crate::api::types::Card {
                 concepts,
                 chosen_concept_id,
             } => {
-                <i32>::sse_encode(8, serializer);
+                <i32>::sse_encode(11, serializer);
                 <Vec<crate::api::types::ConceptRow>>::sse_encode(concepts, serializer);
                 <Option<String>>::sse_encode(chosen_concept_id, serializer);
             }
@@ -18111,7 +18783,7 @@ impl SseEncode for crate::api::types::Card {
                 minutes,
                 done,
             } => {
-                <i32>::sse_encode(9, serializer);
+                <i32>::sse_encode(12, serializer);
                 <String>::sse_encode(lecture_id, serializer);
                 <String>::sse_encode(stop_id, serializer);
                 <String>::sse_encode(concept_title, serializer);
@@ -18119,7 +18791,7 @@ impl SseEncode for crate::api::types::Card {
                 <bool>::sse_encode(done, serializer);
             }
             crate::api::types::Card::PageLink { page, label } => {
-                <i32>::sse_encode(10, serializer);
+                <i32>::sse_encode(13, serializer);
                 <u32>::sse_encode(page, serializer);
                 <String>::sse_encode(label, serializer);
             }
@@ -18128,7 +18800,7 @@ impl SseEncode for crate::api::types::Card {
                 page,
                 quote,
             } => {
-                <i32>::sse_encode(11, serializer);
+                <i32>::sse_encode(14, serializer);
                 <String>::sse_encode(pin_id, serializer);
                 <u32>::sse_encode(page, serializer);
                 <String>::sse_encode(quote, serializer);
@@ -18138,7 +18810,7 @@ impl SseEncode for crate::api::types::Card {
                 title,
                 page,
             } => {
-                <i32>::sse_encode(12, serializer);
+                <i32>::sse_encode(15, serializer);
                 <String>::sse_encode(section_id, serializer);
                 <String>::sse_encode(title, serializer);
                 <Option<u32>>::sse_encode(page, serializer);
@@ -18342,6 +19014,56 @@ impl SseEncode for crate::api::types::DeviceCode {
     }
 }
 
+impl SseEncode for crate::api::types::DiagramEdge {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.from, serializer);
+        <String>::sse_encode(self.to, serializer);
+        <Option<String>>::sse_encode(self.label, serializer);
+        <bool>::sse_encode(self.back, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::DiagramFigure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.title, serializer);
+        <crate::api::types::DiagramLayout>::sse_encode(self.layout, serializer);
+        <Vec<crate::api::types::DiagramNode>>::sse_encode(self.nodes, serializer);
+        <Vec<crate::api::types::DiagramEdge>>::sse_encode(self.edges, serializer);
+        <String>::sse_encode(self.alt, serializer);
+        <String>::sse_encode(self.summary, serializer);
+        <Vec<String>>::sse_encode(self.sentences, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::DiagramLayout {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::types::DiagramLayout::Flow => 0,
+                crate::api::types::DiagramLayout::Tree => 1,
+                crate::api::types::DiagramLayout::Layers => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::types::DiagramNode {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.label, serializer);
+        <u32>::sse_encode(self.layer, serializer);
+        <u32>::sse_encode(self.order, serializer);
+    }
+}
+
 impl SseEncode for crate::api::types::DownloadProgress {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -18499,6 +19221,14 @@ impl SseEncode for crate::api::types::FailureKind {
     }
 }
 
+impl SseEncode for crate::api::types::FigureTable {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<String>>::sse_encode(self.columns, serializer);
+        <Vec<Vec<String>>>::sse_encode(self.rows, serializer);
+    }
+}
+
 impl SseEncode for crate::api::types::FileState {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -18594,6 +19324,14 @@ impl SseEncode for crate::api::types::FluencyLevel {
     }
 }
 
+impl SseEncode for crate::api::types::FormulaParam {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <f64>::sse_encode(self.value, serializer);
+    }
+}
+
 impl SseEncode for crate::api::types::GapOp {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -18617,6 +19355,26 @@ impl SseEncode for crate::api::types::GapView {
         <Vec<crate::api::types::GapOp>>::sse_encode(self.ops, serializer);
         <String>::sse_encode(self.opened_at, serializer);
         <Option<String>>::sse_encode(self.resolved_at, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::GridCell {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.row, serializer);
+        <u32>::sse_encode(self.col, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::GridFigure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.title, serializer);
+        <Vec<String>>::sse_encode(self.columns, serializer);
+        <Vec<Vec<String>>>::sse_encode(self.rows, serializer);
+        <Vec<crate::api::types::GridCell>>::sse_encode(self.highlight, serializer);
+        <String>::sse_encode(self.alt, serializer);
+        <String>::sse_encode(self.summary, serializer);
     }
 }
 
@@ -18946,6 +19704,26 @@ impl SseEncode for Vec<crate::api::types::CourseStorage> {
     }
 }
 
+impl SseEncode for Vec<crate::api::types::DiagramEdge> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::DiagramEdge>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::DiagramNode> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::DiagramNode>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::types::DueCard> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -18962,6 +19740,16 @@ impl SseEncode for Vec<crate::api::types::Evidence> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::types::Evidence>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::FormulaParam> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::FormulaParam>::sse_encode(item, serializer);
         }
     }
 }
@@ -18986,6 +19774,16 @@ impl SseEncode for Vec<crate::api::types::GapView> {
     }
 }
 
+impl SseEncode for Vec<crate::api::types::GridCell> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::GridCell>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::types::LectureRow> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -19002,6 +19800,16 @@ impl SseEncode for Vec<crate::api::types::LibraryCourse> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::types::LibraryCourse>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<Vec<String>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <Vec<String>>::sse_encode(item, serializer);
         }
     }
 }
@@ -19212,6 +20020,46 @@ impl SseEncode for Vec<crate::api::types::PhaseView> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::types::PhaseView>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::PlotMark> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::PlotMark>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::PlotPoint> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::PlotPoint>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::PlotSeries> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::PlotSeries>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <f64>::sse_encode(item, serializer);
         }
     }
 }
@@ -20212,6 +21060,16 @@ impl SseEncode for Option<u64> {
     }
 }
 
+impl SseEncode for Option<Vec<f64>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <Vec<f64>>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::api::types::OutlineEntry {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -20646,6 +21504,52 @@ impl SseEncode for crate::api::types::PlanWhen {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::types::PlotFigure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.title, serializer);
+        <String>::sse_encode(self.x_label, serializer);
+        <String>::sse_encode(self.y_label, serializer);
+        <f64>::sse_encode(self.x_min, serializer);
+        <f64>::sse_encode(self.x_max, serializer);
+        <f64>::sse_encode(self.y_min, serializer);
+        <f64>::sse_encode(self.y_max, serializer);
+        <Vec<f64>>::sse_encode(self.x_ticks, serializer);
+        <Vec<f64>>::sse_encode(self.y_ticks, serializer);
+        <Vec<crate::api::types::PlotSeries>>::sse_encode(self.series, serializer);
+        <Vec<crate::api::types::PlotMark>>::sse_encode(self.marks, serializer);
+        <String>::sse_encode(self.alt, serializer);
+        <String>::sse_encode(self.summary, serializer);
+        <crate::api::types::FigureTable>::sse_encode(self.table, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::PlotMark {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.x, serializer);
+        <Option<f64>>::sse_encode(self.y, serializer);
+        <String>::sse_encode(self.label, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::PlotPoint {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.x, serializer);
+        <f64>::sse_encode(self.y, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::PlotSeries {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.label, serializer);
+        <Option<String>>::sse_encode(self.expr, serializer);
+        <Vec<crate::api::types::PlotPoint>>::sse_encode(self.points, serializer);
     }
 }
 
@@ -21123,6 +22027,7 @@ impl SseEncode for crate::api::types::StepView {
         <u32>::sse_encode(self.note_count, serializer);
         <Option<crate::api::types::TeacherLine>>::sse_encode(self.opening, serializer);
         <u32>::sse_encode(self.reply_count, serializer);
+        <Vec<crate::api::types::Card>>::sse_encode(self.figures, serializer);
     }
 }
 

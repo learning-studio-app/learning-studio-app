@@ -141,7 +141,23 @@ class PaperController extends ChangeNotifier {
     await loadNotes();
   }
 
+  /// The file came through sync while the paper was open: shown.
+  FileState? _file;
+
   void _onApp() {
+    final state = app.sync.stateOf(paperId);
+    if (state != _file) {
+      const away = [FileState.toDownload, FileState.notHere, FileState.damaged];
+      final arrived = away.contains(_file) && !away.contains(state);
+      _file = state;
+      if (arrived) {
+        unawaited(
+          reload().then((_) {
+            if (!_disposed) _newFile();
+          }),
+        );
+      }
+    }
     if (_notesFor != (app.version, app.deletingNotes.length)) {
       unawaited(loadNotes());
     }

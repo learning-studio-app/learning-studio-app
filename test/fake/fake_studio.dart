@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:learning_studio/src/rust/api/studio.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
@@ -1314,6 +1316,7 @@ class FakeStudio implements Studio {
       exercise: exerciseId == null ? null : _exercise(exerciseId),
       concepts: [for (final c in _list<String>(s['concept_ids'])) _ref(c)],
       noteCount: noteList.where((n) => n.segmentId == id).length,
+      figures: stepFigures[id] ?? const [],
     );
   }
 
@@ -2794,6 +2797,30 @@ class FakeStudio implements Studio {
   // Maths (R33.1): by default a text holds none; a test sets what it needs.
   final Map<String, MathText> mathTexts = {};
 
+  /// `x`, `tanh(x)`, `sigmoid(x)` and `k * x` (with `k`) only; the core reads the rest.
+  @override
+  Float64List? sampleFormula({
+    required String expr,
+    required double xMin,
+    required double xMax,
+    required int count,
+    required List<FormulaParam> params,
+  }) {
+    final double k = params.where((p) => p.name == 'k').firstOrNull?.value ?? 1;
+    final double Function(double)? f = switch (expr.replaceAll(' ', '')) {
+      'x' => (x) => x,
+      'tanh(x)' => (x) => (math.exp(2 * x) - 1) / (math.exp(2 * x) + 1),
+      'sigmoid(x)' => (x) => 1 / (1 + math.exp(-x)),
+      'k*x' => (x) => k * x,
+      _ => null,
+    };
+    if (f == null || count < 2 || !(xMin < xMax)) return null;
+    final step = (xMax - xMin) / (count - 1);
+    return Float64List.fromList([
+      for (var i = 0; i < count; i++) f(xMin + step * i),
+    ]);
+  }
+
   @override
   MathText mathParse({required String source}) =>
       mathTexts[source] ?? MathText(text: source, spans: const []);
@@ -3444,6 +3471,11 @@ class FakeStudio implements Studio {
 
   @override
   Future<bool> looksLikeFormula({required String text}) async => false;
+
+  // ---------------------------------------------------------- slice 12b: figures
+
+  /// The figures the course put on a step, by segment id.
+  final Map<String, List<Card>> stepFigures = {};
 }
 
 extension on QuizView {

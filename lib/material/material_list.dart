@@ -12,6 +12,7 @@ import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
 import '../widgets/markdown/maths.dart';
+import '../sync/files_widgets.dart';
 import 'add_material.dart';
 import 'material_copy.dart';
 import 'remove_material.dart';
@@ -24,10 +25,12 @@ class StepMaterialRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    final key = '${step.seriesId}/${step.lectureId}/${step.stepId}';
     return Loader<List<MaterialItem>>(
-      id: '${step.seriesId}/${step.lectureId}/${step.stepId}',
+      id: key,
       version: app.version,
-      load: () => app.studio.stepMaterial(
+      initial: app.materialSeen[key],
+      load: () async => app.materialSeen[key] = await app.studio.stepMaterial(
         seriesId: step.seriesId,
         lectureId: step.lectureId,
         stepId: step.stepId,
@@ -203,29 +206,35 @@ class MaterialRows extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Tappable(
-            onTap: paper.unreadable
-                ? null
-                : () {
-                    onOpen?.call();
-                    app.openPaper(paper.paperId, from: step);
-                  },
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    plainLabel(context, paper.title),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.body,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Tappable(
+                onTap: paper.unreadable
+                    ? null
+                    : () {
+                        onOpen?.call();
+                        app.openPaper(paper.paperId, from: step);
+                      },
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        plainLabel(context, paper.title),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.body,
+                      ),
+                      Text(line, style: context.text.meta),
+                    ],
                   ),
-                  Text(line, style: context.text.meta),
-                ],
+                ),
               ),
-            ),
+              FileLine(paperId: paper.paperId),
+            ],
           ),
         ),
         PaperMenu(

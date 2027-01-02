@@ -541,6 +541,25 @@ impl Studio {
     pub fn offer_paper_title(&self, paper_id: String, title: String) -> Result<bool> {
         self.core.offer_paper_title(&paper_id, &title)
     }
+    // ------------------------------------------------------------ figures (R33.2)
+
+    /// `count` values of `expr` from `x_min` to `x_max`, evenly spaced, with the named
+    /// numbers at these values. `None` when it is not in the language, or any value is not
+    /// finite or has a pole between. Quick enough to call on every frame of a slider.
+    #[frb(sync)]
+    pub fn sample_formula(
+        &self,
+        expr: String,
+        x_min: f64,
+        x_max: f64,
+        count: u32,
+        params: Vec<FormulaParam>,
+    ) -> Option<Vec<f64>> {
+        let names: Vec<&str> = params.iter().map(|p| p.name.as_str()).collect();
+        let values: Vec<f64> = params.iter().map(|p| p.value).collect();
+        crate::formula::Formula::parse(&expr, &names)?.sample(x_min, x_max, count as usize, &values)
+    }
+
     /// R33.1: the maths of a markdown-lite text, found before the text is parsed.
     #[frb(sync)]
     pub fn math_parse(&self, source: String) -> MathText {

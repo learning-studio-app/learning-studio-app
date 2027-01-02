@@ -8,6 +8,8 @@ pub mod directives;
 pub mod download;
 pub mod engine;
 pub mod error;
+pub mod figures;
+pub mod formula;
 mod frb_generated;
 pub mod fsrs;
 mod learner;

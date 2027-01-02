@@ -32,6 +32,7 @@ dependencies:
   # Typesets maths (lib/widgets/markdown/math_view.dart).
   flutter_math_fork: ^0.7.4
   image_picker: ^1.2.4
+  connectivity_plus: ^7.3.2
 
 dev_dependencies:
   flutter_test:

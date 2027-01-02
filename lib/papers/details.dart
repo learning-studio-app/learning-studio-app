@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../src/rust/api/types.dart';
+import '../sync/files_widgets.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/markdown/markdown_view.dart';
@@ -16,9 +17,11 @@ Future<bool> removePaper(
 ) async {
   final yes = await confirm(
     context,
-    message:
-        'Remove this paper, its pins and its conversation from this device? '
-        'Notes stay in Notes.',
+    message: [
+      'Remove this paper, its pins and its conversation from this device? '
+          'Notes stay in Notes.',
+      ?keptByGitHubLine(app),
+    ].join('\n\n'),
     action: 'Remove paper',
   );
   if (!yes) return false;
@@ -34,9 +37,11 @@ Future<bool> confirmRemovePdf(BuildContext context, PaperView view) async {
   if (view.pdfUrl != null) return true;
   return confirm(
     context,
-    message:
-        "Remove this PDF? It came from a file, so it can't be downloaded "
-        'again. Your pins stay.',
+    message: [
+      "Remove this PDF? It came from a file, so it can't be downloaded "
+          'again. Your pins stay.',
+      ?keptByGitHubLine(AppScope.of(context)),
+    ].join('\n\n'),
     action: 'Remove PDF',
   );
 }

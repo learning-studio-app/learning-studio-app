@@ -97,7 +97,8 @@ String? privacyLine(Studio studio, ProviderProfile p) {
     HostClass.thisDevice =>
       'Stays on this device. Nothing you write leaves this device.',
     HostClass.yourNetwork =>
-      'Sent to $host on your network and nowhere else.'
+      'What you write in a lesson or a paper, with the page you are on, is '
+          'sent to $host on your network and nowhere else.'
           '${p.baseUrl.toLowerCase().startsWith('https:') ? '' : ' The connection is not encrypted.'}',
     HostClass.internet =>
       'Sent to $host. Learning Studio does not know who runs that server.',
@@ -135,7 +136,9 @@ const privacyStatement =
     'on; the exact destination is shown where you set it up. If you agree, your '
     'topic pages and notes for the lesson or paper go with it. If you set up sync, your '
     'progress, answers, topic pages and notes are kept in your own private '
-    'GitHub repository. Video links open in '
+    'GitHub repository, and so are your PDFs and pictures up to 50 MB each '
+    'unless you switch that off. The repository\'s history keeps deleted ones. '
+    'Video links open in '
     'YouTube, outside this app.';
 
 /// `host:port`, as the "Can't reach" line names it.

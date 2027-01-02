@@ -243,14 +243,18 @@ void main() {
     expect(find.text('your network'), findsOneWidget);
     expect(
       find.text(
-        'Sent to 192.168.1.20 on your network and nowhere else. The '
+        'What you write in a lesson or a paper, with the page you are on, is '
+        'sent to 192.168.1.20 on your network and nowhere else. The '
         'connection is not encrypted.',
       ),
       findsOneWidget,
     );
     await type(h, 'Address', 'https://box.local/v1');
     expect(
-      find.text('Sent to box.local on your network and nowhere else.'),
+      find.text(
+        'What you write in a lesson or a paper, with the page you are on, is '
+        'sent to box.local on your network and nowhere else.',
+      ),
       findsOneWidget,
     );
     await type(h, 'Address', 'https://host.example/v1');

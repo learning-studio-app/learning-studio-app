@@ -19,6 +19,7 @@ use crate::course::Course;
 use crate::directives::{self, DisplayFilter, Names};
 use crate::engine;
 use crate::error::{err, invalid, io, Result};
+use crate::figures;
 use crate::open_check::{from_the_course, OpenChecks};
 use crate::paper_match;
 use crate::papers::is_paper_id;
@@ -74,6 +75,7 @@ A reply may end with one fenced block labelled a2ui holding a JSON object \
 {\"card\":\"Code\",\"language\":\"\u{2026}\",\"text\":\"at most 40 lines\",\"caption\":\"\u{2026}\"}
 and one {\"card\":\"Suggestions\",\"items\":[1 to 3 things the learner might say next, at most 60 \
 characters each]}
+{figures}
 
 Use only ids and page numbers listed for this turn, and add a card only when it helps. Never \
 write an id or mention cards in your text: say \"page 6\" or a section's title. Write no \
@@ -1225,10 +1227,10 @@ impl Core {
             );
         }
         parts.push(data("learner_message", message));
-        let mut system = SYSTEM.to_string();
+        let mut system = SYSTEM.replace("{figures}", figures::RULES);
         let (mut read_pages, mut about_you, mut pages_and_notes) = (false, None, None);
         if let Some((learner, worked_out, pages)) = learner {
-            system = format!("{SYSTEM}\n\n{}", rules_text());
+            system = format!("{system}\n\n{}", rules_text());
             read_pages = learner.read_pages;
             parts.push(learner.text);
             about_you = Some(worked_out);
@@ -1667,7 +1669,17 @@ fn word_card(card: &mut Value, worded: &dyn Fn(&str) -> String) {
             for (key, value) in fields {
                 let reference = matches!(
                     key.as_str(),
-                    "card" | "pin_id" | "section_id" | "concept_id" | "language" | "text"
+                    "card"
+                        | "pin_id"
+                        | "section_id"
+                        | "concept_id"
+                        | "language"
+                        | "text"
+                        | "id"
+                        | "from"
+                        | "to"
+                        | "expr"
+                        | "layout"
                 );
                 if !reference {
                     word_card(value, worded);

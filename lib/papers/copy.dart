@@ -1,4 +1,5 @@
 import '../src/rust/api/types.dart';
+import '../sync/files_copy.dart';
 import '../widgets/format.dart';
 
 /// The words and marks of UX §7.9, in one place.
@@ -70,6 +71,7 @@ String? paperProblemLine(PaperProblem problem, {bool haveDetails = false}) {
           ? 'This PDF is too large. The limit is 50 MB.'
           : 'This PDF is ${_size(problem.bytes!)}. The limit is 50 MB.',
     PaperProblemKind.notPdf => "That file isn't a PDF.",
+    PaperProblemKind.differentFile => differentFileLine,
     PaperProblemKind.noSpace =>
       problem.bytes == null
           ? 'Not enough space to save this PDF.'

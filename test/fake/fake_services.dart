@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:learning_studio/app/connection.dart';
 import 'package:learning_studio/app/media_player.dart';
 import 'package:learning_studio/app/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +25,24 @@ class FakeSecrets implements SecretStore {
     _check();
     value == null ? values.remove(name) : values[name] = value;
   }
+}
+
+/// A phone's or tablet's connection, on mobile data or not.
+class FakeConnection implements Connection {
+  FakeConnection({this.mobile = false});
+  bool mobile;
+  final _changes = StreamController<bool>.broadcast(sync: true);
+
+  void become({required bool mobileData}) => _changes.add(mobile = mobileData);
+
+  @override
+  bool get handheld => true;
+
+  @override
+  Future<bool> onMobileData() async => mobile;
+
+  @override
+  Stream<bool> get changes => _changes.stream;
 }
 
 class FakeFiles implements DataFiles {

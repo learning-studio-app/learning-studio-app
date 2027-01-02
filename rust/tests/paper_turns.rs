@@ -1436,3 +1436,28 @@ fn an_ampersand_in_a_topics_name_is_written_as_an_entity_once() {
     let what = core.paper_what_is_sent(&request).unwrap();
     assert!(!format!("{what:?}").contains("&amp;"), "{what:?}");
 }
+
+#[test]
+fn a_figure_about_a_paper_is_kept_and_drawn_again() {
+    let (_env, core, model) = setup();
+    model.says(&format!(
+        "The shape of it.{}",
+        fenced(json!([
+            {"card": "Diagram", "title": "Attention", "layout": "flow",
+             "nodes": [{"id": "q", "label": "Query"}, {"id": "w", "label": "Weights"}],
+             "edges": [{"from": "q", "to": "w"}], "alt": "Queries give weights."},
+            {"card": "Plot", "title": "pole", "x": [-1, 1],
+             "series": [{"label": "1/x", "expr": "1/x"}], "alt": "Not drawn."},
+        ]))
+    ));
+    let events = run(&core, &general("draw it"));
+    let reply = &done(&events)[0];
+    assert_eq!(reply.text_md, "The shape of it.");
+    assert!(matches!(reply.cards.as_slice(), [Card::Diagram { figure }]
+        if figure.sentences == ["Query goes to Weights"]));
+    assert!(model.sent().contains("\"card\":\"Grid\"") && !model.sent().contains("{figures}"));
+    assert!(matches!(
+        thread(&core).pop().unwrap().cards.as_slice(),
+        [Card::Diagram { .. }]
+    ));
+}

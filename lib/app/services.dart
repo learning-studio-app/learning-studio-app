@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../voice/no_speech_io.dart';
 import '../voice/speech_io.dart';
 import '../voice/stts_speech_io.dart';
+import 'connection.dart';
 import 'media_player.dart';
 
 /// The OS secure store. Both calls throw when it is not available.
@@ -60,6 +61,7 @@ class Services {
     required this.files,
     required this.players,
     this.speech = const NoSpeechIo(),
+    this.connection = const NoConnection(),
     this.version = '0.1.0',
   });
 
@@ -68,6 +70,7 @@ class Services {
   final DataFiles files;
   final MediaPlayerFactory players;
   final SpeechIo speech;
+  final Connection connection;
   final String version;
 
   factory Services.platform() => Services(
@@ -77,6 +80,7 @@ class Services {
     files: _PlatformFiles(),
     players: createMediaKitPlayer,
     speech: createSpeechIo(),
+    connection: platformConnection(),
   );
 }
 

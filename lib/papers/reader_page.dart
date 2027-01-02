@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../sync/files_widgets.dart';
 import '../app/context.dart';
 import '../lesson/ask_bar.dart';
 import '../material/remove_material.dart';
@@ -18,6 +19,7 @@ import 'details.dart';
 import 'menu.dart';
 import 'paper_actions.dart';
 import 'paper_chat.dart';
+import 'missing_file.dart';
 import 'paper_controller.dart';
 import 'paper_notes.dart';
 import 'picture_reading.dart';
@@ -203,6 +205,12 @@ class _ReaderPageState extends State<ReaderPage> {
             if (paper.from case final step?) _ForStep(step: step, paper: paper),
             if (!hidden) _TopBar(paper: paper),
             if (paper.findOpen) _FindBar(paper: paper),
+            // Here, and staying here: the learner is told why.
+            if (paper.readable || paper.picture)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _StaysHere(paper: paper),
+              ),
             if (paper.readable && paper.scanned && !paper.bannerDismissed)
               _Banner(paper: paper),
             Expanded(key: const ValueKey('reading'), child: _reading(context)),
@@ -230,7 +238,13 @@ class _ReaderPageState extends State<ReaderPage> {
         ],
       );
     }
-    if (!paper.hasPdf) return _NoPdf(paper: paper);
+    if (!paper.hasPdf) {
+      final coming =
+          paper.app.sync.stateOf(paper.paperId) == FileState.toDownload;
+      return coming || paper.summary.yours
+          ? MissingFile(paper: paper)
+          : _NoPdf(paper: paper);
+    }
     if (paper.problem != null) return _Unopenable(paper: paper);
     final c = context.colors;
     final pdf = paper.pdf;
@@ -315,6 +329,23 @@ class _ReaderPageState extends State<ReaderPage> {
       ),
     );
   }
+}
+
+/// A file too large for the repository, or one it has no room for.
+class _StaysHere extends StatelessWidget {
+  const _StaysHere({required this.paper});
+  final PaperController paper;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: paper.app,
+    builder: (context, _) {
+      final state = paper.app.sync.stateOf(paper.paperId);
+      return state == FileState.tooLarge || state == FileState.noRoom
+          ? FileLine(paperId: paper.paperId)
+          : const SizedBox.shrink();
+    },
+  );
 }
 
 /// Which step this was opened for, and the way back to it.

@@ -8,6 +8,7 @@ import '../knowledge/note_places.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
+import '../sync/files_widgets.dart';
 
 Future<bool> deleteMaterial(
   BuildContext context,
@@ -38,6 +39,7 @@ Future<bool> deleteMaterial(
       'Delete ${paper.title}? This removes ${gone.take(gone.length - 1).join(', ')} '
           'and ${gone.last} from this device.',
       if (names.isNotEmpty) names.join('\n'),
+      ?keptByGitHubLine(app),
     ].join('\n\n'),
     action: 'Delete',
   );

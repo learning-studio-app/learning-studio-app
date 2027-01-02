@@ -168,6 +168,41 @@ const broken = [
 ];
 const figures = () => 'Three figures follow.' + a2ui(...broken, plot, diagram, grid);
 
+// Demos (R33.3): the built-in ones this turn lists, then two written as formulas, after
+// demos the app must drop. It shows three cards at most.
+const slider = (name, label, min, max, step, value) => (
+  { name, label, min, max, step, value });
+const lineDemo = {
+  card: 'Demo', title: 'A straight line', x: [-2, 2],
+  series: [{ label: 'y', expr: 'w*x + b' }],
+  params: [slider('w', 'slope', -3, 3, 0.5, 1), slider('b', 'shift', -1, 1, 0.5, 0)],
+  alt: 'A line you can tilt and lift.',
+};
+const tableDemo = {
+  card: 'Demo', title: 'How far apart',
+  columns: ['one', 'two', 'three', 'four'], rows: ['one', 'two', 'three', 'four'],
+  expr: 'exp(-abs(row - col) / width)',
+  params: [slider('width', 'width', 0.5, 4, 0.5, 1)], alt: 'Near pairs weigh more.',
+};
+const withSlider = (change) => ({ ...lineDemo, params: [change, lineDemo.params[1]] });
+const demos = (body) => {
+  const listed = asked(body).split('Demos you may show:\n')[1]?.split('\n\n')[0]
+    .split('\n').map((line) => line.match(/^[a-z_]+/)?.[0]).filter(Boolean) ?? [];
+  return 'Try the sliders.' + a2ui(
+    { card: 'Demo', demo_id: 'never_listed' },
+    { ...lineDemo, params: [] },
+    { ...lineDemo, params: [...lineDemo.params, slider('c', 'c', 0, 1, 0.1, 0),
+      slider('d', 'd', 0, 1, 0.1, 0)] },
+    { ...lineDemo, series: [{ label: 'slider unused', expr: 'w*x' }] },
+    { ...lineDemo, series: [{ label: 'a pole', expr: 'w/x + b' }] },
+    withSlider(slider('w', 'no step', -3, 3, 0, 1)),
+    withSlider(slider('w', 'out of range', -3, 3, 0.5, 9)),
+    ...listed.map((id) => ({ card: 'Demo', demo_id: id })),
+    lineDemo,
+    tableDemo,
+  );
+};
+
 // model name -> script
 const SCRIPTS = {
   'normal': {},
@@ -176,6 +211,7 @@ const SCRIPTS = {
   'paper': { say: paper },
   'maths': { say: () => MATHS, perChunk: 80 },
   'figures': { say: figures, perChunk: 1 },
+  'demos': { say: demos, perChunk: 1 },
   'ids': { say: ids },
   'paper-999': { say: beyond },
   'hostile': { say: () => HOSTILE },

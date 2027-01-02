@@ -1216,6 +1216,7 @@ impl Core {
             "question",
             &text,
             &result,
+            self.about_of(request.about.as_deref()).as_deref(),
         )?;
         Ok(result)
     }
@@ -1261,6 +1262,7 @@ impl Core {
             media_time_s: None,
             question_text: format!("What is {title}?"),
             page_id: page_id.map(str::to_string),
+            about: None,
         };
         let (question_id, _) = self.record_question(&request, Some(concept_id))?;
         let result = self.ask_result(series, &installed, &question_id)?;
@@ -1271,6 +1273,7 @@ impl Core {
             "lost_me",
             &title,
             &result,
+            None,
         )?;
         Ok(result)
     }

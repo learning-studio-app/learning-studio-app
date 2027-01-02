@@ -184,6 +184,7 @@ fn turn(focus: PaperFocus, message: &str, passage: Option<PaperPassage>) -> Pape
         past_limit: false,
         page_text: None,
         step: None,
+        about: None,
     }
 }
 
@@ -1460,4 +1461,47 @@ fn a_figure_about_a_paper_is_kept_and_drawn_again() {
         thread(&core).pop().unwrap().cards.as_slice(),
         [Card::Diagram { .. }]
     ));
+}
+
+#[test]
+fn asking_about_a_figure_beside_a_paper_names_it() {
+    let (_env, core, model) = setup();
+    let about = "Gradient descent demo \u{b7} learning rate 1.1, start 3, steps 5";
+    let request = PaperTurnRequest {
+        about: Some(about.into()),
+        ..general("why does it blow up?")
+    };
+    model.says("The step is too long.");
+    run(&core, &request);
+    assert!(model.sent().contains(&format!(
+        "About the figure: {about}\n\nwhy does it blow up?"
+    )));
+    let mine = &thread(&core)[0];
+    assert_eq!(mine.text_md, "why does it blow up?");
+    assert_eq!(mine.about.as_deref(), Some(about));
+    // It stays with the message in what follows.
+    run(&core, &general("and now?"));
+    assert!(model.sent().contains(&format!(
+        "About the figure: {about}\n\nwhy does it blow up?"
+    )));
+    assert!(!model.sent().contains("About the figure: None"));
+}
+
+#[test]
+fn a_paper_on_attention_may_show_its_demo() {
+    let (env, core, model) = setup();
+    put_paper(&env, &["tfm.self_attention"]);
+    model.says(&format!(
+        "Here.{}",
+        fenced(json!([
+            {"card": "Demo", "demo_id": "attention_weights"},
+            {"card": "Demo", "demo_id": "gradient_descent"},
+        ]))
+    ));
+    let events = run(&core, &general("show me"));
+    assert!(model.sent().contains("Demos you may show:\n"));
+    assert!(
+        matches!(done(&events)[0].cards.as_slice(), [Card::Demo { figure }]
+        if figure.demo_id.as_deref() == Some("attention_weights"))
+    );
 }

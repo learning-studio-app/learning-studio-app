@@ -8,27 +8,28 @@ use std::collections::BTreeSet;
 use serde_json::{json, Map, Value};
 
 use crate::api::types::*;
+use crate::demos;
 use crate::formula::Formula;
 use crate::math;
 use crate::util::{list, s};
 
-const MAX_LABEL: usize = 40;
-const MAX_TITLE: usize = 80;
-const MAX_ALT: usize = 200;
+pub(crate) const MAX_LABEL: usize = 40;
+pub(crate) const MAX_TITLE: usize = 80;
+pub(crate) const MAX_ALT: usize = 200;
 const MAX_SERIES: usize = 4;
 const MAX_POINTS: usize = 200;
 const MAX_MARKS: usize = 6;
 const MAX_NODES: usize = 12;
 const MAX_EDGES: usize = 20;
-const MAX_COLUMNS: usize = 8;
-const MAX_ROWS: usize = 12;
+pub(crate) const MAX_COLUMNS: usize = 8;
+pub(crate) const MAX_ROWS: usize = 12;
 /// The points a formula is drawn with.
 const SAMPLES: usize = 200;
 /// The rows of a plot's numbers.
 const TABLE_ROWS: usize = 12;
-const MAX_X: f64 = 1e9;
+pub(crate) const MAX_X: f64 = 1e9;
 const MIN_SPAN: f64 = 1e-6;
-const MAX_Y: f64 = 1e12;
+pub(crate) const MAX_Y: f64 = 1e12;
 
 /// The names of the figure cards.
 pub const NAMES: [&str; 3] = ["Plot", "Diagram", "Grid"];
@@ -41,6 +42,9 @@ or {\"label\",\"points\":[[x,y],\u{2026}]}],\"alt\":\"one sentence\"}
 {\"card\":\"Diagram\",\"title\",\"layout\":\"flow\"|\"tree\"|\"layers\",\"nodes\":[2 to 12 of {\"id\",\"label\"}],\
 \"edges\":[{\"from\",\"to\"}],\"alt\"}
 {\"card\":\"Grid\",\"title\",\"columns\":[\u{2026}],\"rows\":[[\u{2026}]],\"alt\"}
+{\"card\":\"Demo\", the Plot fields, and \"params\":[1 to 3 of {\"name\",\"label\",\"min\",\"max\",\"step\",\"value\"}] \
+used in expr} for sliders; or \"columns\",\"rows\":[labels] and one \"expr\" of row and col
+{\"card\":\"Demo\",\"demo_id\":\"\u{2026}\"} only for a demo listed this turn
 expr may use x, numbers, + - * / ^, brackets, sin cos tan exp log sqrt abs tanh sigmoid relu \
 min max. Labels have at most 40 characters.";
 
@@ -61,6 +65,7 @@ fn read(card: &Value) -> Option<(Value, Card)> {
         "Plot" => plot(card),
         "Diagram" => diagram(card),
         "Grid" => grid(card),
+        "Demo" => demos::read(card),
         _ => return None,
     };
     if read.is_none() {
@@ -70,14 +75,14 @@ fn read(card: &Value) -> Option<(Value, Card)> {
     read
 }
 
-fn line(v: &Value, max: usize) -> Option<String> {
+pub(crate) fn line(v: &Value, max: usize) -> Option<String> {
     let text = v.as_str()?.trim();
     let fits = !text.is_empty() && text.chars().count() <= max;
     (fits && !text.chars().any(char::is_control)).then(|| text.to_string())
 }
 
 /// Absent or empty is fine; anything else must fit.
-fn optional(v: &Value, max: usize) -> Option<Option<String>> {
+pub(crate) fn optional(v: &Value, max: usize) -> Option<Option<String>> {
     if v.is_null() || v.as_str() == Some("") {
         Some(None)
     } else {
@@ -85,7 +90,7 @@ fn optional(v: &Value, max: usize) -> Option<Option<String>> {
     }
 }
 
-fn number(v: &Value, max: f64) -> Option<f64> {
+pub(crate) fn number(v: &Value, max: f64) -> Option<f64> {
     v.as_f64().filter(|n| n.is_finite() && n.abs() <= max)
 }
 
@@ -97,7 +102,7 @@ fn pair(v: &Value, max: f64) -> Option<(f64, f64)> {
 }
 
 /// An array, absent counting as empty, of at most `max`.
-fn some(card: &Value, key: &str, max: usize) -> Option<Vec<Value>> {
+pub(crate) fn some(card: &Value, key: &str, max: usize) -> Option<Vec<Value>> {
     let v = &card[key];
     let all = if v.is_null() {
         Vec::new()
@@ -107,7 +112,7 @@ fn some(card: &Value, key: &str, max: usize) -> Option<Vec<Value>> {
     (all.len() <= max).then_some(all)
 }
 
-fn object(pairs: Vec<(&str, Value)>) -> Value {
+pub(crate) fn object(pairs: Vec<(&str, Value)>) -> Value {
     let kept = pairs.into_iter().filter(|(_, v)| !v.is_null());
     Value::Object(kept.map(|(k, v)| (k.to_string(), v)).collect::<Map<_, _>>())
 }
@@ -139,7 +144,7 @@ pub fn number_words(v: f64) -> String {
     }
 }
 
-fn counted(n: usize, one: &str, many: &str) -> String {
+pub(crate) fn counted(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
@@ -164,7 +169,7 @@ fn multiples(from: f64, to: f64, step: f64) -> Vec<f64> {
 }
 
 /// At most five ticks inside a range that is shown as it is.
-fn ticks(from: f64, to: f64) -> Vec<f64> {
+pub(crate) fn ticks(from: f64, to: f64) -> Vec<f64> {
     let mut step = nice((to - from) / 5.0);
     loop {
         let found = multiples(from, to, step);
@@ -176,7 +181,7 @@ fn ticks(from: f64, to: f64) -> Vec<f64> {
 }
 
 /// A range around `low..high` that ends on ticks, and at most five of them.
-fn range(low: f64, high: f64) -> (f64, f64, Vec<f64>) {
+pub(crate) fn range(low: f64, high: f64) -> (f64, f64, Vec<f64>) {
     let (low, high) = if high - low > (low.abs().max(high.abs()) * 1e-9).max(1e-12) {
         (low, high)
     } else {
@@ -197,14 +202,26 @@ fn range(low: f64, high: f64) -> (f64, f64, Vec<f64>) {
 
 struct Series {
     label: String,
-    expr: Option<(String, Formula)>,
+    /// The formula as written; not read when it can't be drawn at this setting.
+    expr: Option<(String, Option<Formula>)>,
     points: Vec<PlotPoint>,
 }
 
+/// What a demo's formulas are read with. A figure has none of it.
+#[derive(Default)]
+pub(crate) struct Sliders<'a> {
+    pub names: &'a [&'a str],
+    pub values: &'a [f64],
+    /// A line that can't be drawn at this setting stays, without points; else it is left out.
+    pub keep_lines: bool,
+    /// What the y range holds at least, so that the axis stays while a slider moves.
+    pub y_span: Option<(f64, f64)>,
+}
+
 impl Series {
-    fn at(&self, x: f64) -> Option<f64> {
+    fn at(&self, x: f64, values: &[f64]) -> Option<f64> {
         if let Some((_, formula)) = &self.expr {
-            let y = formula.eval(x, &[]);
+            let y = formula.as_ref()?.eval(x, values);
             return (y.is_finite() && y.abs() <= MAX_Y).then_some(y);
         }
         let near = 1e-9 * x.abs().max(1.0);
@@ -217,37 +234,41 @@ impl Series {
     }
 }
 
+/// The points a formula is drawn with, when it can be drawn.
+fn sampled(formula: &Formula, from: f64, to: f64, values: &[f64]) -> Option<Vec<PlotPoint>> {
+    let ys = formula.sample(from, to, SAMPLES, values)?;
+    if ys.iter().any(|y| y.abs() > MAX_Y) {
+        return None;
+    }
+    let step = (to - from) / (SAMPLES - 1) as f64;
+    let at = |i: usize| {
+        if i == SAMPLES - 1 {
+            to
+        } else {
+            from + step * i as f64
+        }
+    };
+    let points = ys.into_iter().enumerate();
+    Some(points.map(|(i, y)| PlotPoint { x: at(i), y }).collect())
+}
+
 /// `None` fails the whole card; `Some(None)` leaves this line out.
-fn series(v: &Value, from: f64, to: f64) -> Option<Option<Series>> {
+fn series(v: &Value, from: f64, to: f64, with: &Sliders) -> Option<Option<Series>> {
     let label = line(&v["label"], MAX_LABEL)?;
     let (expr, points) = (&v["expr"], &v["points"]);
     match (expr.as_str(), points.as_array()) {
         (Some(source), None) if points.is_null() => {
-            let found = Formula::parse(source, &[]).and_then(|formula| {
-                let ys = formula.sample(from, to, SAMPLES, &[])?;
-                if ys.iter().any(|y| y.abs() > MAX_Y) {
-                    return None;
-                }
-                let step = (to - from) / (SAMPLES - 1) as f64;
-                let points = ys
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, y)| PlotPoint {
-                        x: if i == SAMPLES - 1 {
-                            to
-                        } else {
-                            from + step * i as f64
-                        },
-                        y,
-                    })
-                    .collect();
-                Some(Series {
-                    label,
-                    expr: Some((source.trim().to_string(), formula)),
-                    points,
-                })
+            let read = Formula::parse(source, with.names);
+            let drawn = read.and_then(|formula| {
+                let points = sampled(&formula, from, to, with.values)?;
+                Some((Some(formula), points))
             });
-            Some(found)
+            let found = drawn.or_else(|| with.keep_lines.then(|| (None, Vec::new())));
+            Some(found.map(|(formula, points)| Series {
+                label,
+                expr: Some((source.trim().to_string(), formula)),
+                points,
+            }))
         }
         (None, Some(all)) if expr.is_null() => {
             if all.is_empty() || all.len() > MAX_POINTS {
@@ -296,6 +317,11 @@ fn rows_at(series: &[Series], from: f64, to: f64) -> Vec<f64> {
 }
 
 fn plot(card: &Value) -> Option<(Value, Card)> {
+    let (stored, figure) = plot_with(card, &Sliders::default())?;
+    Some((stored, Card::Plot { figure }))
+}
+
+pub(crate) fn plot_with(card: &Value, with: &Sliders) -> Option<(Value, PlotFigure)> {
     let title = line(&card["title"], MAX_TITLE)?;
     let alt = line(&card["alt"], MAX_ALT)?;
     let x_label = optional(&card["x_label"], MAX_LABEL)?;
@@ -310,7 +336,7 @@ fn plot(card: &Value) -> Option<(Value, Card)> {
     }
     let mut kept = Vec::new();
     for one in asked {
-        if let Some(found) = series(one, from, to)? {
+        if let Some(found) = series(one, from, to, with)? {
             kept.push(found);
         }
     }
@@ -324,9 +350,10 @@ fn plot(card: &Value) -> Option<(Value, Card)> {
     }
 
     let ys = kept.iter().flat_map(|s| s.points.iter().map(|p| p.y));
-    let (low, high) = ys.fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), y| {
-        (a.min(y), b.max(y))
-    });
+    let span = with.y_span.unwrap_or((f64::INFINITY, f64::NEG_INFINITY));
+    let (low, high) = ys.fold(span, |(a, b), y| (a.min(y), b.max(y)));
+    // Nothing to draw at this setting.
+    let (low, high) = if low <= high { (low, high) } else { (0.0, 1.0) };
     let (y_min, y_max, y_ticks) = range(low, high);
 
     let mut columns = vec![x_label.as_deref().map_or_else(|| "x".into(), math::plain)];
@@ -337,7 +364,7 @@ fn plot(card: &Value) -> Option<(Value, Card)> {
             let mut row = vec![number_words(x)];
             row.extend(
                 kept.iter()
-                    .map(|s| s.at(x).map_or_else(String::new, number_words)),
+                    .map(|s| s.at(x, with.values).map_or_else(String::new, number_words)),
             );
             row
         })
@@ -387,11 +414,12 @@ fn plot(card: &Value) -> Option<(Value, Card)> {
         .into_iter()
         .map(|(x, label)| PlotMark {
             x,
-            y: kept[0].at(x),
+            y: kept[0].at(x, with.values),
             label,
         })
         .collect();
     let figure = PlotFigure {
+        about: math::plain(&title),
         title,
         x_label: x_label.unwrap_or_default(),
         y_label: y_label.unwrap_or_default(),
@@ -414,7 +442,7 @@ fn plot(card: &Value) -> Option<(Value, Card)> {
         summary,
         table: FigureTable { columns, rows },
     };
-    Some((stored, Card::Plot { figure }))
+    Some((stored, figure))
 }
 
 // ---------------------------------------------------------------- diagram
@@ -567,6 +595,7 @@ fn diagram(card: &Value) -> Option<(Value, Card)> {
         "alt": alt,
     });
     let figure = DiagramFigure {
+        about: math::plain(&title),
         title,
         layout,
         edges: edges
@@ -598,7 +627,7 @@ fn diagram(card: &Value) -> Option<(Value, Card)> {
 
 // ---------------------------------------------------------------- grid
 
-fn cell(v: &Value) -> Option<String> {
+pub(crate) fn cell(v: &Value) -> Option<String> {
     match v {
         Value::Number(n) => Some(n.to_string()).filter(|t| t.len() <= MAX_LABEL),
         Value::String(t) if t.trim().is_empty() => Some(String::new()),
@@ -657,6 +686,7 @@ fn grid(card: &Value) -> Option<(Value, Card)> {
         counted(columns.len(), "column", "columns")
     );
     let figure = GridFigure {
+        about: math::plain(&title),
         title,
         columns,
         rows,

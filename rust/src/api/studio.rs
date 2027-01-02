@@ -560,6 +560,13 @@ impl Studio {
         crate::formula::Formula::parse(&expr, &names)?.sample(x_min, x_max, count as usize, &values)
     }
 
+    /// R33.3: a demo at these slider values; a value left out is its starting one. `source`
+    /// is `DemoFigure.source`. Quick enough to call on every frame of a slider.
+    #[frb(sync)]
+    pub fn sample_demo(&self, source: String, values: Vec<FormulaParam>) -> Option<DemoSetting> {
+        crate::demos::at(&source, &values)
+    }
+
     /// R33.1: the maths of a markdown-lite text, found before the text is parsed.
     #[frb(sync)]
     pub fn math_parse(&self, source: String) -> MathText {

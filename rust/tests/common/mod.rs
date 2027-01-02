@@ -236,6 +236,7 @@ pub fn ask(core: &Core, n: u32, lecture: &str, segment: &str, text: &str) -> Ask
         media_time_s: None,
         question_text: text.into(),
         page_id: None,
+        about: None,
     })
     .expect("ask")
 }

@@ -358,6 +358,7 @@ pub(crate) fn bare_view(record: &Value) -> ThreadMessage {
         pin_id: s(record, "pin_id").map(str::to_string),
         quote: s(record, "quote").map(str::to_string),
         practice: flag(record, "practice"),
+        about: s(record, "about").map(str::to_string),
         msg_id: string(record, "msg_id"),
         at: string(record, "ts"),
         page_id: page_of(record).to_string(),
@@ -472,6 +473,7 @@ impl Core {
 
     /// The learner's turn and its on-device result, once per question: a repeated request
     /// adds nothing, and one whose first write was lost is completed.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn record_exchange(
         &self,
         series: &str,
@@ -480,6 +482,7 @@ impl Core {
         kind: &str,
         text: &str,
         result: &AskResult,
+        about: Option<&str>,
     ) -> Result<()> {
         let installed = self.installed(series)?;
         let at = lecture_of(&installed.course, lecture)?;
@@ -497,6 +500,9 @@ impl Core {
         set(&mut turn, "question_id", result.question_id.clone());
         if for_model {
             set(&mut turn, "for_model", true);
+        }
+        if let Some(about) = about {
+            set(&mut turn, "about", about);
         }
         append(
             &path,

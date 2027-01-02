@@ -16,12 +16,22 @@ class TrackSlider extends StatefulWidget {
     required this.format,
     required this.onChanged,
     this.divisions,
+    this.min = 0,
+    this.onChangeEnd,
+    this.ticks = true,
   });
 
   final String label;
   final double value;
+  final double min;
   final double max;
   final int? divisions;
+
+  /// A dot at each division; off where there are too many to tell apart.
+  final bool ticks;
+
+  /// The finger lifted, or a key press was taken.
+  final VoidCallback? onChangeEnd;
 
   /// The value as it is read out.
   final String Function(double value) format;
@@ -45,13 +55,17 @@ class _TrackSliderState extends State<TrackSlider> {
     super.dispose();
   }
 
-  double get _step => widget.max / (widget.divisions ?? 20);
+  double get _span => widget.max - widget.min;
+  double get _step => _span / (widget.divisions ?? 20);
 
   double _snap(double v) {
-    final clamped = v.clamp(0.0, widget.max);
-    return widget.divisions == null
+    final clamped = v.clamp(widget.min, widget.max);
+    return widget.divisions == null || _step <= 0
         ? clamped
-        : (clamped / _step).round() * _step;
+        : (widget.min + ((clamped - widget.min) / _step).round() * _step).clamp(
+            widget.min,
+            widget.max,
+          );
   }
 
   void _set(double v) {
@@ -61,16 +75,24 @@ class _TrackSliderState extends State<TrackSlider> {
 
   void _at(double x) {
     final width = context.size!.width - 2 * _inset;
-    if (width > 0) _set((x - _inset) / width * widget.max);
+    if (width > 0) _set(widget.min + (x - _inset) / width * _span);
   }
+
+  /// A whole change at once: a key, or a screen reader's swipe.
+  void _by(double v) {
+    _set(v);
+    widget.onChangeEnd?.call();
+  }
+
+  void _end() => widget.onChangeEnd?.call();
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final enabled = widget.onChanged != null;
     final value = widget.value;
-    void up() => _set(value + _step);
-    void down() => _set(value - _step);
+    void up() => _by(value + _step);
+    void down() => _by(value - _step);
     return Semantics(
       container: true,
       slider: true,
@@ -94,29 +116,43 @@ class _TrackSliderState extends State<TrackSlider> {
           SingleActivator(LogicalKeyboardKey.arrowUp): _Move(1),
           SingleActivator(LogicalKeyboardKey.arrowLeft): _Move(-1),
           SingleActivator(LogicalKeyboardKey.arrowDown): _Move(-1),
+          SingleActivator(LogicalKeyboardKey.pageUp): _Move(10),
+          SingleActivator(LogicalKeyboardKey.pageDown): _Move(-10),
+          SingleActivator(LogicalKeyboardKey.home): _Move.to(-1),
+          SingleActivator(LogicalKeyboardKey.end): _Move.to(1),
         },
         actions: {
           _Move: CallbackAction<_Move>(
-            onInvoke: (i) => i.by > 0 ? up() : down(),
+            onInvoke: (i) => _by(switch (i.end) {
+              null => widget.value + _step * i.by,
+              final end => end < 0 ? widget.min : widget.max,
+            }),
           ),
         },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
-          onTapUp: enabled ? (d) => _at(d.localPosition.dx) : null,
+          onTapUp: enabled
+              ? (d) {
+                  _at(d.localPosition.dx);
+                  _end();
+                }
+              : null,
           onHorizontalDragStart: enabled
               ? (d) => _at(d.localPosition.dx)
               : null,
           onHorizontalDragUpdate: enabled
               ? (d) => _at(d.localPosition.dx)
               : null,
+          onHorizontalDragEnd: enabled ? (_) => _end() : null,
+          onHorizontalDragCancel: enabled ? _end : null,
           child: SizedBox(
             height: 48,
             width: double.infinity,
             child: CustomPaint(
               painter: _Track(
-                at: widget.max <= 0 ? 0 : (value / widget.max).clamp(0, 1),
-                divisions: widget.divisions,
+                at: _span <= 0 ? 0 : ((value - widget.min) / _span).clamp(0, 1),
+                divisions: widget.ticks ? widget.divisions : null,
                 active: enabled ? c.accent : c.ruleStrong,
                 inactive: c.rule,
                 halo: _focus ? c.accentTint : null,
@@ -130,8 +166,14 @@ class _TrackSliderState extends State<TrackSlider> {
 }
 
 class _Move extends Intent {
-  const _Move(this.by);
+  const _Move(this.by) : end = null;
+
+  /// To one end: -1 the least, 1 the most.
+  const _Move.to(this.end) : by = 0;
+
+  /// In steps.
   final int by;
+  final int? end;
 }
 
 class _Track extends CustomPainter {

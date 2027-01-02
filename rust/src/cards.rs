@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 
 use crate::api::types::*;
 use crate::course::{MediaKind, Segment};
+use crate::demos;
 use crate::engine;
 use crate::figures;
 use crate::util::{list, s, strs};
@@ -32,11 +33,14 @@ pub struct Offered<'a> {
     pub checks: &'a [String],
     pub steps: &'a [String],
     pub figures: &'a [String],
+    /// The built-in demos that fit the topics of this turn.
+    pub demos: &'a [String],
 }
 
 /// The ids a paper's context pack listed (R29.16).
 #[derive(Debug, Default)]
 pub struct PaperOffered<'a> {
+    pub demos: &'a [String],
     pub pages: &'a [u32],
     pub pins: &'a [String],
     pub sections: &'a [String],
@@ -117,6 +121,7 @@ fn checked(card: &Value, offered: &Offered) -> Option<Value> {
             }))
         }
         "Plot" | "Diagram" | "Grid" => figures::checked(card),
+        "Demo" => demos::checked(card, offered.demos),
         _ => None,
     }
 }
@@ -197,10 +202,11 @@ fn paper_checked(card: &Value, offered: &PaperOffered) -> Option<Value> {
         "Section" => {
             Some(json!({ "card": name, "section_id": id("section_id", offered.sections)? }))
         }
-        "Concept" | "Steps" | "Compare" | "Code" | "Plot" | "Diagram" | "Grid" => checked(
+        "Concept" | "Steps" | "Compare" | "Code" | "Plot" | "Diagram" | "Grid" | "Demo" => checked(
             card,
             &Offered {
                 concepts: offered.concepts,
+                demos: offered.demos,
                 ..Offered::default()
             },
         ),
@@ -292,7 +298,7 @@ pub(crate) fn written_card(card: &Value) -> Option<Card> {
             code: text("text")?,
             caption: text("caption"),
         },
-        "Plot" | "Diagram" | "Grid" => return figures::drawn(card),
+        "Plot" | "Diagram" | "Grid" | "Demo" => return figures::drawn(card),
         _ => return None,
     })
 }
@@ -366,7 +372,9 @@ impl Resolver<'_> {
                     step_number,
                 }
             }
-            "Steps" | "Compare" | "Code" | "Plot" | "Diagram" | "Grid" => written_card(card)?,
+            "Steps" | "Compare" | "Code" | "Plot" | "Diagram" | "Grid" | "Demo" => {
+                written_card(card)?
+            }
             "Result" => Card::Result {
                 result: result?.clone(),
                 plan_updated: record["plan_updated"].as_bool(),

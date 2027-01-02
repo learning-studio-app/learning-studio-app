@@ -82,6 +82,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Availability dco_decode_availability(dynamic raw);
 
   @protected
+  BarsFigure dco_decode_bars_figure(dynamic raw);
+
+  @protected
   BeliefLine dco_decode_belief_line(dynamic raw);
 
   @protected
@@ -98,6 +101,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AskResult dco_decode_box_autoadd_ask_result(dynamic raw);
+
+  @protected
+  BarsFigure dco_decode_box_autoadd_bars_figure(dynamic raw);
 
   @protected
   BeliefLine dco_decode_box_autoadd_belief_line(dynamic raw);
@@ -134,6 +140,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CoreConfig dco_decode_box_autoadd_core_config(dynamic raw);
+
+  @protected
+  DemoFigure dco_decode_box_autoadd_demo_figure(dynamic raw);
+
+  @protected
+  DemoSetting dco_decode_box_autoadd_demo_setting(dynamic raw);
 
   @protected
   DiagramFigure dco_decode_box_autoadd_diagram_figure(dynamic raw);
@@ -334,6 +346,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CourseStorage dco_decode_course_storage(dynamic raw);
 
   @protected
+  DemoFigure dco_decode_demo_figure(dynamic raw);
+
+  @protected
+  DemoParam dco_decode_demo_param(dynamic raw);
+
+  @protected
+  DemoSetting dco_decode_demo_setting(dynamic raw);
+
+  @protected
+  DemoView dco_decode_demo_view(dynamic raw);
+
+  @protected
   DeviceCode dco_decode_device_code(dynamic raw);
 
   @protected
@@ -490,6 +514,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CourseStorage> dco_decode_list_course_storage(dynamic raw);
 
   @protected
+  List<DemoParam> dco_decode_list_demo_param(dynamic raw);
+
+  @protected
   List<DiagramEdge> dco_decode_list_diagram_edge(dynamic raw);
 
   @protected
@@ -521,6 +548,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<List<String>> dco_decode_list_list_String(dynamic raw);
+
+  @protected
+  List<Float64List> dco_decode_list_list_prim_f_64_strict(dynamic raw);
 
   @protected
   List<MaterialItem> dco_decode_list_material_item(dynamic raw);
@@ -746,6 +776,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Confidence? dco_decode_opt_box_autoadd_confidence(dynamic raw);
+
+  @protected
+  DemoSetting? dco_decode_opt_box_autoadd_demo_setting(dynamic raw);
 
   @protected
   ExerciseView? dco_decode_opt_box_autoadd_exercise_view(dynamic raw);
@@ -1243,6 +1276,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Availability sse_decode_availability(SseDeserializer deserializer);
 
   @protected
+  BarsFigure sse_decode_bars_figure(SseDeserializer deserializer);
+
+  @protected
   BeliefLine sse_decode_belief_line(SseDeserializer deserializer);
 
   @protected
@@ -1259,6 +1295,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AskResult sse_decode_box_autoadd_ask_result(SseDeserializer deserializer);
+
+  @protected
+  BarsFigure sse_decode_box_autoadd_bars_figure(SseDeserializer deserializer);
 
   @protected
   BeliefLine sse_decode_box_autoadd_belief_line(SseDeserializer deserializer);
@@ -1303,6 +1342,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CoreConfig sse_decode_box_autoadd_core_config(SseDeserializer deserializer);
+
+  @protected
+  DemoFigure sse_decode_box_autoadd_demo_figure(SseDeserializer deserializer);
+
+  @protected
+  DemoSetting sse_decode_box_autoadd_demo_setting(SseDeserializer deserializer);
 
   @protected
   DiagramFigure sse_decode_box_autoadd_diagram_figure(
@@ -1537,6 +1582,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CourseStorage sse_decode_course_storage(SseDeserializer deserializer);
 
   @protected
+  DemoFigure sse_decode_demo_figure(SseDeserializer deserializer);
+
+  @protected
+  DemoParam sse_decode_demo_param(SseDeserializer deserializer);
+
+  @protected
+  DemoSetting sse_decode_demo_setting(SseDeserializer deserializer);
+
+  @protected
+  DemoView sse_decode_demo_view(SseDeserializer deserializer);
+
+  @protected
   DeviceCode sse_decode_device_code(SseDeserializer deserializer);
 
   @protected
@@ -1699,6 +1756,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<DemoParam> sse_decode_list_demo_param(SseDeserializer deserializer);
+
+  @protected
   List<DiagramEdge> sse_decode_list_diagram_edge(SseDeserializer deserializer);
 
   @protected
@@ -1734,6 +1794,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<List<String>> sse_decode_list_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<Float64List> sse_decode_list_list_prim_f_64_strict(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<MaterialItem> sse_decode_list_material_item(
@@ -2009,6 +2074,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Confidence? sse_decode_opt_box_autoadd_confidence(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  DemoSetting? sse_decode_opt_box_autoadd_demo_setting(
     SseDeserializer deserializer,
   );
 
@@ -2569,6 +2639,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_availability(Availability self, SseSerializer serializer);
 
   @protected
+  void sse_encode_bars_figure(BarsFigure self, SseSerializer serializer);
+
+  @protected
   void sse_encode_belief_line(BeliefLine self, SseSerializer serializer);
 
   @protected
@@ -2592,6 +2665,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_ask_result(
     AskResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_bars_figure(
+    BarsFigure self,
     SseSerializer serializer,
   );
 
@@ -2658,6 +2737,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_core_config(
     CoreConfig self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_demo_figure(
+    DemoFigure self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_demo_setting(
+    DemoSetting self,
     SseSerializer serializer,
   );
 
@@ -3001,6 +3092,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_course_storage(CourseStorage self, SseSerializer serializer);
 
   @protected
+  void sse_encode_demo_figure(DemoFigure self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_demo_param(DemoParam self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_demo_setting(DemoSetting self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_demo_view(DemoView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_device_code(DeviceCode self, SseSerializer serializer);
 
   @protected
@@ -3187,6 +3290,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_demo_param(
+    List<DemoParam> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_diagram_edge(
     List<DiagramEdge> self,
     SseSerializer serializer,
@@ -3234,6 +3343,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_list_String(
     List<List<String>> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_list_prim_f_64_strict(
+    List<Float64List> self,
     SseSerializer serializer,
   );
 
@@ -3597,6 +3712,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_confidence(
     Confidence? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_demo_setting(
+    DemoSetting? self,
     SseSerializer serializer,
   );
 

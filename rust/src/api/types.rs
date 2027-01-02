@@ -496,6 +496,8 @@ pub struct AskRequest {
     /// The page whose conversation records the exchange: a segment id or stop id.
     /// `None` is the segment.
     pub page_id: Option<String>,
+    /// **Ask about this**: the `about` of the figure or demo setting asked about.
+    pub about: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1160,6 +1162,8 @@ pub struct ThreadMessage {
     /// A reply to **Quiz me**: practice, not graded.
     #[frb(default = false)]
     pub practice: bool,
+    /// The figure or demo the learner asked about, for the "About:" chip.
+    pub about: Option<String>,
 }
 
 /// A page of a lesson's whole conversation, read from the newest backwards (R24.2).
@@ -1174,6 +1178,8 @@ pub struct ThreadPage {
 /// A card under a teacher message (UX 6.3). The core validates it and fills every fact from
 /// course and learner records; none holds the answer of a check the learner has not answered.
 #[derive(Debug, Clone)]
+// Handed straight to Dart, a few at a time: boxing would only complicate the binding.
+#[allow(clippy::large_enum_variant)]
 pub enum Card {
     /// A course check; answer it with `answer_quiz` (`quiz.op_id` for a review's check).
     Check {
@@ -1232,6 +1238,10 @@ pub enum Card {
     },
     Grid {
         figure: GridFigure,
+    },
+    /// A figure with sliders (R33.3). `sample_demo` works out each setting.
+    Demo {
+        figure: DemoFigure,
     },
     /// The on-device result; `plan_updated` when it follows a model's suggestion.
     Result {
@@ -1434,6 +1444,8 @@ pub struct PaperTurnRequest {
     pub page_text: Option<String>,
     /// The step the reader was opened from.
     pub step: Option<MaterialStep>,
+    /// **Ask about this**: the `about` of the figure or demo setting asked about.
+    pub about: Option<String>,
 }
 
 /// A course idea the paper leans on, with what is known of the learner on it (R29.19).
@@ -2301,6 +2313,7 @@ pub struct FigureTable {
     pub rows: Vec<Vec<String>>,
 }
 
+#[frb]
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlotFigure {
     pub title: String,
@@ -2320,6 +2333,9 @@ pub struct PlotFigure {
     /// "Line chart, 2 lines, x from −3 to 3", for a screen reader after `alt`.
     pub summary: String,
     pub table: FigureTable,
+    /// What **Ask about this** names: pass it as `about` with the message.
+    #[frb(default = "")]
+    pub about: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -2353,6 +2369,7 @@ pub enum DiagramLayout {
     Layers,
 }
 
+#[frb]
 #[derive(Debug, Clone, PartialEq)]
 pub struct DiagramFigure {
     pub title: String,
@@ -2364,6 +2381,9 @@ pub struct DiagramFigure {
     pub summary: String,
     /// "Tokens goes to Embedding", in the order of the edges.
     pub sentences: Vec<String>,
+    /// What **Ask about this** names: pass it as `about` with the message.
+    #[frb(default = "")]
+    pub about: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -2385,6 +2405,7 @@ pub struct DiagramEdge {
     pub back: bool,
 }
 
+#[frb]
 #[derive(Debug, Clone, PartialEq)]
 pub struct GridFigure {
     pub title: String,
@@ -2394,6 +2415,9 @@ pub struct GridFigure {
     pub alt: String,
     /// "Table, 3 rows, 4 columns".
     pub summary: String,
+    /// What **Ask about this** names: pass it as `about` with the message.
+    #[frb(default = "")]
+    pub about: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2407,4 +2431,76 @@ pub struct GridCell {
 pub struct FormulaParam {
     pub name: String,
     pub value: f64,
+}
+
+// ---------------------------------------------------------------- demos (R33.3)
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DemoFigure {
+    /// What `sample_demo` reads: pass it back unchanged.
+    pub source: String,
+    /// Set for a built-in demo.
+    pub demo_id: Option<String>,
+    pub title: String,
+    pub alt: String,
+    pub params: Vec<DemoParam>,
+    /// The setting it opens with, and that **Reset** restores.
+    pub setting: DemoSetting,
+}
+
+/// One slider.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DemoParam {
+    pub name: String,
+    pub label: String,
+    pub min: f64,
+    pub max: f64,
+    pub step: f64,
+    /// Where it starts.
+    pub value: f64,
+    /// For a slider over things rather than numbers: one word for each step from `min`.
+    pub choices: Vec<String>,
+}
+
+/// A demo at one setting of its sliders.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DemoSetting {
+    /// The values used, in the sliders' order, kept to their ranges and steps.
+    pub values: Vec<FormulaParam>,
+    /// Each value as it is written beside its slider.
+    pub words: Vec<String>,
+    /// "At temperature 0.5 the largest weight is 0.84, on “mat”." Announce it when it changes.
+    pub sentence: String,
+    /// What **Ask about this** names: pass it as `about` with the message.
+    pub about: String,
+    pub view: DemoView,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+#[allow(clippy::large_enum_variant)]
+pub enum DemoView {
+    Plot {
+        figure: PlotFigure,
+    },
+    Bars {
+        figure: BarsFigure,
+    },
+    /// `shades` is how strongly to tint each cell, 0 to 1.
+    Grid {
+        figure: GridFigure,
+        shades: Vec<Vec<f64>>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BarsFigure {
+    pub labels: Vec<String>,
+    pub values: Vec<f64>,
+    /// Each value as it is written at its bar.
+    pub value_words: Vec<String>,
+    /// The top of the axis; the bottom is 0.
+    pub y_max: f64,
+    /// "Bar chart, 5 bars".
+    pub summary: String,
+    pub table: FigureTable,
 }

@@ -2797,6 +2797,48 @@ class FakeStudio implements Studio {
   // Maths (R33.1): by default a text holds none; a test sets what it needs.
   final Map<String, MathText> mathTexts = {};
 
+  /// The softmax demo only, with three words; the core works out the rest.
+  @override
+  DemoSetting? sampleDemo({
+    required String source,
+    required List<FormulaParam> values,
+  }) {
+    if (!source.contains('softmax_temperature')) return null;
+    final asked = values.where((v) => v.name == 'temperature').firstOrNull;
+    final t = (asked?.value ?? 1).clamp(0.1, 5.0);
+    final raised = [
+      for (final z in const [3.0, 2.2, 1.5]) math.exp(z / t),
+    ];
+    final sum = raised.fold(0.0, (a, b) => a + b);
+    final weights = [for (final v in raised) v / sum];
+    final words = [for (final v in weights) v.toStringAsFixed(2)];
+    const labels = ['mat', 'floor', 'sofa'];
+    final temperature = t == t.roundToDouble() ? '${t.round()}' : '$t';
+    return DemoSetting(
+      values: [FormulaParam(name: 'temperature', value: t)],
+      words: [temperature],
+      sentence:
+          'At temperature $temperature the largest weight is ${words.first}, '
+          'on “mat”.',
+      about: 'Softmax temperature demo · temperature $temperature',
+      view: DemoView.bars(
+        figure: BarsFigure(
+          labels: labels,
+          values: Float64List.fromList(weights),
+          valueWords: words,
+          yMax: 1,
+          summary: 'Bar chart, 3 bars',
+          table: FigureTable(
+            columns: const ['word', 'weight'],
+            rows: [
+              for (var i = 0; i < 3; i++) [labels[i], words[i]],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   /// `x`, `tanh(x)`, `sigmoid(x)` and `k * x` (with `k`) only; the core reads the rest.
   @override
   Float64List? sampleFormula({

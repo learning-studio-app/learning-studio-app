@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -206,6 +206,9 @@ class AskRequest {
   /// `None` is the segment.
   final String? pageId;
 
+  /// **Ask about this**: the `about` of the figure or demo setting asked about.
+  final String? about;
+
   const AskRequest({
     required this.requestId,
     required this.seriesId,
@@ -215,6 +218,7 @@ class AskRequest {
     this.mediaTimeS,
     required this.questionText,
     this.pageId,
+    this.about,
   });
 
   @override
@@ -226,7 +230,8 @@ class AskRequest {
       mediaId.hashCode ^
       mediaTimeS.hashCode ^
       questionText.hashCode ^
-      pageId.hashCode;
+      pageId.hashCode ^
+      about.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -240,7 +245,8 @@ class AskRequest {
           mediaId == other.mediaId &&
           mediaTimeS == other.mediaTimeS &&
           questionText == other.questionText &&
-          pageId == other.pageId;
+          pageId == other.pageId &&
+          about == other.about;
 }
 
 class AskResult {
@@ -318,6 +324,51 @@ class AskResult {
 }
 
 enum Availability { installed, available, inDevelopment }
+
+class BarsFigure {
+  final List<String> labels;
+  final Float64List values;
+
+  /// Each value as it is written at its bar.
+  final List<String> valueWords;
+
+  /// The top of the axis; the bottom is 0.
+  final double yMax;
+
+  /// "Bar chart, 5 bars".
+  final String summary;
+  final FigureTable table;
+
+  const BarsFigure({
+    required this.labels,
+    required this.values,
+    required this.valueWords,
+    required this.yMax,
+    required this.summary,
+    required this.table,
+  });
+
+  @override
+  int get hashCode =>
+      labels.hashCode ^
+      values.hashCode ^
+      valueWords.hashCode ^
+      yMax.hashCode ^
+      summary.hashCode ^
+      table.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BarsFigure &&
+          runtimeType == other.runtimeType &&
+          labels == other.labels &&
+          values == other.values &&
+          valueWords == other.valueWords &&
+          yMax == other.yMax &&
+          summary == other.summary &&
+          table == other.table;
+}
 
 /// A teacher line shaped by a belief, already filled in.
 class BeliefLine {
@@ -455,6 +506,9 @@ sealed class Card with _$Card {
   const factory Card.plot({required PlotFigure figure}) = Card_Plot;
   const factory Card.diagram({required DiagramFigure figure}) = Card_Diagram;
   const factory Card.grid({required GridFigure figure}) = Card_Grid;
+
+  /// A figure with sliders (R33.3). `sample_demo` works out each setting.
+  const factory Card.demo({required DemoFigure figure}) = Card_Demo;
 
   /// The on-device result; `plan_updated` when it follows a model's suggestion.
   const factory Card.result({required AskResult result, bool? planUpdated}) =
@@ -993,6 +1047,155 @@ class CourseStorage {
           mediaBytesTotal == other.mediaBytesTotal;
 }
 
+class DemoFigure {
+  /// What `sample_demo` reads: pass it back unchanged.
+  final String source;
+
+  /// Set for a built-in demo.
+  final String? demoId;
+  final String title;
+  final String alt;
+  final List<DemoParam> params;
+
+  /// The setting it opens with, and that **Reset** restores.
+  final DemoSetting setting;
+
+  const DemoFigure({
+    required this.source,
+    this.demoId,
+    required this.title,
+    required this.alt,
+    required this.params,
+    required this.setting,
+  });
+
+  @override
+  int get hashCode =>
+      source.hashCode ^
+      demoId.hashCode ^
+      title.hashCode ^
+      alt.hashCode ^
+      params.hashCode ^
+      setting.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DemoFigure &&
+          runtimeType == other.runtimeType &&
+          source == other.source &&
+          demoId == other.demoId &&
+          title == other.title &&
+          alt == other.alt &&
+          params == other.params &&
+          setting == other.setting;
+}
+
+/// One slider.
+class DemoParam {
+  final String name;
+  final String label;
+  final double min;
+  final double max;
+  final double step;
+
+  /// Where it starts.
+  final double value;
+
+  /// For a slider over things rather than numbers: one word for each step from `min`.
+  final List<String> choices;
+
+  const DemoParam({
+    required this.name,
+    required this.label,
+    required this.min,
+    required this.max,
+    required this.step,
+    required this.value,
+    required this.choices,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      label.hashCode ^
+      min.hashCode ^
+      max.hashCode ^
+      step.hashCode ^
+      value.hashCode ^
+      choices.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DemoParam &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          label == other.label &&
+          min == other.min &&
+          max == other.max &&
+          step == other.step &&
+          value == other.value &&
+          choices == other.choices;
+}
+
+/// A demo at one setting of its sliders.
+class DemoSetting {
+  /// The values used, in the sliders' order, kept to their ranges and steps.
+  final List<FormulaParam> values;
+
+  /// Each value as it is written beside its slider.
+  final List<String> words;
+
+  /// "At temperature 0.5 the largest weight is 0.84, on “mat”." Announce it when it changes.
+  final String sentence;
+
+  /// What **Ask about this** names: pass it as `about` with the message.
+  final String about;
+  final DemoView view;
+
+  const DemoSetting({
+    required this.values,
+    required this.words,
+    required this.sentence,
+    required this.about,
+    required this.view,
+  });
+
+  @override
+  int get hashCode =>
+      values.hashCode ^
+      words.hashCode ^
+      sentence.hashCode ^
+      about.hashCode ^
+      view.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DemoSetting &&
+          runtimeType == other.runtimeType &&
+          values == other.values &&
+          words == other.words &&
+          sentence == other.sentence &&
+          about == other.about &&
+          view == other.view;
+}
+
+@freezed
+sealed class DemoView with _$DemoView {
+  const DemoView._();
+
+  const factory DemoView.plot({required PlotFigure figure}) = DemoView_Plot;
+  const factory DemoView.bars({required BarsFigure figure}) = DemoView_Bars;
+
+  /// `shades` is how strongly to tint each cell, 0 to 1.
+  const factory DemoView.grid({
+    required GridFigure figure,
+    required List<Float64List> shades,
+  }) = DemoView_Grid;
+}
+
 class DeviceCode {
   final String userCode;
   final String verificationUrl;
@@ -1067,6 +1270,9 @@ class DiagramFigure {
   /// "Tokens goes to Embedding", in the order of the edges.
   final List<String> sentences;
 
+  /// What **Ask about this** names: pass it as `about` with the message.
+  final String about;
+
   const DiagramFigure({
     required this.title,
     required this.layout,
@@ -1075,6 +1281,7 @@ class DiagramFigure {
     required this.alt,
     required this.summary,
     required this.sentences,
+    this.about = r"",
   });
 
   @override
@@ -1085,7 +1292,8 @@ class DiagramFigure {
       edges.hashCode ^
       alt.hashCode ^
       summary.hashCode ^
-      sentences.hashCode;
+      sentences.hashCode ^
+      about.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1098,7 +1306,8 @@ class DiagramFigure {
           edges == other.edges &&
           alt == other.alt &&
           summary == other.summary &&
-          sentences == other.sentences;
+          sentences == other.sentences &&
+          about == other.about;
 }
 
 enum DiagramLayout {
@@ -1672,6 +1881,9 @@ class GridFigure {
   /// "Table, 3 rows, 4 columns".
   final String summary;
 
+  /// What **Ask about this** names: pass it as `about` with the message.
+  final String about;
+
   const GridFigure({
     required this.title,
     required this.columns,
@@ -1679,6 +1891,7 @@ class GridFigure {
     required this.highlight,
     required this.alt,
     required this.summary,
+    this.about = r"",
   });
 
   @override
@@ -1688,7 +1901,8 @@ class GridFigure {
       rows.hashCode ^
       highlight.hashCode ^
       alt.hashCode ^
-      summary.hashCode;
+      summary.hashCode ^
+      about.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1700,7 +1914,8 @@ class GridFigure {
           rows == other.rows &&
           highlight == other.highlight &&
           alt == other.alt &&
-          summary == other.summary;
+          summary == other.summary &&
+          about == other.about;
 }
 
 /// The kinds of help the teacher keeps count of.
@@ -3534,6 +3749,9 @@ class PaperTurnRequest {
   /// The step the reader was opened from.
   final MaterialStep? step;
 
+  /// **Ask about this**: the `about` of the figure or demo setting asked about.
+  final String? about;
+
   const PaperTurnRequest({
     required this.turnId,
     required this.paperId,
@@ -3546,6 +3764,7 @@ class PaperTurnRequest {
     this.pastLimit = false,
     this.pageText,
     this.step,
+    this.about,
   });
 
   @override
@@ -3560,7 +3779,8 @@ class PaperTurnRequest {
       spoken.hashCode ^
       pastLimit.hashCode ^
       pageText.hashCode ^
-      step.hashCode;
+      step.hashCode ^
+      about.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3577,7 +3797,8 @@ class PaperTurnRequest {
           spoken == other.spoken &&
           pastLimit == other.pastLimit &&
           pageText == other.pageText &&
-          step == other.step;
+          step == other.step &&
+          about == other.about;
 }
 
 /// A place in a course that opened this paper.
@@ -3757,6 +3978,9 @@ class PlotFigure {
   final String summary;
   final FigureTable table;
 
+  /// What **Ask about this** names: pass it as `about` with the message.
+  final String about;
+
   const PlotFigure({
     required this.title,
     required this.xLabel,
@@ -3772,6 +3996,7 @@ class PlotFigure {
     required this.alt,
     required this.summary,
     required this.table,
+    this.about = r"",
   });
 
   @override
@@ -3789,7 +4014,8 @@ class PlotFigure {
       marks.hashCode ^
       alt.hashCode ^
       summary.hashCode ^
-      table.hashCode;
+      table.hashCode ^
+      about.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3809,7 +4035,8 @@ class PlotFigure {
           marks == other.marks &&
           alt == other.alt &&
           summary == other.summary &&
-          table == other.table;
+          table == other.table &&
+          about == other.about;
 }
 
 class PlotMark {
@@ -5382,6 +5609,9 @@ class ThreadMessage {
   /// A reply to **Quiz me**: practice, not graded.
   final bool practice;
 
+  /// The figure or demo the learner asked about, for the "About:" chip.
+  final String? about;
+
   const ThreadMessage({
     required this.msgId,
     required this.at,
@@ -5403,6 +5633,7 @@ class ThreadMessage {
     this.pinId,
     this.quote,
     this.practice = false,
+    this.about,
   });
 
   @override
@@ -5426,7 +5657,8 @@ class ThreadMessage {
       page.hashCode ^
       pinId.hashCode ^
       quote.hashCode ^
-      practice.hashCode;
+      practice.hashCode ^
+      about.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -5452,7 +5684,8 @@ class ThreadMessage {
           page == other.page &&
           pinId == other.pinId &&
           quote == other.quote &&
-          practice == other.practice;
+          practice == other.practice &&
+          about == other.about;
 }
 
 /// A page of a lesson's whole conversation, read from the newest backwards (R24.2).

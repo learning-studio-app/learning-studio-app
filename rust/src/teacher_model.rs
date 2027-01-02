@@ -13,6 +13,7 @@ use crate::app::{lecture_of, lock, provider_name, Core, Installed};
 use crate::cards::{self, Offered, Resolver};
 use crate::conversations::{self, Under};
 use crate::course::{Course, Lecture, PopQuestion, Segment};
+use crate::demos;
 use crate::directives::{self, DisplayFilter};
 use crate::error::{err, invalid, Result};
 use crate::figures;
@@ -96,6 +97,29 @@ fn system_text() -> String {
     SYSTEM.replace("{figures}", figures::RULES)
 }
 
+/// The longest name of what was asked about.
+const ABOUT_CHARS: usize = 200;
+
+/// The learner's words, after the name of the figure they are about.
+pub(crate) fn asked_about(about: Option<&str>, text: &str) -> String {
+    match about {
+        Some(about) => format!("About the figure: {about}\n\n{text}"),
+        None => text.to_string(),
+    }
+}
+
+impl Core {
+    /// What **Ask about this** named, as it is kept: one line, and never a check's words.
+    pub(crate) fn about_of(&self, about: Option<&str>) -> Option<String> {
+        let line: String = about?
+            .chars()
+            .map(|c| if c.is_control() { ' ' } else { c })
+            .collect();
+        let line: String = line.trim().chars().take(ABOUT_CHARS).collect();
+        Some(line).filter(|l| !l.is_empty() && self.open_checks().hit(l).is_none())
+    }
+}
+
 /// Model turns running now and the errors seen in a row.
 #[derive(Debug, Default)]
 pub(crate) struct Turns {
@@ -115,6 +139,7 @@ struct Pack {
     /// What a `Concept` card may name; `concepts` is what `@@concept` may.
     listed: Vec<String>,
     figures: Vec<String>,
+    demos: Vec<String>,
     /// The request held text of the learner's pages or notes.
     read_pages: bool,
     /// A closing reply may write on topic pages.
@@ -415,7 +440,10 @@ pub(crate) fn turns_of<'a>(recent: impl Iterator<Item = &'a Value>) -> Vec<(Role
         let text = clip(s(m, "text_md").unwrap_or_default(), room);
         room -= text.chars().count();
         out.push(match (s(m, "role"), s(m, "source")) {
-            (Some("learner"), _) => (Role::User, data("learner_message", &text)),
+            (Some("learner"), _) => {
+                let said = asked_about(s(m, "about"), &text);
+                (Role::User, data("learner_message", &said))
+            }
             (_, Some("engine")) => (Role::Assistant, format!("[On-device check] {text}")),
             _ => (Role::Assistant, text),
         });
@@ -790,6 +818,19 @@ impl Core {
             .collect();
         material.push(format!("Concepts:\n{}", listed.join("\n")));
 
+        // A demo is offered where the step's topics, or the question's, call for it.
+        let mut demos = Vec::new();
+        if !silent(request.kind) {
+            let mut topics = segment.concept_ids.clone();
+            let asked = request.question_id.as_deref();
+            if let Some(id) = asked.filter(|_| request.kind == TurnKind::Answer) {
+                let found = self.ask_result(series, installed, id)?.classification;
+                topics.extend(found.map(|c| c.concept.concept_id));
+            }
+            demos = demos::offered(&topics);
+            material.extend(demos::offer_lines(&demos));
+        }
+
         let mut figures = Vec::new();
         if !silent(request.kind) {
             let predictions = self.predictions();
@@ -886,7 +927,13 @@ impl Core {
                         "learner_message",
                         &format!("I am lost on {concept}. (Picked from a list.)"),
                     ),
-                    None => data("learner_message", text),
+                    None => {
+                        let about = records
+                            .iter()
+                            .find(|m| s(m, "question_id") == Some(id) && s(m, "about").is_some())
+                            .and_then(|m| s(m, "about"));
+                        data("learner_message", &asked_about(about, text))
+                    }
                 });
             }
             TurnKind::PredictionFeedback => {
@@ -998,6 +1045,7 @@ impl Core {
                 concepts.clone()
             },
             figures,
+            demos,
             concepts: if request.kind == TurnKind::Answer {
                 concepts
             } else {
@@ -1208,6 +1256,7 @@ impl Core {
             return Ok((Vec::new(), String::new()));
         }
         let offered = Offered {
+            demos: &pack.demos,
             concepts: &pack.listed,
             checks: &pack.checks,
             steps: &pack.steps,
@@ -1513,7 +1562,10 @@ fn without_ids_in(value: &mut Value) {
             let code = map.get("card").and_then(Value::as_str) == Some("Code");
             for (key, child) in map {
                 // Names and formulas that the card points with or computes.
-                let named = matches!(key.as_str(), "card" | "id" | "from" | "to" | "expr");
+                let named = matches!(
+                    key.as_str(),
+                    "card" | "id" | "from" | "to" | "expr" | "name" | "demo_id" | "params"
+                );
                 if !key.ends_with("_id") && !(code && key == "text") && !named {
                     without_ids_in(child);
                 }

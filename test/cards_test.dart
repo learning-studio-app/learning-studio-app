@@ -217,6 +217,7 @@ void main() {
         'Plot',
         'Diagram',
         'Grid',
+        'Demo',
       ]),
     );
   });

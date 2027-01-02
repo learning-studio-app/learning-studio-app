@@ -261,6 +261,15 @@ impl Formula {
             .then_some(Formula { ops: parser.ops })
     }
 
+    pub fn uses_x(&self) -> bool {
+        self.ops.contains(&Op::X)
+    }
+
+    /// Whether the parameter named `i`th is in the formula.
+    pub fn uses_param(&self, i: usize) -> bool {
+        self.ops.contains(&Op::Param(i as u8))
+    }
+
     /// The value at `x`; `values` are the parameters', in the order they were named.
     pub fn eval(&self, x: f64, values: &[f64]) -> f64 {
         let mut stack = [0.0f64; MAX_OPS];
@@ -294,6 +303,18 @@ impl Formula {
     /// `count` values from `from` to `to`, evenly spaced. `None` when any is not finite, or
     /// when the line has a pole between two of them, such as `1/x` across 0.
     pub fn sample(&self, from: f64, to: f64, count: usize, values: &[f64]) -> Option<Vec<f64>> {
+        self.sample_within(from, to, count, values, POLE_BUDGET)
+    }
+
+    /// `sample` with this much looking for poles; a line that needs more is not given.
+    pub(crate) fn sample_within(
+        &self,
+        from: f64,
+        to: f64,
+        count: usize,
+        values: &[f64],
+        mut budget: u32,
+    ) -> Option<Vec<f64>> {
         if !(from.is_finite() && to.is_finite() && from < to && (2..=1_000).contains(&count)) {
             return None;
         }
@@ -313,7 +334,6 @@ impl Formula {
             }
             out.push(y);
         }
-        let mut budget = POLE_BUDGET;
         for i in 1..count {
             if self.pole(at(i - 1), at(i), values, POLE_DEPTH, &mut budget) {
                 return None;

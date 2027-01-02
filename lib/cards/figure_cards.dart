@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart' hide Card;
 
+import '../figures/demo_card.dart';
 import '../figures/figure_card.dart';
 import '../lesson/teacher_host.dart';
 import '../src/rust/api/types.dart';
@@ -17,27 +18,19 @@ Widget figureOf(CardScope scope, Map<String, Object?> data) =>
 Widget courseFigure(StudyController study, Card card) => _figure(study, card);
 
 Widget _figure(TeacherHost host, Card card) {
-  final figure = switch (card) {
-    Card_Plot(:final figure) => figure as Object,
-    Card_Diagram(:final figure) => figure,
-    Card_Grid(:final figure) => figure,
-    _ => null,
-  };
-  if (figure == null) return const SizedBox.shrink();
-  final title = switch (card) {
-    Card_Plot(:final figure) => figure.title,
-    Card_Diagram(:final figure) => figure.title,
-    Card_Grid(:final figure) => figure.title,
-    _ => '',
+  // Only with a model is there anyone to ask.
+  final asks = host.app.settings.activeProvider != null;
+  if (card case Card_Demo(:final figure)) {
+    return DemoCard(figure, onAsk: asks ? host.askAbout : null);
+  }
+  final (Object figure, String about) = switch (card) {
+    Card_Plot(:final figure) => (figure, figure.about),
+    Card_Diagram(:final figure) => (figure, figure.about),
+    Card_Grid(:final figure) => (figure, figure.about),
+    _ => (Object(), ''),
   };
   return FigureCard(
     figure,
-    // Only with a model is there anyone to ask.
-    onAsk: host.app.settings.activeProvider == null
-        ? null
-        : () {
-            host.setDraft('About "$title": ');
-            host.openAsk();
-          },
+    onAsk: asks && about.isNotEmpty ? () => host.askAbout(about) : null,
   );
 }

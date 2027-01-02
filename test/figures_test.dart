@@ -177,9 +177,11 @@ void main() {
       find.bySemanticsLabel(RegExp('4 parts. Tokens goes to Embedding')),
       findsOneWidget,
     );
-    await tester.tap(find.text(showNumbers));
+    expect(find.text(showNumbers), findsNothing);
+    await tester.tap(find.text(showAsText));
     await tester.pumpAndSettle();
     expect(find.textContaining('Tokens → Embedding'), findsOneWidget);
+    expect(find.text(hideText), findsOneWidget);
     await tester.tap(find.text(askAboutThis));
     expect(asked, 1);
     semantics.dispose();
@@ -265,12 +267,21 @@ void main() {
     await tester.drag(header, const Offset(-150, 0));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(header).dx, lessThan(before));
-    await tester.tap(find.text(showNumbers));
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Highlighted: row 3, column 2; row 4, column 2.'),
-      findsOneWidget,
-    );
+    // A grid is text already, and is read as a table.
+    expect(find.text(showNumbers), findsNothing);
+    final roles = <SemanticsRole, int>{};
+    void walk(SemanticsNode node) {
+      roles.update(node.role, (n) => n + 1, ifAbsent: () => 1);
+      node.visitChildren((child) {
+        walk(child);
+        return true;
+      });
+    }
+
+    walk(tester.getSemantics(find.byType(FigureCard)));
+    expect(roles[SemanticsRole.table], 1);
+    expect(roles[SemanticsRole.row], 5);
+    expect(roles[SemanticsRole.columnHeader], 5);
     semantics.dispose();
   });
 
@@ -279,10 +290,15 @@ void main() {
       await _show(tester, figure, scale: 2, onAsk: () {}, reduceMotion: true);
       expect(tester.takeException(), isNull);
       expect(tester.hasRunningAnimations, isFalse);
-      await tester.tap(
-        find.text(showNumbers, skipOffstage: false).last,
-        warnIfMissed: false,
-      );
+      final more = switch (figure) {
+        PlotFigure() => showNumbers,
+        DiagramFigure() => showAsText,
+        _ => null,
+      };
+      if (more == null) continue;
+      await tester.ensureVisible(find.text(more));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(more));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
@@ -291,7 +307,7 @@ void main() {
   testWidgets('moving a line redraws it in place', (tester) async {
     final app = await mathController(tester);
     tester.view.physicalSize = const Size(360, 780);
-    final live = ValueNotifier(tanhPlot.series);
+    final live = ValueNotifier<Object>(tanhPlot);
     addTearDown(live.dispose);
     await tester.pumpWidget(
       figureApp(
@@ -300,9 +316,13 @@ void main() {
       ),
     );
     final before = tester.getSize(find.byType(FigureCard));
-    live.value = plot(lines: {'a': sigmoid, 'b': relu, 'c': tanh}).series;
+    await tester.tapAt(tester.getCenter(find.byType(PlotView)));
+    await tester.pump();
+    live.value = plot(lines: {'a': sigmoid, 'b': relu, 'c': tanh});
     await tester.pump();
     expect(tester.getSize(find.byType(FigureCard)), before);
+    // The reading stays at its place on the line as it moves.
+    expect(find.textContaining(RegExp(r'^x .+, ')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -316,12 +336,12 @@ void main() {
     final h = await pumpApp(tester, studio: fake);
     await h.study(2);
     expect(find.byType(DiagramView), findsOneWidget);
-    expect(find.text(showNumbers), findsOneWidget);
+    expect(find.text(showAsText), findsOneWidget);
     expect(find.text(askAboutThis), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Ask about this starts a question that names the figure', (
+  testWidgets('Ask about this names the figure on the next message', (
     tester,
   ) async {
     final fake = MathStudio()
@@ -332,7 +352,10 @@ void main() {
     await tester.ensureVisible(find.text(askAboutThis));
     await h.settle();
     await h.tap(askAboutThis);
-    expect(h.app.study!.draft, 'About "${tanhPlot.title}": ');
+    expect(h.app.study!.figureAbout, tanhPlot.about);
+    expect(h.app.study!.draft, isEmpty);
+    await h.tapLabel('Remove');
+    expect(h.app.study!.figureAbout, isNull);
   });
 
   testWidgets('a reply draws its figure whole, on the first frame', (

@@ -96,6 +96,7 @@ Map<String, Object?> cardComponent(Card card) {
     Card_Plot() => ('Plot', {}),
     Card_Diagram() => ('Diagram', {}),
     Card_Grid() => ('Grid', {}),
+    Card_Demo() => ('Demo', {}),
   };
   return {'id': 'root', 'component': type, ...data};
 }
@@ -128,6 +129,7 @@ final cardCatalog = Catalog<ComponentImplementation, FunctionImplementation>(
     _item('Plot', figureOf),
     _item('Diagram', figureOf),
     _item('Grid', figureOf),
+    _item('Demo', figureOf),
     _item(
       'PageLink',
       pageLinkCard,

@@ -593,11 +593,12 @@ class _Learner extends StatelessWidget {
       child: LearnerBubble(
         message.textMd,
         above: quote == null || quote.isEmpty
-            ? null
+            ? (message.about == null ? null : AboutLine(message.about!))
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (message.about case final about?) AboutLine(about),
                   Text(
                     picture
                         ? '❝ ${plainLabel(context, quote)}'

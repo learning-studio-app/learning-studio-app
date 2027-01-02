@@ -831,7 +831,11 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final waiting = queued;
-    final bubble = LearnerBubble(message.textMd, faded: waiting != null);
+    final bubble = LearnerBubble(
+      message.textMd,
+      faded: waiting != null,
+      above: message.about == null ? null : AboutLine(message.about!),
+    );
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -850,6 +854,18 @@ class _Bubble extends StatelessWidget {
             ),
     );
   }
+}
+
+/// "About: softmax demo · temperature 0.5", over the learner's words.
+class AboutLine extends StatelessWidget {
+  const AboutLine(this.about, {super.key});
+  final String about;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'About: ${plainLabel(context, about)}',
+    style: context.text.small.copyWith(color: context.colors.ink2),
+  );
 }
 
 class LearnerBubble extends StatelessWidget {

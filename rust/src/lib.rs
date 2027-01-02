@@ -4,6 +4,7 @@ pub mod archive;
 pub mod cards;
 pub mod conversations;
 pub mod course;
+pub mod demos;
 pub mod directives;
 pub mod download;
 pub mod engine;

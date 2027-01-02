@@ -475,6 +475,13 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<ReviewOverview> reviewOverview({required String seriesId});
 
+  /// R33.3: a demo at these slider values; a value left out is its starting one. `source`
+  /// is `DemoFigure.source`. Quick enough to call on every frame of a slider.
+  DemoSetting? sampleDemo({
+    required String source,
+    required List<FormulaParam> values,
+  });
+
   /// `count` values of `expr` from `x_min` to `x_max`, evenly spaced, with the named
   /// numbers at these values. `None` when it is not in the language, or any value is not
   /// finite or has a pole between. Quick enough to call on every frame of a slider.

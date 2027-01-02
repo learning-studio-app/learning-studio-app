@@ -52,6 +52,7 @@ PlotFigure plot({
     yTicks: Float64List.fromList(yTicks),
     series: series,
     marks: marks,
+    about: title,
     alt: 'How the activations squash their input.',
     summary:
         'Line chart, ${series.length} ${series.length == 1 ? 'line' : 'lines'}'

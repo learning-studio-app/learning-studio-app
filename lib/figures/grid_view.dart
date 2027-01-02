@@ -2,6 +2,7 @@
 /// the shapes of tensors.
 library;
 
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
@@ -11,11 +12,26 @@ import '../widgets/markdown/maths.dart';
 import 'figure_scroll.dart';
 import '../src/rust/api/types.dart' show GridCell, GridFigure;
 
+/// The tint of a cell of heat [shade], pale enough for the text on it.
+Color heatColor(AppColors c, double shade) => Color.alphaBlend(
+  c.accent.withValues(alpha: .34 * shade.clamp(0, 1)),
+  c.paper,
+);
+
 class GridFigureView extends StatefulWidget {
-  const GridFigureView(this.figure, {super.key, required this.label});
+  const GridFigureView(
+    this.figure, {
+    super.key,
+    required this.label,
+    this.shades,
+  });
 
   final GridFigure figure;
   final String label;
+
+  /// How strongly each cell is tinted, 0 to 1: a heat grid, drawn closely
+  /// so that a sentence's worth of columns fits a phone.
+  final List<List<double>>? shades;
 
   @override
   State<GridFigureView> createState() => _GridFigureViewState();
@@ -59,22 +75,39 @@ class _GridFigureViewState extends State<GridFigureView> {
         spokenLabel(context, text),
         if (picked) 'highlighted',
       ].join(' ');
+      final shades = widget.shades;
+      final heat = !head && shades != null && row < shades.length
+          ? (column < shades[row].length ? shades[row][column] : 0.0)
+          : 0.0;
       return Semantics(
         container: true,
         header: head || column == 0,
+        role: head ? SemanticsRole.columnHeader : null,
         label: name,
         excludeSemantics: true,
         // A border and a tint, never the tint alone.
         child: Container(
           key: picked ? ValueKey(('picked', row, column)) : null,
           margin: const EdgeInsets.all(2),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          constraints: const BoxConstraints(minWidth: 44, maxWidth: 220),
+          padding: EdgeInsets.symmetric(
+            horizontal: shades == null ? 10 : 4,
+            vertical: 8,
+          ),
+          constraints: BoxConstraints(
+            minWidth: shades == null ? 44 : 36,
+            maxWidth: 220,
+          ),
           alignment: Alignment.center,
-          decoration: picked
+          decoration: picked || heat > 0
               ? BoxDecoration(
-                  color: c.accentTint,
-                  border: Border.all(color: c.accent, width: 2),
+                  // The number says it too: the tint is never alone.
+                  color: shades == null ? c.accentTint : heatColor(c, heat),
+                  border: picked
+                      ? Border.all(
+                          color: shades == null ? c.accent : c.ink,
+                          width: 2,
+                        )
+                      : null,
                   borderRadius: BorderRadius.circular(4),
                 )
               : null,
@@ -97,8 +130,11 @@ class _GridFigureViewState extends State<GridFigureView> {
               constraints: BoxConstraints(minWidth: room.maxWidth),
               child: Table(
                 defaultColumnWidth: const IntrinsicColumnWidth(flex: 1),
-                defaultVerticalAlignment:
-                    TableCellVerticalAlignment.intrinsicHeight,
+                // A heat grid is numbers, all of a height: it is spared the
+                // second measuring, while a slider moves it.
+                defaultVerticalAlignment: widget.shades == null
+                    ? TableCellVerticalAlignment.intrinsicHeight
+                    : TableCellVerticalAlignment.middle,
                 border: TableBorder(
                   top: BorderSide(color: c.ruleStrong),
                   bottom: BorderSide(color: c.ruleStrong),

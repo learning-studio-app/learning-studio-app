@@ -20,6 +20,7 @@ fn block(cards: Value) -> Checked {
         checks: &checks,
         steps: &steps,
         figures: &figures,
+        demos: &[],
     };
     cards::check(&json!({ "cards": cards }).to_string(), &offered)
 }

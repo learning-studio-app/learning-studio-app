@@ -16,6 +16,7 @@ use crate::app::{lock, Core, Installed};
 use crate::cards::{self, written_card, PaperOffered};
 use crate::conversations::{self, bare_view, Under};
 use crate::course::Course;
+use crate::demos;
 use crate::directives::{self, DisplayFilter, Names};
 use crate::engine;
 use crate::error::{err, invalid, io, Result};
@@ -25,7 +26,9 @@ use crate::paper_match;
 use crate::papers::is_paper_id;
 use crate::providers::{ChatRequest, Role, TURN_MAX_TOKENS};
 use crate::teach::{rules_text, Learner, Need, Standing};
-use crate::teacher_model::{clip, data, messages, model_fields, model_replies, turns_of, Cut};
+use crate::teacher_model::{
+    asked_about, clip, data, messages, model_fields, model_replies, turns_of, Cut,
+};
 use crate::util::{flag, s, set, uuid_v4};
 use crate::views::{concept_row, relation};
 
@@ -611,6 +614,7 @@ struct Pack {
     pins: Vec<String>,
     sections: Vec<String>,
     concepts: Vec<String>,
+    demos: Vec<String>,
     read_pages: bool,
     about_you: Option<String>,
     pages_and_notes: Option<String>,
@@ -1226,7 +1230,13 @@ impl Core {
                     .to_string(),
             );
         }
-        parts.push(data("learner_message", message));
+        let demos = demos::offered(&topics_of);
+        parts.extend(demos::offer_lines(&demos));
+        let about = self.about_of(request.about.as_deref());
+        parts.push(data(
+            "learner_message",
+            &asked_about(about.as_deref(), message),
+        ));
         let mut system = SYSTEM.replace("{figures}", figures::RULES);
         let (mut read_pages, mut about_you, mut pages_and_notes) = (false, None, None);
         if let Some((learner, worked_out, pages)) = learner {
@@ -1273,6 +1283,7 @@ impl Core {
             pins: view.pins.iter().map(|p| p.pin_id.clone()).collect(),
             sections: sections.iter().map(|s| s.section_id.clone()).collect(),
             concepts,
+            demos,
             read_pages,
             about_you,
             pages_and_notes,
@@ -1321,7 +1332,10 @@ impl Core {
         }
         let passage = request.passage.as_ref();
         let kind = focus_name(request.focus);
-        let mine = self.paper_message(request.page, "learner", kind, &words, passage);
+        let mut mine = self.paper_message(request.page, "learner", kind, &words, passage);
+        if let Some(about) = self.about_of(request.about.as_deref()) {
+            set(&mut mine, "about", about);
+        }
 
         let open = self.open_checks();
         let held = open.hit(&words).or_else(|| {
@@ -1392,7 +1406,11 @@ impl Core {
             .rev()
             .find(|m| s(m, "role") == Some("learner"));
         let repeat = repeat
-            .filter(|m| m["text_md"] == mine["text_md"] && m["quote"] == mine["quote"])
+            .filter(|m| {
+                ["text_md", "quote", "about"]
+                    .into_iter()
+                    .all(|k| m[k] == mine[k])
+            })
             .and_then(|m| s(m, "msg_id"))
             .map(str::to_string);
         let earlier: Vec<Value> = records
@@ -1438,6 +1456,7 @@ impl Core {
             pins: &pack.pins,
             sections: &pack.sections,
             concepts: &pack.concepts,
+            demos: &pack.demos,
         };
         let mut checked = block
             .filter(|_| cut == Cut::No)
@@ -1680,6 +1699,9 @@ fn word_card(card: &mut Value, worded: &dyn Fn(&str) -> String) {
                         | "to"
                         | "expr"
                         | "layout"
+                        | "name"
+                        | "demo_id"
+                        | "params"
                 );
                 if !reference {
                     word_card(value, worded);

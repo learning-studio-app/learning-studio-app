@@ -82,6 +82,9 @@ class AskState {
   String? mediaId;
   double? mediaTimeS;
 
+  /// The figure or demo the next message is about.
+  String? about;
+
   bool sending = false;
 }
 
@@ -982,6 +985,22 @@ class StudyController extends ChangeNotifier implements TeacherHost {
     notify();
   }
 
+  @override
+  String? get figureAbout => askState.about;
+
+  @override
+  void askAbout(String about) {
+    askState.about = about;
+    openAsk();
+    notify();
+  }
+
+  @override
+  void dropAbout() {
+    askState.about = null;
+    notify();
+  }
+
   /// R9.1: where the learner is asking from. Pauses media.
   @override
   void pinReply() {
@@ -1121,6 +1140,7 @@ class StudyController extends ChangeNotifier implements TeacherHost {
       mediaId: state.mediaId,
       mediaTimeS: state.mediaTimeS,
       text: question,
+      about: state.about,
     );
     state.sending = true;
     notify();
@@ -1146,6 +1166,7 @@ class StudyController extends ChangeNotifier implements TeacherHost {
       mediaId: state.mediaId,
       mediaTimeS: state.mediaTimeS,
       text: text,
+      about: state.about,
     );
     final ok = await _deliver(message);
     notify();
@@ -1176,11 +1197,14 @@ class StudyController extends ChangeNotifier implements TeacherHost {
           mediaId: message.mediaId,
           mediaTimeS: message.mediaTimeS,
           questionText: message.text,
+          about: message.about,
         ),
       ),
       'Your question could not be saved. It is still in the box.',
     );
     if (ok) {
+      // It went with this message; one chosen meanwhile stays.
+      if (askState.about == message.about) askState.about = null;
       final added = result!;
       if (added.added.isNotEmpty && id == message.pageId) {
         teacherNeeds(resultLine(added) ?? 'A review was added.');

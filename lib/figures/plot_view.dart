@@ -35,12 +35,18 @@ enum _Marker { circle, square, triangle, diamond }
 typedef PlotCursor = ({int series, int point});
 
 class PlotView extends StatefulWidget {
-  const PlotView(this.figure, {super.key, this.live, required this.label});
+  const PlotView(
+    this.figure, {
+    super.key,
+    required this.label,
+    this.path = false,
+  });
 
   final PlotFigure figure;
 
-  /// The lines as they stand now, when something moves them.
-  final ValueListenable<List<PlotSeries>>? live;
+  /// The marks are steps along a way, joined in their order (gradient
+  /// descent), not places on the x axis.
+  final bool path;
 
   /// What a screen reader is told the drawing is: alt and summary.
   final String label;
@@ -52,37 +58,59 @@ class PlotView extends StatefulWidget {
 class _PlotViewState extends State<PlotView> {
   final _cursor = ValueNotifier<PlotCursor?>(null);
   final _focus = FocusNode(debugLabel: 'plot');
-  late ValueNotifier<List<PlotSeries>> _still = ValueNotifier(
-    widget.figure.series,
-  );
   bool _focused = false;
 
-  ValueListenable<List<PlotSeries>> get _series => widget.live ?? _still;
+  /// Tick labels, kept between frames while a demo moves the chart.
+  final _ticks = <String, TextPainter>{};
+  (TextStyle, TextScaler)? _tickLook;
+
+  TextPainter _tick(String text, TextStyle style, TextScaler scaler) {
+    if (_tickLook != (style, scaler)) {
+      _forget();
+      _tickLook = (style, scaler);
+    }
+    return _ticks[text] ??= TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+  }
+
+  void _forget() {
+    for (final painter in _ticks.values) {
+      painter.dispose();
+    }
+    _ticks.clear();
+  }
+
+  List<PlotSeries> get _series => widget.figure.series;
 
   @override
   void didUpdateWidget(PlotView old) {
     super.didUpdateWidget(old);
-    if (old.figure != widget.figure) {
-      _still.dispose();
-      _still = ValueNotifier(widget.figure.series);
+    // The reading stays where it was while the same lines move under it.
+    final at = _cursor.value;
+    if (at != null &&
+        (old.figure.series.length != _series.length ||
+            _points(at.series) <= at.point)) {
       _cursor.value = null;
     }
   }
 
   @override
   void dispose() {
+    _forget();
     _cursor.dispose();
-    _still.dispose();
     _focus.dispose();
     super.dispose();
   }
 
   // ------------------------------------------------------------ reading
 
-  int _points(int series) => _series.value[series].points.length;
+  int _points(int series) => _series[series].points.length;
 
   void _move(int series, int point) {
-    final lines = _series.value;
+    final lines = _series;
     final line = series.clamp(0, lines.length - 1);
     if (_points(line) == 0) return;
     _cursor.value = (series: line, point: point.clamp(0, _points(line) - 1));
@@ -90,7 +118,7 @@ class _PlotViewState extends State<PlotView> {
 
   /// The point of line [series] nearest to [x].
   int _nearest(int series, double x) {
-    final points = _series.value[series].points;
+    final points = _series[series].points;
     var best = 0;
     for (var i = 1; i < points.length; i++) {
       if ((points[i].x - x).abs() < (points[best].x - x).abs()) best = i;
@@ -114,8 +142,8 @@ class _PlotViewState extends State<PlotView> {
     final at = _cursor.value;
     if (at == null) return false;
     final next = at.series + by;
-    if (next < 0 || next >= _series.value.length) return false;
-    _move(next, _nearest(next, _series.value[at.series].points[at.point].x));
+    if (next < 0 || next >= _series.length) return false;
+    _move(next, _nearest(next, _series[at.series].points[at.point].x));
     return true;
   }
 
@@ -152,7 +180,7 @@ class _PlotViewState extends State<PlotView> {
   /// "x 1.5, tanh 0.91".
   String _reading(PlotCursor? at) {
     if (at == null) return '';
-    final line = _series.value[at.series];
+    final line = _series[at.series];
     final p = line.points[at.point];
     return 'x ${formatValue(p.x)}, '
         '${plainLabel(context, line.label)} ${formatValue(p.y)}';
@@ -203,8 +231,8 @@ class _PlotViewState extends State<PlotView> {
             for (final s in figure.series) measure(s.label, quiet),
           ];
           final widest = names.fold(0.0, (w, s) => math.max(w, s.width));
-          final direct = widest + 20 <= width * .26;
-          final legend = compact || !direct;
+          final direct = !compact && widest + 20 <= width * .26;
+          final legend = !direct;
           // Text twice the size needs a taller chart to stay apart.
           final grow = math.max(1.0, scaler.scale(10) / 10 * .75);
           final height = (width * .75 * grow).clamp(180.0, 320.0 * grow);
@@ -323,18 +351,14 @@ class _PlotViewState extends State<PlotView> {
       fontSize: 12,
       height: 1.2,
     );
-    TextPainter tick(double v) => TextPainter(
-      text: TextSpan(text: formatValue(v), style: tickStyle),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    )..layout();
+    TextPainter tick(double v) => _tick(formatValue(v), tickStyle, scaler);
     final ys = [for (final v in figure.yTicks) (v, tick(v))];
     final left = ys.fold(0.0, (w, t) => math.max(w, t.$2.width)) + 8;
     final lineHeight = tick(0).height;
     final right = endWidth == null
         ? math.max(12.0, tick(figure.xMax).width / 2)
         : endWidth + 14;
-    final markHeight = figure.marks.isEmpty
+    final markHeight = figure.marks.isEmpty || widget.path
         ? 0.0
         : names.fold(lineHeight * 1.2, (h, s) => math.max(h, s.height));
     final plot = Rect.fromLTRB(
@@ -361,15 +385,16 @@ class _PlotViewState extends State<PlotView> {
       yMax: figure.yMax,
       xs: xs,
       ys: ys,
+      right: right,
     );
 
     void point(Offset at) {
       final x = frame.xAt(at.dx);
       var best = 0;
       var distance = double.infinity;
-      for (var i = 0; i < _series.value.length; i++) {
+      for (var i = 0; i < _series.length; i++) {
         if (_points(i) == 0) continue;
-        final p = _series.value[i].points[_nearest(i, x)];
+        final p = _series[i].points[_nearest(i, x)];
         final d = (frame.place(p).dy - at.dy).abs();
         if (d < distance) (best, distance) = (i, d);
       }
@@ -390,16 +415,29 @@ class _PlotViewState extends State<PlotView> {
           // Sideways only: the page still scrolls under a finger.
           onHorizontalDragStart: (d) => point(d.localPosition),
           onHorizontalDragUpdate: (d) => point(d.localPosition),
-          child: ValueListenableBuilder(
-            valueListenable: _series,
-            builder: (context, series, lines) {
+          child: Builder(
+            builder: (context) {
+              final series = _series;
               final ends = endWidth == null
                   ? const <_End>[]
                   : _ends(frame, series, names);
               return Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Positioned.fill(child: lines!),
+                  Positioned.fill(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _PlotPainter(
+                          frame: frame,
+                          series: series,
+                          cursor: _cursor,
+                          marks: figure.marks,
+                          path: widget.path,
+                          colors: c,
+                        ),
+                      ),
+                    ),
+                  ),
                   Positioned.fill(
                     child: CustomPaint(painter: _LeaderPainter(ends, frame, c)),
                   ),
@@ -417,21 +455,13 @@ class _PlotViewState extends State<PlotView> {
                         ),
                       ),
                     ),
-                  ..._markLabels(context, frame, markHeight),
+                  if (widget.path)
+                    ..._stepLabels(context, frame)
+                  else
+                    ..._markLabels(context, frame, markHeight),
                 ],
               );
             },
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _PlotPainter(
-                  frame: frame,
-                  series: _series,
-                  cursor: _cursor,
-                  marks: figure.marks,
-                  colors: c,
-                ),
-              ),
-            ),
           ),
         ),
       ),
@@ -461,6 +491,28 @@ class _PlotViewState extends State<PlotView> {
       ceiling = end.top;
     }
     return ends;
+  }
+
+  /// "start" and "now" beside their own points.
+  List<Widget> _stepLabels(BuildContext context, _Frame frame) {
+    final style = context.text.small.copyWith(color: context.colors.ink);
+    final named = [
+      for (final m in widget.figure.marks)
+        if (m.label.isNotEmpty && m.y != null) m,
+    ];
+    return [
+      for (final (i, m) in named.indexed)
+        if (i == 0 || (frame.x(m.x) - frame.x(named.first.x)).abs() > 48)
+          Positioned(
+            // On the outer side of the curve, away from the way down.
+            left: m.x < 0 ? null : frame.x(m.x) + 9,
+            right: m.x < 0
+                ? frame.plot.right + frame.right - frame.x(m.x) + 9
+                : null,
+            top: math.max(0, frame.y(m.y!) - 24),
+            child: ExcludeSemantics(child: InlineText(m.label, style: style)),
+          ),
+    ];
   }
 
   List<Widget> _markLabels(BuildContext context, _Frame frame, double height) {
@@ -516,7 +568,11 @@ class _Frame {
     required this.yMax,
     required this.xs,
     required this.ys,
+    this.right = 0,
   });
+
+  /// The room past the plot.
+  final double right;
 
   final Rect plot;
   final double xMin, xMax, yMin, yMax;
@@ -587,11 +643,14 @@ class _PlotPainter extends CustomPainter {
     required this.series,
     required this.cursor,
     required this.marks,
+    required this.path,
     required this.colors,
-  }) : super(repaint: Listenable.merge([series, cursor]));
+  }) : super(repaint: cursor);
+
+  final bool path;
 
   final _Frame frame;
-  final ValueListenable<List<PlotSeries>> series;
+  final List<PlotSeries> series;
   final ValueListenable<PlotCursor?> cursor;
   final List<PlotMark> marks;
   final AppColors colors;
@@ -632,20 +691,20 @@ class _PlotPainter extends CustomPainter {
       ..drawLine(plot.bottomLeft, plot.bottomRight, axis)
       ..drawLine(plot.topLeft, plot.bottomLeft, axis);
 
-    final lines = series.value;
+    final lines = series;
     canvas.save();
     canvas.clipRect(plot.inflate(2));
     for (var i = 0; i < lines.length; i++) {
       final points = lines[i].points;
       if (points.isEmpty) continue;
       final color = seriesColor(colors, i);
-      final path = Path();
+      final drawn = Path();
       for (final (n, p) in points.indexed) {
         final at = frame.place(p);
-        n == 0 ? path.moveTo(at.dx, at.dy) : path.lineTo(at.dx, at.dy);
+        n == 0 ? drawn.moveTo(at.dx, at.dy) : drawn.lineTo(at.dx, at.dy);
       }
       canvas.drawPath(
-        _dashed(path, _dashes[i % 4]),
+        _dashed(drawn, _dashes[i % 4]),
         Paint()
           ..color = color
           ..style = PaintingStyle.stroke
@@ -653,9 +712,11 @@ class _PlotPainter extends CustomPainter {
           ..strokeCap = StrokeCap.butt
           ..strokeJoin = StrokeJoin.round,
       );
-      // Markers along the line, set off from line to line.
+      // Markers along the line, set off from line to line; none where the
+      // dots are a demo's steps.
       const apart = 72.0;
-      for (final metric in path.computeMetrics()) {
+      for (final metric
+          in path ? const <ui.PathMetric>[] : drawn.computeMetrics()) {
         for (
           var at = 12.0 + i * apart / lines.length;
           at < metric.length;
@@ -668,7 +729,8 @@ class _PlotPainter extends CustomPainter {
     }
     canvas.restore();
 
-    for (final mark in marks) {
+    if (path) _way(canvas);
+    for (final mark in path ? const <PlotMark>[] : marks) {
       if (mark.x < frame.xMin || mark.x > frame.xMax) continue;
       final x = frame.x(mark.x);
       canvas.drawPath(
@@ -714,11 +776,45 @@ class _PlotPainter extends CustomPainter {
     }
   }
 
+  /// The steps joined by straight hops, each with its dot; where it stands
+  /// now is ringed.
+  void _way(Canvas canvas) {
+    final at = [
+      for (final m in marks)
+        if (m.y != null) Offset(frame.x(m.x), frame.y(m.y!)),
+    ];
+    if (at.isEmpty) return;
+    canvas
+      ..save()
+      ..clipRect(frame.plot.inflate(6));
+    final hop = Paint()
+      ..color = colors.mark
+      ..strokeWidth = 1.5;
+    for (var i = 1; i < at.length; i++) {
+      canvas.drawLine(at[i - 1], at[i], hop);
+    }
+    for (final spot in at) {
+      canvas.drawCircle(spot, 3, Paint()..color = colors.mark);
+    }
+    canvas
+      ..drawCircle(at.last, 5, Paint()..color = colors.mark)
+      ..drawCircle(
+        at.last,
+        8,
+        Paint()
+          ..color = colors.mark
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      )
+      ..restore();
+  }
+
   @override
   bool shouldRepaint(_PlotPainter old) =>
       old.frame != frame ||
       old.series != series ||
       old.marks != marks ||
+      old.path != path ||
       old.colors != colors;
 }
 

@@ -298,6 +298,23 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
   /// The page on screen when it was attached, until its own page is reached.
   int? _from;
 
+  /// The figure or demo the next message is about.
+  @override
+  String? figureAbout;
+
+  @override
+  void askAbout(String about) {
+    figureAbout = about;
+    openAsk();
+    notifyListeners();
+  }
+
+  @override
+  void dropAbout() {
+    figureAbout = null;
+    notifyListeners();
+  }
+
   /// **✕** on "this page": the next message is about the paper.
   bool noPage = false;
 
@@ -449,6 +466,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
       pastLimit: _pastLimit,
       spoken: spoken,
       step: paper.from,
+      about: figureAbout,
       // Not sent: it says where on the page the passage is.
       pageText: passage == null
           ? null
@@ -553,6 +571,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     }
     if (_disposed) return;
     if (typed) draft = '';
+    if (figureAbout == made.about) figureAbout = null;
     final quote = chosen?.text;
     _echoes.add((
       ThreadMessage(
@@ -568,6 +587,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
         page: made.passage?.page ?? made.page,
         quote: quote,
         practice: false,
+        about: made.about,
       ),
       {for (final m in thread) m.msgId},
     ));
@@ -684,6 +704,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
         sectionId: made.sectionId,
         pageText: made.pageText,
         spoken: made.spoken,
+        about: made.about,
         pastLimit: _pastLimit,
       ),
     );

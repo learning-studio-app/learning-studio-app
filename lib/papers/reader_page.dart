@@ -23,6 +23,7 @@ import 'panel_place.dart';
 import 'pdf_view.dart';
 import '../lesson/teacher_panel.dart';
 import 'text_view.dart';
+import '../widgets/markdown/maths.dart';
 
 /// **G** and the page count: asks for a page and goes there.
 Future<void> showGoToPage(BuildContext context, PaperController paper) async {
@@ -575,7 +576,7 @@ class _TopBar extends StatelessWidget {
               child: Semantics(
                 header: true,
                 child: Text(
-                  view.summary.title,
+                  plainLabel(context, view.summary.title),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textScaler: MediaQuery.textScalerOf(context)
@@ -1002,7 +1003,7 @@ class _NoPdf extends StatelessWidget {
       final summary = view.summary;
       return _Page(
         children: [
-          Text(summary.title, style: context.text.display),
+          Text(plainLabel(context, summary.title), style: context.text.display),
           const SizedBox(height: 8),
           if (summary.authors.isNotEmpty)
             Text(summary.authors.join(', '), style: context.text.label),

@@ -79,7 +79,7 @@ Future<void> _press(Harness h, Finder finder) async {
 }
 
 Future<void> _menu(Harness h, String entry) async {
-  await _press(h, find.byTooltip('Paper menu'));
+  await _press(h, find.bySemanticsLabel('Paper menu'));
   await _press(h, find.text(entry).last);
 }
 
@@ -545,7 +545,7 @@ void main() {
       await h.app.paper!.reload();
       await h.pumpPdf();
       Future<void> remove() async {
-        await tester.tap(find.byTooltip('Paper menu'));
+        await tester.tap(find.bySemanticsLabel('Paper menu'));
         await h.pumpPdf();
         await _press(h, find.text('Remove PDF'));
       }
@@ -793,9 +793,9 @@ void main() {
 
       await drag(-300);
       expect(find.text('Attention Is All You Need'), findsNothing);
-      expect(find.byTooltip('Paper menu'), findsNothing);
+      expect(find.bySemanticsLabel('Paper menu'), findsNothing);
       await drag(200);
-      expect(find.byTooltip('Paper menu'), findsOneWidget);
+      expect(find.bySemanticsLabel('Paper menu'), findsOneWidget);
       await h.leave();
     });
 

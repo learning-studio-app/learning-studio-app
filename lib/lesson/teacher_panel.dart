@@ -18,6 +18,7 @@ import 'reply_dock.dart';
 import 'teacher_host.dart';
 import 'transcript_page.dart';
 import 'turn_text.dart';
+import '../widgets/markdown/maths.dart';
 
 const panelName = 'Conversation with your teacher';
 
@@ -367,30 +368,39 @@ class _PanelMenu extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<void Function()>(
-    tooltip: 'Conversation menu',
-    icon: Icon(Icons.more_vert, color: context.colors.ink2),
-    onSelected: (action) => action(),
-    itemBuilder: (_) {
-      PopupMenuItem<void Function()> item(String label, void Function() run) =>
-          PopupMenuItem(value: run, child: Text(label));
-      return [
-        item(
-          'Lesson transcript',
-          () => openTranscript(
-            context,
-            seriesId: study.seriesId,
-            lectureId: study.lectureId,
-            study: study,
+  Widget build(BuildContext context) => TooltipVisibility(
+    visible: false,
+    child: PopupMenuButton<void Function()>(
+      tooltip: 'Conversation menu',
+      icon: Icon(
+        Icons.more_vert,
+        color: context.colors.ink2,
+        semanticLabel: 'Conversation menu',
+      ),
+      onSelected: (action) => action(),
+      itemBuilder: (_) {
+        PopupMenuItem<void Function()> item(
+          String label,
+          void Function() run,
+        ) => PopupMenuItem(value: run, child: Text(label));
+        return [
+          item(
+            'Lesson transcript',
+            () => openTranscript(
+              context,
+              seriesId: study.seriesId,
+              lectureId: study.lectureId,
+              study: study,
+            ),
           ),
-        ),
-        item("Clear this lesson's conversation", () => _clear(context)),
-        item('Your topics', () => TopicsScreen.open(context, study.seriesId)),
-        item('Teacher model', () => study.app.push(Screen.settings)),
-        if (study.app.services.speech.canSpeak)
-          item('Voice', () => study.app.push(Screen.settings)),
-      ];
-    },
+          item("Clear this lesson's conversation", () => _clear(context)),
+          item('Your topics', () => TopicsScreen.open(context, study.seriesId)),
+          item('Teacher model', () => study.app.push(Screen.settings)),
+          if (study.app.services.speech.canSpeak)
+            item('Voice', () => study.app.push(Screen.settings)),
+        ];
+      },
+    ),
   );
 }
 
@@ -466,7 +476,7 @@ class ReplyChip extends StatelessWidget {
           widthFactor: 1,
           heightFactor: 1,
           child: Text(
-            label,
+            plainLabel(context, label),
             style: context.text.label.copyWith(color: c.accent),
           ),
         ),

@@ -29,6 +29,11 @@ const formulaLine =
 const pictureLine =
     "This page is a picture of text, so I can't read it. I can still answer "
     "from the paper's abstract, and you can pin the page.";
+
+/// For a paper with no abstract to answer from.
+const barePictureLine =
+    "This page is a picture of text, so I can't read it. Type the part you "
+    'mean.';
 const clearPaperQuestion =
     'Clear the conversation for this paper? Your pins and notes are not '
     'affected.';
@@ -87,21 +92,28 @@ class _Menu extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<VoidCallback>(
-    tooltip: 'Conversation menu',
-    icon: Icon(Icons.more_vert, color: context.colors.ink2),
-    onSelected: (run) => run(),
-    itemBuilder: (_) {
-      PopupMenuItem<VoidCallback> item(String label, VoidCallback run) =>
-          PopupMenuItem(value: run, child: Text(label));
-      return [
-        item('What is sent?', () => showPaperSent(context, chat)),
-        item("Clear this paper's conversation", () => _clear(context)),
-        item('Teacher model', () => chat.app.push(Screen.settings)),
-        if (chat.app.services.speech.canSpeak)
-          item('Voice', () => chat.app.push(Screen.settings)),
-      ];
-    },
+  Widget build(BuildContext context) => TooltipVisibility(
+    visible: false,
+    child: PopupMenuButton<VoidCallback>(
+      tooltip: 'Conversation menu',
+      icon: Icon(
+        Icons.more_vert,
+        color: context.colors.ink2,
+        semanticLabel: 'Conversation menu',
+      ),
+      onSelected: (run) => run(),
+      itemBuilder: (_) {
+        PopupMenuItem<VoidCallback> item(String label, VoidCallback run) =>
+            PopupMenuItem(value: run, child: Text(label));
+        return [
+          item('What is sent?', () => showPaperSent(context, chat)),
+          item("Clear this paper's conversation", () => _clear(context)),
+          item('Teacher model', () => chat.app.push(Screen.settings)),
+          if (chat.app.services.speech.canSpeak)
+            item('Voice', () => chat.app.push(Screen.settings)),
+        ];
+      },
+    ),
   );
 }
 
@@ -132,7 +144,11 @@ class _Quote extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (picture) Text(pictureLine, style: note),
+          if (picture)
+            Text(
+              paper.view.abstractMd.isEmpty ? barePictureLine : pictureLine,
+              style: note,
+            ),
           Container(
             key: const ValueKey('quote chip'),
             padding: const EdgeInsets.only(left: 8),
@@ -322,6 +338,11 @@ class _PaperThreadState extends State<PaperThread> {
     final newestTeacher = messages.lastIndexWhere(
       (m) => m.role == MessageRole.teacher,
     );
+    // Without a model, one link under the answer to the learner's own words.
+    final asked = messages.lastIndexWhere((m) => m.role == MessageRole.learner);
+    final typed =
+        asked >= 0 && !focusWords.values.contains(messages[asked].textMd);
+
     for (final (i, m) in messages.indexed) {
       divider(m.page);
       if (m.role == MessageRole.learner) {
@@ -339,6 +360,22 @@ class _PaperThreadState extends State<PaperThread> {
           gap: named ? 8 : 16,
         );
         named = true;
+        if (typed &&
+            i == newestTeacher &&
+            i > asked &&
+            !chat.hasModel &&
+            m.source != MessageSource.model) {
+          add(
+            Align(
+              alignment: Alignment.centerLeft,
+              child: LinkText(
+                'Set up a model',
+                onTap: () => chat.app.push(Screen.settings),
+              ),
+            ),
+            gap: 4,
+          );
+        }
       }
     }
     final turn = chat.turn;
@@ -421,10 +458,6 @@ class _Brief extends StatelessWidget {
   const _Brief({required this.chat});
   final PaperChat chat;
 
-  static final _setUp = RegExp(
-    r'\s*To have me explain passages, \*\*set up a model\*\*\.',
-  );
-
   String get _fallback {
     final view = chat.paper.view;
     final pages = chat.paper.pageCount;
@@ -436,8 +469,7 @@ class _Brief extends StatelessWidget {
   Widget build(BuildContext context) {
     final brief = chat.brief!;
     const source = fromCourse;
-    // Said once, as the link below.
-    final words = brief.textMd.replaceFirst(_setUp, '');
+    final words = brief.textMd;
     return Semantics(
       container: true,
       explicitChildNodes: true,

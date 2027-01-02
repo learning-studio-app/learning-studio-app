@@ -2072,9 +2072,10 @@ class NoteView {
   /// On a lecture whose course no longer holds the place: **Place not found**.
   final bool placeLost;
 
-  /// On a passage of a paper: the paper and page to open.
+  /// On a passage of a paper: the paper and page to open, and the words quoted.
   final String? paperId;
   final int? page;
+  final String? quote;
 
   const NoteView({
     required this.noteId,
@@ -2086,6 +2087,7 @@ class NoteView {
     this.placeLost = false,
     this.paperId,
     this.page,
+    this.quote,
   });
 
   @override
@@ -2098,7 +2100,8 @@ class NoteView {
       updatedAt.hashCode ^
       placeLost.hashCode ^
       paperId.hashCode ^
-      page.hashCode;
+      page.hashCode ^
+      quote.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2113,7 +2116,8 @@ class NoteView {
           updatedAt == other.updatedAt &&
           placeLost == other.placeLost &&
           paperId == other.paperId &&
-          page == other.page;
+          page == other.page &&
+          quote == other.quote;
 }
 
 enum NudgeKind {

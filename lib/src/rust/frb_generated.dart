@@ -7917,8 +7917,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   NoteView dco_decode_note_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return NoteView(
       noteId: dco_decode_String(arr[0]),
       lectureId: dco_decode_opt_String(arr[1]),
@@ -7929,6 +7929,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       placeLost: dco_decode_bool(arr[6]),
       paperId: dco_decode_opt_String(arr[7]),
       page: dco_decode_opt_box_autoadd_u_32(arr[8]),
+      quote: dco_decode_opt_String(arr[9]),
     );
   }
 
@@ -11800,6 +11801,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_placeLost = sse_decode_bool(deserializer);
     var var_paperId = sse_decode_opt_String(deserializer);
     var var_page = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_quote = sse_decode_opt_String(deserializer);
     return NoteView(
       noteId: var_noteId,
       lectureId: var_lectureId,
@@ -11810,6 +11812,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       placeLost: var_placeLost,
       paperId: var_paperId,
       page: var_page,
+      quote: var_quote,
     );
   }
 
@@ -15963,6 +15966,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.placeLost, serializer);
     sse_encode_opt_String(self.paperId, serializer);
     sse_encode_opt_box_autoadd_u_32(self.page, serializer);
+    sse_encode_opt_String(self.quote, serializer);
   }
 
   @protected

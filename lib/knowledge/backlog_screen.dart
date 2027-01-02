@@ -149,20 +149,27 @@ class _Row extends StatelessWidget {
             refresherId: card.refresherId,
           ),
         ),
-        PopupMenuButton<Object>(
-          tooltip: 'More for ${card.title}',
-          icon: Icon(Icons.more_vert, color: context.colors.ink2),
-          onSelected: (choice) => choice is RefresherChoice
-              ? _respond(app, choice)
-              : openTopic(context, seriesId, card.topicId),
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: RefresherChoice.later, child: Text('Later')),
-            PopupMenuItem(
-              value: RefresherChoice.dontSuggest,
-              child: Text("Don't suggest this"),
+        TooltipVisibility(
+          visible: false,
+          child: PopupMenuButton<Object>(
+            tooltip: 'More for ${card.title}',
+            icon: Icon(
+              Icons.more_vert,
+              color: context.colors.ink2,
+              semanticLabel: 'More for ${card.title}',
             ),
-            PopupMenuItem(value: 'topic', child: Text('Open topic')),
-          ],
+            onSelected: (choice) => choice is RefresherChoice
+                ? _respond(app, choice)
+                : openTopic(context, seriesId, card.topicId),
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: RefresherChoice.later, child: Text('Later')),
+              PopupMenuItem(
+                value: RefresherChoice.dontSuggest,
+                child: Text("Don't suggest this"),
+              ),
+              PopupMenuItem(value: 'topic', child: Text('Open topic')),
+            ],
+          ),
         ),
       ],
     ];

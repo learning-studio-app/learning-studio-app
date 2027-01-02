@@ -360,6 +360,10 @@ impl Core {
                         .or_else(|| note.page.label("created"))
                         .unwrap_or_default(),
                     paper_id: paper.map(|c| c.paper_id.clone()),
+                    quote: paper
+                        .and(anchor)
+                        .map(|a| a.quote.clone())
+                        .filter(|q| !q.is_empty()),
                     page: paper
                         .and_then(|c| u32::try_from(c.page).ok())
                         .filter(|p| *p > 0),

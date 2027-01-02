@@ -197,6 +197,17 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     notifyListeners();
   }
 
+  /// Read again, such as once the reader's first place has been saved.
+  Future<void> briefAgain() async {
+    try {
+      brief = await _askBrief();
+      _briefFor = _briefFacts;
+    } on StudioError catch (e) {
+      app.handle(e);
+    }
+    notifyListeners();
+  }
+
   Future<void> load() async {
     try {
       final found = await _askBrief();
@@ -368,9 +379,10 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     notifyListeners();
   }
 
-  /// The words of the page on screen in reading order; null for a picture.
-  Future<String?> pageWords() async {
-    final page = paper.page;
+  /// The words of a page, the one on screen by default, in reading order; null
+  /// for a picture.
+  Future<String?> pageWords([int? number]) async {
+    final page = number ?? paper.page;
     if (!paper.pdf.ready) return null;
     final text = await paper.pdf.pageText(page);
     if (text == null || text.isImage) return null;
@@ -404,17 +416,26 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     String message, {
     Attached? chosen,
     bool spoken = false,
-  }) async => PaperTurnRequest(
-    turnId: uuidV4(),
-    paperId: paperId,
-    focus: focus,
-    message: message,
-    passage: await _passage(chosen),
-    page: paper.page,
-    sectionId: paper.sectionAt(paper.page),
-    pastLimit: _pastLimit,
-    spoken: spoken,
-  );
+  }) async {
+    final passage = await _passage(chosen);
+    return PaperTurnRequest(
+      turnId: uuidV4(),
+      paperId: paperId,
+      focus: focus,
+      message: message,
+      passage: passage,
+      page: paper.page,
+      sectionId: paper.sectionAt(paper.page),
+      pastLimit: _pastLimit,
+      spoken: spoken,
+      // Not sent: it says where on the page the passage is.
+      pageText: passage == null
+          ? null
+          : passage.wholePage
+          ? passage.text
+          : await pageWords(passage.page),
+    );
+  }
 
   // ------------------------------------------------------------ asking
 
@@ -640,6 +661,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
         passage: made.passage,
         page: made.page,
         sectionId: made.sectionId,
+        pageText: made.pageText,
         spoken: made.spoken,
         pastLimit: _pastLimit,
       ),

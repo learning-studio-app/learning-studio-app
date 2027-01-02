@@ -2728,6 +2728,7 @@ class FakeStudio implements Studio {
       updatedAt: _now.toIso8601String(),
       paperId: paperId,
       page: old?.page ?? page,
+      quote: old == null ? quote : old.quote,
     );
     noteList
       ..removeWhere((n) => n.noteId == note.noteId)

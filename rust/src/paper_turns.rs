@@ -866,7 +866,7 @@ impl Core {
             "I looked for course ideas in this passage.".to_string()
         } else if typed.is_some() && self.settings().active_provider.is_none() {
             "I can't read free text without a model. I looked for course concepts in your \
-             question and found none. To have me explain passages, **set up a model**."
+             question and found none."
                 .to_string()
         } else {
             "I looked for course ideas in this passage and found none.".to_string()

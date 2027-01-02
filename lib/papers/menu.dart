@@ -30,21 +30,17 @@ class PaperMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TooltipVisibility(
-    // A ⋯ under the pointer shows its tip again as its menu closes, and the
-    // tip takes the next **Esc** from the sheet or page under it. Its name
+    // A button under the pointer shows its tip again as its menu closes, and
+    // the tip takes the next **Esc** from the sheet or page under it. Its name
     // goes on the icon, for a screen reader.
-    visible: icon != Icons.more_horiz,
+    visible: false,
     child: _button(context),
   );
 
   Widget _button(BuildContext context) => PopupMenuButton<VoidCallback>(
     tooltip: label,
     icon: child == null
-        ? Icon(
-            icon,
-            color: context.colors.ink2,
-            semanticLabel: icon == Icons.more_horiz ? label : null,
-          )
+        ? Icon(icon, color: context.colors.ink2, semanticLabel: label)
         : null,
     onSelected: (run) => run(),
     itemBuilder: (_) => [

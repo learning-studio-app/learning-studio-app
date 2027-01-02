@@ -925,6 +925,7 @@ fn a_note_on_a_passage_is_kept_listed_and_deleted() {
     let later = save(None, "rows are outputs", 7, Some("sec-1")).unwrap();
     assert_eq!(later.paper_id.as_deref(), Some(PAPER));
     assert_eq!((later.page, later.lecture_id.clone()), (Some(7), None));
+    assert_eq!(later.quote.as_deref(), Some("the output"));
     assert!(!later.place_lost);
     let first = save(None, "second thought", 3, None).unwrap();
     // A change keeps the page it was made on.
@@ -952,6 +953,9 @@ fn a_note_on_a_passage_is_kept_listed_and_deleted() {
 
     let listed = |core: &Core| core.topic_page(SERIES, &topic).unwrap().my_notes;
     assert_eq!(listed(&core).len(), 2);
+    assert!(listed(&core)
+        .iter()
+        .all(|n| n.quote.as_deref() == Some("the output")));
     let hits = core.search_knowledge(SERIES, "columns are inputs").unwrap();
     assert!(hits.iter().any(|h| h.kind == SearchKind::Note
         && h.paper_id.as_deref() == Some(PAPER)

@@ -899,9 +899,10 @@ pub struct NoteView {
     /// On a lecture whose course no longer holds the place: **Place not found**.
     #[frb(default = false)]
     pub place_lost: bool,
-    /// On a passage of a paper: the paper and page to open.
+    /// On a passage of a paper: the paper and page to open, and the words quoted.
     pub paper_id: Option<String>,
     pub page: Option<u32>,
+    pub quote: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

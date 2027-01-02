@@ -363,7 +363,7 @@ void main() {
   testWidgets('R16: add, count, edit and delete a note', (tester) async {
     final h = await pumpApp(tester);
     await h.study(9);
-    await tester.tap(find.byTooltip('Lesson menu'));
+    await tester.tap(find.bySemanticsLabel('Lesson menu'));
     await h.settle();
     await h.tap('Add note');
     await tester.enterText(find.byType(TextField).last, 'Rows are outputs');

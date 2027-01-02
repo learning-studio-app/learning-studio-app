@@ -17,6 +17,7 @@ import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/teacher_line.dart';
 import 'knowledge.dart';
+import '../widgets/markdown/maths.dart';
 
 Widget _actions(List<Widget> buttons) =>
     Wrap(spacing: 8, runSpacing: 8, children: buttons);
@@ -200,7 +201,10 @@ class KnowledgeLead extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Before this: ${bridge.title}', style: context.text.label),
+              Text(
+                plainLabel(context, 'Before this: ${bridge.title}'),
+                style: context.text.label,
+              ),
               const SizedBox(height: 4),
               MarkdownView(bridge.bodyMd, style: voiceStyle(context)),
             ],

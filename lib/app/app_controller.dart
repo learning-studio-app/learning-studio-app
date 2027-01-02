@@ -75,10 +75,6 @@ class AppController extends ChangeNotifier {
   /// What was typed and not sent, by lesson or paper, while the app runs.
   final drafts = <String, String>{};
 
-  /// The passage each note made in this run is on: the core gives a note's page
-  /// but not its words.
-  final noteQuotes = <String, String>{};
-
   /// Puts a floating message above the highest message box.
   EdgeInsets? get toastMargin {
     double? top;

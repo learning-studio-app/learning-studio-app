@@ -299,25 +299,32 @@ class _TopicViewState extends State<TopicView> {
               semanticLabel: 'Edit the page',
               onPressed: () => _edit(page),
             ),
-            PopupMenuButton<String>(
-              tooltip: 'More for $title',
-              icon: Icon(Icons.more_vert, color: context.colors.ink2),
-              onSelected: (choice) => _menu(choice, page),
-              itemBuilder: (context) => [
-                const PopupMenuItem(
-                  value: 'delete',
-                  child: Text('Delete this page'),
+            TooltipVisibility(
+              visible: false,
+              child: PopupMenuButton<String>(
+                tooltip: 'More for $title',
+                icon: Icon(
+                  Icons.more_vert,
+                  color: context.colors.ink2,
+                  semanticLabel: 'More for $title',
                 ),
-                if (!_about)
+                onSelected: (choice) => _menu(choice, page),
+                itemBuilder: (context) => [
                   const PopupMenuItem(
-                    value: 'erase',
-                    child: Text('Erase this topic…'),
+                    value: 'delete',
+                    child: Text('Delete this page'),
                   ),
-                const PopupMenuItem(
-                  value: 'copy',
-                  child: Text('Copy as Markdown'),
-                ),
-              ],
+                  if (!_about)
+                    const PopupMenuItem(
+                      value: 'erase',
+                      child: Text('Erase this topic…'),
+                    ),
+                  const PopupMenuItem(
+                    value: 'copy',
+                    child: Text('Copy as Markdown'),
+                  ),
+                ],
+              ),
             ),
           ], _content(context, page));
         },
@@ -669,22 +676,30 @@ class _SentenceState extends State<_Sentence> {
           ),
           SizedBox.square(
             dimension: 48,
-            child: PopupMenuButton<VoidCallback>(
-              key: _menu,
-              tooltip: 'More for this sentence',
-              icon: Icon(Icons.more_vert, size: 20, color: c.ink2),
-              onSelected: (action) => action(),
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: widget.onRemove,
-                  child: const Text('Remove'),
+            child: TooltipVisibility(
+              visible: false,
+              child: PopupMenuButton<VoidCallback>(
+                key: _menu,
+                tooltip: 'More for this sentence',
+                icon: Icon(
+                  Icons.more_vert,
+                  size: 20,
+                  color: c.ink2,
+                  semanticLabel: 'More for this sentence',
                 ),
-                if (widget.onNotRight case final notRight?)
+                onSelected: (action) => action(),
+                itemBuilder: (context) => [
                   PopupMenuItem(
-                    value: notRight,
-                    child: const Text("That's not right"),
+                    value: widget.onRemove,
+                    child: const Text('Remove'),
                   ),
-              ],
+                  if (widget.onNotRight case final notRight?)
+                    PopupMenuItem(
+                      value: notRight,
+                      child: const Text("That's not right"),
+                    ),
+                ],
+              ),
             ),
           ),
         ],

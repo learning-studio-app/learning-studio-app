@@ -25,6 +25,8 @@ import 'teacher_host.dart';
 import 'turn_view.dart';
 import 'turns.dart';
 import 'voice_widgets.dart';
+import '../widgets/markdown/inline.dart';
+import '../widgets/markdown/maths.dart';
 
 /// Which side of the model's words a message is on, for its name row.
 String messageSource(ThreadMessage m) => switch (m.source) {
@@ -878,10 +880,11 @@ class LearnerBubble extends StatelessWidget {
           ),
           child: _under(
             above,
-            Text(
-              text,
-              semanticsLabel: faded ? 'Queued: $text' : null,
-              style: voiceStyle(context),
+            Text.rich(
+              inlineSpan(context, text, voiceStyle(context)),
+              semanticsLabel: faded
+                  ? 'Queued: ${spokenLabel(context, text)}'
+                  : null,
             ),
           ),
         ),
@@ -1084,7 +1087,9 @@ class ReplyActions extends StatelessWidget {
           icon(
             Icons.copy_outlined,
             'Copy',
-            () => Clipboard.setData(ClipboardData(text: message.textMd)),
+            () => Clipboard.setData(
+              ClipboardData(text: copyText(context, message.textMd)),
+            ),
           ),
         if (copy && study.app.services.speech.canSpeak)
           SpeakerButton(study: study, textMd: message.textMd),

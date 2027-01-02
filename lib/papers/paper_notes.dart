@@ -21,10 +21,10 @@ Future<void> showPaperNote(
 }) {
   final app = paper.app;
   final at = note?.page ?? page ?? paper.page;
-  final words = note == null ? quote : app.noteQuotes[note.noteId];
+  final words = note == null ? quote : note.quote;
   if (note == null) paper.chat.dropSelected();
   Future<bool> save(String title, String body) => app.mutate(() async {
-    final saved = await app.studio.savePaperNote(
+    await app.studio.savePaperNote(
       paperId: paper.paperId,
       noteId: note?.noteId,
       title: title,
@@ -33,9 +33,6 @@ Future<void> showPaperNote(
       quote: words,
       section: paper.sectionAt(at),
     );
-    if (words != null && words.isNotEmpty) {
-      app.noteQuotes[saved.noteId] = words;
-    }
   }, _unsaved);
   return showGeneralDialog<void>(
     context: context,

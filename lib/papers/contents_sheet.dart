@@ -10,6 +10,7 @@ import 'menu.dart';
 import 'paper_chat.dart';
 import 'paper_controller.dart';
 import 'paper_notes.dart';
+import '../widgets/markdown/maths.dart';
 
 /// Contents: Sections, Pinned and Details. A left sheet 320 wide, the whole
 /// screen on a phone. [details] opens it at Details.
@@ -175,7 +176,7 @@ class _ContentsState extends State<_Contents> {
           Expanded(
             child: Text(
               [
-                sectionLabel(section),
+                plainLabel(context, sectionLabel(section)),
                 if (section.page != null) 'p. ${section.page}',
               ].join(' · '),
               style: context.text.label,

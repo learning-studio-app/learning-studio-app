@@ -230,6 +230,8 @@ Future<void> showPaperSent(BuildContext context, PaperChat chat) async {
                   style: context.text.body,
                 ),
                 if (sent != null) ...[
+                  if (sent.aboutPaper.isNotEmpty)
+                    part('About the paper', sent.aboutPaper),
                   if (sent.aboutYou case final about? when about.isNotEmpty)
                     part('About you', about),
                   if (sent.pagesAndNotes case final pages?
@@ -237,6 +239,13 @@ Future<void> showPaperSent(BuildContext context, PaperChat chat) async {
                     part('Your pages and notes', pages),
                   if (sent.passage.isNotEmpty)
                     part('From the paper', sent.passage),
+                  if (sent.conversation.isNotEmpty)
+                    part('Earlier in this conversation', sent.conversation),
+                  if (sent.notesLine.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(sent.notesLine, style: context.text.small),
+                    ),
                 ],
                 const SizedBox(height: 16),
                 AppButton(

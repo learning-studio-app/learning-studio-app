@@ -5,12 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
 import 'package:learning_studio/app/layout.dart';
 import 'package:learning_studio/cards/card_frame.dart';
+import 'package:learning_studio/lesson/panel_thread.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/study/quiz_question.dart';
 import 'package:learning_studio/theme/theme.dart';
 import 'package:learning_studio/widgets/controls.dart';
 import 'package:learning_studio/widgets/markdown/markdown_view.dart';
 import 'package:learning_studio/widgets/markdown/math_view.dart';
+import 'package:learning_studio/widgets/markdown/maths.dart';
 import 'package:learning_studio/widgets/markdown/parser.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -324,6 +326,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(_drawn, findsNWidgets(3));
     expect(find.bySemanticsLabel(RegExp(r'A, spoken x\^2')), findsOneWidget);
+  });
+
+  testWidgets('punctuation stays on the line of its formula', (tester) async {
+    const source = r'We take the value $abcdefgh$, then $n$-th and **$y$**.';
+    for (var width = 150.0; width <= 330; width += 6) {
+      await _pump(
+        tester,
+        Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(width: width, child: const MarkdownView(source)),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      for (final tail in [',', '-th', '.']) {
+        final mark = find.text(tail);
+        expect(mark, findsOneWidget);
+        final row = find.ancestor(of: mark, matching: find.byType(Row)).first;
+        final formula = find.descendant(
+          of: row,
+          matching: find.byType(MathView),
+        );
+        // On the formula's own line, right after it.
+        expect(
+          tester.getRect(mark).left,
+          closeTo(tester.getRect(formula).right, .5),
+        );
+      }
+    }
+    // Not drawn a second time as words.
+    expect(_words(', then'), findsNothing);
+  });
+
+  testWidgets("a reply is copied with each formula between dollar signs, and "
+      "the learner's own words typeset", (tester) async {
+    final studio = await _pump(
+      tester,
+      Builder(
+        builder: (context) => Column(
+          children: [
+            const LearnerBubble(r'Is $x^2$ right?'),
+            Text(copyText(context, r'Yes: $$a+b$$ and `$c$` for $5.')),
+          ],
+        ),
+      ),
+    );
+    expect(studio.parses, greaterThan(0));
+    expect(_drawn, findsOneWidget);
+    expect(find.text(r'Yes: $$a+b$$ and `$c$` for $5.'), findsOneWidget);
   });
 
   testWidgets('golden: every row of the must-typeset list', (tester) async {

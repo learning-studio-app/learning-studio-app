@@ -15,6 +15,7 @@ import '../widgets/controls.dart';
 import '../widgets/markdown/inline.dart';
 import '../widgets/markdown/markdown_view.dart';
 import 'paper_chat.dart';
+import '../widgets/markdown/maths.dart';
 
 /// One line, its formulas typeset and never cut through.
 class _Line extends StatelessWidget {
@@ -200,7 +201,10 @@ Widget paperConceptCard(CardScope scope, Map<String, Object?> data) => Builder(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _Row(
-              title: _Line(concept.title, style: context.text.label),
+              title: _Line(
+                plainLabel(context, concept.title),
+                style: context.text.label,
+              ),
               about: about.isEmpty || (open && words == null)
                   ? null
                   : _Line(about, style: quiet),

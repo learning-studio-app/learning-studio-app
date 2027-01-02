@@ -113,6 +113,14 @@ class PaperStudio extends FakeStudio {
       passage: passage,
       message: message,
     );
+    // The core keeps the question with its answer.
+    _add(
+      said(
+        MessageRole.learner,
+        message ?? focusWords[PaperFocus.checkPrereqs]!,
+        page: passage?.page ?? 1,
+      ),
+    );
     _add(
       said(MessageRole.teacher, reply, page: passage?.page ?? 1, cards: cards),
     );

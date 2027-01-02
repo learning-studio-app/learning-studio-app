@@ -31,7 +31,10 @@ TextSpan inlineSpan(
     fontVariations: const [],
   );
   final children = <InlineSpan>[];
-  for (final span in parseInline(text)) {
+  final spans = parseInline(text);
+  // Characters of the next run already drawn with a formula's.
+  var taken = 0;
+  for (final (i, span) in spans.indexed) {
     var style = span.code ? code(base) : base;
     if (span.bold) style = weighted(style, FontWeight.w700);
     if (span.italic) style = style.copyWith(fontStyle: FontStyle.italic);
@@ -39,8 +42,9 @@ TextSpan inlineSpan(
       if (s.isNotEmpty) children.add(TextSpan(text: s, style: style));
     }
 
-    var last = 0;
-    for (final m in mathMark.allMatches(span.text)) {
+    var last = taken;
+    taken = 0;
+    for (final m in mathMark.allMatches(span.text, last)) {
       final formula = markedMath(m[0]!, math);
       if (formula == null) continue;
       words(span.text.substring(last, m.start));
@@ -61,7 +65,16 @@ TextSpan inlineSpan(
           ),
         );
       } else {
-        children.add(MathWidgetSpan(formula, style: style));
+        // Punctuation goes with the formula, so that it never wraps alone.
+        var tail = mathTail.stringMatch(span.text.substring(last)) ?? '';
+        last += tail.length;
+        if (last == span.text.length && i + 1 < spans.length) {
+          final next = spans[i + 1];
+          final more = next.code ? null : mathTail.stringMatch(next.text);
+          taken = more?.length ?? 0;
+          tail += more ?? '';
+        }
+        children.add(MathWidgetSpan(formula, style: style, tail: tail));
       }
     }
     words(span.text.substring(last));

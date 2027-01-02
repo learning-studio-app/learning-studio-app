@@ -9411,6 +9411,7 @@ impl SseDecode for crate::api::types::NoteView {
         let mut var_placeLost = <bool>::sse_decode(deserializer);
         let mut var_paperId = <Option<String>>::sse_decode(deserializer);
         let mut var_page = <Option<u32>>::sse_decode(deserializer);
+        let mut var_quote = <Option<String>>::sse_decode(deserializer);
         return crate::api::types::NoteView {
             note_id: var_noteId,
             lecture_id: var_lectureId,
@@ -9421,6 +9422,7 @@ impl SseDecode for crate::api::types::NoteView {
             place_lost: var_placeLost,
             paper_id: var_paperId,
             page: var_page,
+            quote: var_quote,
         };
     }
 }
@@ -13886,6 +13888,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::NoteView {
             self.place_lost.into_into_dart().into_dart(),
             self.paper_id.into_into_dart().into_dart(),
             self.page.into_into_dart().into_dart(),
+            self.quote.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -17875,6 +17878,7 @@ impl SseEncode for crate::api::types::NoteView {
         <bool>::sse_encode(self.place_lost, serializer);
         <Option<String>>::sse_encode(self.paper_id, serializer);
         <Option<u32>>::sse_encode(self.page, serializer);
+        <Option<String>>::sse_encode(self.quote, serializer);
     }
 }
 

@@ -6,6 +6,7 @@ import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
 import 'study_controller.dart';
+import '../widgets/markdown/maths.dart';
 
 class NoteCard extends StatelessWidget {
   const NoteCard({super.key, required this.study, required this.note});
@@ -17,13 +18,14 @@ class NoteCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (note.title.isNotEmpty) Text(note.title, style: context.text.button),
+        if (note.title.isNotEmpty)
+          Text(plainLabel(context, note.title), style: context.text.button),
         MarkdownView(note.bodyMd, style: context.text.bodySmall),
         Align(
           alignment: Alignment.centerRight,
           child: AppButton(
             'Edit',
-            semanticLabel: 'Edit note ${note.title}',
+            semanticLabel: plainLabel(context, 'Edit note ${note.title}'),
             kind: ButtonKind.mark,
             onPressed: () => study.openNote(note),
           ),

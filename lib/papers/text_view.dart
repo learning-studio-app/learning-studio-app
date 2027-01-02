@@ -82,6 +82,14 @@ class PaperTextView extends StatelessWidget {
       for (final paragraph in text.paragraphs)
         _Paragraph(
           paragraph,
+          notes: [
+            for (final note in paper.notes)
+              if (note.page == text.page &&
+                  (note.quote?.trim().isNotEmpty ?? false) &&
+                  _overlaps(_flat(paragraph), _flat(note.quote!)))
+                note,
+          ],
+          onOpen: (note) => showPaperNote(context, paper, note: note),
           chat: paper.chat,
           onNote: () =>
               showPaperNote(context, paper, page: text.page, quote: paragraph),
@@ -118,6 +126,8 @@ class _Paragraph extends StatelessWidget {
     required this.onNote,
     required this.pinned,
     required this.onPin,
+    required this.notes,
+    required this.onOpen,
   });
   final String text;
   final PaperChat chat;
@@ -126,12 +136,50 @@ class _Paragraph extends StatelessWidget {
   final bool pinned;
   final VoidCallback onPin;
 
+  /// The notes on words of this paragraph.
+  final List<NoteView> notes;
+  final void Function(NoteView) onOpen;
+
+  /// The paragraph, the noted words under a dashed line.
+  TextSpan _words(BuildContext context) {
+    final style = context.text.body;
+    final marked = style.copyWith(
+      decoration: TextDecoration.underline,
+      decorationStyle: TextDecorationStyle.dashed,
+      decorationColor: context.colors.ink2,
+      decorationThickness: 1.5,
+    );
+    final ranges = <(int, int)>[];
+    for (final note in notes) {
+      // The same words, however their lines were broken.
+      final words = note.quote!.trim().split(RegExp(r'\s+'));
+      final found = RegExp(words.map(RegExp.escape).join(r'\s+'))
+          .firstMatch(text);
+      // A note on more than this paragraph marks all of it.
+      ranges.add(found == null ? (0, text.length) : (found.start, found.end));
+    }
+    ranges.sort((a, b) => a.$1.compareTo(b.$1));
+    final spans = <TextSpan>[];
+    var at = 0;
+    for (final (start, end) in ranges) {
+      if (end <= at) continue;
+      final from = start < at ? at : start;
+      if (from > at) spans.add(TextSpan(text: text.substring(at, from)));
+      spans.add(TextSpan(text: text.substring(from, end), style: marked));
+      at = end;
+    }
+    if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
+    return TextSpan(style: style, children: spans);
+  }
+
   void _copy() => Clipboard.setData(ClipboardData(text: text));
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    Widget body = Text(text, style: context.text.body);
+    Widget body = notes.isEmpty
+        ? Text(text, style: context.text.body)
+        : Text.rich(_words(context));
     if (pinned) {
       body = DecoratedBox(
         decoration: BoxDecoration(
@@ -163,6 +211,14 @@ class _Paragraph extends StatelessWidget {
               child: body,
             ),
           ),
+          for (final note in notes)
+            SelectionContainer.disabled(
+              child: AppIconButton(
+                Icons.sticky_note_2_outlined,
+                label: 'Note on this passage',
+                onPressed: () => onOpen(note),
+              ),
+            ),
           SelectionContainer.disabled(
             child: PaperMenu(
               label: 'Paragraph actions',

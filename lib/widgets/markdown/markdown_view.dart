@@ -96,7 +96,10 @@ class MarkdownView extends StatelessWidget {
                       Padding(
                         padding: EdgeInsets.only(top: n == 0 ? 0 : 4),
                         child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          // The mark stays with its line when a formula makes
+                          // that line tall.
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
                           children: [
                             SizedBox(
                               width:

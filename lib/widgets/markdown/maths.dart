@@ -32,6 +32,12 @@ String unmarkMaths(
         return span == null ? m[0]! : say(span);
       });
 
+/// [source] for the clipboard: each formula between `$` or `$$`.
+String copyText(BuildContext context, String source) {
+  final parsed = parseMaths(context, source);
+  return unmarkMaths(parsed.text, parsed.spans, (f) => f.copy);
+}
+
 /// Without a dollar sign or a backslash there is nothing to ask about.
 bool _mayHold(String text) => text.contains(r'$') || text.contains(r'\');
 
@@ -92,28 +98,64 @@ String spokenLabel(BuildContext context, String source) {
   return parseInline(said).map((s) => s.text).join();
 }
 
+/// What must stay on the line of the formula before it: closing punctuation,
+/// and endings such as "-th".
+final mathTail = RegExp(
+  r"^(?:-\p{L}+|['’]s(?!\p{L}))?[.,;:!?…)\]}”’]*",
+  unicode: true,
+);
+
 /// A formula in a line of words. It says what it draws, so that a layout
 /// measured ahead of time can make room for it.
 class MathWidgetSpan extends WidgetSpan {
-  MathWidgetSpan(this.math, {required TextStyle style})
-    : formula = (math.latex, style),
+  MathWidgetSpan(this.math, {required TextStyle style, String tail = ''})
+    : formula = (math.latex, style, tail),
       super(
         alignment: PlaceholderAlignment.baseline,
         baseline: TextBaseline.alphabetic,
         style: style,
-        child: (MathView.span(
-          math.latex,
-          style: style,
-          spoken: math.spoken,
-          asTyped: math.source,
-        ) as WidgetSpan).child,
+        child: tail.isEmpty
+            ? (MathView.span(
+                math.latex,
+                style: style,
+                spoken: math.spoken,
+                asTyped: math.source,
+              ) as WidgetSpan).child
+            // The paragraph scales the two by the text size itself.
+            : Builder(
+                builder: (context) => MediaQuery.withNoTextScaling(
+                  child: _tailed(
+                    MathView(
+                      math.latex,
+                      style: style,
+                      spoken: math.spoken,
+                      asTyped: math.source,
+                    ),
+                    style,
+                    tail,
+                  ),
+                ),
+              ),
       );
 
   final MathSpan math;
   final MathFormula formula;
 }
 
-typedef MathFormula = (String latex, TextStyle style);
+/// A formula and what may not wrap away from it, on one baseline.
+Widget _tailed(Widget formula, TextStyle style, String tail) => tail.isEmpty
+    ? formula
+    : Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Flexible(child: formula),
+          Text(tail, style: style),
+        ],
+      );
+
+typedef MathFormula = (String latex, TextStyle style, String tail);
 
 /// Draws [formulas] out of sight to learn how big they are, and hands the
 /// sizes to [builder]: a text painter can't find out by itself.
@@ -173,7 +215,11 @@ class _MathSizesState extends State<MathSizes> {
                     key: ValueKey(formula),
                     onSize: (size, baseline) =>
                         _measured(formula, size, baseline),
-                    child: MathView(formula.$1, style: formula.$2),
+                    child: _tailed(
+                      MathView(formula.$1, style: formula.$2),
+                      formula.$2,
+                      formula.$3,
+                    ),
                   ),
               ],
             ),

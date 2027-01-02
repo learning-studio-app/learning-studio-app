@@ -181,12 +181,12 @@ void main() {
       );
     final h = await reader(tester, studio: studio);
     await h.say('Why?');
-    await h.press(find.byTooltip('Conversation menu'));
+    await h.press(find.bySemanticsLabel('Conversation menu'));
     await h.press(find.text('What is sent?').last);
     expect(find.text(nothingLeaves), findsOneWidget);
     expect(find.text('Rows and columns.'), findsOneWidget);
     await h.press(find.text('Close'));
-    await h.press(find.byTooltip('Conversation menu'));
+    await h.press(find.bySemanticsLabel('Conversation menu'));
     await h.press(find.text("Clear this paper's conversation"));
     await h.press(find.text('Clear'));
     await h.pumpPdf(() => h.chat.messages.isEmpty);

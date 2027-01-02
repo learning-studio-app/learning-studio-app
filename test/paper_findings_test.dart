@@ -126,7 +126,7 @@ void main() {
 
     Future<void> opened() async {
       expect(find.text('Edit note'), findsOneWidget);
-      final words = h.app.noteQuotes.values.single;
+      final words = h.studio.noteList.single.quote;
       expect(find.text('❝ p. 1 · $words'), findsOneWidget);
       expect(find.text('why sort at all'), findsOneWidget);
     }
@@ -181,7 +181,7 @@ void main() {
     'Pin page is in the menu, and a pinned selection leaves the chip',
     (tester) async {
       final h = await reader(tester);
-      await h.press(find.byTooltip('Paper menu'));
+      await h.press(find.bySemanticsLabel('Paper menu'));
       await h.press(find.text('Pin page'));
       await h.pumpPdf(() => h.app.paper!.view.pins.isNotEmpty);
       expect(h.app.paper!.view.pins.single.quote, '');

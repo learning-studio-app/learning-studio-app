@@ -125,7 +125,7 @@ class PaperController extends ChangeNotifier {
     for (final n in notes) {
       final page = n.page;
       if (page == null) continue;
-      final quote = app.noteQuotes[n.noteId];
+      final quote = n.quote;
       final rects = quote == null || !pdf.ready
           ? const <PageRect>[]
           : await pdf.locate(page, quote);
@@ -202,9 +202,11 @@ class PaperController extends ChangeNotifier {
     return true;
   }
 
+  bool _placed = false;
+
   Future<void> onPosition(int page, int pages, double zoom) async {
     if (_disposed) return;
-    await _try(
+    final saved = await _try(
       () => app.studio.savePaperPosition(
         paperId: paperId,
         page: page,
@@ -212,6 +214,11 @@ class PaperController extends ChangeNotifier {
         zoom: zoom,
       ),
     );
+    // The first place saved gives the core the number of pages.
+    if (saved && !_placed && !_disposed) {
+      _placed = true;
+      await chat.briefAgain();
+    }
   }
 
   void onProblem(PdfOpenProblem value) {

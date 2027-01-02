@@ -423,7 +423,7 @@ void main() {
     final h = await withModel(tester);
     await h.arrive(Screen.course, 9);
     await ask(h, 'asdf qwer');
-    await tester.tap(find.byTooltip('Lesson menu'));
+    await tester.tap(find.bySemanticsLabel('Lesson menu'));
     await h.settle();
     await h.tap('Conversation');
     expect(containing(answer), findsOneWidget);
@@ -436,7 +436,7 @@ void main() {
     final h = await withModel(tester);
     await h.arrive(Screen.course, 9);
     await ask(h, 'what is a jacobian');
-    await tester.tap(find.byTooltip('Lesson menu'));
+    await tester.tap(find.bySemanticsLabel('Lesson menu'));
     await h.settle();
     expect(
       containing('This lesson: 1 model reply · 1,240 in · 182 out tokens'),

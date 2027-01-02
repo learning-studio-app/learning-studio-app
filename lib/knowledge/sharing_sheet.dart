@@ -199,7 +199,7 @@ Future<void> showWhatIsSent(BuildContext context, {StudyController? study}) {
 
 /// What the core sends, as headed parts of plain text. Its tags and escapes
 /// are for the model; **Show the exact text** has them.
-List<({String? title, String body})> _readable(String sent) {
+List<({String? title, String body})> readableSent(String sent) {
   const titles = {
     'beliefs': 'About these topics',
     'learner_page': 'About me',
@@ -280,7 +280,7 @@ class _AboutYouState extends State<_AboutYou> {
       final style = sent
           ? text.small
           : text.small.copyWith(color: context.colors.ink3);
-      final pieces = _readable(body);
+      final pieces = readableSent(body);
       return Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Column(

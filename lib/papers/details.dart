@@ -6,6 +6,7 @@ import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/markdown/markdown_view.dart';
+import '../widgets/markdown/maths.dart';
 
 /// Confirms and removes a paper (UX §7.9.6). True when it is gone.
 Future<bool> removePaper(
@@ -78,7 +79,7 @@ class _PaperDetailsState extends State<PaperDetails> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(summary.title, style: context.text.heading),
+        Text(plainLabel(context, summary.title), style: context.text.heading),
         const SizedBox(height: 4),
         if (summary.authors.isNotEmpty)
           Text(summary.authors.join(', '), style: context.text.label),

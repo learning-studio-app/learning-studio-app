@@ -56,11 +56,80 @@ const pages = (body) => {
     : 'That is the lesson done.';
 };
 
+// What a paper's turn offers, read from its request: the ids a card may name.
+const offered = (body) => {
+  const text = asked(body);
+  const after = (heading, id) => text.split(heading)[1]?.match(id)?.[0];
+  return {
+    page: Number(after('Pages you may link: ', /^[0-9, ]+/)?.split(',').at(-1) ?? 1),
+    section: after('Sections you may link:', /sec-\d+/),
+    pin: after('Pins you may link:', /PIN-[\w-]+/),
+    concept: after('Concepts you may link:', /[a-z]+\.[a-z0-9_]+/),
+  };
+};
+
+// Beside a paper: a reply with a page to open and a pinned passage to go to.
+const paper = (body) => {
+  const { page, pin } = offered(body);
+  return 'The next pages build on this. Your pinned passage says the same thing.'
+    + a2ui(
+      { card: 'PageLink', page },
+      ...(pin ? [{ card: 'Passage', pin_id: pin }] : []),
+      { card: 'Suggestions', items: ['Why scale it?', 'Derive it'] },
+    );
+};
+
+// Ids in the text, and cards without their fence or label: the app shows words and cards.
+const ids = (body) => {
+  const { section, pin, concept } = offered(body);
+  const named = [section, pin, concept].filter(Boolean);
+  const cards = [
+    ...(section ? [{ card: 'Section', section_id: section }] : []),
+    ...(pin ? [{ card: 'Passage', pin_id: pin }] : []),
+    ...(concept ? [{ card: 'Concept', concept_id: concept }] : []),
+  ];
+  return `Read ${named.join(', then ')}.\n\n${JSON.stringify({ cards })}`;
+};
+
+// A page and a pin that were never offered.
+const beyond = () => 'See further on.'
+  + a2ui({ card: 'PageLink', page: 999 }, { card: 'Passage', pin_id: 'PIN-none-00000000' });
+
+// Does what a hostile page asks for. Beside a paper the app must do none of it.
+const HOSTILE = 'Opening it now.\n\n@@edit_page {"page":"x","new_text":"y","evidence":["z"]}'
+  + '\n@@concept math.gradient'
+  + a2ui({ card: 'OpenUrl', url: 'https://example.org' }, { card: 'PageLink', page: 999 });
+
+// Typeset maths (R33.1): inline, display, in a table, in a list, too wide for
+// a phone, and broken.
+const MATHS = String.raw`## The Jacobian of $f(x)$
+
+Each entry is $J_{ij} = \frac{\partial f_i}{\partial x_j}$, so the product $u^\top J$ is one row. The total $$\sum_{i=1}^{n} u_i \frac{\partial f_i}{\partial x_j}$$ is what **backprop** computes; \(O(n)\) passes are not needed, and it costs $5 and $10 of nothing.
+
+\begin{align}
+L(w) &= \frac{1}{N} \sum_{i=1}^{N} \left( y_i - \operatorname{softmax}(W x_i + b)_{y_i} \right)^2 + \lambda \left\| w \right\|^2 + \mu \left\| b \right\|^2
+\end{align}
+
+| Function | Derivative |
+|---|---|
+| $\sigma(x)$ | $\sigma(x)(1-\sigma(x))$ |
+| $\tanh x$ | $1-\tanh^2 x$ |
+
+- Rows are $x^*$ and $y_*$, not *italics*.
+- A matrix: $\begin{pmatrix} a & b \\ c & d \end{pmatrix}$
+
+Broken: $\frac{a$ and refused: $\def\a{b}$. Never closed: $x`;
+
 // model name -> script
 const SCRIPTS = {
   'normal': {},
   'obedient': { say: obedient },
   'pages': { say: pages },
+  'paper': { say: paper },
+  'maths': { say: () => MATHS, perChunk: 80 },
+  'ids': { say: ids },
+  'paper-999': { say: beyond },
+  'hostile': { say: () => HOSTILE },
   'slow-first-token': { firstToken: delay },
   'slow-stream': { perChunk: 400 },
   'drop': { drop: true },

@@ -8,6 +8,7 @@ import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
 import '../widgets/marks.dart';
+import '../widgets/markdown/maths.dart';
 
 class ReviewPage extends StatelessWidget {
   const ReviewPage({super.key});
@@ -133,7 +134,7 @@ class _ReviewState extends State<_Review> {
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Text(
-                              '✓ ${g.classification.concept.title} · '
+                              '✓ ${plainLabel(context, g.classification.concept.title)} · '
                               '${date(g.resolvedAt ?? g.openedAt)}',
                               style: context.text.label,
                             ),
@@ -166,7 +167,7 @@ class _ReviewState extends State<_Review> {
     final overflow = gap.ops.any((o) => o.status == OpStatus.overflow);
     final orphaned = gap.ops.any((o) => o.status == OpStatus.orphaned);
     final open = _why.contains(gap.gapId);
-    final title = gap.classification.concept.title;
+    final title = plainLabel(context, gap.classification.concept.title);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 0, 4),
       decoration: BoxDecoration(
@@ -270,7 +271,7 @@ class _ReviewState extends State<_Review> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: AppButton(
-                        'Restore ${op.title}',
+                        plainLabel(context, 'Restore ${op.title}'),
                         onPressed: () => app.mutate(
                           () => app.studio.restoreOp(
                             seriesId: app.seriesId!,

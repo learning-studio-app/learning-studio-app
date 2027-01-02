@@ -2693,7 +2693,59 @@ class FakeStudio implements Studio {
   Future<List<NoteView>> notes({
     required String seriesId,
     required String lectureId,
-  }) async => List.of(noteList);
+  }) async => noteList.where((n) => n.paperId == null).toList();
+
+  // Maths (R33.1): by default a text holds none; a test sets what it needs.
+  final Map<String, MathText> mathTexts = {};
+
+  @override
+  MathText mathParse({required String source}) =>
+      mathTexts[source] ?? MathText(text: source, spans: const []);
+
+  @override
+  String mathPlain({required String source}) => source;
+
+  @override
+  String mathSpeakable({required String source}) => source;
+
+  @override
+  Future<NoteView> savePaperNote({
+    required String paperId,
+    String? noteId,
+    required String title,
+    required String bodyMd,
+    required int page,
+    String? quote,
+    String? section,
+  }) async {
+    calls.add('savePaperNote $paperId');
+    // A change keeps the page it was made on.
+    final old = noteList.where((n) => n.noteId == noteId).firstOrNull;
+    final note = NoteView(
+      noteId: noteId ?? 'N-${noteList.length + 1}',
+      title: title,
+      bodyMd: bodyMd,
+      updatedAt: _now.toIso8601String(),
+      paperId: paperId,
+      page: old?.page ?? page,
+      quote: old == null ? quote : old.quote,
+    );
+    noteList
+      ..removeWhere((n) => n.noteId == note.noteId)
+      ..add(note);
+    return note;
+  }
+
+  @override
+  Future<List<NoteView>> paperNotes({required String paperId}) async =>
+      noteList.where((n) => n.paperId == paperId).toList();
+
+  @override
+  Future<void> deletePaperNote({
+    required String paperId,
+    required String noteId,
+  }) async =>
+      noteList.removeWhere((n) => n.paperId == paperId && n.noteId == noteId);
 
   @override
   Future<void> deleteNote({
@@ -3010,6 +3062,90 @@ class FakeStudio implements Studio {
   Future<void> deletePaper({required String paperId}) async {
     paperRecords.remove(paperId);
   }
+
+  // ---------------------------------------------------------- beside a paper
+
+  final List<PaperTurnRequest> paperTurnRequests = [];
+
+  /// What the next paper turns say; by default they fail, as the stub does.
+  List<TurnEvent> paperEvents = const [
+    TurnEvent.failed(
+      TurnFailure(kind: FailureKind.server, host: '', fellBack: false),
+    ),
+  ];
+  PaperBrief paperBriefFacts = const PaperBrief(
+    textMd: '',
+    needs: [],
+    hasModel: false,
+  );
+  PaperNeeds paperNeedsFacts = const PaperNeeds(
+    found: [],
+    courseInstalled: false,
+  );
+
+  /// Each paper's conversation, by paper id.
+  final Map<String, List<ThreadMessage>> paperThreads = {};
+  PaperSent paperSent = const PaperSent(
+    providerLine: '',
+    passage: '',
+    needsConsent: false,
+  );
+
+  @override
+  Stream<TurnEvent> paperTurn({
+    required PaperTurnRequest request,
+    String? apiKey,
+  }) {
+    paperTurnRequests.add(request);
+    return Stream.fromIterable(paperEvents);
+  }
+
+  @override
+  Future<PaperBrief> paperBrief({
+    required String paperId,
+    bool? hasText,
+  }) async => paperBriefFacts;
+
+  @override
+  Future<PaperNeeds> paperNeeds({
+    required String paperId,
+    PaperPassage? passage,
+    String? message,
+  }) async {
+    calls.add('paperNeeds $paperId');
+    return paperNeedsFacts;
+  }
+
+  @override
+  Future<ThreadPage> paperThread({
+    required String paperId,
+    String? before,
+  }) async {
+    final all = paperThreads[paperId] ?? const <ThreadMessage>[];
+    final at = before == null ? -1 : all.indexWhere((m) => m.msgId == before);
+    return ThreadPage(
+      messages: at < 0 ? all : all.sublist(0, at),
+      hasMore: false,
+    );
+  }
+
+  @override
+  Future<PaperSent> paperWhatIsSent({
+    required PaperTurnRequest request,
+  }) async => paperSent;
+
+  @override
+  Future<void> clearPaperThread({required String paperId}) async {
+    calls.add('clearPaperThread $paperId');
+    paperThreads.remove(paperId);
+  }
+
+  @override
+  Future<String> pageReadingOrder({required List<TextBlock> blocks}) async =>
+      blocks.map((b) => b.text).join('\n');
+
+  @override
+  Future<bool> looksLikeFormula({required String text}) async => false;
 }
 
 extension on QuizView {

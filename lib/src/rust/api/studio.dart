@@ -94,6 +94,8 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
   });
 
+  Future<void> clearPaperThread({required String paperId});
+
   /// Marks a bridge, warm-up, stretch card, annotation or resource as read.
   Future<void> completeOp({
     required String seriesId,
@@ -123,6 +125,11 @@ abstract class Studio implements RustOpaqueInterface {
 
   /// Deletes the paper's folder and its PDF.
   Future<void> deletePaper({required String paperId});
+
+  Future<void> deletePaperNote({
+    required String paperId,
+    required String noteId,
+  });
 
   Future<void> deleteTopicPage({required String topicId});
 
@@ -238,6 +245,9 @@ abstract class Studio implements RustOpaqueInterface {
     String? apiKey,
   });
 
+  /// Whether the words of a passage are likely a formula read wrongly.
+  Future<bool> looksLikeFormula({required String text});
+
   /// Concepts "That lost me" offers on this step, shakiest first; at most four (R22.3).
   Future<List<ConceptRow>> lostCandidates({
     required String seriesId,
@@ -270,6 +280,15 @@ abstract class Studio implements RustOpaqueInterface {
     String? pageId,
   });
 
+  /// R33.1: the maths of a markdown-lite text, found before the text is parsed.
+  MathText mathParse({required String source});
+
+  /// A single-line label: each formula without its delimiters.
+  String mathPlain({required String source});
+
+  /// A markdown-lite text with each formula in words, for reading aloud.
+  String mathSpeakable({required String source});
+
   Future<List<NoteView>> notes({
     required String seriesId,
     required String lectureId,
@@ -285,7 +304,34 @@ abstract class Studio implements RustOpaqueInterface {
   /// `paper`, for the reader: a queued paper becomes `Reading`.
   Future<PaperView> openPaper({required String paperId});
 
+  /// A page's words in the order they are read, columns included.
+  Future<String> pageReadingOrder({required List<TextBlock> blocks});
+
   Future<PaperView> paper({required String paperId});
+
+  /// The teacher's first words on a paper.
+  Future<PaperBrief> paperBrief({required String paperId, bool? hasText});
+
+  /// The course ideas a passage or a message leans on, without a model. The answer is also
+  /// kept in the paper's thread.
+  Future<PaperNeeds> paperNeeds({
+    required String paperId,
+    PaperPassage? passage,
+    String? message,
+  });
+
+  Future<List<NoteView>> paperNotes({required String paperId});
+
+  /// The paper's conversation, read from the newest backwards as `lesson_thread` is.
+  Future<ThreadPage> paperThread({required String paperId, String? before});
+
+  /// One model turn on a paper, with the events and `stop_turn` of `teacher_turn`.
+  Stream<TurnEvent> paperTurn({
+    required PaperTurnRequest request,
+    String? apiKey,
+  });
+
+  Future<PaperSent> paperWhatIsSent({required PaperTurnRequest request});
 
   /// Saved papers, most recently changed first.
   Future<List<PaperSummary>> papers();
@@ -396,6 +442,18 @@ abstract class Studio implements RustOpaqueInterface {
     String? noteId,
     required String title,
     required String bodyMd,
+  });
+
+  /// Writes a note on a passage of a paper, or changes it when `note_id` is set; a change
+  /// keeps its page, quote and section.
+  Future<NoteView> savePaperNote({
+    required String paperId,
+    String? noteId,
+    required String title,
+    required String bodyMd,
+    required int page,
+    String? quote,
+    String? section,
   });
 
   /// Fills the sections from the PDF's outline, only while the paper has none.

@@ -110,7 +110,7 @@ void main() {
     expect(find.text('In use · claude-opus-5-6'), findsOneWidget);
     expect(
       find.text(
-        'What you write in a lesson, with the page you are on, is sent to '
+        'What you write in a lesson or a paper, with the page you are on, is sent to '
         'Anthropic using your key.',
       ),
       findsOneWidget,

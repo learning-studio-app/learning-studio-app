@@ -200,8 +200,12 @@ String dropOpenMarks(String text) {
   if ('```'.allMatches(text).length.isOdd) return text;
   final from = math.max(0, text.lastIndexOf('\n\n'));
   final tail = text.substring(from);
+  // Inside maths, closed or still being written, `*` and `` ` `` are maths.
+  final words = text
+      .replaceAllMapped(_maths, (m) => 'x' * m[0]!.length)
+      .substring(from);
   // What is properly closed is set aside; marks left over are open.
-  final closed = tail.replaceAllMapped(
+  final closed = words.replaceAllMapped(
     RegExp('```[\\s\\S]*?```|${_inline.pattern}'),
     (m) => 'x' * m[0]!.length,
   );
@@ -215,6 +219,20 @@ String dropOpenMarks(String text) {
           if (!open.contains(i)) tail.codeUnitAt(i),
       ]);
 }
+
+/// Code first, then each way maths is written (R33.1), to its closer or, not
+/// yet closed, as far as it can reach. A price is not an opener.
+final _maths = RegExp(
+  r'```[\s\S]*?(?:```|$(?![\s\S]))|`[^`\n]*`|\\[$\\]'
+  r'|\$\$[\s\S]*?(?:\$\$|$(?![\s\S]))'
+  r'|\\\[[\s\S]*?(?:\\\]|$(?![\s\S]))'
+  r'|\\\([\s\S]*?(?:\\\)|\n\n|$(?![\s\S]))'
+  r'|^\\begin\{((?:equation|align|gather)\*?)\}'
+  r'[\s\S]*?(?:\\end\{\1\}|$(?![\s\S]))'
+  r'|(?<![A-Za-z0-9])\$(?=[^\s$])(?:[^$\n]*?[^\s\\$]\$(?!\d)'
+  r'|(?!\d)[^$\n]*|(?=[^$\n]*[\\^_{])[^$\n]*)',
+  multiLine: true,
+);
 
 final _openMark = RegExp(r'`|\*\*|\*+$|(?<![\w*)\]])\*(?=[^\s*])');
 

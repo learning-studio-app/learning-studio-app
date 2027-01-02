@@ -6,6 +6,7 @@ import 'package:a2ui_flutter/a2ui_flutter.dart'
 import 'package:material_ui/material_ui.dart' hide Card;
 
 import '../app/context.dart';
+import '../papers/paper_chat.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
 import 'card_catalog.dart';
@@ -16,21 +17,24 @@ import 'card_scope.dart';
 class CardView extends StatelessWidget {
   const CardView({
     super.key,
-    required this.study,
+    this.study,
+    this.paper,
     required this.message,
     required this.card,
   });
 
-  final StudyController study;
+  /// Where the card stands: a lesson or a paper.
+  final StudyController? study;
+  final PaperChat? paper;
   final ThreadMessage message;
   final Card card;
 
   @override
   Widget build(BuildContext context) => PanelType(
     child: ListenableBuilder(
-      listenable: study,
+      listenable: study ?? paper!,
       builder: (context, _) =>
-          _Hosted(study: study, message: message, card: card),
+          _Hosted(study: study, paper: paper, message: message, card: card),
     ),
   );
 }
@@ -41,11 +45,13 @@ const _surfaceId = 'card';
 class _Hosted extends StatefulWidget {
   const _Hosted({
     required this.study,
+    required this.paper,
     required this.message,
     required this.card,
   });
 
-  final StudyController study;
+  final StudyController? study;
+  final PaperChat? paper;
   final ThreadMessage message;
   final Card card;
 
@@ -101,6 +107,7 @@ class _HostedState extends State<_Hosted> {
   @override
   Widget build(BuildContext context) => CardScope(
     study: widget.study,
+    paper: widget.paper,
     message: widget.message,
     card: widget.card,
     // A component this catalog cannot build is a bug in this file.

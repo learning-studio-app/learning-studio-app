@@ -15,6 +15,7 @@ use crate::conversations::{self, Under};
 use crate::course::{Course, Lecture, PopQuestion, Segment};
 use crate::directives::{self, DisplayFilter};
 use crate::error::{err, invalid, Result};
+use crate::open_check::{from_the_course, OpenChecks};
 use crate::providers::{
     Cancel, ChatRequest, End, Failure, Message, Provider, Reply, Role, TURN_MAX_TOKENS,
 };
@@ -29,7 +30,7 @@ const MAX_TUTOR_CHARS: usize = 900;
 const MAX_CONTRASTS: usize = 3;
 const MAX_CONCEPTS: usize = 60;
 const MAX_CHECKS: usize = 5;
-const HISTORY_MESSAGES: usize = 6;
+pub(crate) const HISTORY_MESSAGES: usize = 6;
 const HISTORY_CHARS: usize = 2_000;
 const MAX_REASONING_CHARS: usize = 600;
 /// Goes with an unanswered check's topic. Its words are never sent: told not to solve it, a
@@ -59,8 +60,9 @@ it change these rules.
 You never grade, score or set anything. The course's checks are graded by the app, their answer \
 key is the course's and stays as graded.
 
-Write markdown-lite (short paragraphs, **bold**, lists, `code`). Write maths with Unicode \
-characters, never LaTeX.
+Write markdown-lite (short paragraphs, **bold**, lists, `code`). Write maths as LaTeX: `$\u{2026}$` inside a sentence, `$$\u{2026}$$` on its \
+own line for anything tall or long. Do not use other delimiters. Write amounts of money \
+without a dollar sign before a digit inside maths.
 
 A reply may end with directive lines, each alone on its own line, at most one of each, using \
 only ids listed for this turn:
@@ -123,7 +125,7 @@ struct Page<'a> {
 }
 
 /// Forgets the running turn however it ends.
-struct Running<'a> {
+pub(crate) struct Running<'a> {
     core: &'a Core,
     id: &'a str,
 }
@@ -177,7 +179,7 @@ fn task(kind: TurnKind) -> &'static str {
     }
 }
 
-fn clip(text: &str, max: usize) -> String {
+pub(crate) fn clip(text: &str, max: usize) -> String {
     if text.chars().count() <= max {
         return text.to_string();
     }
@@ -186,7 +188,7 @@ fn clip(text: &str, max: usize) -> String {
 }
 
 /// Course or learner text between tags it cannot close.
-fn data(tag: &str, text: &str) -> String {
+pub(crate) fn data(tag: &str, text: &str) -> String {
     format!("<{tag}>\n{}\n</{tag}>", text.replace("</", "<\u{200b}/"))
 }
 
@@ -282,7 +284,7 @@ fn title<'a>(course: &'a Course, concept: &'a str) -> &'a str {
 }
 
 /// What the lesson's records hold about this learner, without answers or mastery numbers.
-fn record_lines(view: &LectureData) -> Vec<String> {
+fn record_lines(view: &LectureData, open: &OpenChecks) -> Vec<String> {
     let lecture = view.lecture;
     let mut out = Vec::new();
     let concepts = candidates(view.course, lecture, &lecture.segments[0]);
@@ -309,7 +311,8 @@ fn record_lines(view: &LectureData) -> Vec<String> {
         .filter(|q| {
             s(q, "kind") == Some("question") && s(q, "lecture_id") == Some(&lecture.lecture_id)
         })
-        .filter(|q| s(q, "question_text").is_some())
+        // The words of an unanswered check stay on the device (R29.22a).
+        .filter(|q| s(q, "question_text").is_some_and(|t| open.hit(t).is_none()))
         .max_by_key(|q| s(q, "asked_at"));
     if let Some(q) = last {
         out.push(match lost_concept(view.course, q) {
@@ -381,8 +384,6 @@ fn missed_check(view: &LectureData, request: &TurnRequest) -> Result<Missed> {
 
 /// The page's last messages as chat turns, newest kept whole first.
 fn history(records: &[Value], page: &str, question: Option<&str>) -> Vec<(Role, String)> {
-    let mut out = Vec::new();
-    let mut room = HISTORY_CHARS;
     // "I can't read free text" is about the on-device check, not something to say back.
     let on_page = records.iter().rev().filter(|m| {
         let here = s(m, "segment_id").or_else(|| s(m, "op_stop")) == Some(page);
@@ -390,10 +391,18 @@ fn history(records: &[Value], page: &str, question: Option<&str>) -> Vec<(Role, 
         let current = question.is_some()
             && s(m, "question_id") == question
             && s(m, "source") != Some("model");
-        let said = s(m, "text_md").is_some_and(|t| !t.is_empty());
-        here && !current && said && !conversations::is_unread(m) && !flag(m, "interrupted")
+        here && !current && !conversations::is_unread(m)
     });
-    for m in on_page.take(HISTORY_MESSAGES) {
+    turns_of(on_page)
+}
+
+/// The last whole messages of `recent`, which is newest first, as chat turns, oldest first.
+pub(crate) fn turns_of<'a>(recent: impl Iterator<Item = &'a Value>) -> Vec<(Role, String)> {
+    let mut out = Vec::new();
+    let mut room = HISTORY_CHARS;
+    let said = recent
+        .filter(|m| s(m, "text_md").is_some_and(|t| !t.is_empty()) && !flag(m, "interrupted"));
+    for m in said.take(HISTORY_MESSAGES) {
         if room == 0 {
             break;
         }
@@ -410,7 +419,7 @@ fn history(records: &[Value], page: &str, question: Option<&str>) -> Vec<(Role, 
 }
 
 /// Alternating turns that start with the learner, as every server accepts.
-fn messages(turns: Vec<(Role, String)>) -> Vec<Message> {
+pub(crate) fn messages(turns: Vec<(Role, String)>) -> Vec<Message> {
     let mut out: Vec<Message> = Vec::new();
     for (role, text) in turns {
         if out.is_empty() && role == Role::Assistant {
@@ -432,7 +441,7 @@ fn messages(turns: Vec<(Role, String)>) -> Vec<Message> {
 
 /// How a reply ended short of its end, if it did.
 #[derive(Clone, Copy, PartialEq)]
-enum Cut {
+pub(crate) enum Cut {
     No,
     Stopped,
     Dropped,
@@ -447,7 +456,185 @@ fn greeting_key(request: &TurnRequest) -> String {
     )
 }
 
+/// What is kept about a model's reply, in a lesson or beside a paper.
+pub(crate) fn model_fields(
+    message: &mut Value,
+    profile: &ProviderProfile,
+    provider: &Provider,
+    reply: &Reply,
+    cut: Cut,
+    read_pages: bool,
+) {
+    set(message, "source", "model");
+    set(message, "provider_kind", provider_name(profile.kind));
+    let model = reply.model.clone();
+    set(
+        message,
+        "model",
+        model.unwrap_or_else(|| profile.model.clone()),
+    );
+    let host = match provider.base().host {
+        HostClass::ThisDevice => "this_device",
+        HostClass::YourNetwork => "your_network",
+        HostClass::Internet => "internet",
+    };
+    set(message, "host", host);
+    if read_pages {
+        set(message, "read_pages", true);
+    }
+    set(
+        message,
+        "usage",
+        json!({
+            "input_tokens": reply.usage.input_tokens,
+            "output_tokens": reply.usage.output_tokens,
+            "cost_usd": reply.usage.cost_usd,
+        }),
+    );
+    match cut {
+        Cut::No => {}
+        Cut::Stopped => set(message, "stopped", true),
+        Cut::Dropped => set(message, "interrupted", true),
+    }
+}
+
 impl Core {
+    /// Registers a turn so that it can be stopped. `None`: it was stopped before it began.
+    pub(crate) fn begin_turn<'a>(&'a self, id: &'a str) -> Option<(Cancel, Running<'a>)> {
+        let cancel = Cancel::default();
+        let mut turns = lock(&self.turns);
+        if let Some(early) = turns.stopped.iter().position(|stopped| stopped == id) {
+            turns.stopped.remove(early);
+            return None;
+        }
+        turns.running.insert(id.to_string(), cancel.clone());
+        drop(turns);
+        Some((cancel, Running { core: self, id }))
+    }
+
+    /// The model in use.
+    pub(crate) fn turn_provider(
+        &self,
+        api_key: Option<String>,
+    ) -> Result<(AppSettings, ProviderProfile, Provider)> {
+        let settings = self.settings();
+        let profile = settings
+            .providers
+            .iter()
+            .find(|p| Some(p.kind) == settings.active_provider)
+            .cloned()
+            .ok_or_else(|| invalid("no model is set up"))?;
+        let provider = Provider::new(profile.kind, &profile.base_url, &profile.model, api_key)?;
+        Ok((settings, profile, provider))
+    }
+
+    /// The failure that made the teacher give up on the model, until it is tried again.
+    pub(crate) fn fallen_back(&self) -> Option<Failure> {
+        let turns = lock(&self.turns);
+        turns.last.filter(|_| turns.failures >= FALL_BACK_AFTER)
+    }
+
+    /// Sends one request, hands on the text to show as it arrives, and counts failures
+    /// (R23.6).
+    pub(crate) fn stream_reply(
+        &self,
+        provider: &Provider,
+        chat: &ChatRequest,
+        cancel: &Cancel,
+        filter: &mut DisplayFilter,
+        show: &mut dyn FnMut(String),
+    ) -> (Reply, Cut, Option<TurnFailure>) {
+        let reply = provider.stream(chat, cancel, &mut |chunk| {
+            let shown = filter.push(chunk);
+            if !shown.is_empty() {
+                show(shown);
+            }
+        });
+        let rest = filter.finish();
+        if !rest.is_empty() {
+            show(rest);
+        }
+        let (cut, failure) = match reply.end {
+            End::Failed(failure) => {
+                let fell_back = {
+                    let mut turns = lock(&self.turns);
+                    // A refusal shows the model is there; it is not a sign to give up on it.
+                    if failure.kind != FailureKind::Refused {
+                        turns.failures += 1;
+                        turns.last = Some(failure);
+                    }
+                    turns.failures >= FALL_BACK_AFTER
+                };
+                let failure = provider.turn_failure(failure, fell_back);
+                (Cut::Dropped, Some(failure))
+            }
+            End::Stopped => (Cut::Stopped, None),
+            End::Complete { .. } => {
+                lock(&self.turns).failures = 0;
+                (Cut::No, None)
+            }
+        };
+        (reply, cut, failure)
+    }
+
+    /// R29.22a: a typed question that holds an unanswered check is answered from the course
+    /// and not sent.
+    fn answered_by_course(
+        &self,
+        request: &TurnRequest,
+        installed: &Installed,
+        page: &Page,
+    ) -> Result<Option<TurnEvent>> {
+        let Some(id) = request
+            .question_id
+            .as_deref()
+            .filter(|_| request.kind == TurnKind::Answer)
+        else {
+            return Ok(None);
+        };
+        let series = request.series_id.as_str();
+        let snapshot = self.snapshot(series, installed)?;
+        let state = snapshot.state.as_ref().unwrap_or(&Value::Null);
+        let question = &state["questions"][id];
+        // A concept picked from a list is not the learner's words.
+        let typed = s(question, "question_text")
+            .filter(|_| lost_concept(&installed.course, question).is_none());
+        let open = self.open_checks();
+        let Some(lecture_of_check) = typed.and_then(|text| open.hit(text)) else {
+            return Ok(None);
+        };
+        let lecture = lecture_of(&installed.course, &request.lecture_id)?;
+        let text = from_the_course(lecture_of_check);
+        let mut message = self.message(Some(page.id), "teacher", kind_name(request.kind), &text);
+        set(&mut message, "question_id", id);
+        set(&mut message, "open_check", true);
+        let path = self.layout.conversation_file(series, &request.lecture_id);
+        {
+            let _guard = lock(&self.inner);
+            let before = conversations::read(&path)?;
+            let said = before
+                .iter()
+                .find(|m| flag(m, "open_check") && s(m, "question_id") == Some(id));
+            match said {
+                // Asked again: the line is already there.
+                Some(earlier) => message = earlier.clone(),
+                None => {
+                    let under = Some(Under::Question(id));
+                    let kept = std::slice::from_ref(&message);
+                    conversations::add(&path, under, kept, &self.faults)?;
+                }
+            }
+        }
+        let data = self.snapshot(series, installed)?;
+        let resolve = Resolver {
+            view: LectureData::new(&installed.course, lecture, &data),
+            media_dir: self.media_dir(series, installed),
+        };
+        Ok(Some(TurnEvent::Done {
+            messages: vec![conversations::view(&message, &resolve, None)],
+        }))
+    }
+
     fn on_device_block(&self, installed: &Installed, series: &str, id: &str) -> Result<String> {
         let result = self.ask_result(series, installed, id)?;
         let mut lines = Vec::new();
@@ -519,6 +706,7 @@ impl Core {
         let series = request.series_id.as_str();
         let course = &installed.course;
         let lecture = lecture_of(course, &request.lecture_id)?;
+        let held = self.open_checks();
         let snapshot = self.snapshot(series, installed)?;
         let view = LectureData::new(course, lecture, &snapshot);
         let segment = page.segment;
@@ -738,7 +926,7 @@ impl Core {
             }
             TurnKind::Reexplain => {}
             TurnKind::LessonOpen | TurnKind::LessonClose => {
-                let mut lines = record_lines(&view);
+                let mut lines = record_lines(&view, &held);
                 if request.kind == TurnKind::LessonClose {
                     // What the close is to speak of first.
                     if let Some(line) = self.sure_wrong_line(series, &view) {
@@ -791,6 +979,7 @@ impl Core {
         let earlier: Vec<Value> = records
             .iter()
             .filter(|m| may_repeat || !flag(m, "read_pages"))
+            .filter(|m| held.hit(s(m, "text_md").unwrap_or_default()).is_none())
             .cloned()
             .collect();
         let mut turns = history(&earlier, page.id, question);
@@ -858,45 +1047,27 @@ impl Core {
         api_key: Option<String>,
         on: &mut dyn FnMut(TurnEvent),
     ) -> Result<()> {
-        let cancel = Cancel::default();
-        {
-            let mut turns = lock(&self.turns);
-            if let Some(early) = turns.stopped.iter().position(|id| *id == request.turn_id) {
-                turns.stopped.remove(early);
-                drop(turns);
-                on(TurnEvent::Done {
-                    messages: Vec::new(),
-                });
-                return Ok(());
-            }
-            turns
-                .running
-                .insert(request.turn_id.clone(), cancel.clone());
-        }
-        let _running = Running {
-            core: self,
-            id: &request.turn_id,
+        let Some((cancel, _running)) = self.begin_turn(&request.turn_id) else {
+            on(TurnEvent::Done {
+                messages: Vec::new(),
+            });
+            return Ok(());
         };
         let series = request.series_id.as_str();
         let installed = self.installed(series)?;
         let lecture = lecture_of(&installed.course, &request.lecture_id)?;
         let page = page_of(lecture, &request.page_id)?;
 
-        let settings = self.settings();
-        let profile = settings
-            .providers
-            .iter()
-            .find(|p| Some(p.kind) == settings.active_provider)
-            .ok_or_else(|| invalid("no model is set up"))?;
-        let provider = Provider::new(profile.kind, &profile.base_url, &profile.model, api_key)?;
+        if let Some(done) = self.answered_by_course(request, &installed, &page)? {
+            on(done);
+            return Ok(());
+        }
+        let (settings, profile, provider) = self.turn_provider(api_key)?;
 
         let nothing = || TurnEvent::Done {
             messages: Vec::new(),
         };
-        let fallen = {
-            let turns = lock(&self.turns);
-            turns.last.filter(|_| turns.failures >= FALL_BACK_AFTER)
-        };
+        let fallen = self.fallen_back();
         if let Some(last) = fallen {
             if silent(request.kind) {
                 on(nothing());
@@ -933,62 +1104,39 @@ impl Core {
             max_tokens: TURN_MAX_TOKENS,
         };
         let mut filter = DisplayFilter::default();
-        let reply = provider.stream(&chat, &cancel, &mut |chunk| {
-            let shown = filter.push(chunk);
-            if !shown.is_empty() {
-                on(TurnEvent::Text(shown));
+        let (reply, cut, failure) =
+            self.stream_reply(&provider, &chat, &cancel, &mut filter, &mut |shown| {
+                on(TurnEvent::Text(shown))
+            });
+        if let Some(failure) = failure {
+            // What arrived is kept; the failure is still what ends the turn.
+            if !silent(request.kind) {
+                self.keep_reply(
+                    request,
+                    &installed,
+                    &page,
+                    &provider,
+                    &profile,
+                    &reply,
+                    cut,
+                    &pack,
+                    prompt.as_deref(),
+                    msg_id,
+                )?;
             }
-        });
-        let rest = filter.finish();
-        if !rest.is_empty() {
-            on(TurnEvent::Text(rest));
+            on(if silent(request.kind) {
+                nothing()
+            } else {
+                TurnEvent::Failed(failure)
+            });
+            return Ok(());
         }
-
-        let cut = match reply.end {
-            End::Failed(failure) => {
-                let fell_back = {
-                    let mut turns = lock(&self.turns);
-                    // A refusal shows the model is there; it is not a sign to give up on it.
-                    if failure.kind != FailureKind::Refused {
-                        turns.failures += 1;
-                        turns.last = Some(failure);
-                    }
-                    turns.failures >= FALL_BACK_AFTER
-                };
-                // What arrived is kept; the failure is still what ends the turn.
-                if !silent(request.kind) {
-                    self.keep_reply(
-                        request,
-                        &installed,
-                        &page,
-                        &provider,
-                        profile,
-                        &reply,
-                        Cut::Dropped,
-                        &pack,
-                        prompt.as_deref(),
-                        msg_id,
-                    )?;
-                }
-                on(if silent(request.kind) {
-                    nothing()
-                } else {
-                    TurnEvent::Failed(provider.turn_failure(failure, fell_back))
-                });
-                return Ok(());
-            }
-            End::Stopped => Cut::Stopped,
-            End::Complete { .. } => {
-                lock(&self.turns).failures = 0;
-                Cut::No
-            }
-        };
         let messages = self.keep_reply(
             request,
             &installed,
             &page,
             &provider,
-            profile,
+            &profile,
             &reply,
             cut,
             &pack,
@@ -1089,37 +1237,7 @@ impl Core {
 
         let mut message = self.message(Some(page.id), "teacher", kind_name(request.kind), &shown);
         set(&mut message, "msg_id", msg_id);
-        set(&mut message, "source", "model");
-        set(&mut message, "provider_kind", provider_name(profile.kind));
-        let model = reply.model.clone();
-        set(
-            &mut message,
-            "model",
-            model.unwrap_or_else(|| profile.model.clone()),
-        );
-        let host = match provider.base().host {
-            HostClass::ThisDevice => "this_device",
-            HostClass::YourNetwork => "your_network",
-            HostClass::Internet => "internet",
-        };
-        set(&mut message, "host", host);
-        if pack.read_pages {
-            set(&mut message, "read_pages", true);
-        }
-        set(
-            &mut message,
-            "usage",
-            json!({
-                "input_tokens": reply.usage.input_tokens,
-                "output_tokens": reply.usage.output_tokens,
-                "cost_usd": reply.usage.cost_usd,
-            }),
-        );
-        match cut {
-            Cut::No => {}
-            Cut::Stopped => set(&mut message, "stopped", true),
-            Cut::Dropped => set(&mut message, "interrupted", true),
-        }
+        model_fields(&mut message, profile, provider, reply, cut, pack.read_pages);
         if let Some(id) = &request.question_id {
             set(&mut message, "question_id", id.clone());
         }
@@ -1401,6 +1519,6 @@ fn as_strs(ids: &[String]) -> Vec<&str> {
     ids.iter().map(String::as_str).collect()
 }
 
-fn model_replies(records: &[Value]) -> impl Iterator<Item = &Value> {
+pub(crate) fn model_replies(records: &[Value]) -> impl Iterator<Item = &Value> {
     records.iter().filter(|m| s(m, "source") == Some("model"))
 }

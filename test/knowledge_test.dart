@@ -153,7 +153,7 @@ void main() {
       await h.tap('Refreshers · 2');
       expect(find.text('Before L03'), findsOneWidget);
       expect(find.text('Worth another look'), findsOneWidget);
-      await tester.tap(find.byTooltip('More for Softmax temperature'));
+      await tester.tap(find.bySemanticsLabel('More for Softmax temperature'));
       await h.settle();
       await h.tap('Later');
       expect(fake.knowledgeCalls, ['respondRefresher R-2 later']);

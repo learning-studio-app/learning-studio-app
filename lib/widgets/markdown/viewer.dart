@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/context.dart';
+import '../../src/rust/api/types.dart';
 import '../controls.dart';
 import 'code_block.dart';
 import 'data_table.dart';
@@ -15,11 +16,17 @@ Future<void> openViewer(
   String? code,
   String language = '',
   MdTable? table,
+  List<MathSpan> math = const [],
 }) => Navigator.of(context, rootNavigator: true).push(
   MaterialPageRoute<void>(
     fullscreenDialog: true,
-    builder: (_) =>
-        _Viewer(title: title, code: code, language: language, table: table),
+    builder: (_) => _Viewer(
+      title: title,
+      code: code,
+      language: language,
+      table: table,
+      math: math,
+    ),
   ),
 );
 
@@ -29,12 +36,14 @@ class _Viewer extends StatefulWidget {
     required this.code,
     required this.language,
     required this.table,
+    required this.math,
   });
 
   final String title;
   final String? code;
   final String language;
   final MdTable? table;
+  final List<MathSpan> math;
 
   @override
   State<_Viewer> createState() => _ViewerState();
@@ -114,7 +123,7 @@ class _ViewerState extends State<_Viewer> {
                 const Rule(),
                 Expanded(
                   child: code == null
-                      ? TableViewerBody(table: widget.table!)
+                      ? TableViewerBody(table: widget.table!, math: widget.math)
                       : _code(context, code),
                 ),
               ],

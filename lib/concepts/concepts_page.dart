@@ -10,6 +10,7 @@ import '../widgets/controls.dart';
 import '../widgets/loader.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/marks.dart';
+import '../widgets/markdown/maths.dart';
 import 'neighbour_diagram.dart';
 
 class ConceptsPage extends StatelessWidget {
@@ -149,7 +150,12 @@ class _ConceptListState extends State<_ConceptList> {
                         : Ladder.mastery(row.status),
                   ),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(row.title, style: context.text.label)),
+                  Expanded(
+                    child: Text(
+                      plainLabel(context, row.title),
+                      style: context.text.label,
+                    ),
+                  ),
                   if (row.taughtIn != null)
                     Padding(
                       padding: const EdgeInsets.only(left: 8),
@@ -265,7 +271,10 @@ class _DetailState extends State<_Detail> {
             children: [
               Semantics(
                 header: true,
-                child: Text(row.title, style: context.text.stepTitle),
+                child: Text(
+                  plainLabel(context, row.title),
+                  style: context.text.stepTitle,
+                ),
               ),
               const SizedBox(height: 4),
               Text(

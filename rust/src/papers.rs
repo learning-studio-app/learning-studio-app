@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 
 use crate::api::types::*;
 use crate::app::{lock, Core};
+use crate::conversations::{self, Under};
 use crate::error::{corrupt, err, invalid, io, Result};
 use crate::paper_source::{self as source, problem, Arxiv, MAX_PDF_BYTES};
 use crate::sources::paper_hosts;
@@ -747,6 +748,25 @@ impl Core {
         self.record(id)
     }
 
+    /// Adds to a paper's thread, unless the paper was removed meanwhile (R29.12).
+    pub(crate) fn add_to_paper_thread(
+        &self,
+        id: &str,
+        under: Option<Under>,
+        messages: &[Value],
+    ) -> Result<()> {
+        let _guard = lock(&self.papers);
+        if self.record(id).is_err() {
+            return Ok(());
+        }
+        conversations::add(
+            &self.layout.paper_thread_file(id),
+            under,
+            messages,
+            &self.faults,
+        )
+    }
+
     pub fn pin_passage(
         &self,
         id: &str,
@@ -850,6 +870,11 @@ impl Core {
         // `remove_dir_all` does not follow links inside.
         if let Some(dir) = real_dir(&self.layout.root, &["learner_repo", "papers", id], false)? {
             fs::remove_dir_all(dir).map_err(io)?;
+        }
+        // R29.12: its conversation goes with it.
+        match fs::remove_file(self.layout.paper_thread_file(id)) {
+            Err(e) if e.kind() != IoKind::NotFound => return Err(io(e)),
+            _ => {}
         }
         Ok(())
     }

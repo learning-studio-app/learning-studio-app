@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
+import '../lesson/ask_bar.dart';
 import '../src/rust/api/types.dart';
 import '../theme/theme.dart';
 import '../widgets/controls.dart';
@@ -12,9 +15,15 @@ import 'contents_sheet.dart';
 import 'copy.dart';
 import 'details.dart';
 import 'menu.dart';
+import 'paper_actions.dart';
+import 'paper_chat.dart';
 import 'paper_controller.dart';
+import 'paper_notes.dart';
+import 'panel_place.dart';
 import 'pdf_view.dart';
+import '../lesson/teacher_panel.dart';
 import 'text_view.dart';
+import '../widgets/markdown/maths.dart';
 
 /// **G** and the page count: asks for a page and goes there.
 Future<void> showGoToPage(BuildContext context, PaperController paper) async {
@@ -106,6 +115,19 @@ class _ReaderPageState extends State<ReaderPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     paper.openIn(screenReader: MediaQuery.accessibleNavigationOf(context));
+    _openNote();
+  }
+
+  /// The note the paper was opened for, over it.
+  void _openNote() {
+    if (paper.openNote == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final asked = paper;
+      final note = await asked.takeNote();
+      if (note != null && mounted && asked == paper) {
+        unawaited(showPaperNote(context, asked, note: note));
+      }
+    });
   }
 
   @override
@@ -113,6 +135,7 @@ class _ReaderPageState extends State<ReaderPage> {
     super.didUpdateWidget(old);
     if (old.paper != paper) {
       paper.openIn(screenReader: MediaQuery.accessibleNavigationOf(context));
+      _openNote();
     }
   }
 
@@ -182,6 +205,11 @@ class _ReaderPageState extends State<ReaderPage> {
             Expanded(key: const ValueKey('reading'), child: _reading(context)),
             if (paper.readable && !hidden && !layout.short)
               _PageRow(paper: paper),
+            if (paperPanelPlace(layout) == PanelPlace.bottom)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                child: AskBar(study: paper.chat),
+              ),
             SizedBox(height: context.bottomInset),
           ],
         ),
@@ -219,22 +247,34 @@ class _ReaderPageState extends State<ReaderPage> {
                     'of the page. Text view available.',
                 // The words stay legible under a selection.
                 child: _Selectable(
-                  child: PdfView(
-                    key: ValueKey('${paper.paperId}:${paper.file}'),
-                    path: paper.view.pdfPath!,
-                    controller: pdf,
-                    initialPage: paper.openAt ?? paper.summary.currentPage,
-                    initialZoom: paper.view.zoom,
-                    pins: paper.view.pins,
-                    selectionActions: (context, selection) =>
-                        SelectionActions(paper: paper, selection: selection),
-                    onSelection: (selection) {
-                      if (selection != null) paper.tapPin(null);
-                    },
-                    onPinTap: paper.tapPin,
-                    onExternalLink: _link,
-                    onPosition: paper.onPosition,
-                    onProblem: paper.onProblem,
+                  child: ListenableBuilder(
+                    listenable: paper.chat,
+                    builder: (context, _) => PdfView(
+                      key: ValueKey('${paper.paperId}:${paper.file}'),
+                      path: paper.view.pdfPath!,
+                      controller: pdf,
+                      initialPage: paper.openAt ?? paper.summary.currentPage,
+                      initialZoom: paper.view.zoom,
+                      pins: paper.chat.shownPins,
+                      notes: paper.noteMarks,
+                      onNoteTap: (id) {
+                        final note = paper.noteById(id);
+                        if (note != null) {
+                          showPaperNote(context, paper, note: note);
+                        }
+                      },
+                      selectionActions: (context, selection) =>
+                          SelectionActions(paper: paper, selection: selection),
+                      onSelection: (selection) {
+                        if (selection != null) paper.tapPin(null);
+                      },
+                      onPinTap: (pin) {
+                        if (pin.pinId != attachedPin) paper.tapPin(pin);
+                      },
+                      onExternalLink: _link,
+                      onPosition: paper.onPosition,
+                      onProblem: paper.onProblem,
+                    ),
                   ),
                 ),
               ),
@@ -247,20 +287,14 @@ class _ReaderPageState extends State<ReaderPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (pdf.backPage case final back? when !paper.textView)
-                    _Floating(
-                      children: [
-                        AppButton(
-                          'Back to page $back',
-                          icon: Icons.undo,
-                          onPressed: pdf.goBack,
-                        ),
-                      ],
-                    ),
-                  if (paper.tappedPin case final pin?)
-                    _PinBar(paper: paper, pin: pin)
-                  else if (paper.justPinned != null && pdf.selection == null)
-                    _Floating(children: [_Pinned(paper: paper)]),
+                  // Under an open sheet they would be hidden: they stand on it.
+                  ListenableBuilder(
+                    listenable: paper.chat,
+                    builder: (context, _) => paper.chat.askOpen
+                        ? const SizedBox.shrink()
+                        : ReaderFloats(paper: paper),
+                  ),
+                  TeacherPill(paper: paper),
                 ],
               ),
             ),
@@ -269,6 +303,39 @@ class _ReaderPageState extends State<ReaderPage> {
       ),
     );
   }
+}
+
+/// The way back, and what can be done with the pin in hand.
+class ReaderFloats extends StatelessWidget {
+  const ReaderFloats({super.key, required this.paper});
+  final PaperController paper;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([paper, paper.pdf]),
+    builder: (context, _) {
+      final pdf = paper.pdf;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (pdf.backPage case final back? when !paper.textView)
+            _Floating(
+              children: [
+                AppButton(
+                  'Back to page $back',
+                  icon: Icons.undo,
+                  onPressed: pdf.goBack,
+                ),
+              ],
+            ),
+          if (paper.tappedPin case final pin?)
+            _PinBar(paper: paper, pin: pin)
+          else if (paper.justPinned != null && pdf.selection == null)
+            _Floating(children: [_Pinned(paper: paper)]),
+        ],
+      );
+    },
+  );
 }
 
 class _Selectable extends StatelessWidget {
@@ -341,8 +408,7 @@ class _Pinned extends StatelessWidget {
   );
 }
 
-/// The row over a selection. Ask, Explain and Note arrive with the teacher
-/// (slice 8b); until then only what works is shown.
+/// The row over a selection.
 class SelectionActions extends StatelessWidget {
   const SelectionActions({
     super.key,
@@ -353,35 +419,75 @@ class SelectionActions extends StatelessWidget {
   final PaperController paper;
   final PdfSelection selection;
 
+  Attached get _passage => Attached(
+    page: selection.page,
+    text: selection.text,
+    rects: selection.rects,
+  );
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: paper,
-    builder: (context, _) => Semantics(
-      container: true,
-      explicitChildNodes: true,
-      label: 'Selection actions',
-      child: _Floating(
-        children: paper.justPinned != null
-            ? [_Pinned(paper: paper)]
-            : [
-                AppButton(
-                  'Pin',
-                  onPressed: () => paper.pin(
-                    selection.page,
-                    selection.text,
-                    selection.rects,
+    listenable: Listenable.merge([paper, paper.app]),
+    builder: (context, _) {
+      final model = paper.chat.hasModel;
+      return Semantics(
+        container: true,
+        explicitChildNodes: true,
+        label: 'Selection actions',
+        child: _Floating(
+          children: paper.justPinned != null
+              ? [_Pinned(paper: paper)]
+              : [
+                  AppButton('Ask', onPressed: () => paper.chat.about(_passage)),
+                  AppButton(
+                    'Explain',
+                    onPressed: model
+                        ? () => paper.chat.about(
+                            _passage,
+                            PaperFocus.explainAtLevel,
+                          )
+                        : null,
                   ),
-                ),
-                AppButton(
-                  'Copy',
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: selection.text));
-                    paper.pdf.clearSelection();
-                  },
-                ),
-              ],
-      ),
-    ),
+                  AppButton(
+                    'Pin',
+                    onPressed: () => paper.pin(
+                      selection.page,
+                      selection.text,
+                      selection.rects,
+                    ),
+                  ),
+                  AppButton(
+                    'Note',
+                    onPressed: () {
+                      paper.pdf.clearSelection();
+                      showPaperNote(
+                        context,
+                        paper,
+                        page: selection.page,
+                        quote: selection.text,
+                      );
+                    },
+                  ),
+                  AppButton(
+                    'Copy',
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: selection.text));
+                      paper.pdf.clearSelection();
+                    },
+                  ),
+                  PaperMenu(
+                    label: 'More',
+                    icon: Icons.more_horiz,
+                    entries: moreEntries(
+                      paper.chat,
+                      (focus) => paper.chat.about(_passage, focus),
+                    ),
+                  ),
+                  if (!model) const NeedsModel(),
+                ],
+        ),
+      );
+    },
   );
 }
 
@@ -402,6 +508,27 @@ class _PinBar extends StatelessWidget {
           style: context.text.bodySmall,
           semanticsLabel: 'pinned passage',
         ),
+      ),
+      AppButton(
+        'Ask',
+        onPressed: () {
+          paper.tapPin(null);
+          paper.chat.about(
+            Attached(
+              page: pin.page,
+              text: pin.quote,
+              rects: pin.rects,
+              pinId: pin.pinId,
+            ),
+          );
+        },
+      ),
+      AppButton(
+        'Note',
+        onPressed: () {
+          paper.tapPin(null);
+          showPaperNote(context, paper, page: pin.page, quote: pin.quote);
+        },
       ),
       AppButton('Remove pin', onPressed: () => paper.removePin(pin.pinId)),
       AppIconButton(
@@ -449,7 +576,7 @@ class _TopBar extends StatelessWidget {
               child: Semantics(
                 header: true,
                 child: Text(
-                  view.summary.title,
+                  plainLabel(context, view.summary.title),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textScaler: MediaQuery.textScalerOf(context)
@@ -481,6 +608,7 @@ class _TopBar extends StatelessWidget {
               if (compact) ('Contents', () => showContents(context, paper)),
               if (readable) ...[
                 if (compact) ('Find', paper.openFind),
+                ('Pin page', () => paper.pin(paper.page, '', const [])),
                 (paper.textView ? 'Page view' : 'Text view', paper.toggleText),
               ],
               ('Details', () => showContents(context, paper, details: true)),
@@ -875,7 +1003,7 @@ class _NoPdf extends StatelessWidget {
       final summary = view.summary;
       return _Page(
         children: [
-          Text(summary.title, style: context.text.display),
+          Text(plainLabel(context, summary.title), style: context.text.display),
           const SizedBox(height: 8),
           if (summary.authors.isNotEmpty)
             Text(summary.authors.join(', '), style: context.text.label),

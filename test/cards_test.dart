@@ -211,6 +211,9 @@ void main() {
         'Compare',
         'Code',
         'ReviewOffer',
+        'PageLink',
+        'Passage',
+        'Section',
       ]),
     );
   });

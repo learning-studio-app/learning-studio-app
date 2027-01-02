@@ -21,9 +21,12 @@ import '../widgets/teacher_line.dart';
 import '../widgets/teacher_mark.dart';
 import 'ask_text.dart';
 import 'turn_text.dart';
+import 'teacher_host.dart';
 import 'turn_view.dart';
 import 'turns.dart';
 import 'voice_widgets.dart';
+import '../widgets/markdown/inline.dart';
+import '../widgets/markdown/maths.dart';
 
 /// Which side of the model's words a message is on, for its name row.
 String messageSource(ThreadMessage m) => switch (m.source) {
@@ -641,7 +644,7 @@ class _PanelThreadState extends State<PanelThread> {
             child: ValueListenableBuilder(
               valueListenable: _away,
               builder: (context, away, _) => away.$1
-                  ? _Jump(dot: away.$2, onTap: _jumpToNewest)
+                  ? JumpButton(dot: away.$2, onTap: _jumpToNewest)
                   : const SizedBox.shrink(),
             ),
           ),
@@ -651,8 +654,8 @@ class _PanelThreadState extends State<PanelThread> {
   }
 }
 
-class _Jump extends StatelessWidget {
-  const _Jump({required this.dot, required this.onTap});
+class JumpButton extends StatelessWidget {
+  const JumpButton({super.key, required this.dot, required this.onTap});
   final bool dot;
   final VoidCallback onTap;
 
@@ -726,8 +729,31 @@ class _StepDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = _label;
     if (label == null) return const Rule();
-    final c = context.colors;
     final current = pageId == study.id;
+    return ThreadDivider(
+      label,
+      current: current,
+      onTap: current ? null : () => study.goToId(pageId),
+    );
+  }
+}
+
+/// A rule with the step or the page the words below it were said on.
+class ThreadDivider extends StatelessWidget {
+  const ThreadDivider(
+    this.label, {
+    super.key,
+    this.current = false,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool current;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
     final text = Text(
       label,
       maxLines: 1,
@@ -747,7 +773,7 @@ class _StepDivider extends StatelessWidget {
               maxWidth: math.min(260, context.layout.size.width - 96),
             ),
             child: Tappable(
-              onTap: current ? null : () => study.goToId(pageId),
+              onTap: onTap,
               minHeight: 32,
               alignment: Alignment.center,
               child: text,
@@ -827,9 +853,12 @@ class _Bubble extends StatelessWidget {
 }
 
 class LearnerBubble extends StatelessWidget {
-  const LearnerBubble(this.text, {super.key, this.faded = false});
+  const LearnerBubble(this.text, {super.key, this.faded = false, this.above});
   final String text;
   final bool faded;
+
+  /// What the words are about, over them.
+  final Widget? above;
 
   @override
   Widget build(BuildContext context) => Align(
@@ -849,16 +878,28 @@ class LearnerBubble extends StatelessWidget {
               bottomRight: Radius.circular(4),
             ),
           ),
-          child: Text(
-            text,
-            semanticsLabel: faded ? 'Queued: $text' : null,
-            style: voiceStyle(context),
+          child: _under(
+            above,
+            Text.rich(
+              inlineSpan(context, text, voiceStyle(context)),
+              semanticsLabel: faded
+                  ? 'Queued: ${spokenLabel(context, text)}'
+                  : null,
+            ),
           ),
         ),
       ),
     ),
   );
 }
+
+Widget _under(Widget? above, Widget words) => above == null
+    ? words
+    : Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [above, const SizedBox(height: 4), words],
+      );
 
 /// The name row over a run of the teacher's messages.
 class TeacherName extends StatelessWidget {
@@ -986,7 +1027,13 @@ class _TeacherMessageState extends State<_TeacherMessage> {
             ),
           if (m.stopped) Text('stopped', style: context.text.small),
           if (show && (said || widget.again || m.model != null))
-            _Actions(study: study, message: m, copy: said, again: widget.again),
+            ReplyActions(
+              study: study,
+              message: m,
+              copy: said,
+              again: widget.again,
+              onAgain: study.reexplain,
+            ),
         ],
       ),
     );
@@ -1002,18 +1049,21 @@ class _TeacherMessageState extends State<_TeacherMessage> {
   }
 }
 
-class _Actions extends StatelessWidget {
-  const _Actions({
+class ReplyActions extends StatelessWidget {
+  const ReplyActions({
+    super.key,
     required this.study,
     required this.message,
     required this.copy,
-    required this.again,
+    this.again = false,
+    this.onAgain,
   });
 
-  final StudyController study;
+  final TeacherHost study;
   final ThreadMessage message;
   final bool copy;
   final bool again;
+  final VoidCallback? onAgain;
 
   @override
   Widget build(BuildContext context) {
@@ -1037,13 +1087,15 @@ class _Actions extends StatelessWidget {
           icon(
             Icons.copy_outlined,
             'Copy',
-            () => Clipboard.setData(ClipboardData(text: message.textMd)),
+            () => Clipboard.setData(
+              ClipboardData(text: copyText(context, message.textMd)),
+            ),
           ),
         if (copy && study.app.services.speech.canSpeak)
           SpeakerButton(study: study, textMd: message.textMd),
         if (again)
           Tappable(
-            onTap: study.reexplain,
+            onTap: onAgain,
             radius: 24,
             alignment: Alignment.center,
             child: Padding(

@@ -10,6 +10,7 @@ import '../sync/sync_widgets.dart';
 import '../widgets/controls.dart';
 import '../widgets/loader.dart';
 import '../widgets/marks.dart';
+import '../widgets/markdown/maths.dart';
 import 'backlog_screen.dart';
 import 'fluency_question.dart';
 import 'note_places.dart';
@@ -292,10 +293,13 @@ class _TopicsScreenState extends State<TopicsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(hit.title, style: context.text.label),
+                            Text(
+                              plainLabel(context, hit.title),
+                              style: context.text.label,
+                            ),
                             if (hit.snippet.isNotEmpty)
                               Text(
-                                hit.snippet,
+                                plainLabel(context, hit.snippet),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: quiet,
@@ -328,7 +332,22 @@ class _TopicsScreenState extends State<TopicsScreen> {
     if (lecture != null) {
       openNotePlace(app, lecture, hit.stepId);
     } else {
-      unawaited(app.openPaper(paper!, page: hit.page));
+      unawaited(
+        app.openPaper(
+          paper!,
+          page: hit.page,
+          // A hit names no note: the one on its page under its title.
+          note: hit.kind != SearchKind.note
+              ? null
+              : (notes) {
+                  final there = notes.where((n) => n.page == hit.page);
+                  return there
+                          .where((n) => noteName(n) == hit.title)
+                          .firstOrNull ??
+                      there.firstOrNull;
+                },
+        ),
+      );
     }
   }
 
@@ -387,7 +406,9 @@ class _TopicsScreenState extends State<TopicsScreen> {
                 _Row(
                   selected: _selected == topic.topicId,
                   onTap: () => _open(topic.topicId),
-                  children: [Text(topic.name, style: text.label)],
+                  children: [
+                    Text(plainLabel(context, topic.name), style: text.label),
+                  ],
                 ),
             ],
           ),
@@ -450,8 +471,8 @@ class _TopicsScreenState extends State<TopicsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: Text(title, style: context.text.button),
-        content: Text(reason, style: context.text.label),
+        title: Text(plainLabel(context, title), style: context.text.button),
+        content: Text(plainLabel(context, reason), style: context.text.label),
         actions: [
           AppButton('Close', onPressed: () => Navigator.of(context).pop()),
         ],
@@ -549,7 +570,7 @@ class _TopicsScreenState extends State<TopicsScreen> {
       onTap: () => _open(topic.topicId),
       leading: topic.status == null ? null : Ladder.mastery(topic.status!),
       children: [
-        Text(topic.name, style: text.label),
+        Text(plainLabel(context, topic.name), style: text.label),
         Text(state, style: text.small),
         if (when.isNotEmpty) Text(when, style: quiet),
         if (topic.courses.length > 1)

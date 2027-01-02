@@ -313,6 +313,7 @@ void main() {
     await h.settle();
     expect(h.studio.questions, isEmpty);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(lateWords);
     await h.settle();
     expect(h.studio.questions.single.questionText, 'what is a jacobian');
 
@@ -386,7 +387,7 @@ void main() {
   testWidgets('pace: on my own and back, keeping the page', (tester) async {
     final h = await pumpApp(tester);
     await h.study(4);
-    await tester.tap(find.byTooltip('Lesson menu'));
+    await tester.tap(find.bySemanticsLabel('Lesson menu'));
     await h.settle();
     // The checked item ignores pointers; the menu row behind it takes them.
     await tester.tap(find.text('On my own'), warnIfMissed: false);
@@ -407,7 +408,7 @@ void main() {
     // Scrolling up brings the top bar back.
     h.page.jumpTo(0);
     await h.settle();
-    await tester.tap(find.byTooltip('Lesson menu'));
+    await tester.tap(find.bySemanticsLabel('Lesson menu'));
     await h.settle();
     // The checked item ignores pointers; the menu row behind it takes them.
     await tester.tap(find.text('With teacher'), warnIfMissed: false);

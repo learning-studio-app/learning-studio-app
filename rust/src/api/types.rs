@@ -857,6 +857,34 @@ pub struct OutlineEntry {
     pub page: u32,
 }
 
+// ---------------------------------------------------------------- maths (R33.1)
+
+/// One formula of a markdown-lite text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MathSpan {
+    /// As typed, delimiters and all.
+    pub source: String,
+    /// What to draw: no delimiters, and `equation`, `align` and `gather` rewritten.
+    pub latex: String,
+    /// On its own row.
+    pub display: bool,
+    /// False past a limit or with a refused command: show `source` as code.
+    pub typeset: bool,
+    /// For **Copy as LaTeX** and selection: `latex` between `$` or `$$`.
+    pub copy: String,
+    /// For screen readers and read aloud.
+    pub spoken: String,
+}
+
+/// A markdown-lite text with its maths taken out.
+#[derive(Debug, Clone)]
+pub struct MathText {
+    /// The text to parse as markdown-lite. The character U+E000 + n stands for `spans[n]`,
+    /// and `\$` is a plain `$`.
+    pub text: String,
+    pub spans: Vec<MathSpan>,
+}
+
 // ---------------------------------------------------------------- notes, settings
 
 #[frb]
@@ -871,6 +899,10 @@ pub struct NoteView {
     /// On a lecture whose course no longer holds the place: **Place not found**.
     #[frb(default = false)]
     pub place_lost: bool,
+    /// On a passage of a paper: the paper and page to open, and the words quoted.
+    pub paper_id: Option<String>,
+    pub page: Option<u32>,
+    pub quote: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1050,6 +1082,15 @@ pub struct ThreadMessage {
     /// What the learner might say next, as a model offered it; at most 3.
     #[frb(default = "const []")]
     pub suggestions: Vec<String>,
+    /// In a paper's thread: the page the message was said on, where `page_id` is empty.
+    pub page: Option<u32>,
+    /// The pin of the passage the message is about.
+    pub pin_id: Option<String>,
+    /// The passage the message is about.
+    pub quote: Option<String>,
+    /// A reply to **Quiz me**: practice, not graded.
+    #[frb(default = false)]
+    pub practice: bool,
 }
 
 /// A page of a lesson's whole conversation, read from the newest backwards (R24.2).
@@ -1085,6 +1126,8 @@ pub enum Card {
         /// How this lesson relates to it.
         relation: Relation,
         summary_md: String,
+        /// On a paper's card, how the learner stands on it now; `None` while paused.
+        state_words: Option<String>,
     },
     /// A figure or animation of this lesson.
     Figure {
@@ -1130,6 +1173,20 @@ pub enum Card {
         minutes: f64,
         /// Nothing is left to do there.
         done: bool,
+    },
+    /// In a paper: a page to go to.
+    PageLink { page: u32, label: String },
+    /// A pinned passage of the paper.
+    Passage {
+        pin_id: String,
+        page: u32,
+        quote: String,
+    },
+    /// A section of the paper.
+    Section {
+        section_id: String,
+        title: String,
+        page: Option<u32>,
     },
 }
 
@@ -1238,6 +1295,120 @@ pub struct TurnFailure {
     pub host: String,
     /// Third error in a row: the teacher carries on from the course until asked to try again.
     pub fell_back: bool,
+}
+
+// ---------------------------------------------------------------- the teacher beside a paper
+
+/// What a model turn in a paper is asked to do (R29.14).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PaperFocus {
+    /// A typed or spoken message.
+    General,
+    ExplainAtLevel,
+    CheckPrereqs,
+    HiddenAssumptions,
+    DeriveMath,
+    /// **Quiz me**: practice, never graded.
+    QuizSection,
+    CompareRelated,
+}
+
+/// The passage attached to a message. With none attached the message is about the paper.
+#[derive(Debug, Clone)]
+pub struct PaperPassage {
+    pub page: u32,
+    /// The selected words; the page's words when `whole_page`; empty for a page picture.
+    pub text: String,
+    /// Set when the passage is pinned.
+    pub pin_id: Option<String>,
+    pub whole_page: bool,
+    /// `looks_like_formula` said so: the words may be wrong.
+    pub maybe_formula: bool,
+}
+
+#[frb]
+#[derive(Debug, Clone)]
+pub struct PaperTurnRequest {
+    /// Chosen by the shell; `stop_turn` takes the same id.
+    pub turn_id: String,
+    pub paper_id: String,
+    pub focus: PaperFocus,
+    pub message: String,
+    pub passage: Option<PaperPassage>,
+    /// The page on screen.
+    pub page: u32,
+    pub section_id: Option<String>,
+    /// Said aloud, and to be answered for listening.
+    pub spoken: bool,
+    /// The learner agreed to go past the reply limit of this paper's conversation.
+    #[frb(default = false)]
+    pub past_limit: bool,
+    /// The words of the passage's page in reading order, if the shell has them. Not sent:
+    /// it says which side of a heading the passage is on.
+    pub page_text: Option<String>,
+}
+
+/// A course idea the paper leans on, with what is known of the learner on it (R29.19).
+#[derive(Debug, Clone)]
+pub struct PaperNeed {
+    pub concept_id: String,
+    pub topic_id: String,
+    pub title: String,
+    /// "has gone wrong lately", "not used for a while · 6 weeks", "nothing yet", ...
+    pub state_words: String,
+    pub last_used: Option<String>,
+    pub why: Vec<BeliefReason>,
+}
+
+/// The teacher's first words on a paper, written on the device.
+#[derive(Debug, Clone)]
+pub struct PaperBrief {
+    pub text_md: String,
+    pub needs: Vec<PaperNeed>,
+    /// The sentence shaped by a belief, for **Why this?**.
+    pub belief_line: Option<BeliefLine>,
+    pub has_model: bool,
+}
+
+/// **What do I need first?**, answered on the device.
+#[derive(Debug, Clone)]
+pub struct PaperNeeds {
+    /// In the order of need.
+    pub found: Vec<PaperNeed>,
+    pub course_installed: bool,
+}
+
+/// What a paper turn would send, for the privacy sheet and **What is sent?**.
+#[frb]
+#[derive(Debug, Clone)]
+pub struct PaperSent {
+    /// Where it goes, in the words of UX 8.7.
+    pub provider_line: String,
+    pub about_you: Option<String>,
+    pub pages_and_notes: Option<String>,
+    pub passage: String,
+    /// The learner has not yet said whether pages and notes may go to this provider.
+    pub needs_consent: bool,
+    /// What else goes about the paper, in lines: title, authors, outline, the pages and
+    /// ideas the reply may point to. Empty when nothing is sent.
+    #[frb(default = "")]
+    pub about_paper: String,
+    /// The conversation before this message that goes with it.
+    #[frb(default = "")]
+    pub conversation: String,
+    /// Whether topic pages and notes go.
+    #[frb(default = "")]
+    pub notes_line: String,
+}
+
+/// A run of a page's words and where it is, for the reading order.
+#[derive(Debug, Clone)]
+pub struct TextBlock {
+    pub text: String,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
 }
 
 // ---------------------------------------------------------------- model providers

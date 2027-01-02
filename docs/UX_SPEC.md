@@ -770,16 +770,17 @@ Top bar and page row hide on scroll down and return on scroll up; the Ask bar st
 The panel is the lesson's panel with these differences only.
 
 - **Header source** as usual; `⋮` adds **What is sent?** and **Clear this paper's conversation**.
-- **Brief** (first open; a teacher message, `from the course` or `on-device check`): "<Title>, <n> pages. Your course uses §3.2 for step 15 of L04. Two of the ideas it leans on are still open for you: **Scaled dot-product attention**, **Softmax**. Select any passage and ask me about it." Without a course link: "<Title>, <n> pages. Select any passage and ask me about it." Without a model the last sentence is "Select a passage to pin it or to see which course ideas it leans on. To have me explain passages, **set up a model**."
+- **Brief** (first open; a teacher message, `from the course` or `on-device check`): "<Title>, <n> pages. Your course uses §3.2 for step 15 of L04. Two of the ideas it leans on are still settling for you: **Scaled dot-product attention**, **Softmax**. You haven't used **Jacobian matrix** for 6 weeks. Select any passage and ask me about it." with **Why this?** (the sentences come from the learner's record, R29.19; omitted when paused or when every idea is solid) Without a course link: "<Title>, <n> pages. Select any passage and ask me about it." Without a model the last sentence is "Select a passage to pin it or to see which course ideas it leans on. To have me explain passages, **set up a model**."
 - **Dividers** are pages: "Page 6". Tapping one goes to that page.
 - **Attached passage.** With a selection, the message box carries a quote chip above its text: "❝ p. 6 · We call our particular attention…  ✕" (one line, `mark-tint`). The learner's bubble then shows the quote (2 lines, **More**) above the question. With nothing selected the chip reads "❝ p. 6 · this page" and can be removed to ask about the paper in general (abstract only).
 - **Chips**: with a selection "Explain this" · "Derive it" · "Quiz me"; without "What is this page saying?" · "What do I need first?"; a model's `Suggestions` replace the model chips as in §6.2.
 - **Cards**: `PageLink` ("p. 4 · §3.2.1 Scaled dot-product attention", goes there; "You are here" when current), `Passage` (a pinned quote with "p. 6"; goes to it), `Section`, `Concept` (as §6.3; **Open in Concepts**), `Steps`, `Compare`, `Code` ("Not run. Copy it to try it yourself."), `Suggestions`.
+- **Words, never ids**: in replies a section is named by its title, a pin as "the passage you pinned on page 6", an idea by its title, a page as "page 6"; no card code or id is ever visible (R29.22).
 - **Quiz me**: the teacher asks one question in words; the reply is marked "Practice · not graded" in the name row. Nothing else on screen changes.
 - **Possibly garbled formula**: under the quote chip, "This looks like a formula. The text I can read from it may be wrong; I'll say if I can't follow it."
-- **On-device answers** (no model, or **What do I need first?**): "I looked for course ideas in this passage and found: " + up to 4 `Concept` cards; or "I looked for course ideas in this passage and found none."; with no course installed "There's no course installed to compare this with."; for typed text without a model, the §6.3 no-match line with **Set up a model**.
+- **On-device answers** (no model, or **What do I need first?**): "I looked for course ideas in this passage. Start with the ones at the top: " + up to 6 `Concept` cards, ordered by need and each with its state in words under the title ("has gone wrong lately", "still settling", "not used for a while · 6 weeks", "nothing yet", "going well, few answers so far", "solid"), tapping opens the topic in Your topics; or "I looked for course ideas in this passage and found none."; with no course installed "There's no course installed to compare this with."; for typed text without a model, the §6.3 no-match line with **Set up a model**.
 - **Image-only page**: "This page is a picture of text, so I can't read it. I can still answer from the paper's abstract, and you can pin the page." The quote chip reads "❝ p. 6 · page image (not readable)".
-- **Privacy** (§8.7 wording): empty state and first-send sheet: "The passage you select, or the text of the page you are on, and your question are sent to <Provider>. The PDF itself is not." **Send** · **Not now** · "Don't ask again for papers". Local model: "Nothing leaves this device." and no sheet.
+- **Privacy** (§8.7 wording): empty state and first-send sheet: "The passage you select, or the text of the page you are on, and your question are sent to <Provider>, with what I've worked out about the ideas this paper leans on. The PDF itself is not." **Send** · **Not now** · "Don't ask again for papers". If the learner has not yet answered the pages-and-notes question for this provider (§7.10.7), it is asked on the same sheet as a second line with its own **Yes** / **No**, worded "…for the lesson or paper you're in". **What is sent?** shows the About you part exactly as in a lesson. Local model: "Nothing leaves this device." and no sheet.
 - **Voice**: as §6.6; `next` and `back` turn pages; `read the page` reads the page's text in spoken form; a selection made by touch is the passage for the next spoken question.
 
 #### 7.9.6 States
@@ -982,7 +983,7 @@ Settings → **Where your learning is kept** (always the first row of Settings).
 ```
 On laptops the folder row reads "A folder · any folder, such as one in iCloud Drive, Google Drive or Dropbox". Rows for places not built yet are absent, not greyed: today only GitHub is shown; the iCloud folder is next, Google Drive is postponed.
 
-**What is kept in step** (a sheet, two columns): *Kept in step*: your answers and progress · your topics and their pages · your notes, highlights and handwriting · your papers list · your conversations with the teacher (switch). *Stays on this device*: keys and sign-ins · the model you chose and what it may see · PDF files · downloaded courses · Pause and other settings.
+**What is kept in step** (a sheet, two columns): *Kept in step*: your answers and progress · your topics and their pages · your notes, highlights and handwriting · your papers list · your conversations with the teacher (switch). *Stays on this device*: keys and sign-ins · the model you chose and what it may see · PDF files (until slice 11s; after it they are kept in step, up to 50 MB each) · downloaded courses · Pause and other settings.
 
 **GitHub, three steps** (a sheet; each step one screen):
 1. "Make a private repository": **Create it on GitHub** (opens GitHub's page with the name my-learning and Private chosen) · **I've made it, or have one already**.
@@ -1017,6 +1018,81 @@ Status lines: "In step · <time> ago" · "Catching up…" (only while this scree
 
 Nothing about sync ever appears inside a lesson. Compact: all of the above are full screens; the code in step 1 is at least 28 pt and read digit by digit by screen readers.
 
+### 7.12 Your own material in a lesson (R32, increment 11)
+
+**Adding.** Step menu (⋯) and lesson details: **Add your own material** → a sheet with three rows: **A file** (PDF or picture) · **From your photos** · **Take a photo** (phones and tablets only; hidden where there is no camera). Choosing a PowerPoint or Keynote file: "Learning Studio opens slides as PDF. In PowerPoint: File → Export → PDF. In Keynote: File → Export To → PDF. Then add the PDF here." A picture gets one crop-and-turn screen (**Use this** · Retake/Choose another), then opens.
+
+**Where it shows.**
+- On the step, under the text: a quiet row "Your material · 2" that opens a list (name, "3 marks", when added). Nothing is shown when there is none.
+- Lesson details: a section "Your material" with the same list across the lesson's steps.
+- Library: **Papers and your material**, with a filter Papers · Yours · All; each of yours shows the lesson and step it belongs to.
+
+**The reader**, opened from a lesson, is the paper reader (§7.9) with a bar at the top: "For step 9 of L01 · **Back to the lesson**". Back returns to the same step and scroll position.
+
+| | Compact (phone) | Medium (iPad portrait) | Expanded (iPad landscape, laptop) |
+|---|---|---|---|
+| Material | full screen | full screen | left, beside the teacher |
+| Teacher | bottom sheet, half and full | bottom sheet or side column if ≥ 840 | right column (§7.9.5) |
+| Marks list | sheet from the toolbar | sheet | rail, folded by default |
+
+**Marking a picture.** Toolbar: Mark · Note · Turn · (Ask). **Mark** then drag draws a rectangle with four handles; on touch, press and hold then drag, so one-finger scrolling still pans. A marked region shows a small menu: **Ask about this** · **Add a note** · **Pin** · **Remove**. Keyboard: `M` starts a mark in the centre, arrows move it, Shift+arrows resize it, Enter confirms, Esc cancels. Minimum region 24 × 24 points on screen. Each mark is numbered in the corner in reading order; the number is what the teacher's replies refer to ("the part you marked, 2").
+
+**Asking, by what the model can do.**
+
+| Situation | What the learner sees |
+|---|---|
+| PDF with text, any model | As §7.9.5: the passage or page text goes; chip "About: page 4 · your selection". |
+| Picture or image-only page, model **can** look | Chip "About: the part you marked, 2" with a thumbnail of exactly what will be sent. First time per provider on the internet: the consent sheet (below). |
+| Picture, model **cannot** look | Under the reply box: "This model can't look at pictures. Mark a part and type what it says, or choose a model that can in Settings." **Type what it says** opens a note on the mark; that text is then what the teacher gets, with "You typed this from the picture." |
+| Not checked | "I haven't checked whether this model can look at pictures." **Check now** (sends a built-in test picture, a few seconds) · **Settings**. |
+| No model, or offline with a model on the internet | Marking, notes and pins all work. Ask is off with the usual line (§7.7). Nothing is queued. |
+
+**Consent sheet for pictures** (once per provider, unless "don't ask again" is left off): title "Send this picture to <Provider>?"; the crop, at the size it will be sent; "This picture and your question are sent to <Provider>. Pictures can show faces, names and other people's writing. Nothing else from your photos is sent."; **Send** (filled) · **Not now**; checkbox "Don't ask again for pictures to <Provider>". Settings → Teacher → What is sent lists "Pictures you mark: ask each time / allowed for <Provider>", with **Stop allowing**.
+
+**Settings → Teacher → the model's row** gains "Can look at pictures: Yes / No / Not checked" with **Check** and a manual override.
+
+**Files in step** (slice 11s, R32.10).
+- *Another device, file on its way:* the page area shows the name, the marks list works, and "Not on this device yet. 12 MB." with **Get it now** (filled). On Wi-Fi this state lasts only until the sync's second step finishes; a thin progress line under the toolbar shows "Getting 3 files · 18 of 34 MB".
+- *File too large or switch off:* "This file isn't on this device. **Add it again**", which accepts only the same file ("That's a different file. Add it as new material instead?"). On the device that has it: "84 MB. Too large to keep in step, so it stays on this device."
+- *The once-only sheet* after the upgrade or at setup: title "Keep your PDFs and pictures in step?"; "23 files, 310 MB will be uploaded to your private repository yourname/my-learning. 2 files are over 50 MB and stay on this device."; **Upload** · **Upload on Wi-Fi only** · **Keep files on this device**. On compact it is a full-height sheet with the three choices stacked; the default button is the Wi-Fi one on phones and tablets and Upload on laptops.
+- *Settings → Sync* gains: switch **Keep PDFs and pictures in step**; switch **Use mobile data for files** (phones and tablets with mobile data only); "Files kept in step: 310 MB of 4 GB" and "On this device: 640 MB".
+- *Sync status* (§7.11) reads "In step · 2 files waiting for Wi-Fi" when that is the case; it is never an error.
+- *Delete confirmation* adds: "GitHub keeps a copy in your repository's history. To remove it for good, delete the repository on GitHub."
+- *What is kept in step* sheet: PDF files and pictures move to the *Kept in step* column ("up to 50 MB each").
+
+**Screen readers.** Material row: "Your material, 2 items, button". A picture: "Photo, added 3 January, 2 marks"; each mark is a focusable item "Mark 2, upper right, note: the chain rule step", with the same four actions. A picture has no text to read: the app says so once ("This picture has no text the app can read. Notes on your marks are read instead.") and never invents a description. A description by the model is only ever a reply the learner asked for.
+
+**Removing.** Remove from this step (keeps the material and its marks) · Delete the material (asks; removes the file, its marks, its notes and its thread on this device and, at the next sync, from the repo; pictures and notes it removes are listed first).
+
+### 7.13 Maths, figures and demos (R33, increment 12)
+
+**Maths.** Inline maths sits on the text baseline at the text size, in the text colour, and wraps with the line only at spaces around it (a formula itself never breaks; one wider than the line moves to its own scrolling row at inline size). A display formula is centred in its own row with 8 points above and below; if wider than the column it scrolls sideways within the row, with a fade on the cut edge, and is reachable by keyboard (arrow keys scroll it when focused). Long-press or right-click a formula: **Copy as LaTeX** · **Copy as text** (the spoken form). Selecting text across a formula copies its source between dollar signs.
+
+- While a reply streams, an open `$` shows as typed; the formula snaps to typeset when it closes. Height changes are made without moving the text above.
+- Cannot typeset: the source with its delimiters as typed, in the code style, nothing else. No red text, no "error". The full list of where the source shows is R33.1.
+- Single-line labels (list titles, chips, buttons, notifications, search results) show the source without delimiters.
+- The learner's own messages are typeset by the same rules.
+- Notes and topic pages: typeset when reading; tapping Edit shows the source. The note editor gets no maths keyboard in these slices.
+- Dark and high-contrast themes: maths takes the text colour; no images are involved.
+- Screen readers: one item per formula, label = the spoken form, hint "maths"; read aloud uses the same words. Display formulas are their own stop.
+- Compact: the same, with the sideways scroll doing more work; nothing shrinks below the learner's text size.
+
+**Figures** are cards (§7.8) with a title row, the drawing, and a foot row: **Show the numbers** · **Ask about this**.
+
+| Card | Drawn as | Compact | Screen reader |
+|---|---|---|---|
+| Plot | axes with at most 5 ticks each, up to 4 lines told apart by colour **and** dash pattern, labels at line ends where they fit, else a legend below; marks as dots with short labels | full width, 4:3; legend below | `alt`, then "Line chart, 2 lines, x from −3 to 3", then the table from Show the numbers (at most 12 rows per line, evenly spaced) |
+| Diagram | boxes and arrows laid out by the app (flow left to right, or top to bottom when narrow; tree; stacked layers) | top to bottom, scrolls inside the card if taller than 60% of the screen | `alt`, then "5 parts", then "Tokens goes to Embedding…" in edge order |
+| Grid | a table with optional highlighted cells (a border and a tint, never colour alone) | scrolls sideways inside the card past 4 columns | read as a table with row and column headers; highlighted cells say "highlighted" |
+
+Touching or hovering a line shows the value at that point ("x 1.5, tanh 0.91"); with the keyboard, focus the plot and use the arrow keys to step along a line, Tab to change line. Figures never animate on their own. A figure the core rejected simply is not there; the reply's words stand.
+
+**Demos** are a figure with a panel of up to 3 sliders (beside it when the card is at least 560 wide, below otherwise). Each slider: label, value, min and max at the ends; drag, arrow keys (one step), Page Up/Down (ten steps), and a **Reset**. Under the figure, one sentence about the current setting, updated as the slider moves and announced politely (not more than once a second) to screen readers. Reduce Motion: the figure redraws when the slider is released rather than while it moves. "Ask about this" puts a chip "About: softmax demo · temperature 0.5" on the next message.
+
+**Course pages.** The same cards in authored steps look the same but carry no "from the teacher" mark. With no model, authored maths, figures and demos all work; only "Ask about this" is off.
+
+**Words.** "Show the numbers" · "Hide the numbers" · "Copy as LaTeX" · "Reset" · "This figure couldn't be drawn." is **not** used: a bad figure is dropped silently and logged for the developer panel.
+
 ## 8. Copy
 
 Voice: plain, second person, no exclamation marks, no praise inflation. Sentence case everywhere. "Gap" never "weakness"; "review" never "remedial"; "check" for questions inside lessons; "lesson" for a lecture; "teacher", never "AI", "bot", "assistant" or "tutor"; "model" for the language model and always by its name where known. The teacher says "I" sparingly and never claims feelings.
@@ -1048,17 +1124,17 @@ Offline: "I can't reach the model while you're offline. Your message is saved, a
 
 ### 8.7 Privacy
 
-Settings → About: "Your progress, answers, questions, conversations and notes stay on this device and in your own device backups, unless you turn on a teacher model or sync. There is no account. The app downloads course files from GitHub, and papers from the address you give. If you turn on a teacher model, what you write in a lesson is sent to that model together with the page you are on; the exact destination is shown where you set it up. If you agree, your topic pages and notes for the lesson go with it. If you set up sync, your progress, answers, topic pages and notes are kept in your own private GitHub repository. Video links open in YouTube, outside this app."
+Settings → About: "Your progress, answers, questions, conversations and notes stay on this device and in your own device backups, unless you turn on a teacher model or sync. There is no account. The app downloads course files from GitHub, and papers from the address you give. If you turn on a teacher model, what you write in a lesson or a paper is sent to that model together with the page you are on; the exact destination is shown where you set it up. If you agree, your topic pages and notes for the lesson or paper go with it. If you set up sync, your progress, answers, topic pages and notes are kept in your own private GitHub repository. Video links open in YouTube, outside this app."
 
 Line under **Use this model**, and the basis of each reply's tag:
 
 | Kind, host class | Copy |
 |---|---|
 | From the course only | "Nothing you write leaves this device." |
-| Claude | "What you write in a lesson, with the page you are on, is sent to Anthropic using your key." |
-| OpenAI | "What you write in a lesson, with the page you are on, is sent to OpenAI using your key." |
-| Gemini | "What you write in a lesson, with the page you are on, is sent to Google using your key." |
-| OpenRouter | "What you write in a lesson, with the page you are on, is sent to OpenRouter, which passes it to the provider of the model you chose." |
+| Claude | "What you write in a lesson or a paper, with the page you are on, is sent to Anthropic using your key." |
+| OpenAI | "What you write in a lesson or a paper, with the page you are on, is sent to OpenAI using your key." |
+| Gemini | "What you write in a lesson or a paper, with the page you are on, is sent to Google using your key." |
+| OpenRouter | "What you write in a lesson or a paper, with the page you are on, is sent to OpenRouter, which passes it to the provider of the model you chose." |
 | Local, this device | "Stays on this device. Nothing you write leaves this device." |
 | Local, your network | "Sent to <host> on your network and nowhere else. The connection is not encrypted." (omit the last sentence for https) |
 | Local or custom, internet | "Sent to <host>. Learning Studio does not know who runs that server." |

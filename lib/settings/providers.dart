@@ -79,14 +79,14 @@ const courseOnlyPrivacy = 'Nothing you write leaves this device.';
 String? privacyLine(Studio studio, ProviderProfile p) {
   if (_ownAddress(p)) {
     String sent(String to) =>
-        'What you write in a lesson, with the page you are on, is sent to '
+        'What you write in a lesson or a paper, with the page you are on, is sent to '
         '$to using your key.';
     return switch (p.kind) {
       ProviderKind.claude => sent('Anthropic'),
       ProviderKind.openAi => sent('OpenAI'),
       ProviderKind.gemini => sent('Google'),
       _ =>
-        'What you write in a lesson, with the page you are on, is sent to '
+        'What you write in a lesson or a paper, with the page you are on, is sent to '
             'OpenRouter, which passes it to the provider of the model you '
             'chose.',
     };
@@ -113,6 +113,10 @@ const whatIsSent =
     'the on-device check found; this page\'s recent conversation; and, unless '
     'you have paused, what the app has worked out about this step\'s topics '
     'and the ones they build on, with its reasons in words.\n\n'
+    'In a paper: the passage you select, or the text of the page you are on; '
+    'the paper\'s title and abstract; its recent conversation; and, unless you '
+    'have paused, what the app has worked out about the ideas the paper leans '
+    'on. The PDF file is not sent.\n\n'
     'Sent to a model on this device, and to a server only after you agree: the '
     'text of this lesson\'s topic pages, your About you page, and your notes '
     'on these topics.\n\n'
@@ -127,9 +131,9 @@ const privacyStatement =
     'device and in your own device backups, unless you turn on a teacher model '
     'or sync. There is no account. The app '
     'downloads course files from GitHub, and papers from the address you give. If you turn on a teacher model, what '
-    'you write in a lesson is sent to that model together with the page you are '
+    'you write in a lesson or a paper is sent to that model together with the page you are '
     'on; the exact destination is shown where you set it up. If you agree, your '
-    'topic pages and notes for the lesson go with it. If you set up sync, your '
+    'topic pages and notes for the lesson or paper go with it. If you set up sync, your '
     'progress, answers, topic pages and notes are kept in your own private '
     'GitHub repository. Video links open in '
     'YouTube, outside this app.';

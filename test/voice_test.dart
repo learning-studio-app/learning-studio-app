@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'fake/fake_speech_io.dart';
 import 'fake/fake_studio.dart';
 import 'helpers.dart';
+import 'math_text_test.dart' show MathStudio;
 
 const talkLabel = 'Talk with the teacher';
 
@@ -474,6 +475,19 @@ void main() {
     expect(io.spoken, spokenForm(line));
     expect(io.listens, isEmpty);
     expect(io.permissionAsked, 0);
+  });
+
+  testWidgets('maths is read aloud in words', (tester) async {
+    final io = FakeSpeechIo();
+    final h = await pumpApp(tester, studio: MathStudio(), speech: io);
+    final app = h.app;
+    await app.saveSettings(introSeen: true);
+    await h.study(1);
+    h.app.study!.voice.readLine(r'So $x^2$ grows.');
+    await h.settle();
+    expect(io.spoken.join(' '), contains('spoken x squared grows.'));
+    expect(io.spoken.join(' '), isNot(contains(r'$')));
+    await tester.closeVoice(h);
   });
 
   testWidgets('with a screen reader nothing is said and Talk dictates', (

@@ -696,3 +696,150 @@ fn questions_asked_on_both_devices_are_both_kept_with_their_conversation_and_pla
     assert!(!format!("{thread:?}").contains("what is vmap?"));
     assert!(github.files().len() >= before);
 }
+
+// Slice 8b (R29.21, acceptance 13). The files are written as the reader writes them.
+
+const PAPER: &str = "arxiv-1706.03762";
+
+fn record_path() -> String {
+    format!("learner_repo/papers/{PAPER}/paper.json")
+}
+
+fn thread_path() -> String {
+    format!("learner_repo/conversations/papers/{PAPER}.jsonl")
+}
+
+fn pin(id: &str) -> Value {
+    json!({"pin_id": id, "page": 3, "quote": id, "rects": [],
+           "created_at": "2027-01-05T10:00:00Z"})
+}
+
+impl Device {
+    fn write(&self, path: &str, text: &str) {
+        let path = self.env.path(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+
+    fn read(&self, path: &str) -> String {
+        std::fs::read_to_string(self.env.path(path)).unwrap_or_default()
+    }
+
+    fn record(&self) -> Value {
+        serde_json::from_str(&self.read(&record_path())).unwrap()
+    }
+
+    fn change_pins(&self, change: impl FnOnce(&mut Vec<Value>)) {
+        let mut record = self.record();
+        change(record["pins"].as_array_mut().unwrap());
+        self.write(&record_path(), &record.to_string());
+    }
+
+    fn pins(&self) -> Vec<String> {
+        let record = self.record();
+        let pins = record["pins"].as_array().unwrap().iter();
+        let mut ids: Vec<String> = pins
+            .map(|p| p["pin_id"].as_str().unwrap().to_string())
+            .collect();
+        ids.sort();
+        ids
+    }
+
+    fn say(&self, id: &str, minute: u32) {
+        let line = json!({"msg_id": id, "ts": format!("2027-01-05T10:{minute:02}:00Z"),
+                          "role": "learner", "page": 3, "text_md": id});
+        let thread = self.read(&thread_path());
+        self.write(&thread_path(), &format!("{thread}{line}\n"));
+    }
+
+    fn said(&self) -> Vec<String> {
+        self.read(&thread_path())
+            .lines()
+            .map(|line| serde_json::from_str::<Value>(line).unwrap())
+            .map(|m| m["msg_id"].as_str().unwrap().to_string())
+            .collect()
+    }
+}
+
+/// Two devices that hold the same paper with one pin.
+fn paper_pair() -> (GitHub, Device, Device) {
+    let github = GitHub::start();
+    let a = device(&github);
+    let record = json!({"paper_id": PAPER, "title": "Attention", "pins": [pin("PIN-0")]});
+    a.write(&record_path(), &record.to_string());
+    a.write(&format!("local/papers/{PAPER}.pdf"), "%PDF-1.7");
+    let b = device(&github);
+    for device in [&a, &b] {
+        let done = device.setup(None);
+        assert_eq!(done.outcome, SyncOutcome::InStep, "{done:?}");
+    }
+    assert_eq!(b.pins(), ["PIN-0"]);
+    (github, a, b)
+}
+
+#[test]
+fn a_paper_pinned_and_asked_about_on_two_devices_keeps_both() {
+    let (github, a, b) = paper_pair();
+    a.change_pins(|pins| pins.push(pin("PIN-A")));
+    // B is later in time but syncs second, so its lines have to go in between.
+    b.change_pins(|pins| pins.push(pin("PIN-B")));
+    a.say("A-1", 1);
+    a.say("A-3", 3);
+    b.say("B-2", 2);
+    for device in [&a, &b, &a] {
+        device.in_step();
+    }
+    for device in [&a, &b] {
+        assert_eq!(device.pins(), ["PIN-0", "PIN-A", "PIN-B"]);
+        assert_eq!(device.said(), ["A-1", "B-2", "A-3"]);
+    }
+    assert!(github.files().iter().all(|f| !f.ends_with(".pdf")));
+
+    // A pin removed on one device and untouched on the other is removed.
+    a.change_pins(|pins| pins.retain(|p| p["pin_id"] != "PIN-0"));
+    b.change_pins(|pins| pins.push(pin("PIN-C")));
+    for device in [&a, &b, &a] {
+        device.in_step();
+    }
+    for device in [&a, &b] {
+        assert_eq!(device.pins(), ["PIN-A", "PIN-B", "PIN-C"]);
+    }
+
+    // Clearing the conversation travels.
+    std::fs::remove_file(a.env.path(&thread_path())).unwrap();
+    a.in_step();
+    b.in_step();
+    assert!(!b.env.path(&thread_path()).exists());
+}
+
+#[test]
+fn with_conversations_off_a_paper_thread_stays_and_pins_still_merge() {
+    let (github, a, b) = paper_pair();
+    a.core.sync_set_include_conversations(false).unwrap();
+    a.say("A-1", 1);
+    a.change_pins(|pins| pins.push(pin("PIN-A")));
+    b.say("B-2", 2);
+    b.change_pins(|pins| pins.push(pin("PIN-B")));
+    for device in [&b, &a, &b] {
+        device.in_step();
+    }
+    assert_eq!(a.said(), ["A-1"]);
+    assert_eq!(b.said(), ["B-2"]);
+    assert!(github
+        .file(&thread_path()["learner_repo/".len()..])
+        .contains("B-2"));
+    for device in [&a, &b] {
+        assert_eq!(device.pins(), ["PIN-0", "PIN-A", "PIN-B"]);
+    }
+
+    // The export carries the thread, and importing it brings it back.
+    let export = a.env.path("papers.zip");
+    let export = export.to_str().unwrap();
+    a.core.export_data(export).unwrap();
+    std::fs::remove_file(a.env.path(&thread_path())).unwrap();
+    a.core.import_data(export).unwrap();
+    assert_eq!(a.said(), ["A-1"]);
+    // A course's reset leaves it alone.
+    a.core.reset_progress(SERIES).unwrap();
+    assert_eq!(a.said(), ["A-1"]);
+}

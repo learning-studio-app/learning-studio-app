@@ -28,8 +28,10 @@ mod highlights;
 mod knowledge;
 mod note_seam;
 mod notebook;
+mod paper;
 mod sharing;
-pub(crate) use sharing::rules_text;
+pub(crate) use paper::{Need, Standing};
+pub(crate) use sharing::{rules_text, Learner};
 
 const RUNS: &str = "local/refresher_runs.json";
 /// The most checks of one refresher (R30.7).
@@ -454,24 +456,37 @@ impl Core {
         context: Context,
         topic_ids: Vec<String>,
     ) -> Result<String> {
+        let at = (known.now, known.offset);
+        let event = self.add_event(at, what, context, topic_ids)?;
+        let id = event.event_id.clone();
+        known.events.push(event);
+        Ok(id)
+    }
+
+    /// Appends one event of this device to the log. The data lock is held by the caller.
+    pub(crate) fn add_event(
+        &self,
+        (now, offset): (i64, Option<i32>),
+        what: What,
+        context: Context,
+        topic_ids: Vec<String>,
+    ) -> Result<Event> {
         let order = WRITTEN.fetch_add(1, Ordering::Relaxed) % 1_000_000;
-        let time = event_id(known.now, "");
+        let time = event_id(now, "");
         let random = sha256_hex(uuid_v4().as_bytes());
-        let id = format!("{}{order:06}{}", &time[..10], &random[..10]);
         let event = Event {
-            event_id: id.clone(),
-            at: Some(timestamp(known.now)),
+            event_id: format!("{}{order:06}{}", &time[..10], &random[..10]),
+            at: Some(timestamp(now)),
             source: Some(self.source().map_err(failed)?),
             context: Some(context),
             topic_ids,
-            utc_offset_minutes: known.offset,
+            utc_offset_minutes: offset,
             time_zone: time_zone(),
             what: Some(what),
         };
         events::append_all(&mut self.learner_files(), std::slice::from_ref(&event))
             .map_err(failed)?;
-        known.events.push(event);
-        Ok(id)
+        Ok(event)
     }
 
     /// Words a line and records that it was told, once a day in a lesson.

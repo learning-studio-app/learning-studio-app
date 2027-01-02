@@ -4,6 +4,7 @@ import '../app/context.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/inline.dart';
 import '../widgets/markdown/markdown_view.dart';
+import '../widgets/markdown/maths.dart';
 
 /// The bordered block every card sits in (UX 6.3).
 class CardFrame extends StatelessWidget {
@@ -36,7 +37,10 @@ class CardFrame extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Semantics(
                 header: true,
-                child: Text(title!, style: context.text.label),
+                child: Text(
+                  plainLabel(context, title!),
+                  style: context.text.label,
+                ),
               ),
             ),
           ...children,
@@ -84,8 +88,15 @@ class Clamped extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final span = inlineSpan(context, textMd, style);
+        // Formulas are measured by their source, which is near enough to say
+        // whether there is more than four lines of it.
         final painter = TextPainter(
-          text: TextSpan(text: span.toPlainText(), style: span.style),
+          text: inlineSpan(
+            context,
+            plainLabel(context, textMd),
+            style,
+            math: const [],
+          ),
           maxLines: 4,
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),

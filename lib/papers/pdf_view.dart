@@ -14,6 +14,18 @@ import '../app/context.dart';
 import '../src/rust/api/types.dart';
 import 'page_text.dart';
 
+/// The highlight of the passage a message is about; not a pin of the learner's.
+const attachedPin = '__attached';
+
+/// A note on a page: its passage where that is known, else the page as a whole.
+class PageNote {
+  const PageNote(this.id, this.page, this.rects);
+
+  final String id;
+  final int page;
+  final List<PageRect> rects;
+}
+
 /// Why a saved file cannot be shown.
 enum PdfOpenProblem { passwordProtected, damaged, missing }
 
@@ -71,6 +83,18 @@ class PdfViewController extends ChangeNotifier {
 
   Future<void> clearSelection() async => _view?._clearSelection();
 
+  /// Offers the way back to [page], as after a link.
+  void offerBack(int page) => _view?._setBack(page);
+
+  /// Brings [rects] of [page] into the upper half of the view, where a sheet
+  /// over the lower half leaves them in sight. The zoom stays.
+  Future<void> reveal(int page, List<PageRect> rects) async =>
+      _view?._reveal(page, rects);
+
+  /// The lines of [page] with their places, as fractions of the page.
+  Future<List<TextBlock>> pageBlocks(int page) async =>
+      await _view?._pageBlocks(page) ?? const [];
+
   /// `null` until the file is open.
   Future<PageText?> pageText(int page) async => _view?._pageText(page);
 
@@ -101,6 +125,8 @@ class PdfView extends StatefulWidget {
     this.initialPage = 1,
     this.initialZoom,
     this.pins = const [],
+    this.notes = const [],
+    this.onNoteTap,
     this.selectionActions,
     this.onSelection,
     this.onPinTap,
@@ -121,6 +147,10 @@ class PdfView extends StatefulWidget {
   final int initialPage;
   final double? initialZoom;
   final List<PaperPin> pins;
+
+  /// Marked by a sign in the margin and a broken line under the passage.
+  final List<PageNote> notes;
+  final ValueChanged<String>? onNoteTap;
 
   /// The actions for a selection, placed beside it and never over it.
   final Widget Function(BuildContext, PdfSelection)? selectionActions;
@@ -188,7 +218,8 @@ class _PdfViewState extends State<PdfView> {
       _outline = const [];
       _told = null;
       _open();
-    } else if (old.pins != widget.pins && _ready) {
+    } else if ((old.pins != widget.pins || old.notes != widget.notes) &&
+        _ready) {
       _viewer.invalidate();
     }
   }
@@ -324,6 +355,30 @@ class _PdfViewState extends State<PdfView> {
     );
   }
 
+  Future<void> _reveal(int page, List<PageRect> rects) async {
+    if (!_ready || rects.isEmpty) return;
+    final layouts = _viewer.layout.pageLayouts;
+    if (page < 1 || page > layouts.length) return;
+    final over = rects
+        .map((r) => _inPage(r, layouts[page - 1]))
+        .reduce((a, b) => a.expandToInclude(b));
+    final seen = _viewer.visibleRect;
+    if (over.top >= seen.top && over.bottom <= seen.top + seen.height * .35) {
+      return;
+    }
+    await _viewer.goTo(
+      _viewer.makeMatrixInSafeRange(
+        _viewer.calcMatrixFor(
+          Offset(
+            _viewer.centerPosition.dx,
+            over.top + seen.height * (.5 - .08),
+          ),
+        ),
+        forceClamp: true,
+      ),
+    );
+  }
+
   Future<void> _zoom({required bool up}) async {
     if (!_ready) return;
     await (up ? _viewer.zoomUp() : _viewer.zoomDown());
@@ -408,6 +463,46 @@ class _PdfViewState extends State<PdfView> {
     final loaded = await _viewer.pages[page - 1].ensureLoaded();
     final text = await loaded.loadStructuredText();
     return PageText.fromRaw(page, text.fullText);
+  }
+
+  Future<List<TextBlock>> _pageBlocks(int number) async {
+    if (!_ready || number < 1 || number > _viewer.pageCount) return const [];
+    final page = await _viewer.pages[number - 1].ensureLoaded();
+    final text = await page.loadStructuredText();
+    final size = Size(page.width, page.height);
+    final lines = <(StringBuffer, Rect)>[];
+    for (final f in text.fragments) {
+      final words = f.text.replaceAll(RegExp(r'\s+'), ' ');
+      // The spaces of a line are often fragments of their own; without them
+      // the words run together.
+      if (words.trim().isEmpty) {
+        lines.lastOrNull?.$1.write(' ');
+        continue;
+      }
+      final box = f.bounds.toRect(page: page, scaledPageSize: size);
+      final last = lines.lastOrNull;
+      // One line goes on while the next piece stands beside it, not across
+      // the gap between two columns.
+      if (last != null &&
+          (box.center.dy - last.$2.center.dy).abs() < last.$2.height / 2 &&
+          box.left >= last.$2.left &&
+          box.left - last.$2.right < last.$2.height * 1.5) {
+        last.$1.write(words);
+        lines.last = (last.$1, last.$2.expandToInclude(box));
+      } else {
+        lines.add((StringBuffer(words), box));
+      }
+    }
+    return [
+      for (final (words, box) in lines)
+        TextBlock(
+          text: quoteText(words.toString()),
+          x: box.left / size.width,
+          y: box.top / size.height,
+          width: box.width / size.width,
+          height: box.height / size.height,
+        ),
+    ];
   }
 
   Future<List<PageRect>> _locate(int number, String quote) async {
@@ -537,6 +632,12 @@ class _PdfViewState extends State<PdfView> {
         return true;
       }
     }
+    for (final note in widget.notes.where((n) => n.page == index + 1)) {
+      if (note.rects.any((r) => _inPage(r, layouts[index]).contains(at))) {
+        widget.onNoteTap?.call(note.id);
+        return true;
+      }
+    }
     return false;
   }
 
@@ -596,14 +697,44 @@ class _PdfViewState extends State<PdfView> {
           : const Color(0xFFF6E9D2)
       ..blendMode = widget.invertPages ? BlendMode.screen : BlendMode.multiply;
     final under = Paint()..color = const Color(0xFF8A5200);
+    // What is being asked about is no pin: another tint and no line under it.
+    final asking = Paint()
+      ..color = widget.invertPages
+          ? const Color(0x665A8FE0)
+          : const Color(0xFFDCE8FA)
+      ..blendMode = tint.blendMode;
     for (final pin in widget.pins.where((p) => p.page == page.pageNumber)) {
       for (final rect in pin.rects) {
         final box = _inPage(rect, pageRect);
+        if (pin.pinId == attachedPin) {
+          canvas.drawRect(box, asking);
+          continue;
+        }
         canvas.drawRect(box, tint);
+        // Below the box, clear of the letters that hang.
         canvas.drawRect(
-          Rect.fromLTWH(box.left, box.bottom - 2, box.width, 2),
+          Rect.fromLTWH(box.left, box.bottom + 1, box.width, 2),
           under,
         );
+      }
+    }
+    // A note's line is broken, to be told from a pin's without its colour.
+    final dash = Paint()..color = const Color(0xFF1F6F5B);
+    for (final note in widget.notes.where((n) => n.page == page.pageNumber)) {
+      for (final rect in note.rects) {
+        final box = _inPage(rect, pageRect);
+        for (var x = box.left; x < box.right; x += 7) {
+          canvas.drawRect(
+            // Close under a small page's words, lower under a large one's.
+            Rect.fromLTWH(
+              x,
+              box.bottom + math.min(4, box.height * .2),
+              math.min(4, box.right - x),
+              2,
+            ),
+            dash,
+          );
+        }
       }
     }
   }
@@ -698,6 +829,7 @@ class _PdfViewState extends State<PdfView> {
     pageOverlaysBuilder: (context, pageRect, page) => [
       _PageLinks(page: page, size: pageRect.size, follow: _followLink),
       ..._pinTargets(context, pageRect, page),
+      ..._noteSigns(context, pageRect, page),
     ],
     textSelectionParams: PdfTextSelectionParams(
       onTextSelectionChange: _selected,
@@ -717,6 +849,64 @@ class _PdfViewState extends State<PdfView> {
     loadingBannerBuilder: (context, read, total) =>
         _Loading(read: read, total: total),
   );
+
+  /// The sign in the margin beside each note; a tap opens it.
+  List<Widget> _noteSigns(BuildContext context, Rect pageRect, PdfPage page) {
+    const size = 24.0;
+    final signs = <Widget>[];
+    var unplaced = 0;
+    final taken = <double>[];
+    for (final note in widget.notes.where((n) => n.page == page.pageNumber)) {
+      // A note on the page as a whole stands at its top.
+      var top = note.rects.isEmpty
+          ? 4.0 + size * unplaced++
+          : math.max(
+              0.0,
+              (note.rects.first.top + note.rects.first.height / 2) *
+                      pageRect.height -
+                  size / 2,
+            );
+      while (taken.any((t) => (t - top).abs() < size)) {
+        top += size;
+      }
+      taken.add(top);
+      signs.add(
+        Positioned(
+          left: 2,
+          top: top,
+          width: size,
+          height: size,
+          child: Semantics(
+            button: true,
+            label: 'Note on page ${page.pageNumber}',
+            onTap: () => widget.onNoteTap?.call(note.id),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                key: ValueKey('note sign ${note.id}'),
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onTap: () => widget.onNoteTap?.call(note.id),
+                // The page is white in both themes.
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color(0xFFFFFFFF),
+                    borderRadius: BorderRadius.all(Radius.circular(4)),
+                  ),
+                  child: Icon(
+                    Icons.sticky_note_2_outlined,
+                    size: 20,
+                    color: Color(0xFF1F6F5B),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return signs;
+  }
 
   /// Pinned passages for a screen reader. Taps are left to [_onTap].
   List<Widget> _pinTargets(BuildContext context, Rect pageRect, PdfPage page) =>

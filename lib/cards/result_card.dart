@@ -8,6 +8,7 @@ import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
 import '../theme/theme.dart';
 import '../widgets/controls.dart';
+import '../widgets/markdown/maths.dart';
 import '../widgets/marks.dart';
 import '../widgets/teacher_line.dart';
 import 'card_frame.dart';
@@ -201,7 +202,10 @@ class _Result extends StatelessWidget {
         if (header != null) _toggle(context, header, true),
         if (matched && typed && !model) ...[
           Text(
-            'I matched your question to ${classification!.concept.title}.',
+            plainLabel(
+              context,
+              'I matched your question to ${classification!.concept.title}.',
+            ),
             style: voiceStyle(context),
           ),
           const SizedBox(height: 8),
@@ -228,10 +232,10 @@ class _Result extends StatelessWidget {
                     children: [
                       if (concept != null)
                         TextSpan(
-                          text: concept,
+                          text: plainLabel(context, concept),
                           style: weighted(voiceStyle(context), FontWeight.w700),
                         ),
-                      TextSpan(text: rest),
+                      TextSpan(text: plainLabel(context, rest)),
                     ],
                   ),
                   style: voiceStyle(context),
@@ -252,7 +256,7 @@ class _Result extends StatelessWidget {
         const SizedBox(height: 12),
         for (final line in changeLines(result, study.lectureId))
           Text(
-            line,
+            plainLabel(context, line),
             style: voiceStyle(context).copyWith(color: context.colors.ink2),
           ),
         if (newest && matched && result.alsoNamed.isNotEmpty) ...[
@@ -326,7 +330,7 @@ Widget lostMeCard(CardScope scope, Map<String, Object?> data) => Builder(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppButton('Explain it differently', onPressed: study.reexplain),
-                Text(helped!.text, style: context.text.small),
+                InlineText(helped!.text, style: context.text.small),
               ],
             ),
           ),
@@ -344,13 +348,13 @@ Widget lostMeCard(CardScope scope, Map<String, Object?> data) => Builder(
                       : () => study.chooseLost(row.conceptId),
                 ),
                 if (row.conceptId == helped?.conceptId)
-                  Text(helped!.text, style: context.text.small),
+                  InlineText(helped!.text, style: context.text.small),
               ],
             ),
           ),
         // About no one row: said under the list.
         if (!anotherWay && helped != null && helped.conceptId == null)
-          Text(helped.text, style: context.text.small),
+          InlineText(helped.text, style: context.text.small),
         if (rows.isNotEmpty)
           Wrap(
             spacing: 8,
@@ -417,7 +421,7 @@ class _Choice extends StatelessWidget {
             ],
             Expanded(
               child: Text(
-                row.title,
+                plainLabel(context, row.title),
                 style: voiceStyle(context)
                     .copyWith(color: onTap == null && !chosen ? c.ink3 : null),
               ),

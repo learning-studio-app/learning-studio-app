@@ -481,6 +481,52 @@ impl Studio {
         self.core.delete_note(&series_id, &note_id)
     }
 
+    /// R33.1: the maths of a markdown-lite text, found before the text is parsed.
+    #[frb(sync)]
+    pub fn math_parse(&self, source: String) -> MathText {
+        crate::math::parse(&source)
+    }
+    /// A single-line label: each formula without its delimiters.
+    #[frb(sync)]
+    pub fn math_plain(&self, source: String) -> String {
+        crate::math::plain(&source)
+    }
+    /// A markdown-lite text with each formula in words, for reading aloud.
+    #[frb(sync)]
+    pub fn math_speakable(&self, source: String) -> String {
+        crate::math::speakable(&source)
+    }
+
+    /// Writes a note on a passage of a paper, or changes it when `note_id` is set; a change
+    /// keeps its page, quote and section.
+    #[allow(clippy::too_many_arguments)]
+    pub fn save_paper_note(
+        &self,
+        paper_id: String,
+        note_id: Option<String>,
+        title: String,
+        body_md: String,
+        page: u32,
+        quote: Option<String>,
+        section: Option<String>,
+    ) -> Result<NoteView> {
+        self.core.save_paper_note(
+            &paper_id,
+            note_id.as_deref(),
+            &title,
+            &body_md,
+            page,
+            quote.as_deref(),
+            section.as_deref(),
+        )
+    }
+    pub fn paper_notes(&self, paper_id: String) -> Result<Vec<NoteView>> {
+        self.core.paper_notes(&paper_id)
+    }
+    pub fn delete_paper_note(&self, paper_id: String, note_id: String) -> Result<()> {
+        self.core.delete_paper_note(&paper_id, &note_id)
+    }
+
     // ------------------------------------------------------------ settings and data
 
     // ------------------------------------------------------------ paper reader
@@ -548,6 +594,53 @@ impl Studio {
     /// Deletes the paper's folder and its PDF.
     pub fn delete_paper(&self, paper_id: String) -> Result<()> {
         self.core.delete_paper(&paper_id)
+    }
+
+    // ------------------------------------------------------------ the teacher beside a paper
+
+    /// One model turn on a paper, with the events and `stop_turn` of `teacher_turn`.
+    pub fn paper_turn(
+        &self,
+        request: PaperTurnRequest,
+        api_key: Option<String>,
+        sink: StreamSink<TurnEvent>,
+    ) -> Result<()> {
+        self.core.paper_turn(&request, api_key, &mut |event| {
+            let _ = sink.add(event);
+        })
+    }
+    /// The teacher's first words on a paper.
+    pub fn paper_brief(&self, paper_id: String, has_text: Option<bool>) -> Result<PaperBrief> {
+        self.core.paper_brief(&paper_id, has_text)
+    }
+    /// The course ideas a passage or a message leans on, without a model. The answer is also
+    /// kept in the paper's thread.
+    pub fn paper_needs(
+        &self,
+        paper_id: String,
+        passage: Option<PaperPassage>,
+        message: Option<String>,
+    ) -> Result<PaperNeeds> {
+        self.core
+            .paper_needs(&paper_id, passage.as_ref(), message.as_deref())
+    }
+    /// The paper's conversation, read from the newest backwards as `lesson_thread` is.
+    pub fn paper_thread(&self, paper_id: String, before: Option<String>) -> Result<ThreadPage> {
+        self.core.paper_thread(&paper_id, before.as_deref())
+    }
+    pub fn paper_what_is_sent(&self, request: PaperTurnRequest) -> Result<PaperSent> {
+        self.core.paper_what_is_sent(&request)
+    }
+    pub fn clear_paper_thread(&self, paper_id: String) -> Result<()> {
+        self.core.clear_paper_thread(&paper_id)
+    }
+    /// A page's words in the order they are read, columns included.
+    pub fn page_reading_order(&self, blocks: Vec<TextBlock>) -> String {
+        crate::paper_turns::reading_order(&blocks)
+    }
+    /// Whether the words of a passage are likely a formula read wrongly.
+    pub fn looks_like_formula(&self, text: String) -> bool {
+        crate::paper_turns::looks_like_formula(&text)
     }
 
     // ------------------------------------------------------------ settings and data

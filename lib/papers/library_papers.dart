@@ -9,6 +9,7 @@ import 'add_paper.dart';
 import 'copy.dart';
 import 'details.dart';
 import 'menu.dart';
+import '../widgets/markdown/maths.dart';
 
 /// Library → Papers (UX §7.9.1).
 class LibraryPapers extends StatelessWidget {
@@ -169,7 +170,7 @@ class _Row extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    paper.title,
+                    plainLabel(context, paper.title),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.heading,
@@ -202,7 +203,7 @@ class _Row extends StatelessWidget {
           ),
         ),
         PaperMenu(
-          label: 'Actions for ${paper.title}',
+          label: plainLabel(context, 'Actions for ${paper.title}'),
           icon: Icons.more_horiz,
           entries: [
             if (!paper.unreadable) ...[

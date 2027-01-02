@@ -6,6 +6,7 @@ import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
+import '../widgets/markdown/maths.dart';
 import 'page.dart';
 import 'refresher_run.dart';
 import 'topic_page.dart';
@@ -120,7 +121,10 @@ class _Row extends StatelessWidget {
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('${card.title} · ${card.minutes} min', style: context.text.label),
+        Text(
+          plainLabel(context, '${card.title} · ${card.minutes} min'),
+          style: context.text.label,
+        ),
         if (card.note.isNotEmpty)
           Text(
             card.note,
@@ -145,20 +149,27 @@ class _Row extends StatelessWidget {
             refresherId: card.refresherId,
           ),
         ),
-        PopupMenuButton<Object>(
-          tooltip: 'More for ${card.title}',
-          icon: Icon(Icons.more_vert, color: context.colors.ink2),
-          onSelected: (choice) => choice is RefresherChoice
-              ? _respond(app, choice)
-              : openTopic(context, seriesId, card.topicId),
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: RefresherChoice.later, child: Text('Later')),
-            PopupMenuItem(
-              value: RefresherChoice.dontSuggest,
-              child: Text("Don't suggest this"),
+        TooltipVisibility(
+          visible: false,
+          child: PopupMenuButton<Object>(
+            tooltip: 'More for ${card.title}',
+            icon: Icon(
+              Icons.more_vert,
+              color: context.colors.ink2,
+              semanticLabel: 'More for ${card.title}',
             ),
-            PopupMenuItem(value: 'topic', child: Text('Open topic')),
-          ],
+            onSelected: (choice) => choice is RefresherChoice
+                ? _respond(app, choice)
+                : openTopic(context, seriesId, card.topicId),
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: RefresherChoice.later, child: Text('Later')),
+              PopupMenuItem(
+                value: RefresherChoice.dontSuggest,
+                child: Text("Don't suggest this"),
+              ),
+              PopupMenuItem(value: 'topic', child: Text('Open topic')),
+            ],
+          ),
         ),
       ],
     ];

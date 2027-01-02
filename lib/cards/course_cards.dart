@@ -12,6 +12,7 @@ import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/marks.dart';
 import '../widgets/teacher_line.dart';
+import '../widgets/markdown/maths.dart';
 import 'card_frame.dart';
 import 'card_scope.dart';
 
@@ -53,7 +54,10 @@ Widget stepLinkCard(CardScope scope, Map<String, Object?> data) => Builder(
     final kind = StepKind.values.byName(data['kind']! as String);
     final minutes = (data['minutes']! as num).round();
     final here = study.item is TimelineItem_Step && study.id == segmentId;
-    final title = 'Step ${data['number']} · ${data['title']}';
+    final title = plainLabel(
+      context,
+      'Step ${data['number']} · ${data['title']}',
+    );
     final facts = [
       kindName(kind),
       '$minutes min',

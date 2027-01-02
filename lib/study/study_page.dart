@@ -20,6 +20,7 @@ import '../widgets/format.dart';
 import '../widgets/spine.dart';
 import '../widgets/marks.dart';
 import '../widgets/teacher_line.dart';
+import '../widgets/markdown/maths.dart';
 import 'notes.dart';
 import 'outline.dart';
 import 'review_stop.dart';
@@ -876,8 +877,11 @@ class _SpineControlState extends State<_SpineControl> {
             excludeFromSemantics: true,
             message: hovered == null
                 ? 'Outline  O'
-                : '${hovered.number}. ${hovered.title} · '
-                      '${mins(hovered.durationMin)}',
+                : plainLabel(
+                    context,
+                    '${hovered.number}. ${hovered.title} · '
+                    '${mins(hovered.durationMin)}',
+                  ),
             child: spine,
           );
         }
@@ -961,65 +965,73 @@ class _Menu extends StatelessWidget {
   final StudyController study;
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<void Function()>(
-    tooltip: 'Lesson menu',
-    icon: const Icon(Icons.more_vert),
-    onSelected: (action) => action(),
-    itemBuilder: (context) {
-      final app = AppScope.of(context);
-      PopupMenuItem<void Function()> item(String label, void Function() run) =>
-          PopupMenuItem(value: run, child: Text(label));
-      return [
-        item('Outline', () => _openOutline(context, study)),
-        PopupMenuItem(
-          enabled: false,
-          height: 32,
-          child: Text('Pace', style: context.text.small),
-        ),
-        for (final (pace, label) in const [
-          (Pace.withTeacher, 'With teacher'),
-          (Pace.onMyOwn, 'On my own'),
-        ])
-          CheckedPopupMenuItem(
-            checked: study.pace == pace,
-            value: () {
-              app.saveSettings(pace: pace);
-              study.notify();
-            },
-            child: Text(label),
-          ),
-        const PopupMenuDivider(),
-        item('Add note', study.openNote),
-        if (study.stepNotes.isNotEmpty)
-          for (final note in study.stepNotes)
-            item(
-              'Note: ${note.title.isEmpty ? note.bodyMd : note.title}',
-              () => study.openNote(note),
-            ),
-        item('Lesson details', () => app.push(Screen.lecture, study.lectureId)),
-        item(
-          'Conversation',
-          () => openTranscript(
-            context,
-            seriesId: study.seriesId,
-            lectureId: study.lectureId,
-            study: study,
-          ),
-        ),
-        if (context.layout.keys)
-          item('Keyboard shortcuts', () => showShortcuts(context)),
-        if (study.usage case final usage? when usage.replies > 0) ...[
-          const PopupMenuDivider(),
+  Widget build(BuildContext context) => TooltipVisibility(
+    visible: false,
+    child: PopupMenuButton<void Function()>(
+      tooltip: 'Lesson menu',
+      icon: Icon(Icons.more_vert, semanticLabel: 'Lesson menu'),
+      onSelected: (action) => action(),
+      itemBuilder: (context) {
+        final app = AppScope.of(context);
+        PopupMenuItem<void Function()> item(
+          String label,
+          void Function() run,
+        ) => PopupMenuItem(value: run, child: Text(plainLabel(context, label)));
+        return [
+          item('Outline', () => _openOutline(context, study)),
           PopupMenuItem(
             enabled: false,
-            child: Text(
-              'This lesson: ${lessonUsageLine(usage)}',
-              style: context.text.small,
+            height: 32,
+            child: Text('Pace', style: context.text.small),
+          ),
+          for (final (pace, label) in const [
+            (Pace.withTeacher, 'With teacher'),
+            (Pace.onMyOwn, 'On my own'),
+          ])
+            CheckedPopupMenuItem(
+              checked: study.pace == pace,
+              value: () {
+                app.saveSettings(pace: pace);
+                study.notify();
+              },
+              child: Text(plainLabel(context, label)),
+            ),
+          const PopupMenuDivider(),
+          item('Add note', study.openNote),
+          if (study.stepNotes.isNotEmpty)
+            for (final note in study.stepNotes)
+              item(
+                'Note: ${note.title.isEmpty ? note.bodyMd : note.title}',
+                () => study.openNote(note),
+              ),
+          item(
+            'Lesson details',
+            () => app.push(Screen.lecture, study.lectureId),
+          ),
+          item(
+            'Conversation',
+            () => openTranscript(
+              context,
+              seriesId: study.seriesId,
+              lectureId: study.lectureId,
+              study: study,
             ),
           ),
-        ],
-      ];
-    },
+          if (context.layout.keys)
+            item('Keyboard shortcuts', () => showShortcuts(context)),
+          if (study.usage case final usage? when usage.replies > 0) ...[
+            const PopupMenuDivider(),
+            PopupMenuItem(
+              enabled: false,
+              child: Text(
+                'This lesson: ${lessonUsageLine(usage)}',
+                style: context.text.small,
+              ),
+            ),
+          ],
+        ];
+      },
+    ),
   );
 }
 
@@ -1043,8 +1055,10 @@ class _CompactHeader extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.text.label,
-              semanticsLabel:
-                  'Lesson ${study.view.number}, ${study.view.title}',
+              semanticsLabel: plainLabel(
+                context,
+                'Lesson ${study.view.number}, ${study.view.title}',
+              ),
             ),
           ),
           _Menu(study: study),

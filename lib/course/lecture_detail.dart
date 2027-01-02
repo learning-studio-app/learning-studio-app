@@ -12,6 +12,7 @@ import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
 import '../widgets/markdown/markdown_view.dart';
+import '../widgets/markdown/maths.dart';
 
 class LectureDetailPage extends StatelessWidget {
   const LectureDetailPage({super.key, required this.lectureId});
@@ -76,7 +77,10 @@ class _Detail extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(detail.title, style: context.text.stepTitle),
+                child: Text(
+                  plainLabel(context, detail.title),
+                  style: context.text.stepTitle,
+                ),
               ),
               const SizedBox(height: 12),
               MarkdownView(detail.summary, style: context.text.body),
@@ -129,7 +133,10 @@ class _Detail extends StatelessWidget {
                             border: Border.all(color: c.ruleStrong),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: Text(ref.title, style: context.text.label),
+                          child: Text(
+                            plainLabel(context, ref.title),
+                            style: context.text.label,
+                          ),
                         ),
                       ),
                   ],
@@ -155,7 +162,10 @@ class _Detail extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (note.title.isNotEmpty)
-                            Text(note.title, style: context.text.button),
+                            Text(
+                              plainLabel(context, note.title),
+                              style: context.text.button,
+                            ),
                           MarkdownView(
                             note.bodyMd,
                             style: context.text.bodySmall,

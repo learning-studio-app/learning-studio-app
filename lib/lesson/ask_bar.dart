@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
-import '../study/study_controller.dart';
 import '../widgets/controls.dart';
 import '../widgets/teacher_mark.dart';
+import 'teacher_host.dart';
 import 'voice_widgets.dart';
 
 const askBarKey = ValueKey('ask bar');
@@ -14,7 +14,7 @@ const replyingLabel = 'Replying…';
 /// (UX §5.4). While a session runs it says what voice is doing.
 class AskBar extends StatefulWidget {
   const AskBar({super.key, required this.study});
-  final StudyController study;
+  final TeacherHost study;
 
   @override
   State<AskBar> createState() => _AskBarState();
@@ -23,13 +23,12 @@ class AskBar extends StatefulWidget {
 class _AskBarState extends State<AskBar> {
   double _drag = 0;
 
-  StudyController get study => widget.study;
+  TeacherHost get study => widget.study;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final speech = study.app.services.speech.canSpeak;
-    final own = !study.withTeacher;
     return GestureDetector(
       excludeFromSemantics: true,
       onVerticalDragStart: (_) => _drag = 0,
@@ -62,12 +61,8 @@ class _AskBarState extends State<AskBar> {
                 child: VoiceRow(study: study, compact: true),
               );
             }
-            final replying = study.turns.speaking;
-            final text = replying
-                ? replyingLabel
-                : own
-                ? 'Ask'
-                : askBarLabel;
+            final replying = study.speaking;
+            final text = replying ? replyingLabel : study.askLabel;
             return Row(
               children: [
                 Expanded(
@@ -133,7 +128,7 @@ class _Fitting extends StatelessWidget {
 /// The collapsed panel's button: the teacher mark, with a dot for the unread.
 class TeacherButton extends StatelessWidget {
   const TeacherButton({super.key, required this.study, this.size = 48});
-  final StudyController study;
+  final TeacherHost study;
   final double size;
 
   @override
@@ -144,7 +139,7 @@ class TeacherButton extends StatelessWidget {
     },
     label: [
       askBarLabel,
-      if (study.turns.speaking) 'replying',
+      if (study.speaking) 'replying',
       if (study.unread) 'unread',
     ].join(', '),
     tooltip: context.layout.keys ? '$askBarLabel  /' : askBarLabel,
@@ -159,7 +154,7 @@ class TeacherButton extends StatelessWidget {
 /// Voice while the panel beside the page is collapsed: a pill above the dock.
 class VoicePill extends StatelessWidget {
   const VoicePill({super.key, required this.study});
-  final StudyController study;
+  final TeacherHost study;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

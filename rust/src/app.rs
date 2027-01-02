@@ -107,7 +107,11 @@ fn system_ms() -> i64 {
 }
 
 pub(crate) fn check_series(series: &str) -> Result<()> {
-    if course::is_series_id(series) {
+    if series == course::PAPERS_DIR {
+        Err(invalid(
+            "a course cannot be called \"papers\": the app keeps paper conversations under that name",
+        ))
+    } else if course::is_series_id(series) {
         Ok(())
     } else {
         Err(invalid("invalid series id"))
@@ -344,6 +348,20 @@ impl Core {
 
     pub(crate) fn pinned(&self, series: &str) -> Option<Pin> {
         self.catalog.source(series)
+    }
+
+    /// The series of the courses installed here, in order.
+    pub(crate) fn installed_series(&self) -> Vec<String> {
+        let installs = std::fs::read_dir(self.data_root.join("local").join("installs"));
+        let mut out: Vec<String> = installs
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| e.file_name().into_string().ok())
+            .filter_map(|name| name.strip_suffix(".json").map(str::to_string))
+            .collect();
+        out.sort();
+        out
     }
 
     pub(crate) fn installed_pin(&self, series: &str) -> Option<Pin> {

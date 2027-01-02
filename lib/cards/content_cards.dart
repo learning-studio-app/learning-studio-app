@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
 import '../widgets/markdown/code_block.dart';
+import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
+import '../widgets/markdown/maths.dart';
 import '../widgets/teacher_line.dart';
 import 'card_frame.dart';
 import 'card_scope.dart';
@@ -55,7 +57,7 @@ Widget compareCard(CardScope scope, Map<String, Object?> data) => Builder(
           child: Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              data['${side}Title']! as String,
+              plainLabel(context, data['${side}Title']! as String),
               style: context.text.label,
             ),
           ),
@@ -102,9 +104,16 @@ Widget codeCard(CardScope scope, Map<String, Object?> data) => Builder(
           code: data['code']! as String,
           language: data['language'] as String? ?? '',
         ),
+        if (scope.paper != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Not run. Copy it to try it yourself.',
+            style: context.text.small,
+          ),
+        ],
         if (caption != null) ...[
           const SizedBox(height: 8),
-          Text(caption, style: context.text.small),
+          InlineText(caption, style: context.text.small),
         ],
       ],
     );

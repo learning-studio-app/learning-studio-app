@@ -4,6 +4,7 @@ import '../../app/context.dart';
 import 'code_block.dart';
 import 'data_table.dart';
 import 'inline.dart';
+import 'maths.dart';
 import 'parser.dart';
 
 class MarkdownView extends StatelessWidget {
@@ -25,12 +26,40 @@ class MarkdownView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = style ?? context.text.body;
-    final blocks = parseMarkdown(source);
+    final parsed = parseMaths(context, source);
+    final math = parsed.spans;
+    final blocks = parseMarkdown(parsed.text);
     final gap = base.fontSize! * .8;
     Widget pad(Widget child) => Padding(
       padding: EdgeInsets.symmetric(horizontal: inset),
       child: child,
     );
+    // A display formula has a row of its own, even within a paragraph.
+    Widget flow(String text, TextStyle style) {
+      Widget words(String s) =>
+          Text.rich(inlineSpan(context, s, style, math: math));
+      final rows = <Widget>[];
+      var last = 0;
+      void upTo(int end) {
+        final before = text.substring(last, end).trim();
+        if (before.isNotEmpty) rows.add(words(before));
+      }
+
+      for (final m in mathMark.allMatches(text)) {
+        final formula = markedMath(m[0]!, math);
+        if (formula == null || !formula.display || !formula.typeset) continue;
+        upTo(m.start);
+        rows.add(displayMath(formula, style));
+        last = m.end;
+      }
+      if (rows.isEmpty) return words(text);
+      upTo(text.length);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: rows,
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -38,30 +67,28 @@ class MarkdownView extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(top: i == 0 ? 0 : gap),
             child: switch (blocks[i]) {
-              MdParagraph(:final text) => pad(
-                Text.rich(inlineSpan(context, text, base)),
-              ),
+              MdParagraph(:final text) => pad(flow(text, base)),
               MdHeading(:final text, :final level) => pad(
                 Semantics(
                   header: true,
                   headingLevel: level + 1,
-                  child: Text.rich(
-                    inlineSpan(
-                      context,
-                      text,
-                      level <= 2
-                          ? context.text.heading
-                          : context.text.heading.copyWith(
-                              fontSize: base.fontSize,
-                            ),
-                    ),
+                  child: flow(
+                    text,
+                    level <= 2
+                        ? context.text.heading
+                        : context.text.heading.copyWith(
+                            fontSize: base.fontSize,
+                          ),
                   ),
                 ),
               ),
-              MdCode(:final code, :final language) =>
-                bleed
-                    ? CodeBlock(code: code, language: language, bleed: true)
-                    : pad(CodeBlock(code: code, language: language)),
+              MdCode(:final code, :final language) => () {
+                // A fence the core read differently keeps its own text.
+                final typed = unmarkMaths(code, math, (f) => f.source);
+                return bleed
+                    ? CodeBlock(code: typed, language: language, bleed: true)
+                    : pad(CodeBlock(code: typed, language: language));
+              }(),
               MdList(:final items, :final ordered, :final start) => pad(
                 Column(
                   children: [
@@ -69,7 +96,10 @@ class MarkdownView extends StatelessWidget {
                       Padding(
                         padding: EdgeInsets.only(top: n == 0 ? 0 : 4),
                         child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          // The mark stays with its line when a formula makes
+                          // that line tall.
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
                           children: [
                             SizedBox(
                               width:
@@ -81,11 +111,7 @@ class MarkdownView extends StatelessWidget {
                                 style: base,
                               ),
                             ),
-                            Expanded(
-                              child: Text.rich(
-                                inlineSpan(context, items[n], base),
-                              ),
-                            ),
+                            Expanded(child: flow(items[n], base)),
                           ],
                         ),
                       ),
@@ -94,8 +120,8 @@ class MarkdownView extends StatelessWidget {
               ),
               final MdTable table =>
                 bleed
-                    ? MdTableView(table: table, bleed: true)
-                    : pad(MdTableView(table: table)),
+                    ? MdTableView(table: table, math: math, bleed: true)
+                    : pad(MdTableView(table: table, math: math)),
             },
           ),
       ],

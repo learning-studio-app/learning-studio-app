@@ -33,6 +33,15 @@ pub struct Offered<'a> {
     pub figures: &'a [String],
 }
 
+/// The ids a paper's context pack listed (R29.16).
+#[derive(Debug, Default)]
+pub struct PaperOffered<'a> {
+    pub pages: &'a [u32],
+    pub pins: &'a [String],
+    pub sections: &'a [String],
+    pub concepts: &'a [String],
+}
+
 /// What a reply's block amounts to once checked.
 #[derive(Debug, Default, PartialEq)]
 pub struct Checked {
@@ -169,8 +178,45 @@ fn as_text(card: &Value) -> String {
     out.join("\n\n")
 }
 
+/// A card of a paper's reply. The lesson-only cards name nothing there, so they are none.
+fn paper_checked(card: &Value, offered: &PaperOffered) -> Option<Value> {
+    let name = s(card, "card")?;
+    let id = |key: &str, among: &[String]| {
+        let id = s(card, key)?;
+        among.iter().any(|a| a == id).then_some(id)
+    };
+    match name {
+        "PageLink" => {
+            let page = card["page"].as_u64()?;
+            let offered = offered.pages.iter().any(|p| u64::from(*p) == page);
+            offered.then(|| json!({ "card": name, "page": page }))
+        }
+        "Passage" => Some(json!({ "card": name, "pin_id": id("pin_id", offered.pins)? })),
+        "Section" => {
+            Some(json!({ "card": name, "section_id": id("section_id", offered.sections)? }))
+        }
+        "Concept" | "Steps" | "Compare" | "Code" => checked(
+            card,
+            &Offered {
+                concepts: offered.concepts,
+                ..Offered::default()
+            },
+        ),
+        _ => None,
+    }
+}
+
 /// R23.11: an unreadable block is dropped whole; a card that fails becomes its text or goes.
 pub fn check(block: &str, offered: &Offered) -> Checked {
+    check_with(block, &|card| checked(card, offered))
+}
+
+/// `check` for a reply beside a paper.
+pub fn check_paper(block: &str, offered: &PaperOffered) -> Checked {
+    check_with(block, &|card| paper_checked(card, offered))
+}
+
+fn check_with(block: &str, checked: &dyn Fn(&Value) -> Option<Value>) -> Checked {
     let mut out = Checked::default();
     let Ok(value) = serde_json::from_str::<Value>(block.trim()) else {
         return out;
@@ -191,7 +237,7 @@ pub fn check(block: &str, offered: &Offered) -> Checked {
             }
             continue;
         }
-        match checked(card, offered) {
+        match checked(card) {
             Some(card) if out.cards.contains(&card) => {}
             Some(card) if out.cards.len() < MAX_CARDS => out.cards.push(card),
             _ => text.push(as_text(card)),
@@ -223,6 +269,29 @@ pub(crate) fn figures(
         }
     }
     out
+}
+
+/// A card whose words the model wrote.
+pub(crate) fn written_card(card: &Value) -> Option<Card> {
+    let text = |key: &str| s(card, key).map(str::to_string);
+    Some(match s(card, "card")? {
+        "Steps" => Card::Steps {
+            title: text("title"),
+            items: strs(card, "items"),
+        },
+        "Compare" => Card::Compare {
+            left_title: s(&card["left"], "title")?.to_string(),
+            left: strs(&card["left"], "points"),
+            right_title: s(&card["right"], "title")?.to_string(),
+            right: strs(&card["right"], "points"),
+        },
+        "Code" => Card::Code {
+            language: text("language"),
+            code: text("text")?,
+            caption: text("caption"),
+        },
+        _ => return None,
+    })
 }
 
 /// Fills references from the lesson's records as they are now.
@@ -278,6 +347,7 @@ impl Resolver<'_> {
                     concept: concept_row(course, view.state, id),
                     relation: relation(engine::relation_of(course, Some(lecture), id)),
                     summary_md: concept.summary.clone(),
+                    state_words: None,
                 }
             }
             "Figure" => {
@@ -293,21 +363,7 @@ impl Resolver<'_> {
                     step_number,
                 }
             }
-            "Steps" => Card::Steps {
-                title: text("title"),
-                items: strs(card, "items"),
-            },
-            "Compare" => Card::Compare {
-                left_title: s(&card["left"], "title")?.to_string(),
-                left: strs(&card["left"], "points"),
-                right_title: s(&card["right"], "title")?.to_string(),
-                right: strs(&card["right"], "points"),
-            },
-            "Code" => Card::Code {
-                language: text("language"),
-                code: text("text")?,
-                caption: text("caption"),
-            },
+            "Steps" | "Compare" | "Code" => written_card(card)?,
             "Result" => Card::Result {
                 result: result?.clone(),
                 plan_updated: record["plan_updated"].as_bool(),

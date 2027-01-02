@@ -221,7 +221,7 @@ void main() {
     final h = await _list(tester);
     await h.tap('Jacobian matrix');
     Future<void> remove() async {
-      await tester.tap(find.byTooltip('More for this sentence'));
+      await tester.tap(find.bySemanticsLabel('More for this sentence'));
       await h.settle();
       await h.tap('Remove');
     }
@@ -243,14 +243,14 @@ void main() {
   testWidgets('erasing a topic asks, then leaves the page', (tester) async {
     final h = await _list(tester);
     await h.tap('Jacobian matrix');
-    await tester.tap(find.byTooltip('More for Jacobian matrix'));
+    await tester.tap(find.bySemanticsLabel('More for Jacobian matrix'));
     await h.settle();
     await h.tap('Erase this topic…');
     expect(find.textContaining('in Git'), findsOneWidget);
     await h.tap('Erase');
     expect(h.studio.knowledgeCalls, contains('eraseTopic $_jacobian'));
     expect(find.text('CALCULUS'), findsOneWidget);
-    expect(find.byTooltip('More for Jacobian matrix'), findsNothing);
+    expect(find.bySemanticsLabel('More for Jacobian matrix'), findsNothing);
   });
 
   testWidgets('editing: preview, discard and Done', (tester) async {
@@ -347,7 +347,7 @@ void main() {
     await h.tap('Jacobian matrix');
     expect(tester.takeException(), isNull);
     expect(
-      tester.getSize(find.byTooltip('More for this sentence')).height,
+      tester.getSize(find.bySemanticsLabel('More for this sentence')).height,
       greaterThanOrEqualTo(48),
     );
   });
@@ -388,7 +388,7 @@ void main() {
       ];
     final h = await pumpApp(tester, studio: studio);
     await h.tap('Refreshers · 1');
-    await tester.tap(find.byTooltip('More for Jacobian matrix'));
+    await tester.tap(find.bySemanticsLabel('More for Jacobian matrix'));
     await h.settle();
     await tester.tap(find.text('Open topic'));
     await h.settle();

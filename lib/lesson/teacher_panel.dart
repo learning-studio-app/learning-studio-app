@@ -15,8 +15,10 @@ import 'message_box.dart';
 import 'panel_thread.dart';
 import 'dock_state.dart';
 import 'reply_dock.dart';
+import 'teacher_host.dart';
 import 'transcript_page.dart';
 import 'turn_text.dart';
+import '../widgets/markdown/maths.dart';
 
 const panelName = 'Conversation with your teacher';
 
@@ -35,10 +37,7 @@ class TeacherPanel extends StatefulWidget {
 }
 
 class _TeacherPanelState extends State<TeacherPanel> {
-  double _drag = 0;
-
   StudyController get study => widget.study;
-  bool get _bottom => widget.place == PanelPlace.bottom;
 
   @override
   void initState() {
@@ -46,22 +45,105 @@ class _TeacherPanelState extends State<TeacherPanel> {
     study.unread = false;
   }
 
+  @override
+  Widget build(BuildContext context) {
+    study.unread = false;
+    final turns = study.turns;
+    final profile = turns.profile;
+    final model = turns.reading && profile != null;
+    return PanelFrame(
+      host: study,
+      place: widget.place,
+      full: study.panelFull,
+      onFull: study.setPanelFull,
+      onDismiss: study.closeAsk,
+      onClose: study.collapsePanel,
+      source: model ? sourceTag(profile.model, turns.hostClass) : fromCourse,
+      // Enlarged text leaves room for one thing: who answers.
+      shortSource: model && context.layout.largeText
+          ? providerName(profile.kind)
+          : null,
+      menu: _PanelMenu(study: study),
+      thread: PanelThread(study: study),
+      chips: _Chips(study: study),
+    );
+  }
+}
+
+/// The teacher panel's surface, header, thread, chips and message box, around
+/// a lesson or a paper (R29.12).
+class PanelFrame extends StatefulWidget {
+  const PanelFrame({
+    super.key,
+    required this.host,
+    required this.place,
+    required this.full,
+    required this.onFull,
+    required this.onDismiss,
+    required this.onClose,
+    required this.source,
+    this.shortSource,
+    required this.menu,
+    required this.thread,
+    required this.chips,
+    this.attached,
+  });
+
+  final TeacherHost host;
+  final PanelPlace place;
+
+  /// The bottom sheet takes the whole window.
+  final bool full;
+  final ValueChanged<bool> onFull;
+
+  /// The sheet was dragged down from half.
+  final VoidCallback onDismiss;
+  final VoidCallback onClose;
+
+  /// Who answers, and what is left of it where that would be cut.
+  final String source;
+  final String? shortSource;
+  final Widget menu;
+  final Widget thread;
+  final Widget chips;
+
+  /// In the message box, above its words.
+  final Widget? attached;
+
+  @override
+  State<PanelFrame> createState() => _PanelFrameState();
+}
+
+class _PanelFrameState extends State<PanelFrame> {
+  double _drag = 0;
+
+  bool get _bottom => widget.place == PanelPlace.bottom;
+
   void _endDrag() {
     final down = _drag > 40;
     final up = _drag < -40;
     _drag = 0;
-    if (up) study.setPanelFull(true);
+    if (up) widget.onFull(true);
     if (down) {
-      study.panelFull ? study.setPanelFull(false) : study.closeAsk();
+      widget.full ? widget.onFull(false) : widget.onDismiss();
     }
   }
 
+  Widget get _close => AppIconButton(
+    widget.place == PanelPlace.beside
+        ? Icons.keyboard_double_arrow_right
+        : Icons.close,
+    label: widget.place == PanelPlace.beside
+        ? 'Collapse the teacher panel'
+        : 'Close conversation',
+    shortcut: 'Esc',
+    onPressed: widget.onClose,
+  );
+
   @override
   Widget build(BuildContext context) {
-    study.unread = false;
     final c = context.colors;
     final beside = widget.place == PanelPlace.beside;
-    final full = study.panelFull;
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -70,9 +152,9 @@ class _TeacherPanelState extends State<TeacherPanel> {
       customSemanticsActions: _bottom
           ? {
               const CustomSemanticsAction(label: 'Half'): () =>
-                  study.setPanelFull(false),
+                  widget.onFull(false),
               const CustomSemanticsAction(label: 'Full'): () =>
-                  study.setPanelFull(true),
+                  widget.onFull(true),
             }
           : null,
       child: Material(
@@ -93,6 +175,9 @@ class _TeacherPanelState extends State<TeacherPanel> {
               builder: (context, room) {
                 // Under the keyboard there is room for the words and the box.
                 final slim = room.maxHeight < 260;
+                // Enlarged text on a phone: the words come before the chrome.
+                final tight =
+                    context.layout.compact && context.layout.largeText;
                 final header = Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -111,7 +196,7 @@ class _TeacherPanelState extends State<TeacherPanel> {
                           ),
                         ),
                       ),
-                    _Header(study: study, place: widget.place, full: full),
+                    _Header(widget, close: _close),
                     const Rule(),
                   ],
                 );
@@ -127,17 +212,26 @@ class _TeacherPanelState extends State<TeacherPanel> {
                         onVerticalDragEnd: _bottom ? (_) => _endDrag() : null,
                         child: header,
                       ),
-                    Expanded(child: PanelThread(study: study)),
+                    Expanded(child: widget.thread),
                     // On the same column as the box and the thread.
                     if (!slim)
                       Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 744),
-                          child: _Chips(study: study),
+                          child: MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: tight ? 1.4 : double.infinity,
+                            child: widget.chips,
+                          ),
                         ),
                       ),
                     Padding(
-                      padding: EdgeInsets.all(slim ? 4 : 12),
+                      padding: EdgeInsets.all(
+                        slim
+                            ? 4
+                            : tight
+                            ? 6
+                            : 12,
+                      ),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 720),
@@ -145,7 +239,8 @@ class _TeacherPanelState extends State<TeacherPanel> {
                             children: [
                               Expanded(
                                 child: MessageBox(
-                                  study: study,
+                                  study: widget.host,
+                                  attached: widget.attached,
                                   maxLines: slim
                                       ? 1
                                       : beside || _bottom
@@ -153,7 +248,7 @@ class _TeacherPanelState extends State<TeacherPanel> {
                                       : 2,
                                 ),
                               ),
-                              if (slim) _close(study, widget.place),
+                              if (slim) _close,
                             ],
                           ),
                         ),
@@ -169,15 +264,6 @@ class _TeacherPanelState extends State<TeacherPanel> {
     );
   }
 }
-
-Widget _close(StudyController study, PanelPlace place) => AppIconButton(
-  place == PanelPlace.beside ? Icons.keyboard_double_arrow_right : Icons.close,
-  label: place == PanelPlace.beside
-      ? 'Collapse the teacher panel'
-      : 'Close conversation',
-  shortcut: 'Esc',
-  onPressed: study.collapsePanel,
-);
 
 /// "llama3.2 · on this device"; where that would be cut, only the second
 /// part, which says where the words go. Each reply names its model anyway.
@@ -212,19 +298,12 @@ class _Source extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.study, required this.place, required this.full});
-  final StudyController study;
-  final PanelPlace place;
-  final bool full;
+  const _Header(this.frame, {required this.close});
+  final PanelFrame frame;
+  final Widget close;
 
   @override
   Widget build(BuildContext context) {
-    final turns = study.turns;
-    final profile = turns.profile;
-    final model = turns.reading && profile != null;
-    final source = model
-        ? sourceTag(profile.model, turns.hostClass)
-        : fromCourse;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Padding(
@@ -247,28 +326,22 @@ class _Header extends StatelessWidget {
                       Text('Teacher', style: context.text.button),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: _Source(
-                          source,
-                          // Enlarged text leaves room for one thing: who answers.
-                          short: model && context.layout.largeText
-                              ? providerName(profile.kind)
-                              : null,
-                        ),
+                        child: _Source(frame.source, short: frame.shortSource),
                       ),
                     ],
                   ),
                 ),
               ),
             ),
-            if (place == PanelPlace.bottom)
+            if (frame.place == PanelPlace.bottom)
               AppIconButton(
-                full ? Icons.expand_more : Icons.expand_less,
-                label: full ? 'Half' : 'Full',
+                frame.full ? Icons.expand_more : Icons.expand_less,
+                label: frame.full ? 'Half' : 'Full',
                 shortcut: 'Shift+Esc',
-                onPressed: () => study.setPanelFull(!full),
+                onPressed: () => frame.onFull(!frame.full),
               ),
-            _PanelMenu(study: study),
-            _close(study, place),
+            frame.menu,
+            close,
           ],
         ),
       ),
@@ -295,30 +368,39 @@ class _PanelMenu extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<void Function()>(
-    tooltip: 'Conversation menu',
-    icon: Icon(Icons.more_vert, color: context.colors.ink2),
-    onSelected: (action) => action(),
-    itemBuilder: (_) {
-      PopupMenuItem<void Function()> item(String label, void Function() run) =>
-          PopupMenuItem(value: run, child: Text(label));
-      return [
-        item(
-          'Lesson transcript',
-          () => openTranscript(
-            context,
-            seriesId: study.seriesId,
-            lectureId: study.lectureId,
-            study: study,
+  Widget build(BuildContext context) => TooltipVisibility(
+    visible: false,
+    child: PopupMenuButton<void Function()>(
+      tooltip: 'Conversation menu',
+      icon: Icon(
+        Icons.more_vert,
+        color: context.colors.ink2,
+        semanticLabel: 'Conversation menu',
+      ),
+      onSelected: (action) => action(),
+      itemBuilder: (_) {
+        PopupMenuItem<void Function()> item(
+          String label,
+          void Function() run,
+        ) => PopupMenuItem(value: run, child: Text(label));
+        return [
+          item(
+            'Lesson transcript',
+            () => openTranscript(
+              context,
+              seriesId: study.seriesId,
+              lectureId: study.lectureId,
+              study: study,
+            ),
           ),
-        ),
-        item("Clear this lesson's conversation", () => _clear(context)),
-        item('Your topics', () => TopicsScreen.open(context, study.seriesId)),
-        item('Teacher model', () => study.app.push(Screen.settings)),
-        if (study.app.services.speech.canSpeak)
-          item('Voice', () => study.app.push(Screen.settings)),
-      ];
-    },
+          item("Clear this lesson's conversation", () => _clear(context)),
+          item('Your topics', () => TopicsScreen.open(context, study.seriesId)),
+          item('Teacher model', () => study.app.push(Screen.settings)),
+          if (study.app.services.speech.canSpeak)
+            item('Voice', () => study.app.push(Screen.settings)),
+        ];
+      },
+    ),
   );
 }
 
@@ -394,7 +476,7 @@ class ReplyChip extends StatelessWidget {
           widthFactor: 1,
           heightFactor: 1,
           child: Text(
-            label,
+            plainLabel(context, label),
             style: context.text.label.copyWith(color: c.accent),
           ),
         ),

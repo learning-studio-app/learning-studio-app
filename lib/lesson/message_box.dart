@@ -1,11 +1,14 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
-import '../study/study_controller.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/teacher_line.dart';
+import 'teacher_host.dart';
 import 'voice_widgets.dart';
 
 const replyFieldKey = ValueKey('reply field');
@@ -14,13 +17,25 @@ const replyHint = 'Ask or reply…';
 
 const _limit = 4000;
 
-/// The one place the learner writes, or talks (UX §6.2). The draft belongs to
-/// the lesson, not the widget.
-class MessageBox extends StatefulWidget {
-  const MessageBox({super.key, required this.study, this.maxLines = 6});
+/// A key can arrive before the platform's text for the keys typed just before
+/// it: Enter waits this long for the words.
+const lateWords = Duration(milliseconds: 150);
 
-  final StudyController study;
+/// The one place the learner writes, or talks (UX §6.2). The draft belongs to
+/// the lesson or the paper, not the widget.
+class MessageBox extends StatefulWidget {
+  const MessageBox({
+    super.key,
+    required this.study,
+    this.maxLines = 6,
+    this.attached,
+  });
+
+  final TeacherHost study;
   final int maxLines;
+
+  /// What the message is about, above its words.
+  final Widget? attached;
 
   @override
   State<MessageBox> createState() => _MessageBoxState();
@@ -29,12 +44,21 @@ class MessageBox extends StatefulWidget {
 class _MessageBoxState extends State<MessageBox> {
   final _text = TextEditingController();
 
-  StudyController get study => widget.study;
+  TeacherHost get study => widget.study;
+
+  Timer? _entered;
+
+  /// Sends once the last words have come in; one send however often asked.
+  void _send() => _entered ??= Timer(lateWords, () {
+    _entered = null;
+    study.send();
+  });
 
   @override
   void initState() {
     super.initState();
     study.replyFocus.addListener(_focused);
+    study.app.composers.add(context);
   }
 
   void _focused() {
@@ -47,33 +71,35 @@ class _MessageBoxState extends State<MessageBox> {
   @override
   void dispose() {
     study.replyFocus.removeListener(_focused);
+    study.app.composers.remove(context);
+    _entered?.cancel();
     _text.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = study.askState;
-    if (_text.text != state.draft) {
+    final draft = study.draft;
+    if (_text.text != draft) {
       _text.value = TextEditingValue(
-        text: state.draft,
-        selection: TextSelection.collapsed(offset: state.draft.length),
+        text: draft,
+        selection: TextSelection.collapsed(offset: draft.length),
       );
     }
     final c = context.colors;
     final keys = context.layout.keys;
-    final canSend = state.draft.trim().isNotEmpty && !state.sending;
-    final speaking = study.turns.speaking;
+    final canSend = draft.trim().isNotEmpty && !study.sending;
+    final speaking = study.speaking;
     final voice = study.app.services.speech.canSpeak;
     final focused = study.replyFocus.hasFocus;
     final style = voiceStyle(context);
-    final time = state.mediaTimeS;
+    final tight = context.layout.compact && context.layout.largeText;
+    final time = study.mediaTimeS;
     return CallbackShortcuts(
       bindings: {
-        if (keys) const SingleActivator(LogicalKeyboardKey.enter): study.send,
-        const SingleActivator(LogicalKeyboardKey.enter, control: true):
-            study.send,
-        const SingleActivator(LogicalKeyboardKey.enter, meta: true): study.send,
+        if (keys) const SingleActivator(LogicalKeyboardKey.enter): _send,
+        const SingleActivator(LogicalKeyboardKey.enter, control: true): _send,
+        const SingleActivator(LogicalKeyboardKey.enter, meta: true): _send,
       },
       child: Semantics(
         container: true,
@@ -100,8 +126,7 @@ class _MessageBoxState extends State<MessageBox> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (voice)
-                  VoiceRow(study: study, wordsBelow: state.draft.isNotEmpty),
+                if (voice) VoiceRow(study: study, wordsBelow: draft.isNotEmpty),
                 // Keyed: the rows above come and go.
                 Row(
                   key: const ValueKey('box row'),
@@ -119,16 +144,21 @@ class _MessageBoxState extends State<MessageBox> {
                               'About the clip · ${timecode(time)}',
                               style: context.text.small,
                             ),
+                          // Always there, so that the field never moves.
+                          widget.attached ?? const SizedBox.shrink(),
                           _Heard(
+                            key: const ValueKey('field'),
                             study: study,
-                            show: voice && state.draft.isEmpty,
+                            show: voice && draft.isEmpty,
                             style: style,
                             builder: (heard) => TextField(
                               key: replyFieldKey,
                               controller: _text,
                               focusNode: study.replyFocus,
                               minLines: 1,
-                              maxLines: widget.maxLines,
+                              maxLines: tight
+                                  ? math.min(2, widget.maxLines)
+                                  : widget.maxLines,
                               maxLength: _limit,
                               autocorrect: false,
                               enableSuggestions: false,
@@ -144,8 +174,8 @@ class _MessageBoxState extends State<MessageBox> {
                                 border: InputBorder.none,
                                 enabledBorder: InputBorder.none,
                                 focusedBorder: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  vertical: 13,
+                                contentPadding: EdgeInsets.symmetric(
+                                  vertical: tight ? 4 : 13,
                                 ),
                                 constraints: const BoxConstraints(
                                   minHeight: 48,
@@ -156,13 +186,13 @@ class _MessageBoxState extends State<MessageBox> {
                                 counterText: '',
                               ),
                               onEditingComplete: () {},
-                              onSubmitted: (_) => study.send(),
+                              onSubmitted: (_) => _send(),
                               onChanged: study.setDraft,
                             ),
                           ),
-                          if (state.draft.length >= 3800)
+                          if (draft.length >= 3800)
                             Text(
-                              '${state.draft.length} of $_limit',
+                              '${draft.length} of $_limit',
                               textAlign: TextAlign.end,
                               style: context.text.small,
                             ),
@@ -176,7 +206,7 @@ class _MessageBoxState extends State<MessageBox> {
                           ? Icons.stop_rounded
                           : Icons.arrow_upward_rounded,
                       onPressed: speaking
-                          ? study.turns.stop
+                          ? study.stop
                           : canSend
                           ? study.send
                           : null,
@@ -195,13 +225,14 @@ class _MessageBoxState extends State<MessageBox> {
 /// The field, with what is being heard written in it while it is empty.
 class _Heard extends StatelessWidget {
   const _Heard({
+    super.key,
     required this.study,
     required this.show,
     required this.style,
     required this.builder,
   });
 
-  final StudyController study;
+  final TeacherHost study;
   final bool show;
   final TextStyle style;
   final Widget Function(bool heard) builder;

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
 import '../study/study_controller.dart';
+import '../widgets/markdown/maths.dart';
 import '../widgets/controls.dart';
 
 /// **Choose a concept** for a question the on-device check could not place: this
@@ -43,7 +44,10 @@ Future<void> chooseConcept(
                           onTap: () => Navigator.pop(context, r.conceptId),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(r.title, style: context.text.label),
+                            child: Text(
+                              plainLabel(context, r.title),
+                              style: context.text.label,
+                            ),
                           ),
                         ),
                   ],

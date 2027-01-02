@@ -6,6 +6,7 @@ import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
 import 'study_controller.dart';
+import '../widgets/markdown/maths.dart';
 
 class NoteCard extends StatelessWidget {
   const NoteCard({super.key, required this.study, required this.note});
@@ -17,13 +18,14 @@ class NoteCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (note.title.isNotEmpty) Text(note.title, style: context.text.button),
+        if (note.title.isNotEmpty)
+          Text(plainLabel(context, note.title), style: context.text.button),
         MarkdownView(note.bodyMd, style: context.text.bodySmall),
         Align(
           alignment: Alignment.centerRight,
           child: AppButton(
             'Edit',
-            semanticLabel: 'Edit note ${note.title}',
+            semanticLabel: plainLabel(context, 'Edit note ${note.title}'),
             kind: ButtonKind.mark,
             onPressed: () => study.openNote(note),
           ),
@@ -33,21 +35,54 @@ class NoteCard extends StatelessWidget {
   );
 }
 
-class NoteEditorOverlay extends StatefulWidget {
+class NoteEditorOverlay extends StatelessWidget {
   const NoteEditorOverlay({super.key, required this.study});
   final StudyController study;
 
   @override
-  State<NoteEditorOverlay> createState() => _NoteEditorOverlayState();
+  Widget build(BuildContext context) {
+    final note = study.editingNote;
+    return NoteEditor(
+      note: note,
+      onSave: study.saveNote,
+      onDelete: note == null ? null : () => study.deleteNote(note),
+      onClose: study.closeNote,
+    );
+  }
 }
 
-class _NoteEditorOverlayState extends State<NoteEditorOverlay> {
-  late final _title = TextEditingController(
-    text: widget.study.editingNote?.title ?? '',
-  );
-  late final _body = TextEditingController(
-    text: widget.study.editingNote?.bodyMd ?? '',
-  );
+/// The note editor over a lesson or a paper: a side sheet, or a bottom sheet
+/// on a phone.
+class NoteEditor extends StatefulWidget {
+  const NoteEditor({
+    super.key,
+    required this.note,
+    this.about,
+    required this.onSave,
+    required this.onDelete,
+    required this.onClose,
+    this.onGoTo,
+  });
+
+  /// For a note on a paper: shows the place, with the words as they are.
+  final void Function(String title, String body)? onGoTo;
+
+  /// The note being changed; null for a new one.
+  final NoteView? note;
+
+  /// What the note is on, over its words.
+  final Widget? about;
+  final void Function(String title, String body) onSave;
+  final VoidCallback? onDelete;
+  final VoidCallback onClose;
+
+  @override
+  State<NoteEditor> createState() => _NoteEditorState();
+}
+
+class _NoteEditorState extends State<NoteEditor> {
+  late final _title = TextEditingController(text: widget.note?.title ?? '');
+  late final _body = TextEditingController(text: widget.note?.bodyMd ?? '');
 
   @override
   void dispose() {
@@ -58,15 +93,14 @@ class _NoteEditorOverlayState extends State<NoteEditorOverlay> {
 
   void _save() {
     if (_body.text.trim().isEmpty) return;
-    widget.study.saveNote(_title.text.trim(), _body.text);
+    widget.onSave(_title.text.trim(), _body.text);
   }
 
   @override
   Widget build(BuildContext context) {
-    final study = widget.study;
     final c = context.colors;
     final layout = context.layout;
-    final note = study.editingNote;
+    final note = widget.note;
     final panel = CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.enter, control: true): _save,
@@ -94,10 +128,11 @@ class _NoteEditorOverlayState extends State<NoteEditorOverlay> {
                     AppIconButton(
                       Icons.close,
                       label: 'Close note',
-                      onPressed: study.closeNote,
+                      onPressed: widget.onClose,
                     ),
                   ],
                 ),
+                ?widget.about,
                 TextField(
                   controller: _title,
                   maxLength: 200,
@@ -130,11 +165,17 @@ class _NoteEditorOverlayState extends State<NoteEditorOverlay> {
                       kind: ButtonKind.mark,
                       onPressed: _body.text.trim().isEmpty ? null : _save,
                     ),
-                    if (note != null)
+                    if (widget.onGoTo case final go?)
+                      AppButton(
+                        'Go to page',
+                        kind: ButtonKind.outlined,
+                        onPressed: () => go(_title.text.trim(), _body.text),
+                      ),
+                    if (widget.onDelete != null)
                       AppButton(
                         'Delete',
                         kind: ButtonKind.danger,
-                        onPressed: () => study.deleteNote(note),
+                        onPressed: widget.onDelete,
                       ),
                   ],
                 ),
@@ -150,7 +191,7 @@ class _NoteEditorOverlayState extends State<NoteEditorOverlay> {
         children: [
           Positioned.fill(
             child: GestureDetector(
-              onTap: study.closeNote,
+              onTap: widget.onClose,
               excludeFromSemantics: true,
               child: const ColoredBox(color: Color(0x66000000)),
             ),

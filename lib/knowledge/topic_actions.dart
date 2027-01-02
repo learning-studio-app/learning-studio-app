@@ -305,6 +305,7 @@ Future<bool> removeSentence(
   final messenger = app.messengerKey.currentState?..clearSnackBars();
   bar = messenger?.showSnackBar(
     SnackBar(
+      margin: app.toastMargin,
       duration: const Duration(seconds: 5),
       content: const Text('Removed.'),
       action: SnackBarAction(

@@ -183,10 +183,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PaperInput dco_decode_box_autoadd_paper_input(dynamic raw);
 
   @protected
+  PaperPassage dco_decode_box_autoadd_paper_passage(dynamic raw);
+
+  @protected
   PaperProblem dco_decode_box_autoadd_paper_problem(dynamic raw);
 
   @protected
   PaperRef dco_decode_box_autoadd_paper_ref(dynamic raw);
+
+  @protected
+  PaperTurnRequest dco_decode_box_autoadd_paper_turn_request(dynamic raw);
 
   @protected
   PredictionView dco_decode_box_autoadd_prediction_view(dynamic raw);
@@ -444,6 +450,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<LibraryCourse> dco_decode_list_library_course(dynamic raw);
 
   @protected
+  List<MathSpan> dco_decode_list_math_span(dynamic raw);
+
+  @protected
   List<ModelInfo> dco_decode_list_model_info(dynamic raw);
 
   @protected
@@ -475,6 +484,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PageRect> dco_decode_list_page_rect(dynamic raw);
+
+  @protected
+  List<PaperNeed> dco_decode_list_paper_need(dynamic raw);
 
   @protected
   List<PaperPin> dco_decode_list_paper_pin(dynamic raw);
@@ -528,6 +540,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SyncRepository> dco_decode_list_sync_repository(dynamic raw);
 
   @protected
+  List<TextBlock> dco_decode_list_text_block(dynamic raw);
+
+  @protected
   List<ThreadMessage> dco_decode_list_thread_message(dynamic raw);
 
   @protected
@@ -541,6 +556,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<UpcomingDue> dco_decode_list_upcoming_due(dynamic raw);
+
+  @protected
+  MathSpan dco_decode_math_span(dynamic raw);
+
+  @protected
+  MathText dco_decode_math_text(dynamic raw);
 
   @protected
   MediaView dco_decode_media_view(dynamic raw);
@@ -663,6 +684,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PageSentence? dco_decode_opt_box_autoadd_page_sentence(dynamic raw);
 
   @protected
+  PaperPassage? dco_decode_opt_box_autoadd_paper_passage(dynamic raw);
+
+  @protected
   PaperProblem? dco_decode_opt_box_autoadd_paper_problem(dynamic raw);
 
   @protected
@@ -756,7 +780,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PaperAddEvent dco_decode_paper_add_event(dynamic raw);
 
   @protected
+  PaperBrief dco_decode_paper_brief(dynamic raw);
+
+  @protected
+  PaperFocus dco_decode_paper_focus(dynamic raw);
+
+  @protected
   PaperInput dco_decode_paper_input(dynamic raw);
+
+  @protected
+  PaperNeed dco_decode_paper_need(dynamic raw);
+
+  @protected
+  PaperNeeds dco_decode_paper_needs(dynamic raw);
+
+  @protected
+  PaperPassage dco_decode_paper_passage(dynamic raw);
 
   @protected
   PaperPin dco_decode_paper_pin(dynamic raw);
@@ -774,7 +813,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PaperSection dco_decode_paper_section(dynamic raw);
 
   @protected
+  PaperSent dco_decode_paper_sent(dynamic raw);
+
+  @protected
   PaperSummary dco_decode_paper_summary(dynamic raw);
+
+  @protected
+  PaperTurnRequest dco_decode_paper_turn_request(dynamic raw);
 
   @protected
   PaperUse dco_decode_paper_use(dynamic raw);
@@ -931,6 +976,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TeacherSharing dco_decode_teacher_sharing(dynamic raw);
+
+  @protected
+  TextBlock dco_decode_text_block(dynamic raw);
 
   @protected
   ThemeChoice dco_decode_theme_choice(dynamic raw);
@@ -1167,12 +1215,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PaperInput sse_decode_box_autoadd_paper_input(SseDeserializer deserializer);
 
   @protected
+  PaperPassage sse_decode_box_autoadd_paper_passage(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PaperProblem sse_decode_box_autoadd_paper_problem(
     SseDeserializer deserializer,
   );
 
   @protected
   PaperRef sse_decode_box_autoadd_paper_ref(SseDeserializer deserializer);
+
+  @protected
+  PaperTurnRequest sse_decode_box_autoadd_paper_turn_request(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PredictionView sse_decode_box_autoadd_prediction_view(
@@ -1452,6 +1510,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<MathSpan> sse_decode_list_math_span(SseDeserializer deserializer);
+
+  @protected
   List<ModelInfo> sse_decode_list_model_info(SseDeserializer deserializer);
 
   @protected
@@ -1491,6 +1552,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PageRect> sse_decode_list_page_rect(SseDeserializer deserializer);
+
+  @protected
+  List<PaperNeed> sse_decode_list_paper_need(SseDeserializer deserializer);
 
   @protected
   List<PaperPin> sse_decode_list_paper_pin(SseDeserializer deserializer);
@@ -1562,6 +1626,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<TextBlock> sse_decode_list_text_block(SseDeserializer deserializer);
+
+  @protected
   List<ThreadMessage> sse_decode_list_thread_message(
     SseDeserializer deserializer,
   );
@@ -1581,6 +1648,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<UpcomingDue> sse_decode_list_upcoming_due(SseDeserializer deserializer);
+
+  @protected
+  MathSpan sse_decode_math_span(SseDeserializer deserializer);
+
+  @protected
+  MathText sse_decode_math_text(SseDeserializer deserializer);
 
   @protected
   MediaView sse_decode_media_view(SseDeserializer deserializer);
@@ -1733,6 +1806,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PaperPassage? sse_decode_opt_box_autoadd_paper_passage(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PaperProblem? sse_decode_opt_box_autoadd_paper_problem(
     SseDeserializer deserializer,
   );
@@ -1852,7 +1930,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PaperAddEvent sse_decode_paper_add_event(SseDeserializer deserializer);
 
   @protected
+  PaperBrief sse_decode_paper_brief(SseDeserializer deserializer);
+
+  @protected
+  PaperFocus sse_decode_paper_focus(SseDeserializer deserializer);
+
+  @protected
   PaperInput sse_decode_paper_input(SseDeserializer deserializer);
+
+  @protected
+  PaperNeed sse_decode_paper_need(SseDeserializer deserializer);
+
+  @protected
+  PaperNeeds sse_decode_paper_needs(SseDeserializer deserializer);
+
+  @protected
+  PaperPassage sse_decode_paper_passage(SseDeserializer deserializer);
 
   @protected
   PaperPin sse_decode_paper_pin(SseDeserializer deserializer);
@@ -1870,7 +1963,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PaperSection sse_decode_paper_section(SseDeserializer deserializer);
 
   @protected
+  PaperSent sse_decode_paper_sent(SseDeserializer deserializer);
+
+  @protected
   PaperSummary sse_decode_paper_summary(SseDeserializer deserializer);
+
+  @protected
+  PaperTurnRequest sse_decode_paper_turn_request(SseDeserializer deserializer);
 
   @protected
   PaperUse sse_decode_paper_use(SseDeserializer deserializer);
@@ -2027,6 +2126,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TeacherSharing sse_decode_teacher_sharing(SseDeserializer deserializer);
+
+  @protected
+  TextBlock sse_decode_text_block(SseDeserializer deserializer);
 
   @protected
   ThemeChoice sse_decode_theme_choice(SseDeserializer deserializer);
@@ -2335,6 +2437,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_paper_passage(
+    PaperPassage self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_paper_problem(
     PaperProblem self,
     SseSerializer serializer,
@@ -2343,6 +2451,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_paper_ref(
     PaperRef self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_paper_turn_request(
+    PaperTurnRequest self,
     SseSerializer serializer,
   );
 
@@ -2707,6 +2821,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_math_span(List<MathSpan> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_model_info(
     List<ModelInfo> self,
     SseSerializer serializer,
@@ -2762,6 +2879,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_page_rect(List<PageRect> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_paper_need(
+    List<PaperNeed> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_paper_pin(List<PaperPin> self, SseSerializer serializer);
@@ -2857,6 +2980,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_text_block(
+    List<TextBlock> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_thread_message(
     List<ThreadMessage> self,
     SseSerializer serializer,
@@ -2885,6 +3014,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<UpcomingDue> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_math_span(MathSpan self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_math_text(MathText self, SseSerializer serializer);
 
   @protected
   void sse_encode_media_view(MediaView self, SseSerializer serializer);
@@ -3073,6 +3208,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_paper_passage(
+    PaperPassage? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_paper_problem(
     PaperProblem? self,
     SseSerializer serializer,
@@ -3223,7 +3364,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_paper_add_event(PaperAddEvent self, SseSerializer serializer);
 
   @protected
+  void sse_encode_paper_brief(PaperBrief self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_paper_focus(PaperFocus self, SseSerializer serializer);
+
+  @protected
   void sse_encode_paper_input(PaperInput self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_paper_need(PaperNeed self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_paper_needs(PaperNeeds self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_paper_passage(PaperPassage self, SseSerializer serializer);
 
   @protected
   void sse_encode_paper_pin(PaperPin self, SseSerializer serializer);
@@ -3244,7 +3400,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_paper_section(PaperSection self, SseSerializer serializer);
 
   @protected
+  void sse_encode_paper_sent(PaperSent self, SseSerializer serializer);
+
+  @protected
   void sse_encode_paper_summary(PaperSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_paper_turn_request(
+    PaperTurnRequest self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_paper_use(PaperUse self, SseSerializer serializer);
@@ -3434,6 +3599,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     TeacherSharing self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_text_block(TextBlock self, SseSerializer serializer);
 
   @protected
   void sse_encode_theme_choice(ThemeChoice self, SseSerializer serializer);

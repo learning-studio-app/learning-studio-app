@@ -73,6 +73,13 @@ class _AppShellState extends State<AppShell> {
 
   /// Closes the topmost overlay before leaving a screen.
   bool _closeOverlay() {
+    // A paper's sheet closes before the paper is left.
+    if (_app.route.screen == Screen.paper) {
+      final chat = _app.paper?.chat;
+      if (chat == null || !chat.askOpen) return false;
+      chat.close();
+      return true;
+    }
     final study = _app.study;
     if (_app.route.screen != Screen.study || study == null) return false;
     if (study.askOpen) {

@@ -1,11 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
+import '../knowledge/note_places.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
+import '../widgets/loader.dart';
 import 'details.dart';
 import 'menu.dart';
+import 'paper_chat.dart';
 import 'paper_controller.dart';
+import 'paper_notes.dart';
+import '../widgets/markdown/maths.dart';
 
 /// Contents: Sections, Pinned and Details. A left sheet 320 wide, the whole
 /// screen on a phone. [details] opens it at Details.
@@ -73,12 +78,76 @@ class _ContentsState extends State<_Contents> {
     paper.goToPage(page);
   }
 
+  /// Closes the sheet, then does [then] over the reader.
+  void _leave(void Function(BuildContext context) then) {
+    final navigator = Navigator.of(context)..pop();
+    then(navigator.context);
+  }
+
+  Widget _note(NoteView note) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: Tappable(
+          onTap: () =>
+              _leave((context) => showPaperNote(context, paper, note: note)),
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  noteName(note),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.bodySmall,
+                ),
+                Text('p. ${note.page}', style: context.text.meta),
+              ],
+            ),
+          ),
+        ),
+      ),
+      PaperMenu(
+        label: 'Note actions',
+        icon: Icons.more_horiz,
+        entries: [
+          (
+            'Edit',
+            () =>
+                _leave((context) => showPaperNote(context, paper, note: note)),
+          ),
+          ('Delete', () => _leave((_) => deletePaperNote(paper, note))),
+        ],
+      ),
+    ],
+  );
+
   Future<void> _remove() async {
     final app = paper.app;
     final navigator = Navigator.of(context);
     if (!await removePaper(context, app, paper.paperId)) return;
     navigator.pop();
     app.back();
+  }
+
+  Future<void> _clear() async {
+    final app = paper.app;
+    final navigator = Navigator.of(context);
+    final yes = await confirm(
+      context,
+      message:
+          'Clear the conversation for this paper? Your pins and notes are not '
+          'affected.',
+      action: 'Clear',
+    );
+    if (!yes) return;
+    final done = await app.mutate(
+      () => app.studio.clearPaperThread(paperId: paper.paperId),
+      'The conversation could not be cleared.',
+    );
+    if (done && mounted) navigator.pop();
   }
 
   Widget _heading(String text) => Padding(
@@ -107,7 +176,7 @@ class _ContentsState extends State<_Contents> {
           Expanded(
             child: Text(
               [
-                sectionLabel(section),
+                plainLabel(context, sectionLabel(section)),
                 if (section.page != null) 'p. ${section.page}',
               ].join(' · '),
               style: context.text.label,
@@ -155,7 +224,34 @@ class _ContentsState extends State<_Contents> {
       PaperMenu(
         label: 'Pin actions',
         icon: Icons.more_horiz,
-        entries: [('Remove pin', () => paper.removePin(pin.pinId))],
+        entries: [
+          (
+            'Ask about this',
+            () => _leave((_) {
+              paper.goToPage(pin.page);
+              paper.chat.about(
+                Attached(
+                  page: pin.page,
+                  text: pin.quote,
+                  rects: pin.rects,
+                  pinId: pin.pinId,
+                ),
+              );
+            }),
+          ),
+          (
+            'Add note',
+            () => _leave(
+              (context) => showPaperNote(
+                context,
+                paper,
+                page: pin.page,
+                quote: pin.quote,
+              ),
+            ),
+          ),
+          ('Remove pin', () => paper.removePin(pin.pinId)),
+        ],
       ),
     ],
   );
@@ -170,7 +266,7 @@ class _ContentsState extends State<_Contents> {
         explicitChildNodes: true,
         label: 'Contents',
         child: ListenableBuilder(
-          listenable: paper,
+          listenable: Listenable.merge([paper, paper.app]),
           builder: (context, _) {
             final view = paper.view;
             return SingleChildScrollView(
@@ -201,6 +297,26 @@ class _ContentsState extends State<_Contents> {
                   if (view.pins.isEmpty)
                     _empty('Select a passage and choose Pin to keep it here.'),
                   for (final pin in view.pins) _pin(pin),
+                  Loader<List<NoteView>>(
+                    id: 'notes:${paper.paperId}',
+                    version: paper.app.version,
+                    load: () =>
+                        paper.app.studio.paperNotes(paperId: paper.paperId),
+                    builder: (context, notes) {
+                      final kept = [
+                        for (final n in notes)
+                          if (!paper.app.deletingNotes.contains(n.noteId)) n,
+                      ];
+                      if (kept.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _heading('Notes'),
+                          for (final note in kept) _note(note),
+                        ],
+                      );
+                    },
+                  ),
                   KeyedSubtree(key: _details, child: _heading('Details')),
                   PaperDetails(
                     view: view,
@@ -210,6 +326,15 @@ class _ContentsState extends State<_Contents> {
                       await paper.removePdf();
                     },
                     onRemovePaper: _remove,
+                  ),
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: AppButton(
+                      "Clear this paper's conversation",
+                      kind: ButtonKind.outlined,
+                      onPressed: _clear,
+                    ),
                   ),
                 ],
               ),

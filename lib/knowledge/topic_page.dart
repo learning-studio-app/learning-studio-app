@@ -12,6 +12,7 @@ import '../widgets/loader.dart';
 import '../widgets/markdown/inline.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/marks.dart';
+import '../widgets/markdown/maths.dart';
 import 'note_places.dart';
 import 'page.dart';
 import 'refresher_run.dart';
@@ -298,25 +299,32 @@ class _TopicViewState extends State<TopicView> {
               semanticLabel: 'Edit the page',
               onPressed: () => _edit(page),
             ),
-            PopupMenuButton<String>(
-              tooltip: 'More for $title',
-              icon: Icon(Icons.more_vert, color: context.colors.ink2),
-              onSelected: (choice) => _menu(choice, page),
-              itemBuilder: (context) => [
-                const PopupMenuItem(
-                  value: 'delete',
-                  child: Text('Delete this page'),
+            TooltipVisibility(
+              visible: false,
+              child: PopupMenuButton<String>(
+                tooltip: 'More for $title',
+                icon: Icon(
+                  Icons.more_vert,
+                  color: context.colors.ink2,
+                  semanticLabel: 'More for $title',
                 ),
-                if (!_about)
+                onSelected: (choice) => _menu(choice, page),
+                itemBuilder: (context) => [
                   const PopupMenuItem(
-                    value: 'erase',
-                    child: Text('Erase this topic…'),
+                    value: 'delete',
+                    child: Text('Delete this page'),
                   ),
-                const PopupMenuItem(
-                  value: 'copy',
-                  child: Text('Copy as Markdown'),
-                ),
-              ],
+                  if (!_about)
+                    const PopupMenuItem(
+                      value: 'erase',
+                      child: Text('Erase this topic…'),
+                    ),
+                  const PopupMenuItem(
+                    value: 'copy',
+                    child: Text('Copy as Markdown'),
+                  ),
+                ],
+              ),
             ),
           ], _content(context, page));
         },
@@ -339,7 +347,10 @@ class _TopicViewState extends State<TopicView> {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text(title, style: context.text.heading),
+                    child: Text(
+                      plainLabel(context, title),
+                      style: context.text.heading,
+                    ),
                   ),
                 ),
                 ...buttons,
@@ -431,7 +442,7 @@ class _TopicViewState extends State<TopicView> {
               children: [
                 for (final reason in page.why) ...[
                   const SizedBox(height: 8),
-                  Text(reason.text, style: text.label),
+                  InlineText(reason.text, style: text.label),
                   for (final e in reason.evidence) EvidenceRow(e),
                 ],
               ],
@@ -453,10 +464,17 @@ class _TopicViewState extends State<TopicView> {
       ],
       for (final block in page.blocks) ..._block(context, page, block),
       if (page.myNotes.isNotEmpty) ...[
-        const SectionTitle('Notes from lessons', top: 16),
+        SectionTitle(
+          page.myNotes.any((n) => n.paperId != null)
+              ? 'Your notes'
+              : 'Notes from lessons',
+          top: 16,
+        ),
         for (final note in page.myNotes)
           Tappable(
-            onTap: note.lectureId == null
+            onTap: note.paperId != null
+                ? () => _openPaper(note.paperId!, note.page, note.noteId)
+                : note.lectureId == null
                 ? null
                 : () => _openNote(note.lectureId!, note.segmentId),
             child: Padding(
@@ -464,6 +482,7 @@ class _TopicViewState extends State<TopicView> {
               child: Text(
                 [
                   '› ${noteName(note)} · ${date(note.updatedAt)}',
+                  if (note.paperId != null) 'p. ${note.page}',
                   if (note.placeLost) placeNotFound,
                 ].join(' · '),
                 style: text.label,
@@ -521,10 +540,21 @@ class _TopicViewState extends State<TopicView> {
     openNotePlace(app, lectureId, segmentId);
   }
 
-  void _openHighlight(TopicHighlight mark) {
+  void _openHighlight(TopicHighlight mark) =>
+      _openPaper(mark.paperId, mark.page);
+
+  void _openPaper(String paperId, int? page, [String? noteId]) {
     final app = AppScope.of(context);
     Navigator.of(context).popUntil((route) => route.isFirst);
-    unawaited(app.openPaper(mark.paperId, page: mark.page));
+    unawaited(
+      app.openPaper(
+        paperId,
+        page: page,
+        note: noteId == null
+            ? null
+            : (notes) => notes.where((n) => n.noteId == noteId).firstOrNull,
+      ),
+    );
   }
 
   void _toggle(int number) => setState(
@@ -646,22 +676,30 @@ class _SentenceState extends State<_Sentence> {
           ),
           SizedBox.square(
             dimension: 48,
-            child: PopupMenuButton<VoidCallback>(
-              key: _menu,
-              tooltip: 'More for this sentence',
-              icon: Icon(Icons.more_vert, size: 20, color: c.ink2),
-              onSelected: (action) => action(),
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: widget.onRemove,
-                  child: const Text('Remove'),
+            child: TooltipVisibility(
+              visible: false,
+              child: PopupMenuButton<VoidCallback>(
+                key: _menu,
+                tooltip: 'More for this sentence',
+                icon: Icon(
+                  Icons.more_vert,
+                  size: 20,
+                  color: c.ink2,
+                  semanticLabel: 'More for this sentence',
                 ),
-                if (widget.onNotRight case final notRight?)
+                onSelected: (action) => action(),
+                itemBuilder: (context) => [
                   PopupMenuItem(
-                    value: notRight,
-                    child: const Text("That's not right"),
+                    value: widget.onRemove,
+                    child: const Text('Remove'),
                   ),
-              ],
+                  if (widget.onNotRight case final notRight?)
+                    PopupMenuItem(
+                      value: notRight,
+                      child: const Text("That's not right"),
+                    ),
+                ],
+              ),
             ),
           ),
         ],

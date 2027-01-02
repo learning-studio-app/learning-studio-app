@@ -11,6 +11,7 @@ import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/track_slider.dart';
+import '../widgets/markdown/maths.dart';
 import 'study_controller.dart';
 
 bool _unavailable(StudyController study, MediaView media) =>
@@ -278,7 +279,12 @@ class ChapterList extends StatelessWidget {
                   width: 56,
                   child: Text(timecode(chapter.tS), style: context.text.meta),
                 ),
-                Expanded(child: Text(chapter.title, style: context.text.label)),
+                Expanded(
+                  child: Text(
+                    plainLabel(context, chapter.title),
+                    style: context.text.label,
+                  ),
+                ),
               ],
             ),
           ),
@@ -353,7 +359,7 @@ class ClipBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(media.title, style: context.text.heading),
+          Text(plainLabel(context, media.title), style: context.text.heading),
           const SizedBox(height: 4),
           Text(clip.credit, style: context.text.label),
           const SizedBox(height: 4),

@@ -9,6 +9,7 @@ import '../widgets/markdown/markdown_view.dart';
 import '../widgets/teacher_line.dart';
 import 'ask_text.dart';
 import 'turn_text.dart';
+import '../widgets/markdown/maths.dart';
 
 const clearQuestion =
     'Clear the conversation for this lesson? Your questions, reviews and '
@@ -198,7 +199,10 @@ class _TranscriptPageState extends State<TranscriptPage> {
   }
 
   Widget _section(BuildContext context, _Group group) {
-    final heading = Text(group.title, style: context.text.heading);
+    final heading = Text(
+      plainLabel(context, group.title),
+      style: context.text.heading,
+    );
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 680),
@@ -247,7 +251,9 @@ class _TranscriptPageState extends State<TranscriptPage> {
         container: true,
         explicitChildNodes: true,
         label: 'You',
-        child: OwnBlock(child: Text(m.textMd, style: voiceStyle(context))),
+        child: OwnBlock(
+          child: InlineText(m.textMd, style: voiceStyle(context)),
+        ),
       );
     }
     final result = m.askResult;
@@ -276,12 +282,15 @@ class _TranscriptPageState extends State<TranscriptPage> {
           MarkdownView(text, style: voiceStyle(context)),
           if (m.check != null)
             Text(
-              'Check from the lesson: ${m.check!.prompt}',
+              plainLabel(context, 'Check from the lesson: ${m.check!.prompt}'),
               style: context.text.small,
             ),
           if (m.stepLink != null)
             Text(
-              'Step ${m.stepLink!.number} · ${m.stepLink!.title}',
+              plainLabel(
+                context,
+                'Step ${m.stepLink!.number} · ${m.stepLink!.title}',
+              ),
               style: context.text.small,
             ),
           if (m.stopped) Text('stopped', style: context.text.small),

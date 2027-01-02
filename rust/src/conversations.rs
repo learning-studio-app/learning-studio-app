@@ -107,11 +107,12 @@ fn page_of(record: &Value) -> &str {
         .unwrap_or_default()
 }
 
-/// The questions a model has replied to.
+/// The questions a model has replied to, or the course in its place (R29.22a).
 fn answered(records: &[Value]) -> HashSet<&str> {
     records
         .iter()
-        .filter(|m| s(m, "source") == Some("model") && !flag(m, "interrupted"))
+        .filter(|m| s(m, "source") == Some("model") || flag(m, "open_check"))
+        .filter(|m| !flag(m, "interrupted"))
         .filter_map(|m| s(m, "question_id"))
         .collect()
 }
@@ -323,10 +324,9 @@ fn result_from_json(v: &Value) -> Option<AskResult> {
     })
 }
 
-/// A record as it reads now: `chosen` is the concept picked under its `LostMe` card.
-pub(crate) fn view(record: &Value, resolve: &Resolver, chosen: Option<&str>) -> ThreadMessage {
-    let lecture = resolve.view.lecture;
-    let quizzes = &resolve.view.progress()["quizzes"];
+/// What a message says of itself, in a lesson or beside a paper. The facts that come from
+/// course and learner records are left for the caller.
+pub(crate) fn bare_view(record: &Value) -> ThreadMessage {
     let role = match s(record, "role") {
         Some("learner") => MessageRole::Learner,
         _ => MessageRole::Teacher,
@@ -353,26 +353,11 @@ pub(crate) fn view(record: &Value, resolve: &Resolver, chosen: Option<&str>) -> 
             cost_usd: f(usage, "cost_usd"),
             read_pages: flag(record, "read_pages"),
         });
-    let step_link = s(record, "step_link").and_then(|id| {
-        Some(StepLink {
-            segment_id: id.to_string(),
-            number: lecture.segment_number(id)?,
-            title: lecture.segment(id)?.title.clone(),
-        })
-    });
-    let ask_result = record.get("ask_result").and_then(result_from_json);
-    let mut refs: Vec<Value> = Vec::new();
-    if role == MessageRole::Teacher {
-        if ask_result.is_some() {
-            refs.push(json!({ "card": "Result" }));
-        }
-        refs.extend(list(record, "cards").iter().cloned());
-    }
-    let cards = refs
-        .iter()
-        .filter_map(|c| resolve.card(c, ask_result.as_ref(), record, chosen))
-        .collect();
     ThreadMessage {
+        page: record["page"].as_u64().and_then(|p| u32::try_from(p).ok()),
+        pin_id: s(record, "pin_id").map(str::to_string),
+        quote: s(record, "quote").map(str::to_string),
+        practice: flag(record, "practice"),
         msg_id: string(record, "msg_id"),
         at: string(record, "ts"),
         page_id: page_of(record).to_string(),
@@ -383,20 +368,51 @@ pub(crate) fn view(record: &Value, resolve: &Resolver, chosen: Option<&str>) -> 
         } else {
             string(record, "text_md")
         },
-        ask_result,
+        ask_result: None,
         plan_updated: record["plan_updated"].as_bool(),
-        check: s(record, "check")
-            .and_then(|id| lecture.quiz(id))
-            .filter(|q| !q.key.numeric)
-            .map(|q| crate::views::quiz_view(&q.quiz_id, None, &q.key, &quizzes[&q.quiz_id])),
-        step_link,
+        check: None,
+        step_link: None,
         model,
         stopped: flag(record, "stopped"),
         retry_question_id: None,
-        cards,
+        cards: Vec::new(),
         why_concept_id: s(record, "why_concept_id").map(str::to_string),
         suggestions: strs(record, "suggestions"),
     }
+}
+
+/// A lesson's record as it reads now: `chosen` is the concept picked under its `LostMe` card.
+pub(crate) fn view(record: &Value, resolve: &Resolver, chosen: Option<&str>) -> ThreadMessage {
+    let lecture = resolve.view.lecture;
+    let quizzes = &resolve.view.progress()["quizzes"];
+    let mut out = bare_view(record);
+    let step_link = s(record, "step_link").and_then(|id| {
+        Some(StepLink {
+            segment_id: id.to_string(),
+            number: lecture.segment_number(id)?,
+            title: lecture.segment(id)?.title.clone(),
+        })
+    });
+    let ask_result = record.get("ask_result").and_then(result_from_json);
+    let mut refs: Vec<Value> = Vec::new();
+    if out.role == MessageRole::Teacher {
+        if ask_result.is_some() {
+            refs.push(json!({ "card": "Result" }));
+        }
+        refs.extend(list(record, "cards").iter().cloned());
+    }
+    let cards = refs
+        .iter()
+        .filter_map(|c| resolve.card(c, ask_result.as_ref(), record, chosen))
+        .collect();
+    out.cards = cards;
+    out.check = s(record, "check")
+        .and_then(|id| lecture.quiz(id))
+        .filter(|q| !q.key.numeric)
+        .map(|q| crate::views::quiz_view(&q.quiz_id, None, &q.key, &quizzes[&q.quiz_id]));
+    out.step_link = step_link;
+    out.ask_result = ask_result;
+    out
 }
 
 impl Core {

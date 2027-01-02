@@ -13,7 +13,7 @@ use learning_studio_core::notes::{self as store, Note};
 use learning_studio_core::pages::Page;
 use learning_studio_core::proto::{self, event::What, Anchor, Context};
 use learning_studio_core::time::timestamp;
-use learning_studio_core::{anchors, Files};
+use learning_studio_core::{anchors, topics, Files};
 use serde_json::Value;
 
 use super::highlights::{all_anchors, marked};
@@ -26,6 +26,9 @@ use crate::notes as legacy;
 use crate::util::{iso, parse_iso, random_bytes, s, time36};
 
 const MAX_QUOTE: usize = 200;
+/// A passage of a paper is quoted in full, as its pin is.
+const MAX_PASSAGE_QUOTE: usize = 1_200;
+const MAX_PAGE: u32 = 100_000;
 const AROUND: usize = 40;
 
 /// A note, where it belongs and what is shown of it.
@@ -342,6 +345,7 @@ impl Core {
                     .map(|s| s.segment_id.clone()),
                 _ => None,
             };
+            let paper = context.filter(|c| !c.paper_id.is_empty());
             let (title, body_md) = read_parts(&note.page);
             let updated = note.page.label("updated");
             out.push(Stored {
@@ -355,6 +359,14 @@ impl Core {
                     updated_at: updated
                         .or_else(|| note.page.label("created"))
                         .unwrap_or_default(),
+                    paper_id: paper.map(|c| c.paper_id.clone()),
+                    quote: paper
+                        .and(anchor)
+                        .map(|a| a.quote.clone())
+                        .filter(|q| !q.is_empty()),
+                    page: paper
+                        .and_then(|c| u32::try_from(c.page).ok())
+                        .filter(|p| *p > 0),
                 },
                 series,
                 topic_ids: anchor.map(|a| a.topic_ids.clone()).unwrap_or_default(),
@@ -464,6 +476,10 @@ impl Core {
     pub fn delete_note(&self, series: &str, note_id: &str) -> Result<()> {
         crate::app::check_series(series)?;
         self.copy_notes(series)?;
+        self.remove_note(note_id)
+    }
+
+    fn remove_note(&self, note_id: &str) -> Result<()> {
         let _guard = lock(&self.inner);
         // The older files first, so that the text is gone from them too.
         self.delete_older_note(note_id)?;
@@ -486,6 +502,211 @@ impl Core {
             }
         }
         files.remove(&note.path).map_err(failed)
+    }
+}
+
+/// Notes on a passage of a paper (R29.3). They belong to no course, and stay when the
+/// paper is removed.
+impl Core {
+    /// Every paper's notes, with older ones of any installed course copied first.
+    fn paper_note_book(&self) -> Result<Vec<Stored>> {
+        for series in self.installed_series() {
+            self.copy_notes(&series)?;
+        }
+        self.notebook("standalone")
+    }
+
+    /// A paper's notes, by page, and then pinned and newest first.
+    pub fn paper_notes(&self, paper_id: &str) -> Result<Vec<NoteView>> {
+        let mut found: Vec<Stored> = self
+            .paper_note_book()?
+            .into_iter()
+            .filter(|n| n.view.paper_id.as_deref() == Some(paper_id))
+            .collect();
+        found.sort_by(|a, b| {
+            a.view
+                .page
+                .cmp(&b.view.page)
+                .then_with(|| b.pinned.cmp(&a.pinned))
+                .then_with(|| b.view.updated_at.cmp(&a.view.updated_at))
+                .then_with(|| a.view.note_id.cmp(&b.view.note_id))
+        });
+        Ok(found.into_iter().map(|n| n.view).collect())
+    }
+
+    /// Writes a note on a passage, or the learner's change to one: a change keeps the place
+    /// it was made on, whatever `page`, `quote` and `section` say.
+    #[allow(clippy::too_many_arguments)]
+    pub fn save_paper_note(
+        &self,
+        paper_id: &str,
+        note_id: Option<&str>,
+        title: &str,
+        body_md: &str,
+        page: u32,
+        quote: Option<&str>,
+        section: Option<&str>,
+    ) -> Result<NoteView> {
+        let (title, body) = legacy::clean(title, body_md)?;
+        let saved = match note_id {
+            Some(id) => {
+                let there = self.paper_notes(paper_id)?;
+                if !there.iter().any(|n| n.note_id == id) {
+                    return Err(not_found("unknown note"));
+                }
+                self.edit_note("standalone", id, &title, &body)?;
+                // The new words may name other ideas. A removed paper's note keeps its own.
+                if self.paper(paper_id).is_ok() {
+                    self.retag_paper_note(paper_id, id, &title, &body)?;
+                }
+                id.to_string()
+            }
+            None => self.add_paper_note(paper_id, (&title, &body), page, quote, section)?,
+        };
+        let found = self.paper_notes(paper_id)?.into_iter();
+        found
+            .into_iter()
+            .find(|n| n.note_id == saved)
+            .ok_or_else(|| not_found("unknown note"))
+    }
+
+    fn add_paper_note(
+        &self,
+        paper_id: &str,
+        parts: (&str, &str),
+        page: u32,
+        quote: Option<&str>,
+        section: Option<&str>,
+    ) -> Result<String> {
+        let view = self.paper(paper_id)?;
+        if !(1..=MAX_PAGE).contains(&page) {
+            return Err(invalid("page out of range"));
+        }
+        let section = section.filter(|s| !s.is_empty());
+        if section.is_some_and(|id| !view.sections.iter().any(|s| s.section_id == id)) {
+            return Err(invalid("unknown section"));
+        }
+        let record = self.paper_record(paper_id)?;
+        let quote: String = quote
+            .unwrap_or_default()
+            .replace('\r', "")
+            .trim()
+            .chars()
+            .take(MAX_PASSAGE_QUOTE)
+            .collect();
+        anchors::path(paper_id).map_err(failed)?;
+
+        let write = |id_at: (i64, Option<i32>), topic_ids: &[String]| -> Result<_> {
+            let (now, offset) = id_at;
+            let mut files = self.learner_files();
+            let there = store::list(&files).map_err(failed)?;
+            if there.len() >= legacy::MAX_NOTES {
+                return Err(invalid("too many notes"));
+            }
+            let hex: String = random_bytes::<4>()
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect();
+            let id = format!("N-{}-{hex}", time36(now));
+            let mut note = fresh(&id, parts, &iso(now), id_at)?;
+            if let Some(section) = section {
+                note.page.set_label("section", section).map_err(failed)?;
+            }
+            files.write(&note.path, note.page.text()).map_err(failed)?;
+            let context = Context {
+                paper_id: paper_id.to_string(),
+                page: page as i32,
+                ..Context::default()
+            };
+            let anchor = Anchor {
+                anchor_id: format!("A-{}", id.to_lowercase()),
+                context: Some(context.clone()),
+                source_version: s(&record, "pdf_sha256").unwrap_or_default().to_string(),
+                quote: quote.clone(),
+                note_id: note.id.clone(),
+                topic_ids: topic_ids.to_vec(),
+                created: Some(timestamp(now)),
+                utc_offset_minutes: offset,
+                ..Anchor::default()
+            };
+            anchors::put(&mut files, paper_id, &anchor).map_err(failed)?;
+            let taken = proto::NoteTaken {
+                note_id: note.id,
+                anchor_id: anchor.anchor_id,
+            };
+            Ok((id, What::NoteTaken(taken), context))
+        };
+
+        match self.note_ideas(paper_id, &[&quote, parts.0, parts.1])? {
+            (Some(series), concepts) => self.knowing(&series, |known| {
+                let topic_ids = known.topic_ids(&concepts);
+                let (id, what, context) = write((known.now, known.offset), &topic_ids)?;
+                self.write_event(known, what, context, topic_ids)?;
+                Ok(id)
+            }),
+            (None, concepts) => {
+                let _guard = lock(&self.inner);
+                let topic_ids = self.filed_topics(&concepts)?;
+                let at = (self.now_ms(), self.utc_offset());
+                let (id, what, context) = write(at, &topic_ids)?;
+                self.add_event(at, what, context, topic_ids)?;
+                Ok(id)
+            }
+        }
+    }
+
+    /// The topics on file that `concepts` are in, for when there is no course.
+    fn filed_topics(&self, concepts: &[String]) -> Result<Vec<String>> {
+        let about = |t: &proto::Topic| {
+            let mut named = t.concepts.iter().filter(|c| c.confirmed);
+            named.any(|c| concepts.contains(&c.concept_id))
+        };
+        let all = topics::read(&self.learner_files()).map_err(failed)?.items;
+        Ok(all.into_iter().filter(about).map(|t| t.topic_id).collect())
+    }
+
+    /// Gives a paper note's anchor the topics of its quote and words as they are now.
+    fn retag_paper_note(&self, paper_id: &str, id: &str, title: &str, body: &str) -> Result<()> {
+        let anchor = {
+            let _guard = lock(&self.inner);
+            let files = self.learner_files();
+            let all = store::list(&files).map_err(failed)?;
+            let note = all.into_iter().find(|n| shown_id(&n.id) == id);
+            let note = note.ok_or_else(|| not_found("unknown note"))?;
+            let anchors = all_anchors(&files)?;
+            anchors.into_iter().find(|a| a.note_id == note.id)
+        };
+        let Some(mut anchor) = anchor else {
+            return Ok(());
+        };
+        let (series, concepts) = self.note_ideas(paper_id, &[&anchor.quote, title, body])?;
+        let put = |anchor: &Anchor| {
+            let mut files = self.learner_files();
+            anchors::put(&mut files, paper_id, anchor).map_err(failed)
+        };
+        match series {
+            Some(series) => self.knowing(&series, |known| {
+                anchor.topic_ids = known.topic_ids(&concepts);
+                put(&anchor)
+            }),
+            None => {
+                let _guard = lock(&self.inner);
+                anchor.topic_ids = self.filed_topics(&concepts)?;
+                put(&anchor)
+            }
+        }
+    }
+
+    pub fn delete_paper_note(&self, paper_id: &str, note_id: &str) -> Result<()> {
+        // Another paper's note, or a lesson's, is not deleted by this call.
+        let all = self.paper_note_book()?;
+        let other = all
+            .iter()
+            .any(|n| n.view.note_id == note_id && n.view.paper_id.as_deref() != Some(paper_id));
+        if other {
+            return Err(not_found("unknown note"));
+        }
+        self.remove_note(note_id)
     }
 }
 

@@ -122,14 +122,19 @@ addresses and names ending in `.local`. Everything else needs `https`. If a
 - With a model, what you write in a lesson is sent to it together with the page
   you are on, this page's recent conversation and, unless you pause it, what the
   app has worked out about the step's topics from your answers.
-- Your topic pages, your About you page and your notes on the lesson's topics
+- When you ask about a paper, the passage you select, or the text of the page you
+  are on, is sent with your question, the paper's title and abstract, this
+  paper's recent conversation and, unless you pause it, what the app has worked
+  out about the ideas the paper leans on. The PDF file itself is not.
+- Your topic pages, your About you page and your notes on the lesson's topics, or
+  the paper's without the About you page,
   are sent to a model on this device. They go to a model on your network or the
   internet only after you agree, and the app asks again for each provider and
   server. Settings shows the full list under "What is sent?".
 - Never sent to a model: the wording, choices, answers and explanations of
   checks you have not tried, other pages' conversations, and learner
-  identifiers. If you paste a check into your message, that goes as you wrote
-  it.
+  identifiers. If your message holds the words of such a check, the app answers
+  from the course and sends nothing. It can miss one you have reworded.
 - Sync is off until you set it up. It then keeps your progress, answers, topic
   pages, notes, highlights and list of papers in a GitHub repository you choose,
   and your conversations if you include them. The app checks before every sync

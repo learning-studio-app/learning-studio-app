@@ -6,6 +6,7 @@ import '../app/shell.dart';
 import '../papers/library_papers.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
+import '../widgets/markdown/maths.dart';
 
 String installError(ErrorKind kind) => switch (kind) {
   ErrorKind.offline => "You're offline. Connect to download this course.",
@@ -166,7 +167,10 @@ class _Course extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(course.title, style: context.text.display),
+          child: Text(
+            plainLabel(context, course.title),
+            style: context.text.display,
+          ),
         ),
         const SizedBox(height: 4),
         InlineText(course.subtitle, style: context.text.body),

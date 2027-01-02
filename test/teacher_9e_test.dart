@@ -116,7 +116,7 @@ void main() {
       await h.arrive(Screen.course, 2);
       h.app.study!.openAsk();
       await h.settle();
-      await tester.tap(find.byTooltip('Conversation menu'));
+      await tester.tap(find.bySemanticsLabel('Conversation menu'));
       await h.settle();
       await h.tap('Your topics');
       expect(find.byType(TopicsScreen), findsOneWidget);

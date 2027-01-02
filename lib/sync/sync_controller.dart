@@ -35,11 +35,16 @@ class SyncController {
   /// Where the PDFs and pictures stand (R32.10); none when nothing is set up.
   SyncFiles? files;
 
+  /// What the repository doesn't have yet, as the core last said.
+  SyncPending? pending;
+
   /// Text and files are both where they should be.
   bool get allInStep =>
       !busy &&
       !moving &&
       !behind &&
+      !(pending?.text ?? false) &&
+      (pending?.files ?? 0) == 0 &&
       files?.question == null &&
       (files?.toUploadFiles ?? 0) + (files?.toDownloadFiles ?? 0) == 0;
 
@@ -89,6 +94,7 @@ class SyncController {
   Future<void> loadFiles() async {
     try {
       files = connected ? await app.studio.syncFiles() : null;
+      pending = connected ? await app.studio.syncPending() : null;
     } catch (_) {
       return;
     }

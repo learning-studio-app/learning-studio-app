@@ -62,11 +62,34 @@ class SyncDot extends StatelessWidget {
 }
 
 /// One quiet line, or a problem and its one button. Nothing when not set up.
-class SyncStatusLine extends StatelessWidget {
+class SyncStatusLine extends StatefulWidget {
   const SyncStatusLine({super.key, this.here = false});
 
   /// On **Where your learning is kept**, which also says when it is running.
   final bool here;
+
+  @override
+  State<SyncStatusLine> createState() => _SyncStatusLineState();
+}
+
+class _SyncStatusLineState extends State<SyncStatusLine> {
+  /// What is unsent has been asked since the line came up: a page turned or a
+  /// mark made since the last run says nothing of itself.
+  bool _asked = false, _read = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final sync = AppScope.of(context).sync;
+    // The repository may only become known after the line came up.
+    if (_asked || !sync.connected) return;
+    _asked = true;
+    // After this frame: the answer tells the whole app.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await sync.loadFiles();
+      if (mounted) setState(() => _read = true);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +104,8 @@ class SyncStatusLine extends StatelessWidget {
     final at = status.lastSuccessMs;
     final when = at == null ? null : ago(at.toInt(), DateTime.now());
     final files = sync.files;
-    final pending = _pending(files);
+    final moving = _pending(files);
+    final unsent = sync.pending;
     final line = sync.storeMissing
         ? noSecureStoreLine
         : sync.progress != null
@@ -91,12 +115,21 @@ class SyncStatusLine extends StatelessWidget {
         : sync.behind || when == null
         ? '${when == null ? 'Not in step yet' : 'Last in step $when'}. '
               "Will try when you're online."
-        : pending != null
-        ? 'Notes and progress in step · $pending'
-        : _someOnlyHere(files)
-        ? 'Notes and progress in step · $when'
-        : '${here ? 'In step · $when' : 'In step with GitHub · $when'}'
-              '${_waiting(files)}';
+        // Nothing is said of being in step before it is known.
+        : !_read
+        ? ''
+        : unsent != null && unsent.text
+        ? 'Changes waiting to sync · '
+              '${moving ?? 'last in step $when${_waiting(files)}'}'
+        : moving != null
+        ? 'Notes and progress in step · $moving'
+        : _someOnlyHere(files) || _waiting(files).isNotEmpty
+        ? 'Notes and progress in step · $when${_waiting(files)}'
+        : (unsent?.files ?? 0) > 0
+        ? 'Changes waiting to sync · last in step $when'
+        : widget.here
+        ? 'In step · $when'
+        : 'In step with GitHub · $when';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text(

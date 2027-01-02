@@ -86,22 +86,33 @@ extension on Harness {
   }
 
   /// Draws a region with the mouse, and gives it as fractions of the picture
-  /// as it lies.
+  /// as it lies. The picture is not to move from before **Mark** is pressed
+  /// until the region is kept.
   Future<PageRect> draw(double left, double top) async {
-    await press(find.text('Mark'));
     final stage = tester.getRect(find.byKey(_stage));
+    void unmoved(String when) =>
+        expect(tester.getRect(find.byKey(_stage)), stage, reason: when);
+    await press(find.text('Mark'));
+    unmoved('marking');
     final from = stage.topLeft + Offset(left * stage.width, top * stage.height);
     final drag = await tester.startGesture(
       from,
       kind: ui.PointerDeviceKind.mouse,
     );
     await drag.moveBy(Offset(.1 * stage.width, .05 * stage.height));
+    await tester.pump();
+    unmoved('drawing');
+    expect(find.text('Keep mark'), findsNothing, reason: 'still drawing');
     await drag.moveTo(from + Offset(.2 * stage.width, .15 * stage.height));
+    await tester.pump();
+    unmoved('still drawing');
     await drag.up();
     await tester.pump();
+    unmoved('drawn');
     await tester.tap(find.text('Keep mark'));
     await tester.pump();
     await tester.pump();
+    unmoved('kept');
     return PageRect(left: left, top: top, width: .2, height: .15);
   }
 
@@ -411,6 +422,31 @@ void main() {
     check(1);
     await h.leave();
   });
+
+  for (final size in [laptop, phone]) {
+    testWidgets('what is kept is what was drawn, ${size.width.round()} wide', (
+      tester,
+    ) async {
+      final files = FakeFiles()..material = await _png(tester, 'board.png');
+      final h = await pumpApp(tester, size: size, files: files);
+      await h.addPicture();
+      final paper = h.app.paper!;
+      for (final (turns, left, top) in [(0, .1, .1), (1, .5, .6)]) {
+        if (turns > 0) await paper.turnPicture();
+        await h.pumpPdf();
+        final before = {for (final m in paper.marks) m.id};
+        final drawn = await h.draw(left, top);
+        await h.pumpPdf(() => paper.marks.length > before.length);
+        final got = paper.marks.firstWhere((m) => !before.contains(m.id)).rect;
+        final want = unturned(drawn, turns);
+        expect(got.left, closeTo(want.left, .005), reason: '$turns');
+        expect(got.top, closeTo(want.top, .005), reason: '$turns');
+        expect(got.width, closeTo(want.width, .005), reason: '$turns');
+        expect(got.height, closeTo(want.height, .005), reason: '$turns');
+      }
+      await h.leave();
+    });
+  }
 
   testWidgets('a region being drawn turns with the picture', (tester) async {
     final files = FakeFiles()..material = await _png(tester, 'board.png');

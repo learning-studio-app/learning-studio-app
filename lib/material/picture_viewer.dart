@@ -246,6 +246,12 @@ class PictureViewerState extends State<PictureViewer> {
     );
   }
 
+  /// The pointer is up: what was drawn can now be kept.
+  void _drawn() {
+    if (_from == null) return;
+    setState(() => _from = null);
+  }
+
   /// A mouse or pen drags a region straight out; a finger holds first, so that
   /// it can still move the picture.
   Map<Type, GestureRecognizerFactory> get _drawing => {
@@ -260,7 +266,8 @@ class PictureViewerState extends State<PictureViewer> {
           (r) => r
             ..onStart = ((d) => _begin(d.localPosition))
             ..onUpdate = ((d) => _stretch(d.localPosition))
-            ..onEnd = ((_) => _from = null),
+            ..onEnd = ((_) => _drawn())
+            ..onCancel = _drawn,
         ),
     LongPressGestureRecognizer:
         GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
@@ -273,7 +280,8 @@ class PictureViewerState extends State<PictureViewer> {
               _stretch(d.localPosition);
             })
             ..onLongPressMoveUpdate = ((d) => _stretch(d.localPosition))
-            ..onLongPressEnd = ((_) => _from = null),
+            ..onLongPressEnd = ((_) => _drawn())
+            ..onLongPressCancel = _drawn,
         ),
   };
 
@@ -317,24 +325,55 @@ class PictureViewerState extends State<PictureViewer> {
               ),
             ),
           ),
-          if (_draft != null)
-            _Bar(
-              label: 'New mark',
-              actions: [('Keep mark', _keep), ('Cancel', _cancel)],
-            )
-          else if (inHand != null && widget.actions != null)
-            _Bar(
-              label: 'Mark ${inHand.$1}',
-              actions: widget.actions!(inHand.$2),
-            )
-          else if (_marking)
-            _Bar(
-              label: context.layout.pointer
-                  ? 'Drag on the picture to mark a part'
-                  : 'Press and hold, then drag, to mark a part',
-              actions: [('Cancel', _cancel)],
-            ),
+          if (widget.onNewMark != null || widget.actions != null)
+            _barSlot(context, inHand),
         ],
+      ),
+    );
+  }
+
+  /// The bar under the picture. Its room is kept whether or not there is one,
+  /// so that the picture never moves under a pointer that is drawing on it.
+  Widget _barSlot(BuildContext context, (int, PictureMark)? inHand) {
+    final hint = _Bar(
+      label: context.layout.pointer
+          ? 'Drag on the picture to mark a part'
+          : 'Press and hold, then drag, to mark a part',
+      actions: [('Cancel', _cancel)],
+    );
+    final fresh = _Bar(
+      label: 'New mark',
+      actions: [('Keep mark', _keep), ('Cancel', _cancel)],
+    );
+    // Not while the drag that draws it is still going on.
+    final drawn = _draft != null && _from == null;
+    final held = !drawn && _draft == null && widget.actions != null
+        ? inHand
+        : null;
+    // The tallest of these is the room kept; the words of a mark's own bar are
+    // stood in for until there is one.
+    final ofMark = _Bar(
+      label: 'Mark ${held?.$1 ?? 1}',
+      actions: held == null
+          ? [
+              ('Ask about this', _cancel),
+              ('Add a note', _cancel),
+              ('Remove', _cancel),
+            ]
+          : widget.actions!(held.$2),
+    );
+    return ColoredBox(
+      color: context.colors.sunken,
+      child: IndexedStack(
+        sizing: StackFit.passthrough,
+        index: drawn
+            ? 2
+            : held != null
+            ? 3
+            : _marking
+            ? 1
+            : 0,
+        children: [const SizedBox.shrink(), hint, fresh, ofMark],
       ),
     );
   }

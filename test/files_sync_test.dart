@@ -404,6 +404,27 @@ void main() {
     expect(find.textContaining('In step · '), findsNothing);
   });
 
+  testWidgets('a change not yet sent is not called in step', (tester) async {
+    final studio = _Studio()..syncFilesState = _files();
+    final h = await _open(tester, studio);
+    await _syncPage(h);
+    expect(find.textContaining('In step · '), findsOneWidget);
+    // A mark or a turn since the last run: nothing runs for it until the
+    // next time a sync does (R31.7).
+    h.app.navigatorKey.currentState!.pop();
+    await h.settle();
+    studio.syncPendingState = const SyncPending(
+      text: true,
+      files: 0,
+      question: false,
+      onlyHere: 0,
+      notHere: 0,
+    );
+    await h.tap('Where your learning is kept');
+    expect(find.textContaining('Changes waiting to sync · '), findsOneWidget);
+    expect(find.textContaining('In step'), findsNothing);
+  });
+
   test('only here, or not here, with why', () {
     expect(fileStateLine(FileState.deviceOnly, 1), isNull);
     expect(

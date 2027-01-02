@@ -4,6 +4,8 @@
 
 use std::mem::take;
 
+use crate::math::{self, Formula};
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Directives {
     pub concept: Option<String>,
@@ -318,14 +320,52 @@ fn drop_noun(out: &mut String) {
     }
 }
 
+/// Stands for a formula while ids are looked for around it.
+const HELD: u32 = 0xF_0000;
+
+/// `work` on `text` with the formulas set aside: maths is never read for ids (R33.1).
+/// Those of `formulas` that `text` holds whole.
+fn around_maths(text: &str, formulas: &[Formula], work: impl FnOnce(&str) -> String) -> String {
+    let mut masked = String::new();
+    let mut kept = Vec::new();
+    let mut from = 0;
+    for f in formulas.iter().take_while(|f| f.end <= text.len()) {
+        let Some(mark) = char::from_u32(HELD + kept.len() as u32) else {
+            break;
+        };
+        masked.push_str(&text[from..f.start]);
+        masked.push(mark);
+        kept.push((mark, &text[f.start..f.end]));
+        from = f.end;
+    }
+    masked.push_str(&text[from..]);
+    let done = work(&masked);
+    if kept.is_empty() {
+        return done;
+    }
+    let mut out = String::with_capacity(text.len());
+    for c in done.chars() {
+        let at = (c as u32).checked_sub(HELD).map(|n| n as usize);
+        match at.and_then(|n| kept.get(n)) {
+            Some((_, formula)) => out.push_str(formula),
+            None => out.push(c),
+        }
+    }
+    out
+}
+
 /// `without_ids`, and with a paper's names its ids in words too.
 pub fn worded(text: &str, names: Option<&Names>) -> String {
+    around_maths(text, &math::find(text).formulas, |t| words_for(t, names))
+}
+
+fn words_for(text: &str, names: Option<&Names>) -> String {
     let Some(names) = names else {
-        return without_ids(text);
+        return scrubbed(text);
     };
     let mut out = String::new();
     let mut fenced: Option<char> = None;
-    for line in without_ids(text).split_inclusive('\n') {
+    for line in scrubbed(text).split_inclusive('\n') {
         match (fence(line), fenced) {
             (Some((mark, _, _)), None) => fenced = Some(mark),
             (Some((mark, _, rest)), Some(open)) if mark == open && rest.is_empty() => fenced = None,
@@ -383,9 +423,13 @@ fn settled_named(text: &str, names: &Names) -> usize {
     }
 }
 
-/// `text` with bare course ids (and lists of them) replaced by what they name, outside code.
-/// Where that is already said, and in brackets, the id just goes.
+/// `text` with bare course ids (and lists of them) replaced by what they name, outside code
+/// and maths. Where that is already said, and in brackets, the id just goes.
 pub fn without_ids(text: &str) -> String {
+    around_maths(text, &math::find(text).formulas, scrubbed)
+}
+
+fn scrubbed(text: &str) -> String {
     let mut out = String::new();
     let mut fenced: Option<char> = None;
     for line in text.split_inclusive('\n') {
@@ -684,13 +728,37 @@ impl DisplayFilter {
         let mut out = String::new();
         self.read(chunk, &mut out);
         self.seen.push_str(&out);
-        // An end that may yet prove to be part of an id is held back.
-        let mut upto = settled(&self.seen);
-        if let Some(names) = &self.names {
-            upto = upto.min(settled_named(&self.seen, names));
-        }
-        let stable = worded(&self.seen[..upto], self.names.as_ref());
+        let stable = self.stable();
         self.hand_on(&stable)
+    }
+
+    /// As much of `seen` as more text can't change, with its ids in words.
+    fn stable(&self) -> String {
+        let names = self.names.as_ref();
+        let found = math::find(&self.seen);
+        // An end that may yet prove to be part of an id is held back.
+        let settle = |text: &str| {
+            let upto = settled(text);
+            names.map_or(upto, |n| upto.min(settled_named(text, n)))
+        };
+        let mut upto = settle(&self.seen);
+        loop {
+            // Never part of a formula, nor an id after an opener that may yet close.
+            let inside = found
+                .formulas
+                .iter()
+                .find(|f| f.start < upto && upto < f.end)
+                .map(|f| f.start);
+            let open = found.open.filter(|&at| {
+                let tail = &self.seen[at..];
+                at < upto && words_for(tail, names) != tail
+            });
+            match inside.into_iter().chain(open).min() {
+                Some(cut) => upto = settle(&self.seen[..cut]),
+                None => break,
+            }
+        }
+        around_maths(&self.seen[..upto], &found.formulas, |t| words_for(t, names))
     }
 
     fn read(&mut self, text: &str, out: &mut String) {

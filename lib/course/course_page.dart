@@ -9,6 +9,7 @@ import '../widgets/format.dart';
 import '../widgets/loader.dart';
 import '../widgets/review_minutes.dart';
 import '../widgets/spine.dart';
+import '../widgets/markdown/maths.dart';
 import 'lecture_detail.dart';
 
 class CoursePage extends StatelessWidget {
@@ -72,7 +73,10 @@ class _CourseList extends StatelessWidget {
     final title = Semantics(
       container: true,
       header: true,
-      child: Text(overview.title, style: context.text.display),
+      child: Text(
+        plainLabel(context, overview.title),
+        style: context.text.display,
+      ),
     );
     return ListView(
       key: const PageStorageKey('course'),
@@ -165,10 +169,13 @@ class _CourseList extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  'Phase $index · ${phase.title}',
+                  plainLabel(context, 'Phase $index · ${phase.title}'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  semanticsLabel: 'Phase $index, ${phase.title}',
+                  semanticsLabel: plainLabel(
+                    context,
+                    'Phase $index, ${phase.title}',
+                  ),
                   style: weighted(context.text.label, FontWeight.w700),
                 ),
               ),

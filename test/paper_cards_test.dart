@@ -29,9 +29,9 @@ void main() {
     expect(find.text('You are here'), findsOneWidget);
     await h.press(find.text('Back to page 1'));
     await h.pumpPdf(() => h.pdf.page == 1);
-    await h.press(find.text('3 Model · p. 3'));
+    await h.press(find.text('p. 3 · 3 Model'));
     await h.pumpPdf(() => h.pdf.page == 3);
-    await h.press(find.text('❝ We call it attention · p. 2'));
+    await h.press(find.text('p. 2 · ❝ We call it attention'));
     await h.pumpPdf(() => h.pdf.page == 2);
     // The way back is offered for a while.
     await tester.pump(backChipFor);
@@ -58,6 +58,9 @@ void main() {
     await h.pumpPdf(() => !h.chat.busy);
     expect(find.text(row.title), findsOneWidget);
     expect(find.text('has gone wrong lately'), findsOneWidget);
+    // Closed, it is a row; open, it has its actions.
+    expect(find.text('Why this?'), findsNothing);
+    await h.press(find.text(row.title));
     expect(find.text('Why this?'), findsOneWidget);
     await h.press(find.text('Open in Concepts'));
     await h.pumpPdf(() => h.app.route.screen == Screen.concept);

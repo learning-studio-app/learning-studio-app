@@ -20,6 +20,7 @@ import '../widgets/format.dart';
 import '../widgets/spine.dart';
 import '../widgets/marks.dart';
 import '../widgets/teacher_line.dart';
+import '../widgets/markdown/maths.dart';
 import 'notes.dart';
 import 'outline.dart';
 import 'review_stop.dart';
@@ -876,8 +877,11 @@ class _SpineControlState extends State<_SpineControl> {
             excludeFromSemantics: true,
             message: hovered == null
                 ? 'Outline  O'
-                : '${hovered.number}. ${hovered.title} · '
-                      '${mins(hovered.durationMin)}',
+                : plainLabel(
+                    context,
+                    '${hovered.number}. ${hovered.title} · '
+                    '${mins(hovered.durationMin)}',
+                  ),
             child: spine,
           );
         }
@@ -968,7 +972,7 @@ class _Menu extends StatelessWidget {
     itemBuilder: (context) {
       final app = AppScope.of(context);
       PopupMenuItem<void Function()> item(String label, void Function() run) =>
-          PopupMenuItem(value: run, child: Text(label));
+          PopupMenuItem(value: run, child: Text(plainLabel(context, label)));
       return [
         item('Outline', () => _openOutline(context, study)),
         PopupMenuItem(
@@ -986,7 +990,7 @@ class _Menu extends StatelessWidget {
               app.saveSettings(pace: pace);
               study.notify();
             },
-            child: Text(label),
+            child: Text(plainLabel(context, label)),
           ),
         const PopupMenuDivider(),
         item('Add note', study.openNote),
@@ -1043,8 +1047,10 @@ class _CompactHeader extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.text.label,
-              semanticsLabel:
-                  'Lesson ${study.view.number}, ${study.view.title}',
+              semanticsLabel: plainLabel(
+                context,
+                'Lesson ${study.view.number}, ${study.view.title}',
+              ),
             ),
           ),
           _Menu(study: study),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../settings/provider_draft.dart';
+import '../widgets/markdown/maths.dart';
 import '../src/rust/api/studio.dart';
 import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
@@ -67,6 +68,34 @@ class AppController extends ChangeNotifier {
   final Services services;
   final messengerKey = GlobalKey<ScaffoldMessengerState>();
   final navigatorKey = GlobalKey<NavigatorState>();
+
+  /// The message boxes on screen, for messages that must not cover them.
+  final composers = <BuildContext>{};
+
+  /// What was typed and not sent, by lesson or paper, while the app runs.
+  final drafts = <String, String>{};
+
+  /// The passage each note made in this run is on: the core gives a note's page
+  /// but not its words.
+  final noteQuotes = <String, String>{};
+
+  /// Puts a floating message above the highest message box.
+  EdgeInsets? get toastMargin {
+    double? top;
+    BuildContext? by;
+    for (final c in composers) {
+      final box = c.mounted ? c.findRenderObject() : null;
+      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
+      final y = box.localToGlobal(Offset.zero).dy;
+      if (top == null || y < top) (top, by) = (y, c);
+    }
+    if (top == null) return null;
+    final window = MediaQueryData.fromView(View.of(by!));
+    final under = window.size.height - top - window.viewPadding.bottom;
+    // Near the top of a short window there is nowhere above.
+    if (under <= 0 || top < 96) return null;
+    return EdgeInsets.fromLTRB(16, 0, 16, under + 8);
+  }
 
   AppSettings settings = const AppSettings(
     theme: ThemeChoice.system,
@@ -274,7 +303,9 @@ class AppController extends ChangeNotifier {
 
   void toast(String message) => messengerKey.currentState
     ?..clearSnackBars()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(
+      SnackBar(content: Text(plainMaths(studio, message)), margin: toastMargin),
+    );
 
   /// Runs a mutation and re-reads. False when the core refused it.
   Future<bool> mutate(Future<void> Function() action, [String? message]) async {
@@ -314,6 +345,7 @@ class AppController extends ChangeNotifier {
     bar = (messengerKey.currentState?..clearSnackBars())?.showSnackBar(
       SnackBar(
         duration: const Duration(seconds: 5),
+        margin: toastMargin,
         content: const Text('Note deleted.'),
         action: SnackBarAction(
           label: 'Undo',
@@ -491,8 +523,15 @@ class AppController extends ChangeNotifier {
     await refresh();
   }
 
-  Future<void> openPaper(String paperId, {int? page}) async {
-    final controller = PaperController(this, paperId)..openAt = page;
+  /// [note] picks, from the paper's notes, one to open over it.
+  Future<void> openPaper(
+    String paperId, {
+    int? page,
+    NoteView? Function(List<NoteView> notes)? note,
+  }) async {
+    final controller = PaperController(this, paperId)
+      ..openAt = page
+      ..openNote = note;
     try {
       await controller.load();
     } on StudioError catch (e) {

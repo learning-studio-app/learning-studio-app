@@ -174,6 +174,9 @@ class _PanelFrameState extends State<PanelFrame> {
               builder: (context, room) {
                 // Under the keyboard there is room for the words and the box.
                 final slim = room.maxHeight < 260;
+                // Enlarged text on a phone: the words come before the chrome.
+                final tight =
+                    context.layout.compact && context.layout.largeText;
                 final header = Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -214,11 +217,20 @@ class _PanelFrameState extends State<PanelFrame> {
                       Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 744),
-                          child: widget.chips,
+                          child: MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: tight ? 1.4 : double.infinity,
+                            child: widget.chips,
+                          ),
                         ),
                       ),
                     Padding(
-                      padding: EdgeInsets.all(slim ? 4 : 12),
+                      padding: EdgeInsets.all(
+                        slim
+                            ? 4
+                            : tight
+                            ? 6
+                            : 12,
+                      ),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 720),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/context.dart';
 import '../theme/theme.dart';
 import 'markdown/inline.dart';
+import 'markdown/maths.dart';
 
 /// The one focusable, tappable surface: focus ring, hover tint, no ripple.
 class Tappable extends StatefulWidget {
@@ -111,7 +112,11 @@ class _TappableState extends State<Tappable> {
       container: true,
       button: widget.checked == null,
       enabled: enabled,
-      label: widget.label,
+      // A name holds no delimiters (R33.1).
+      label: switch (widget.label) {
+        final label? => plainLabel(context, label),
+        null => null,
+      },
       hint: widget.hint,
       selected: widget.selected,
       checked: widget.checked,
@@ -126,7 +131,7 @@ class _TappableState extends State<Tappable> {
     if (widget.label == null) child = MergeSemantics(child: child);
     if (widget.tooltip != null && context.layout.pointer) {
       child = Tooltip(
-        message: widget.tooltip!,
+        message: plainLabel(context, widget.tooltip!),
         excludeFromSemantics: true,
         child: child,
       );
@@ -233,7 +238,7 @@ class AppButton extends StatelessWidget {
             ],
             Flexible(
               child: Text(
-                label,
+                plainLabel(context, label),
                 // At large text a button grows rather than cut its name.
                 maxLines: context.layout.largeText ? null : maxLines,
                 overflow: context.layout.largeText
@@ -309,7 +314,7 @@ class LinkText extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text.rich(
         TextSpan(
-          text: label,
+          text: plainLabel(context, label),
           children: [
             if (external ?? false)
               const WidgetSpan(
@@ -488,7 +493,7 @@ class SectionTitle extends StatelessWidget {
     padding: EdgeInsets.only(top: top, bottom: 8),
     child: Semantics(
       header: true,
-      child: Text(title, style: context.text.heading),
+      child: Text(plainLabel(context, title), style: context.text.heading),
     ),
   );
 }

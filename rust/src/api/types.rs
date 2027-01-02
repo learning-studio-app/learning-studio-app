@@ -857,6 +857,34 @@ pub struct OutlineEntry {
     pub page: u32,
 }
 
+// ---------------------------------------------------------------- maths (R33.1)
+
+/// One formula of a markdown-lite text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MathSpan {
+    /// As typed, delimiters and all.
+    pub source: String,
+    /// What to draw: no delimiters, and `equation`, `align` and `gather` rewritten.
+    pub latex: String,
+    /// On its own row.
+    pub display: bool,
+    /// False past a limit or with a refused command: show `source` as code.
+    pub typeset: bool,
+    /// For **Copy as LaTeX** and selection: `latex` between `$` or `$$`.
+    pub copy: String,
+    /// For screen readers and read aloud.
+    pub spoken: String,
+}
+
+/// A markdown-lite text with its maths taken out.
+#[derive(Debug, Clone)]
+pub struct MathText {
+    /// The text to parse as markdown-lite. The character U+E000 + n stands for `spans[n]`,
+    /// and `\$` is a plain `$`.
+    pub text: String,
+    pub spans: Vec<MathSpan>,
+}
+
 // ---------------------------------------------------------------- notes, settings
 
 #[frb]
@@ -1314,6 +1342,9 @@ pub struct PaperTurnRequest {
     /// The learner agreed to go past the reply limit of this paper's conversation.
     #[frb(default = false)]
     pub past_limit: bool,
+    /// The words of the passage's page in reading order, if the shell has them. Not sent:
+    /// it says which side of a heading the passage is on.
+    pub page_text: Option<String>,
 }
 
 /// A course idea the paper leans on, with what is known of the learner on it (R29.19).
@@ -1347,6 +1378,7 @@ pub struct PaperNeeds {
 }
 
 /// What a paper turn would send, for the privacy sheet and **What is sent?**.
+#[frb]
 #[derive(Debug, Clone)]
 pub struct PaperSent {
     /// Where it goes, in the words of UX 8.7.
@@ -1356,6 +1388,16 @@ pub struct PaperSent {
     pub passage: String,
     /// The learner has not yet said whether pages and notes may go to this provider.
     pub needs_consent: bool,
+    /// What else goes about the paper, in lines: title, authors, outline, the pages and
+    /// ideas the reply may point to. Empty when nothing is sent.
+    #[frb(default = "")]
+    pub about_paper: String,
+    /// The conversation before this message that goes with it.
+    #[frb(default = "")]
+    pub conversation: String,
+    /// Whether topic pages and notes go.
+    #[frb(default = "")]
+    pub notes_line: String,
 }
 
 /// A run of a page's words and where it is, for the reading order.

@@ -8,6 +8,7 @@ import '../widgets/format.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/marks.dart';
 import '../widgets/teacher_line.dart';
+import '../widgets/markdown/maths.dart';
 import 'quiz_question.dart';
 import 'step_view.dart';
 import 'study_controller.dart';
@@ -270,7 +271,10 @@ class _OpView extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Text(op.title, style: context.text.heading),
+                  child: Text(
+                    plainLabel(context, op.title),
+                    style: context.text.heading,
+                  ),
                 ),
               ),
               if (op.estMin > 0)

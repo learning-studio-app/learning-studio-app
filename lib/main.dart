@@ -31,6 +31,10 @@ Future<void> main() async {
         'font: $font',
       ], await rootBundle.loadString('assets/fonts/licenses/$font-OFL.txt'));
     }
+    // The maths fonts arrive inside flutter_math_fork.
+    yield LicenseEntryWithLineBreaks([
+      'font: katex',
+    ], await rootBundle.loadString('assets/fonts/licenses/katex-MIT.txt'));
   });
   LicenseRegistry.addLicense(pdfiumLicences);
   var bridged = false;

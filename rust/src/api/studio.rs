@@ -481,6 +481,22 @@ impl Studio {
         self.core.delete_note(&series_id, &note_id)
     }
 
+    /// R33.1: the maths of a markdown-lite text, found before the text is parsed.
+    #[frb(sync)]
+    pub fn math_parse(&self, source: String) -> MathText {
+        crate::math::parse(&source)
+    }
+    /// A single-line label: each formula without its delimiters.
+    #[frb(sync)]
+    pub fn math_plain(&self, source: String) -> String {
+        crate::math::plain(&source)
+    }
+    /// A markdown-lite text with each formula in words, for reading aloud.
+    #[frb(sync)]
+    pub fn math_speakable(&self, source: String) -> String {
+        crate::math::speakable(&source)
+    }
+
     /// Writes a note on a passage of a paper, or changes it when `note_id` is set; a change
     /// keeps its page, quote and section.
     #[allow(clippy::too_many_arguments)]
@@ -594,8 +610,8 @@ impl Studio {
         })
     }
     /// The teacher's first words on a paper.
-    pub fn paper_brief(&self, paper_id: String) -> Result<PaperBrief> {
-        self.core.paper_brief(&paper_id)
+    pub fn paper_brief(&self, paper_id: String, has_text: Option<bool>) -> Result<PaperBrief> {
+        self.core.paper_brief(&paper_id, has_text)
     }
     /// The course ideas a passage or a message leans on, without a model. The answer is also
     /// kept in the paper's thread.

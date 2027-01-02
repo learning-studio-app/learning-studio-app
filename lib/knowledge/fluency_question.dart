@@ -6,6 +6,7 @@ import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/teacher_line.dart';
+import '../widgets/markdown/maths.dart';
 
 /// R30.4: one tap each.
 const fluencyChoices = {
@@ -211,7 +212,7 @@ class _SheetState extends State<_Sheet> {
         ),
         for (final subject in widget.subjects) ...[
           const SizedBox(height: 16),
-          Text(subject.title, style: context.text.label),
+          Text(plainLabel(context, subject.title), style: context.text.label),
           if (_shown[subject.shown] case final shown?)
             Text('Shown so far: $shown', style: context.text.small),
           const SizedBox(height: 8),

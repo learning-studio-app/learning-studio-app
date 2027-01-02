@@ -2695,6 +2695,19 @@ class FakeStudio implements Studio {
     required String lectureId,
   }) async => noteList.where((n) => n.paperId == null).toList();
 
+  // Maths (R33.1): by default a text holds none; a test sets what it needs.
+  final Map<String, MathText> mathTexts = {};
+
+  @override
+  MathText mathParse({required String source}) =>
+      mathTexts[source] ?? MathText(text: source, spans: const []);
+
+  @override
+  String mathPlain({required String source}) => source;
+
+  @override
+  String mathSpeakable({required String source}) => source;
+
   @override
   Future<NoteView> savePaperNote({
     required String paperId,
@@ -3087,8 +3100,10 @@ class FakeStudio implements Studio {
   }
 
   @override
-  Future<PaperBrief> paperBrief({required String paperId}) async =>
-      paperBriefFacts;
+  Future<PaperBrief> paperBrief({
+    required String paperId,
+    bool? hasText,
+  }) async => paperBriefFacts;
 
   @override
   Future<PaperNeeds> paperNeeds({

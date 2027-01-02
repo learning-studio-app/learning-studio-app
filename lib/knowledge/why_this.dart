@@ -6,6 +6,7 @@ import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
+import '../widgets/markdown/maths.dart';
 import 'topic_page.dart';
 
 String standingWords(TopicStanding state) => switch (state) {
@@ -78,7 +79,10 @@ class _Reasons extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text(belief.name, style: text.button)),
+        Semantics(
+          header: true,
+          child: Text(plainLabel(context, belief.name), style: text.button),
+        ),
         Text(standingWords(belief.state), style: quiet),
         if (belief.mixUp) Text('has caught you more than once', style: quiet),
         for (final reason in belief.reasons) ...[

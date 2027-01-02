@@ -68,6 +68,10 @@ abstract class VoiceSession extends ChangeNotifier {
   SpeechIo get io => app.services.speech;
   AppSettings get _settings => app.settings;
 
+  /// What is said of a markdown-lite text, its maths in words.
+  List<String> _spoken(String md) =>
+      spokenForm(app.studio.mathSpeakable(source: md));
+
   /// There is something that can read aloud.
   bool get canRead => io.canSpeak && !screenReader;
 
@@ -316,7 +320,7 @@ abstract class VoiceSession extends ChangeNotifier {
       }
       return;
     }
-    _say(spokenForm(textMd));
+    _say(_spoken(textMd));
     reading = textMd;
     _changed();
   }
@@ -938,7 +942,7 @@ class LessonVoice extends VoiceSession {
 
   /// A choice as said aloud; null when it is code or a formula.
   String? _choice(QuizView quiz, int at) {
-    final said = spokenForm(quiz.choices[at]).join(' ');
+    final said = _spoken(quiz.choices[at]).join(' ');
     if (said.isEmpty || said.contains('on screen')) return null;
     return said.replaceFirst(RegExp(r'[.;]$'), '');
   }
@@ -1111,13 +1115,13 @@ class LessonVoice extends VoiceSession {
           seriesId: study.seriesId,
           lectureId: study.lectureId,
         );
-        lines.addAll(spokenForm(recap.sentences.join(' ')));
+        lines.addAll(_spoken(recap.sentences.join(' ')));
       } on StudioError {
         // The dock line still stands.
       }
       if (session != _session || page != _page || _disposed) return;
     } else {
-      lines.addAll(spokenForm(_line ?? ''));
+      lines.addAll(_spoken(_line ?? ''));
     }
     final gated = _openGate != null;
     final question = _question;
@@ -1132,7 +1136,7 @@ class LessonVoice extends VoiceSession {
     }
     final prompt = model.prompt;
     if (!gated && question == null && prompt != null && _prompts.add(prompt)) {
-      lines.addAll(spokenForm(prompt));
+      lines.addAll(_spoken(prompt));
     }
     if (question != null && _asked.add(_key(question))) {
       lines.addAll(_questionLines(question));
@@ -1169,7 +1173,7 @@ class LessonVoice extends VoiceSession {
       if (_live) {
         unawaited(_announce());
       } else if (_settings.readAloud && canRead) {
-        _say(spokenForm(_line ?? ''));
+        _say(_spoken(_line ?? ''));
       }
       return;
     }
@@ -1198,7 +1202,7 @@ class LessonVoice extends VoiceSession {
     if (_gateOpen && prediction != null && _openGate == null) {
       _gateOpen = false;
       lines.add('Here is the key idea.');
-      lines.addAll(spokenForm(prediction.keyIdeaMd ?? ''));
+      lines.addAll(_spoken(prediction.keyIdeaMd ?? ''));
       if (prediction.status == PredictionStatus.committed) {
         lines.add('Had it, partly, or missed it?');
       }
@@ -1233,7 +1237,7 @@ class LessonVoice extends VoiceSession {
         lines.addAll([
           ...spokenForm(lost.rows.length == 1 ? lostQuestionOne : lostQuestion),
           for (final (i, row) in lost.rows.take(4).indexed)
-            '${places[i]}: ${spokenForm(row.title).join(' ')}.',
+            '${places[i]}: ${_spoken(row.title).join(' ')}.',
           'Or say none of these.',
         ]);
       } else if (lost != null) {
@@ -1256,7 +1260,7 @@ class LessonVoice extends VoiceSession {
         _openGate == null &&
         prompt != null &&
         _prompts.add(prompt)) {
-      lines.addAll(spokenForm(prompt));
+      lines.addAll(_spoken(prompt));
     }
     return lines;
   }
@@ -1272,7 +1276,7 @@ class LessonVoice extends VoiceSession {
       if (m.cards.any((c) => c is Card_LostMe)) continue;
       final result = m.askResult;
       if (result == null) {
-        lines.addAll(spokenForm(m.textMd));
+        lines.addAll(_spoken(m.textMd));
         continue;
       }
       if (m.planUpdated != null) continue;
@@ -1285,11 +1289,11 @@ class LessonVoice extends VoiceSession {
       if (study.turns.reading && !picked) continue;
       if (found == null || result.lowConfidence) {
         lines.addAll(
-          spokenForm(study.turns.modelActive ? noMatchLine : unreadLine),
+          _spoken(study.turns.modelActive ? noMatchLine : unreadLine),
         );
       } else {
         lines.add('I matched that to ${found.concept.title}.');
-        lines.addAll(spokenForm(result.shortExplanationMd ?? ''));
+        lines.addAll(_spoken(result.shortExplanationMd ?? ''));
       }
     }
     return lines;
@@ -1313,7 +1317,7 @@ class LessonVoice extends VoiceSession {
         over = true;
         if (!turn.silent && !muted) {
           lines.addAll(
-            spokenForm(
+            _spoken(
               limit != null
                   ? limitLine(limit)
                   : failureLine(failure!, study.turns.profile),
@@ -1322,7 +1326,7 @@ class LessonVoice extends VoiceSession {
         }
       } else if (!turn.stopped) {
         final text = turn.running ? _sentencesOf(turn.text) : turn.text;
-        final said = spokenForm(text);
+        final said = _spoken(text);
         if (!muted) lines.addAll(said.skip(_turns[turn]!));
         if (said.length > _turns[turn]!) _turns[turn] = said.length;
       }

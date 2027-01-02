@@ -72,14 +72,14 @@ void main() {
 
     await _contents(h);
     expect(find.text('Notes'), findsOneWidget);
-    await h.press(find.byTooltip('Note actions'));
+    await h.press(find.bySemanticsLabel('Note actions'));
     await h.press(find.text('Edit'));
     await _write(h, 'Scale by the root.');
     expect(h.studio.noteList.single.bodyMd, 'Scale by the root.');
     expect(h.studio.noteList.single.noteId, note.noteId);
 
     await _contents(h);
-    await h.press(find.byTooltip('Note actions'));
+    await h.press(find.bySemanticsLabel('Note actions'));
     await h.press(find.text('Delete'));
     expect(find.text('Undo'), findsOneWidget);
     await tester.pump(const Duration(seconds: 6));
@@ -105,13 +105,13 @@ void main() {
     expect(h.studio.noteList.single.page, pin.page);
 
     await _contents(h);
-    await h.press(find.byTooltip('Pin actions'));
+    await h.press(find.bySemanticsLabel('Pin actions'));
     await h.press(find.text('Ask about this'));
     expect(h.chat.attached!.pinId, pin.pinId);
     expect(h.chat.replyFocus.hasFocus, isTrue);
 
     await _contents(h);
-    await h.press(find.byTooltip('Pin actions'));
+    await h.press(find.bySemanticsLabel('Pin actions'));
     await h.press(find.text('Add note'));
     expect(_editor, findsOneWidget);
     await h.press(find.byIcon(Icons.close).last);

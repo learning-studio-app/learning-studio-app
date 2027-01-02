@@ -178,8 +178,9 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
         app.saveSettings(readingSize: 2);
       case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter:
         if (study == null) return false;
+        // The message box sends its own, once the last words are in.
         if (study.replyFocus.hasFocus) {
-          study.send();
+          return false;
         } else if (study.item case TimelineItem_Step(:final field0)
             when field0.prediction?.status == PredictionStatus.open) {
           study.resolveGate(field0, skip: false);

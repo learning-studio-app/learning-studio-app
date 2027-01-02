@@ -551,6 +551,10 @@ impl Core {
                     return Err(not_found("unknown note"));
                 }
                 self.edit_note("standalone", id, &title, &body)?;
+                // The new words may name other ideas. A removed paper's note keeps its own.
+                if self.paper(paper_id).is_ok() {
+                    self.retag_paper_note(paper_id, id, &title, &body)?;
+                }
                 id.to_string()
             }
             None => self.add_paper_note(paper_id, (&title, &body), page, quote, section)?,
@@ -579,7 +583,6 @@ impl Core {
             return Err(invalid("unknown section"));
         }
         let record = self.paper_record(paper_id)?;
-        let concepts = crate::util::strs(&record, "concept_ids");
         let quote: String = quote
             .unwrap_or_default()
             .replace('\r', "")
@@ -630,31 +633,62 @@ impl Core {
             Ok((id, What::NoteTaken(taken), context))
         };
 
-        // The topics the paper's ideas are in: by the course, else by the topics on file.
-        let linked = view.used_in.iter().map(|u| u.series_id.clone());
-        let course = linked
-            .chain(self.installed_series())
-            .find(|series| self.installed(series).is_ok());
-        match course {
-            Some(series) => self.knowing(&series, |known| {
+        match self.note_ideas(paper_id, &[&quote, parts.0, parts.1])? {
+            (Some(series), concepts) => self.knowing(&series, |known| {
                 let topic_ids = known.topic_ids(&concepts);
                 let (id, what, context) = write((known.now, known.offset), &topic_ids)?;
                 self.write_event(known, what, context, topic_ids)?;
                 Ok(id)
             }),
-            None => {
+            (None, concepts) => {
                 let _guard = lock(&self.inner);
-                let about = |t: &proto::Topic| {
-                    let mut named = t.concepts.iter().filter(|c| c.confirmed);
-                    named.any(|c| concepts.contains(&c.concept_id))
-                };
-                let all = topics::read(&self.learner_files()).map_err(failed)?.items;
-                let found = all.into_iter().filter(about).map(|t| t.topic_id);
-                let topic_ids: Vec<String> = found.collect();
+                let topic_ids = self.filed_topics(&concepts)?;
                 let at = (self.now_ms(), self.utc_offset());
                 let (id, what, context) = write(at, &topic_ids)?;
                 self.add_event(at, what, context, topic_ids)?;
                 Ok(id)
+            }
+        }
+    }
+
+    /// The topics on file that `concepts` are in, for when there is no course.
+    fn filed_topics(&self, concepts: &[String]) -> Result<Vec<String>> {
+        let about = |t: &proto::Topic| {
+            let mut named = t.concepts.iter().filter(|c| c.confirmed);
+            named.any(|c| concepts.contains(&c.concept_id))
+        };
+        let all = topics::read(&self.learner_files()).map_err(failed)?.items;
+        Ok(all.into_iter().filter(about).map(|t| t.topic_id).collect())
+    }
+
+    /// Gives a paper note's anchor the topics of its quote and words as they are now.
+    fn retag_paper_note(&self, paper_id: &str, id: &str, title: &str, body: &str) -> Result<()> {
+        let anchor = {
+            let _guard = lock(&self.inner);
+            let files = self.learner_files();
+            let all = store::list(&files).map_err(failed)?;
+            let note = all.into_iter().find(|n| shown_id(&n.id) == id);
+            let note = note.ok_or_else(|| not_found("unknown note"))?;
+            let anchors = all_anchors(&files)?;
+            anchors.into_iter().find(|a| a.note_id == note.id)
+        };
+        let Some(mut anchor) = anchor else {
+            return Ok(());
+        };
+        let (series, concepts) = self.note_ideas(paper_id, &[&anchor.quote, title, body])?;
+        let put = |anchor: &Anchor| {
+            let mut files = self.learner_files();
+            anchors::put(&mut files, paper_id, anchor).map_err(failed)
+        };
+        match series {
+            Some(series) => self.knowing(&series, |known| {
+                anchor.topic_ids = known.topic_ids(&concepts);
+                put(&anchor)
+            }),
+            None => {
+                let _guard = lock(&self.inner);
+                anchor.topic_ids = self.filed_topics(&concepts)?;
+                put(&anchor)
             }
         }
     }

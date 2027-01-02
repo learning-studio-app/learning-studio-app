@@ -7,6 +7,7 @@ import '../study/quiz_question.dart';
 import '../widgets/controls.dart';
 import '../widgets/loader.dart';
 import '../widgets/markdown/inline.dart';
+import '../widgets/markdown/maths.dart';
 import '../widgets/markdown/markdown_view.dart';
 import 'belief_line.dart';
 import 'page.dart';
@@ -294,7 +295,7 @@ class _Choice extends StatelessWidget {
       checked: chosen,
       inGroup: true,
       label: [
-        inlineSpan(context, text, context.text.body).toPlainText(),
+        spokenLabel(context, text),
         if (correct) 'Correct answer',
       ].join(', '),
       child: Container(

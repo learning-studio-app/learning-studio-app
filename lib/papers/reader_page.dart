@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -112,6 +114,19 @@ class _ReaderPageState extends State<ReaderPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     paper.openIn(screenReader: MediaQuery.accessibleNavigationOf(context));
+    _openNote();
+  }
+
+  /// The note the paper was opened for, over it.
+  void _openNote() {
+    if (paper.openNote == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final asked = paper;
+      final note = await asked.takeNote();
+      if (note != null && mounted && asked == paper) {
+        unawaited(showPaperNote(context, asked, note: note));
+      }
+    });
   }
 
   @override
@@ -119,6 +134,7 @@ class _ReaderPageState extends State<ReaderPage> {
     super.didUpdateWidget(old);
     if (old.paper != paper) {
       paper.openIn(screenReader: MediaQuery.accessibleNavigationOf(context));
+      _openNote();
     }
   }
 
@@ -239,6 +255,13 @@ class _ReaderPageState extends State<ReaderPage> {
                       initialPage: paper.openAt ?? paper.summary.currentPage,
                       initialZoom: paper.view.zoom,
                       pins: paper.chat.shownPins,
+                      notes: paper.noteMarks,
+                      onNoteTap: (id) {
+                        final note = paper.noteById(id);
+                        if (note != null) {
+                          showPaperNote(context, paper, note: note);
+                        }
+                      },
                       selectionActions: (context, selection) =>
                           SelectionActions(paper: paper, selection: selection),
                       onSelection: (selection) {
@@ -263,20 +286,13 @@ class _ReaderPageState extends State<ReaderPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (pdf.backPage case final back? when !paper.textView)
-                    _Floating(
-                      children: [
-                        AppButton(
-                          'Back to page $back',
-                          icon: Icons.undo,
-                          onPressed: pdf.goBack,
-                        ),
-                      ],
-                    ),
-                  if (paper.tappedPin case final pin?)
-                    _PinBar(paper: paper, pin: pin)
-                  else if (paper.justPinned != null && pdf.selection == null)
-                    _Floating(children: [_Pinned(paper: paper)]),
+                  // Under an open sheet they would be hidden: they stand on it.
+                  ListenableBuilder(
+                    listenable: paper.chat,
+                    builder: (context, _) => paper.chat.askOpen
+                        ? const SizedBox.shrink()
+                        : ReaderFloats(paper: paper),
+                  ),
                   TeacherPill(paper: paper),
                 ],
               ),
@@ -286,6 +302,39 @@ class _ReaderPageState extends State<ReaderPage> {
       ),
     );
   }
+}
+
+/// The way back, and what can be done with the pin in hand.
+class ReaderFloats extends StatelessWidget {
+  const ReaderFloats({super.key, required this.paper});
+  final PaperController paper;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([paper, paper.pdf]),
+    builder: (context, _) {
+      final pdf = paper.pdf;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (pdf.backPage case final back? when !paper.textView)
+            _Floating(
+              children: [
+                AppButton(
+                  'Back to page $back',
+                  icon: Icons.undo,
+                  onPressed: pdf.goBack,
+                ),
+              ],
+            ),
+          if (paper.tappedPin case final pin?)
+            _PinBar(paper: paper, pin: pin)
+          else if (paper.justPinned != null && pdf.selection == null)
+            _Floating(children: [_Pinned(paper: paper)]),
+        ],
+      );
+    },
+  );
 }
 
 class _Selectable extends StatelessWidget {
@@ -558,6 +607,7 @@ class _TopBar extends StatelessWidget {
               if (compact) ('Contents', () => showContents(context, paper)),
               if (readable) ...[
                 if (compact) ('Find', paper.openFind),
+                ('Pin page', () => paper.pin(paper.page, '', const [])),
                 (paper.textView ? 'Page view' : 'Text view', paper.toggleText),
               ],
               ('Details', () => showContents(context, paper, details: true)),

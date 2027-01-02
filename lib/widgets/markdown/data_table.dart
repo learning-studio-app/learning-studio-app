@@ -1,32 +1,101 @@
-import 'dart:math' as math;
+import 'dart:math' as math_;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/context.dart';
+import '../../src/rust/api/types.dart';
 import '../../theme/theme.dart';
 import '../controls.dart';
 import 'code_block.dart';
 import 'inline.dart';
+import 'maths.dart';
 import 'parser.dart';
 import 'viewer.dart';
 
 const _padding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
 
+TextSpan _cell(
+  BuildContext context,
+  String cell,
+  bool header,
+  List<MathSpan> math,
+) => inlineSpan(
+  context,
+  cell,
+  header
+      ? weighted(context.text.label, FontWeight.w600)
+      : context.text.bodySmall,
+  math: math,
+  inCell: true,
+);
+
+List<MathWidgetSpan> _formulas(InlineSpan span) {
+  final found = <MathWidgetSpan>[];
+  span.visitChildren((child) {
+    if (child is MathWidgetSpan) found.add(child);
+    return true;
+  });
+  return found;
+}
+
+/// Hands the sizes of the table's formulas to [builder].
+Widget _sized(
+  BuildContext context,
+  MdTable table,
+  List<MathSpan> math,
+  Widget Function(
+    BuildContext context,
+    PlaceholderDimensions Function(MathWidgetSpan span) sizeOf,
+  )
+  builder,
+) => MathSizes(
+  formulas: {
+    if (math.isNotEmpty)
+      for (final (r, row) in [table.header, ...table.rows].indexed)
+        for (final cell in row)
+          for (final span in _formulas(_cell(context, cell, r == 0, math)))
+            span.formula,
+  },
+  builder: builder,
+);
+
 /// Column widths and row heights, so that a pinned column lines up.
-(List<double>, List<double>) _measure(BuildContext context, MdTable table) {
-  final text = context.text;
+(List<double>, List<double>) _measure(
+  BuildContext context,
+  MdTable table,
+  List<MathSpan> math,
+  PlaceholderDimensions Function(MathWidgetSpan span) sizeOf,
+) {
   final scaler = MediaQuery.textScalerOf(context);
   final scale = scaler.scale(10) / 10;
   final all = [table.header, ...table.rows];
-  TextPainter painter(String cell, bool header, double max) => TextPainter(
-    text: inlineSpan(
-      context,
-      cell,
-      header ? weighted(text.label, FontWeight.w600) : text.bodySmall,
-    ),
-    textDirection: TextDirection.ltr,
-    textScaler: scaler,
-  )..layout(maxWidth: max);
+  TextPainter painter(String cell, bool header, double max) {
+    final span = _cell(context, cell, header, math);
+    final painter = TextPainter(
+      text: span,
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    );
+    final formulas = _formulas(span);
+    if (formulas.isNotEmpty) {
+      painter.setPlaceholderDimensions([
+        for (final formula in formulas)
+          () {
+            final size = sizeOf(formula);
+            // A formula wider than its cell scrolls in it.
+            return size.size.width <= max
+                ? size
+                : PlaceholderDimensions(
+                    size: Size(max, size.size.height),
+                    alignment: size.alignment,
+                    baseline: size.baseline,
+                    baselineOffset: size.baselineOffset,
+                  );
+          }(),
+      ]);
+    }
+    return painter..layout(maxWidth: max);
+  }
 
   final widths = <double>[
     for (var c = 0; c < table.header.length; c++)
@@ -38,7 +107,7 @@ const _padding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
             p.dispose();
             return w;
           }(),
-      ].reduce(math.max).clamp(88.0, 240.0 * math.max(1, scale * .75)),
+      ].reduce(math_.max).clamp(88.0, 240.0 * math_.max(1, scale * .75)),
   ];
   final heights = <double>[
     for (var r = 0; r < all.length; r++)
@@ -50,7 +119,7 @@ const _padding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
             p.dispose();
             return h;
           }(),
-      ].reduce(math.max),
+      ].reduce(math_.max),
   ];
   return (widths, heights);
 }
@@ -65,9 +134,13 @@ class TableCells extends StatelessWidget {
     required this.to,
     this.rows,
     this.pinnedEdge = false,
+    this.math = const [],
   });
 
   final MdTable table;
+
+  /// The formulas the table's marks stand for.
+  final List<MathSpan> math;
   final List<double> widths;
   final List<double> heights;
   final int from;
@@ -109,16 +182,14 @@ class TableCells extends StatelessWidget {
                       header: r == 0 || col == 0,
                       label: r == 0 || col == 0
                           ? null
-                          : '${table.header[col]}: ${all[r][col]}',
+                          : unmarkMaths(
+                              '${table.header[col]}: ${all[r][col]}',
+                              math,
+                              (f) => f.spoken,
+                            ),
                       excludeSemantics: r != 0 && col != 0,
                       child: Text.rich(
-                        inlineSpan(
-                          context,
-                          all[r][col],
-                          r == 0
-                              ? weighted(context.text.label, FontWeight.w600)
-                              : context.text.bodySmall,
-                        ),
+                        _cell(context, all[r][col], r == 0, math),
                       ),
                     ),
                   ),
@@ -131,14 +202,25 @@ class TableCells extends StatelessWidget {
 }
 
 class MdTableView extends StatelessWidget {
-  const MdTableView({super.key, required this.table, this.bleed = false});
+  const MdTableView({
+    super.key,
+    required this.table,
+    this.math = const [],
+    this.bleed = false,
+  });
   final MdTable table;
+  final List<MathSpan> math;
   final bool bleed;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => _sized(context, table, math, _table);
+
+  Widget _table(
+    BuildContext context,
+    PlaceholderDimensions Function(MathWidgetSpan span) sizeOf,
+  ) => LayoutBuilder(
     builder: (context, constraints) {
-      final (widths, heights) = _measure(context, table);
+      final (widths, heights) = _measure(context, table, math, sizeOf);
       final total = widths.fold(0.0, (a, b) => a + b);
       final columns = widths.length;
       if (total <= constraints.maxWidth) {
@@ -146,6 +228,7 @@ class MdTableView extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: bleed ? 16 : 0),
           child: total <= constraints.maxWidth - (bleed ? 32 : 0)
               ? TableCells(
+                  math: math,
                   table: table,
                   widths: widths,
                   heights: heights,
@@ -155,6 +238,7 @@ class MdTableView extends StatelessWidget {
               : FittedBox(
                   fit: BoxFit.scaleDown,
                   child: TableCells(
+                    math: math,
                     table: table,
                     widths: widths,
                     heights: heights,
@@ -174,7 +258,7 @@ class MdTableView extends StatelessWidget {
               Icons.open_in_full,
               label: 'Open table viewer',
               onPressed: () =>
-                  openViewer(context, title: 'Table', table: table),
+                  openViewer(context, title: 'Table', table: table, math: math),
             ),
           ),
           Row(
@@ -182,6 +266,7 @@ class MdTableView extends StatelessWidget {
             children: [
               if (pin)
                 TableCells(
+                  math: math,
                   table: table,
                   widths: widths,
                   heights: heights,
@@ -195,6 +280,7 @@ class MdTableView extends StatelessWidget {
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: TableCells(
+                        math: math,
                         table: table,
                         widths: widths,
                         heights: heights,
@@ -222,12 +308,18 @@ class MdTableView extends StatelessWidget {
 
 /// Both-axis pan with the header row pinned.
 class TableViewerBody extends StatelessWidget {
-  const TableViewerBody({super.key, required this.table});
+  const TableViewerBody({super.key, required this.table, this.math = const []});
   final MdTable table;
+  final List<MathSpan> math;
 
   @override
-  Widget build(BuildContext context) {
-    final (widths, heights) = _measure(context, table);
+  Widget build(BuildContext context) => _sized(context, table, math, _body);
+
+  Widget _body(
+    BuildContext context,
+    PlaceholderDimensions Function(MathWidgetSpan span) sizeOf,
+  ) {
+    final (widths, heights) = _measure(context, table, math, sizeOf);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -236,6 +328,7 @@ class TableViewerBody extends StatelessWidget {
         child: Column(
           children: [
             TableCells(
+              math: math,
               table: table,
               widths: widths,
               heights: heights,
@@ -246,6 +339,7 @@ class TableViewerBody extends StatelessWidget {
             Expanded(
               child: SingleChildScrollView(
                 child: TableCells(
+                  math: math,
                   table: table,
                   widths: widths,
                   heights: heights,

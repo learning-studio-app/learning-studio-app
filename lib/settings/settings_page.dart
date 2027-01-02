@@ -15,6 +15,7 @@ import '../widgets/format.dart';
 import '../widgets/loader.dart';
 import '../widgets/markdown/inline.dart';
 import '../widgets/track_slider.dart';
+import '../widgets/markdown/maths.dart';
 import 'data_actions.dart';
 import 'provider_setup.dart';
 import 'providers.dart';
@@ -243,7 +244,7 @@ class _Storage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(s.title, style: context.text.button),
+        Text(plainLabel(context, s.title), style: context.text.button),
         Text(
           'Text ${megabytes(s.textBytes.toInt())} · media '
           '${megabytes(cached)} of ${megabytes(total)}',
@@ -399,7 +400,7 @@ class _ResetDialogState extends State<_ResetDialog> {
               style: context.text.body,
             ),
             const SizedBox(height: 12),
-            Text(widget.title, style: context.text.label),
+            Text(plainLabel(context, widget.title), style: context.text.label),
             const SizedBox(height: 8),
             TextField(
               autofocus: true,

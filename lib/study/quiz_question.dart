@@ -6,6 +6,7 @@ import '../src/rust/api/types.dart';
 import '../theme/theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/inline.dart';
+import '../widgets/markdown/maths.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/teacher_line.dart';
 import 'study_controller.dart';
@@ -322,11 +323,7 @@ class QuizCard extends StatelessWidget {
         // One name with the parts kept apart, not "C49,408✓ Correct".
         label: [
           _letters[i],
-          inlineSpan(
-            context,
-            quiz.choices[i],
-            context.text.bodySmall,
-          ).toPlainText(),
+          spokenLabel(context, quiz.choices[i]),
           if (tag != null) tag.substring(2),
         ].join(', '),
         onTap: verdict != null

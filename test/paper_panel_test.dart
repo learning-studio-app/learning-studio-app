@@ -49,7 +49,7 @@ void main() {
     }
     h.papers.reply =
         'I looked for course ideas in this passage and found none.';
-    await h.press(find.byTooltip('More'));
+    await h.press(find.bySemanticsLabel('More'));
     await h.press(find.text('What do I need first?').last);
     expect(h.papers.calls, contains('paperNeeds $paperId'));
     expect(h.papers.paperTurnRequests, isEmpty);

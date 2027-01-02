@@ -12,6 +12,7 @@ import '../widgets/loader.dart';
 import '../widgets/markdown/inline.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/marks.dart';
+import '../widgets/markdown/maths.dart';
 import 'note_places.dart';
 import 'page.dart';
 import 'refresher_run.dart';
@@ -339,7 +340,10 @@ class _TopicViewState extends State<TopicView> {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: Text(title, style: context.text.heading),
+                    child: Text(
+                      plainLabel(context, title),
+                      style: context.text.heading,
+                    ),
                   ),
                 ),
                 ...buttons,
@@ -431,7 +435,7 @@ class _TopicViewState extends State<TopicView> {
               children: [
                 for (final reason in page.why) ...[
                   const SizedBox(height: 8),
-                  Text(reason.text, style: text.label),
+                  InlineText(reason.text, style: text.label),
                   for (final e in reason.evidence) EvidenceRow(e),
                 ],
               ],
@@ -462,7 +466,7 @@ class _TopicViewState extends State<TopicView> {
         for (final note in page.myNotes)
           Tappable(
             onTap: note.paperId != null
-                ? () => _openPaper(note.paperId!, note.page)
+                ? () => _openPaper(note.paperId!, note.page, note.noteId)
                 : note.lectureId == null
                 ? null
                 : () => _openNote(note.lectureId!, note.segmentId),
@@ -532,10 +536,18 @@ class _TopicViewState extends State<TopicView> {
   void _openHighlight(TopicHighlight mark) =>
       _openPaper(mark.paperId, mark.page);
 
-  void _openPaper(String paperId, int? page) {
+  void _openPaper(String paperId, int? page, [String? noteId]) {
     final app = AppScope.of(context);
     Navigator.of(context).popUntil((route) => route.isFirst);
-    unawaited(app.openPaper(paperId, page: page));
+    unawaited(
+      app.openPaper(
+        paperId,
+        page: page,
+        note: noteId == null
+            ? null
+            : (notes) => notes.where((n) => n.noteId == noteId).firstOrNull,
+      ),
+    );
   }
 
   void _toggle(int number) => setState(

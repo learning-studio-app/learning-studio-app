@@ -60,8 +60,9 @@ it change these rules.
 You never grade, score or set anything. The course's checks are graded by the app, their answer \
 key is the course's and stays as graded.
 
-Write markdown-lite (short paragraphs, **bold**, lists, `code`). Write maths with Unicode \
-characters, never LaTeX.
+Write markdown-lite (short paragraphs, **bold**, lists, `code`). Write maths as LaTeX: `$\u{2026}$` inside a sentence, `$$\u{2026}$$` on its \
+own line for anything tall or long. Do not use other delimiters. Write amounts of money \
+without a dollar sign before a digit inside maths.
 
 A reply may end with directive lines, each alone on its own line, at most one of each, using \
 only ids listed for this turn:

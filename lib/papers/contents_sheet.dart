@@ -88,7 +88,8 @@ class _ContentsState extends State<_Contents> {
     children: [
       Expanded(
         child: Tappable(
-          onTap: () => _go(note.page ?? 1),
+          onTap: () =>
+              _leave((context) => showPaperNote(context, paper, note: note)),
           alignment: Alignment.centerLeft,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),

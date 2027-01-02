@@ -15,6 +15,7 @@ const backChipFor = Duration(seconds: 8);
 class PaperController extends ChangeNotifier {
   PaperController(this.app, this.paperId) {
     pdf.addListener(_onPdf);
+    app.addListener(_onApp);
     fetch = PaperFetch(app.studio)..addListener(notifyListeners);
   }
 
@@ -55,6 +56,17 @@ class PaperController extends ChangeNotifier {
   final textScroll = ScrollController();
   final findFocus = FocusNode(debugLabel: 'find');
 
+  /// Picks the note to open over the paper, once.
+  NoteView? Function(List<NoteView> notes)? openNote;
+
+  /// The paper's notes, and their marks on its pages.
+  List<NoteView> notes = const [];
+  List<PageNote> noteMarks = const [];
+  (int, int)? _notesFor;
+  int _marking = 0;
+
+  int _seenPage = 0;
+
   Timer? _pinTimer, _backTimer;
   int? _backPage;
   bool _outlined = false, _checked = false, _disposed = false;
@@ -71,6 +83,57 @@ class PaperController extends ChangeNotifier {
   /// Opens the paper: a queued one becomes "reading" (R29.8).
   Future<void> load() async {
     view = await app.studio.openPaper(paperId: paperId);
+    _seenPage = page;
+    await loadNotes();
+  }
+
+  void _onApp() {
+    if (_notesFor != (app.version, app.deletingNotes.length)) {
+      unawaited(loadNotes());
+    }
+  }
+
+  NoteView? noteById(String id) =>
+      notes.where((n) => n.noteId == id).firstOrNull;
+
+  Future<NoteView?> takeNote() async {
+    final pick = openNote;
+    openNote = null;
+    if (pick == null) return null;
+    await loadNotes();
+    return pick(notes);
+  }
+
+  Future<void> loadNotes() async {
+    _notesFor = (app.version, app.deletingNotes.length);
+    try {
+      final found = await app.studio.paperNotes(paperId: paperId);
+      notes = [
+        for (final n in found)
+          if (!app.deletingNotes.contains(n.noteId)) n,
+      ];
+    } on StudioError catch (e) {
+      app.handle(e);
+    }
+    if (!_disposed) await _mark();
+  }
+
+  /// A note whose words are not known, or not found, is marked by its page.
+  Future<void> _mark() async {
+    final asked = ++_marking;
+    final marks = <PageNote>[];
+    for (final n in notes) {
+      final page = n.page;
+      if (page == null) continue;
+      final quote = app.noteQuotes[n.noteId];
+      final rects = quote == null || !pdf.ready
+          ? const <PageRect>[]
+          : await pdf.locate(page, quote);
+      if (_disposed || asked != _marking) return;
+      marks.add(PageNote(n.noteId, page, rects));
+    }
+    noteMarks = marks;
+    notifyListeners();
   }
 
   @override
@@ -88,6 +151,12 @@ class PaperController extends ChangeNotifier {
   }
 
   void _onPdf() {
+    // Leaving a pin's page puts its actions away.
+    final now = page;
+    if (now != _seenPage) {
+      if (tappedPin?.page == _seenPage) tappedPin = null;
+      _seenPage = now;
+    }
     // The outline arrives a moment after the pages.
     if (pdf.ready && !_outlined && pdf.outline.isNotEmpty) {
       _outlined = true;
@@ -104,6 +173,7 @@ class PaperController extends ChangeNotifier {
     }
     if (pdf.ready && !_checked) {
       _checked = true;
+      unawaited(_mark());
       unawaited(
         pdf.isScanned().then((value) {
           scanned = value;
@@ -150,6 +220,7 @@ class PaperController extends ChangeNotifier {
   }
 
   void goToPage(int page) {
+    if (tappedPin != null && tappedPin!.page != page) tapPin(null);
     final pages = pageCount;
     pdf.goToPage(pages == null ? page : page.clamp(1, pages));
   }
@@ -236,6 +307,7 @@ class PaperController extends ChangeNotifier {
       );
     }, 'That could not be pinned.');
     if (!ok) return;
+    _chat?.dropSelected();
     justPinned = made!.pinId;
     tappedPin = null;
     _pinTimer?.cancel();
@@ -311,6 +383,7 @@ class PaperController extends ChangeNotifier {
   void dispose() {
     _chat?.dispose();
     _disposed = true;
+    app.removeListener(_onApp);
     _pinTimer?.cancel();
     _backTimer?.cancel();
     pdf

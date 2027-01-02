@@ -313,6 +313,7 @@ void main() {
     await h.settle();
     expect(h.studio.questions, isEmpty);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(lateWords);
     await h.settle();
     expect(h.studio.questions.single.questionText, 'what is a jacobian');
 

@@ -21,6 +21,22 @@ Future<void> showPaperNote(
 }) {
   final app = paper.app;
   final at = note?.page ?? page ?? paper.page;
+  final words = note == null ? quote : app.noteQuotes[note.noteId];
+  if (note == null) paper.chat.dropSelected();
+  Future<bool> save(String title, String body) => app.mutate(() async {
+    final saved = await app.studio.savePaperNote(
+      paperId: paper.paperId,
+      noteId: note?.noteId,
+      title: title,
+      bodyMd: body,
+      page: at,
+      quote: words,
+      section: paper.sectionAt(at),
+    );
+    if (words != null && words.isNotEmpty) {
+      app.noteQuotes[saved.noteId] = words;
+    }
+  }, _unsaved);
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
@@ -41,7 +57,7 @@ Future<void> showPaperNote(
             about: Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                quote == null || quote.isEmpty ? 'p. $at' : '❝ p. $at · $quote',
+                words == null || words.isEmpty ? 'p. $at' : '❝ p. $at · $words',
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.small.copyWith(color: context.colors.ink2),
@@ -49,20 +65,20 @@ Future<void> showPaperNote(
             ),
             onClose: navigator.pop,
             onSave: (title, body) async {
-              final saved = await app.mutate(
-                () => app.studio.savePaperNote(
-                  paperId: paper.paperId,
-                  noteId: note?.noteId,
-                  title: title,
-                  bodyMd: body,
-                  page: at,
-                  quote: quote,
-                  section: paper.sectionAt(at),
-                ),
-                _unsaved,
-              );
-              if (saved && context.mounted) navigator.pop();
+              if (await save(title, body) && context.mounted) navigator.pop();
             },
+            // Changed words are kept before the page is shown.
+            onGoTo: note == null
+                ? null
+                : (title, body) async {
+                    final changed = title != note.title || body != note.bodyMd;
+                    if (changed && body.trim().isNotEmpty) {
+                      if (!await save(title, body)) return;
+                    }
+                    if (!context.mounted) return;
+                    navigator.pop();
+                    paper.goToPage(at);
+                  },
             onDelete: note == null
                 ? null
                 : () {

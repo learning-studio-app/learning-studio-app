@@ -6,6 +6,7 @@ import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
+import '../widgets/markdown/maths.dart';
 import 'page.dart';
 import 'refresher_run.dart';
 import 'topic_page.dart';
@@ -120,7 +121,10 @@ class _Row extends StatelessWidget {
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('${card.title} · ${card.minutes} min', style: context.text.label),
+        Text(
+          plainLabel(context, '${card.title} · ${card.minutes} min'),
+          style: context.text.label,
+        ),
         if (card.note.isNotEmpty)
           Text(
             card.note,

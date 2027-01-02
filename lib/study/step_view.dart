@@ -12,6 +12,7 @@ import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/teacher_line.dart';
+import '../widgets/markdown/maths.dart';
 import 'exercise_panel.dart';
 import 'media_frame.dart';
 import 'notes.dart';
@@ -82,7 +83,10 @@ class StepContent extends StatelessWidget {
           child: Semantics(
             header: true,
             headingLevel: 1,
-            child: Text(step.title, style: context.text.stepTitle),
+            child: Text(
+              plainLabel(context, step.title),
+              style: context.text.stepTitle,
+            ),
           ),
         ),
       ),

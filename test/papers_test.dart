@@ -144,7 +144,9 @@ void main() {
         ),
       );
 
-      final menu = find.byTooltip('Actions for Attention Is All You Need');
+      final menu = find.bySemanticsLabel(
+        'Actions for Attention Is All You Need',
+      );
       await tester.ensureVisible(menu);
       await h.settle();
       await tester.tap(menu);
@@ -624,7 +626,7 @@ void main() {
         await _menu(h, 'Details');
         expect(find.text('Whole page'), findsOneWidget);
         expect(find.text('Ashish Vaswani, Noam Shazeer'), findsOneWidget);
-        await _press(h, find.byTooltip('Pin actions'));
+        await _press(h, find.bySemanticsLabel('Pin actions'));
         await _press(h, find.text('Remove pin'));
         expect(studio.paperRecords[paperId]!.pins, isEmpty);
 
@@ -651,7 +653,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('marble sorter weighs'), findsOneWidget);
-      await _press(h, find.byTooltip('Paragraph actions').first);
+      await _press(h, find.bySemanticsLabel('Paragraph actions').first);
       await _press(h, find.text('Pin'));
       final pin = h.studio.paperRecords[paperId]!.pins.single;
       expect(pin.quote, 'Sorting Marbles by Weight');

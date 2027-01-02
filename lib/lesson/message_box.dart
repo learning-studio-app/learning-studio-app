@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +16,10 @@ const messageBoxKey = ValueKey('message box');
 const replyHint = 'Ask or reply…';
 
 const _limit = 4000;
+
+/// A key can arrive before the platform's text for the keys typed just before
+/// it: Enter waits this long for the words.
+const lateWords = Duration(milliseconds: 150);
 
 /// The one place the learner writes, or talks (UX §6.2). The draft belongs to
 /// the lesson or the paper, not the widget.
@@ -39,10 +46,19 @@ class _MessageBoxState extends State<MessageBox> {
 
   TeacherHost get study => widget.study;
 
+  Timer? _entered;
+
+  /// Sends once the last words have come in; one send however often asked.
+  void _send() => _entered ??= Timer(lateWords, () {
+    _entered = null;
+    study.send();
+  });
+
   @override
   void initState() {
     super.initState();
     study.replyFocus.addListener(_focused);
+    study.app.composers.add(context);
   }
 
   void _focused() {
@@ -55,6 +71,8 @@ class _MessageBoxState extends State<MessageBox> {
   @override
   void dispose() {
     study.replyFocus.removeListener(_focused);
+    study.app.composers.remove(context);
+    _entered?.cancel();
     _text.dispose();
     super.dispose();
   }
@@ -75,13 +93,13 @@ class _MessageBoxState extends State<MessageBox> {
     final voice = study.app.services.speech.canSpeak;
     final focused = study.replyFocus.hasFocus;
     final style = voiceStyle(context);
+    final tight = context.layout.compact && context.layout.largeText;
     final time = study.mediaTimeS;
     return CallbackShortcuts(
       bindings: {
-        if (keys) const SingleActivator(LogicalKeyboardKey.enter): study.send,
-        const SingleActivator(LogicalKeyboardKey.enter, control: true):
-            study.send,
-        const SingleActivator(LogicalKeyboardKey.enter, meta: true): study.send,
+        if (keys) const SingleActivator(LogicalKeyboardKey.enter): _send,
+        const SingleActivator(LogicalKeyboardKey.enter, control: true): _send,
+        const SingleActivator(LogicalKeyboardKey.enter, meta: true): _send,
       },
       child: Semantics(
         container: true,
@@ -138,7 +156,9 @@ class _MessageBoxState extends State<MessageBox> {
                               controller: _text,
                               focusNode: study.replyFocus,
                               minLines: 1,
-                              maxLines: widget.maxLines,
+                              maxLines: tight
+                                  ? math.min(2, widget.maxLines)
+                                  : widget.maxLines,
                               maxLength: _limit,
                               autocorrect: false,
                               enableSuggestions: false,
@@ -154,8 +174,8 @@ class _MessageBoxState extends State<MessageBox> {
                                 border: InputBorder.none,
                                 enabledBorder: InputBorder.none,
                                 focusedBorder: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  vertical: 13,
+                                contentPadding: EdgeInsets.symmetric(
+                                  vertical: tight ? 4 : 13,
                                 ),
                                 constraints: const BoxConstraints(
                                   minHeight: 48,
@@ -166,7 +186,7 @@ class _MessageBoxState extends State<MessageBox> {
                                 counterText: '',
                               ),
                               onEditingComplete: () {},
-                              onSubmitted: (_) => study.send(),
+                              onSubmitted: (_) => _send(),
                               onChanged: study.setDraft,
                             ),
                           ),

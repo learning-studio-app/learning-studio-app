@@ -45,7 +45,7 @@ class PaperVoice extends VoiceSession {
     for (final m in chat.thread) {
       if (!_heardOf.add(m.msgId)) continue;
       if (m.role != MessageRole.teacher) continue;
-      lines.addAll(spokenForm(m.textMd));
+      lines.addAll(_spoken(m.textMd));
     }
     if (lines.isNotEmpty && (_live || _settings.readAloud && canRead)) {
       _say(lines);
@@ -87,7 +87,7 @@ class PaperVoice extends VoiceSession {
         _say(
           page == null
               ? const ["This page is a picture of text, so I can't read it."]
-              : spokenForm(page),
+              : _spoken(page),
         );
       case VoiceCommand.stop:
         break;

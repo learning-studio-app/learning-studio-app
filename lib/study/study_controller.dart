@@ -67,9 +67,14 @@ class BreakTimerState {
 
 /// The lesson's unsent message and the pin it will be sent with.
 class AskState {
-  AskState(this.requestId);
+  AskState(this.requestId, this._drafts, this._key);
   String requestId;
-  String draft = '';
+
+  /// Kept by the app, so that leaving the lesson loses nothing.
+  final Map<String, String> _drafts;
+  final String _key;
+  String get draft => _drafts[_key] ?? '';
+  set draft(String value) => _drafts[_key] = value;
 
   /// The frozen pin.
   String? segmentId;
@@ -217,7 +222,11 @@ class StudyController extends ChangeNotifier implements TeacherHost {
   final Map<String, QuizState> quizzes = {};
   final Map<String, GateDraft> gates = {};
   final Map<String, ExerciseStatus> exercises = {};
-  final AskState ask = AskState(uuidV4());
+  late final AskState ask = AskState(
+    uuidV4(),
+    app.drafts,
+    'lesson:$seriesId/$lectureId',
+  );
   final Map<String, BreakTimerState> breaks = {};
   final Set<String> open = {};
   final Set<String> collapsedStops = {};

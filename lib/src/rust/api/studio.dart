@@ -280,6 +280,15 @@ abstract class Studio implements RustOpaqueInterface {
     String? pageId,
   });
 
+  /// R33.1: the maths of a markdown-lite text, found before the text is parsed.
+  MathText mathParse({required String source});
+
+  /// A single-line label: each formula without its delimiters.
+  String mathPlain({required String source});
+
+  /// A markdown-lite text with each formula in words, for reading aloud.
+  String mathSpeakable({required String source});
+
   Future<List<NoteView>> notes({
     required String seriesId,
     required String lectureId,
@@ -301,7 +310,7 @@ abstract class Studio implements RustOpaqueInterface {
   Future<PaperView> paper({required String paperId});
 
   /// The teacher's first words on a paper.
-  Future<PaperBrief> paperBrief({required String paperId});
+  Future<PaperBrief> paperBrief({required String paperId, bool? hasText});
 
   /// The course ideas a passage or a message leans on, without a model. The answer is also
   /// kept in the paper's thread.

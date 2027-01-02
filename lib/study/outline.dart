@@ -9,6 +9,7 @@ import '../theme/theme.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/marks.dart';
+import '../widgets/markdown/maths.dart';
 import 'review_stop.dart';
 import 'study_controller.dart';
 
@@ -209,7 +210,10 @@ class _OutlineListState extends State<OutlineList> {
               const Expanded(child: Rule()),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(group.title, style: context.text.small),
+                child: Text(
+                  plainLabel(context, group.title),
+                  style: context.text.small,
+                ),
               ),
               const Expanded(child: Rule()),
             ],
@@ -227,7 +231,8 @@ class _OutlineListState extends State<OutlineList> {
     String currentId, {
     required bool continued,
   }) {
-    final title = '${_plain(group.title)}${continued ? ' (continued)' : ''}';
+    final title =
+        '${plainLabel(context, _plain(group.title))}${continued ? ' (continued)' : ''}';
     final open =
         study.groups[group.key] ??
         group.items.any((i) => itemId(i) == currentId);
@@ -330,7 +335,7 @@ class _OutlineListState extends State<OutlineList> {
               minHeight: 56,
               background: current ? c.accentTint : null,
               label:
-                  'Step ${step.number}, ${_plain(step.title)}, '
+                  'Step ${step.number}, ${plainLabel(context, _plain(step.title))}, '
                   '${kindName(step.kind)}, ${mins(step.durationMin)}, '
                   '${current
                       ? 'current'
@@ -364,7 +369,10 @@ class _OutlineListState extends State<OutlineList> {
                     ),
                     Expanded(
                       child: _sideBySide(context, [
-                        _Title(_plain(step.title), style: context.text.label),
+                        _Title(
+                          plainLabel(context, _plain(step.title)),
+                          style: context.text.label,
+                        ),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [

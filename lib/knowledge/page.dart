@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
+import '../widgets/markdown/maths.dart';
 import '../widgets/controls.dart';
 
 /// A full screen over whatever was open, a lesson included, so that going back
@@ -50,7 +51,10 @@ class KnowledgePage extends StatelessWidget {
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text(title, style: context.text.label),
+                      child: Text(
+                        plainLabel(context, title),
+                        style: context.text.label,
+                      ),
                     ),
                   ),
                   ...actions,

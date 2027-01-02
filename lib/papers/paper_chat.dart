@@ -15,12 +15,12 @@ import '../src/rust/api/types.dart';
 import '../study/study_controller.dart' show uuidV4;
 import '../voice/voice_session.dart';
 import 'paper_controller.dart';
+import 'pdf_view.dart' show attachedPin;
 import 'privacy_sheet.dart';
 
-const explainWords = 'Explain this passage at my level.';
+export 'pdf_view.dart' show attachedPin;
 
-/// The highlight of the passage a message is about; not a pin of the learner's.
-const attachedPin = '__attached';
+const explainWords = 'Explain this passage at my level.';
 
 const focusWords = {
   PaperFocus.explainAtLevel: explainWords,
@@ -47,6 +47,9 @@ class Attached {
 
   /// The words the PDF gives for it may be wrong.
   bool formula = false;
+
+  /// The learner chose **Ask** for it, not merely selected it.
+  bool asked = false;
 }
 
 class PaperChat extends ChangeNotifier implements TeacherHost {
@@ -168,10 +171,37 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
 
   late int _version;
 
+  /// What the brief's words depend on; a change reads it again.
+  (int?, bool, String?, String?) get _briefFacts => (
+    paper.view.summary.totalPages,
+    paper.scanned,
+    profile?.kind.name,
+    profile?.model,
+  );
+  (int?, bool, String?, String?)? _briefFor;
+
+  /// The core is told only once the pages are known to be pictures.
+  Future<PaperBrief> _askBrief() => app.studio.paperBrief(
+    paperId: paperId,
+    hasText: paper.scanned ? false : null,
+  );
+
+  Future<void> _freshBrief() async {
+    if (_briefFor == null || _briefFor == _briefFacts) return;
+    _briefFor = _briefFacts;
+    try {
+      brief = await _askBrief();
+    } on StudioError catch (e) {
+      app.handle(e);
+    }
+    notifyListeners();
+  }
+
   Future<void> load() async {
     try {
-      final found = await app.studio.paperBrief(paperId: paperId);
+      final found = await _askBrief();
       brief = found;
+      _briefFor = _briefFacts;
     } on StudioError catch (e) {
       app.handle(e);
     }
@@ -234,6 +264,8 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
       if (turn != null && !turn!.running) turn = null;
       if (turn == null) _echoes.clear();
       unawaited(load());
+    } else {
+      unawaited(_freshBrief());
     }
     notifyListeners();
   }
@@ -276,6 +308,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
       noPage = false;
       notifyListeners();
     }
+    unawaited(_freshBrief());
     unawaited(_lookAtPage());
   }
 
@@ -324,6 +357,14 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
       noPage = true;
     }
     _asked = null;
+    notifyListeners();
+  }
+
+  /// The selection was pinned or noted instead: it is not what will be asked,
+  /// unless the learner said **Ask** first.
+  void dropSelected() {
+    if (attached == null || attached!.asked) return;
+    attached = null;
     notifyListeners();
   }
 
@@ -391,8 +432,10 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
   String? get modelPrivacyLine =>
       profile == null ? null : paperPrivacyLine(app.studio, profile!);
 
+  /// Kept by the app, so that leaving the paper loses nothing.
   @override
-  String draft = '';
+  String get draft => app.drafts['paper:$paperId'] ?? '';
+  set draft(String value) => app.drafts['paper:$paperId'] = value;
 
   @override
   void setDraft(String value) {
@@ -636,7 +679,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
   /// A selection action or a paragraph's: the passage goes with the question.
   /// With no [focus], the cursor waits in the box for the learner's words.
   void about(Attached passage, [PaperFocus? focus]) {
-    attach(passage);
+    attach(passage..asked = true);
     unawaited(paper.pdf.clearSelection());
     focus == null ? openAsk() : unawaited(ask(focus));
   }

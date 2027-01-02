@@ -5,6 +5,7 @@ import '../app/context.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/marks.dart';
+import '../widgets/markdown/maths.dart';
 
 const _most = 6;
 
@@ -95,7 +96,7 @@ class _NeighbourDiagramState extends State<NeighbourDiagram> {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                row.title,
+                plainLabel(context, row.title),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.small.copyWith(color: context.colors.ink),
@@ -132,7 +133,7 @@ class _NeighbourDiagramState extends State<NeighbourDiagram> {
         borderRadius: BorderRadius.circular(24),
       ),
       child: Text(
-        detail.row.title,
+        plainLabel(context, detail.row.title),
         textAlign: TextAlign.center,
         style: context.text.button,
       ),

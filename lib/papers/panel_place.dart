@@ -9,6 +9,7 @@ import '../study/study_page.dart';
 import 'paper_chat.dart';
 import 'paper_controller.dart';
 import 'paper_panel.dart' as panels;
+import 'reader_page.dart' show ReaderFloats;
 
 /// Builds the teacher panel for a paper, or null while it is closed: the
 /// reader then has the whole window.
@@ -93,13 +94,20 @@ class _Sheet extends StatelessWidget {
       // With too little of the thread left under the keyboard, it takes all.
       final chrome = layout.largeText ? 320.0 : 200.0;
       final full = chat.full || keyboard && half - chrome < 120;
-      return Align(
-        alignment: Alignment.bottomCenter,
-        child: SizedBox(
-          width: double.infinity,
-          height: full ? most : half,
-          child: child,
-        ),
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (!full)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: ReaderFloats(paper: chat.paper),
+            ),
+          SizedBox(
+            width: double.infinity,
+            height: full ? most : half,
+            child: child,
+          ),
+        ],
       );
     },
   );

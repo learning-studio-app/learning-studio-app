@@ -20,6 +20,7 @@ import '../widgets/review_minutes.dart';
 import '../widgets/spine.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/teacher_line.dart';
+import '../widgets/markdown/maths.dart';
 
 /// The screen the app opens on (R25, UX §7.0).
 class TodayPage extends StatelessWidget {
@@ -167,7 +168,7 @@ class _TopBar extends StatelessWidget {
         child: Semantics(
           container: true,
           header: true,
-          child: Text(title, style: style),
+          child: Text(plainLabel(context, title), style: style),
         ),
       );
     }
@@ -477,7 +478,10 @@ class _Lesson extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(heading, style: weighted(context.text.label, FontWeight.w600)),
+            Text(
+              plainLabel(context, heading),
+              style: weighted(context.text.label, FontWeight.w600),
+            ),
             const SizedBox(height: 12),
             Spine(
               bars: [

@@ -55,7 +55,7 @@ class PaperPanel extends StatelessWidget {
         onDismiss: chat.close,
         onClose: chat.close,
         source: profile == null
-            ? onDeviceTag
+            ? fromCourse
             : sourceTag(profile.model, chat.hostClass),
         shortSource: profile != null && context.layout.largeText
             ? providerName(profile.kind)
@@ -421,6 +421,10 @@ class _Brief extends StatelessWidget {
   const _Brief({required this.chat});
   final PaperChat chat;
 
+  static final _setUp = RegExp(
+    r'\s*To have me explain passages, \*\*set up a model\*\*\.',
+  );
+
   String get _fallback {
     final view = chat.paper.view;
     final pages = chat.paper.pageCount;
@@ -431,9 +435,9 @@ class _Brief extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brief = chat.brief!;
-    final source = brief.needs.isEmpty && brief.beliefLine == null
-        ? fromCourse
-        : onDeviceTag;
+    const source = fromCourse;
+    // Said once, as the link below.
+    final words = brief.textMd.replaceFirst(_setUp, '');
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -441,9 +445,9 @@ class _Brief extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TeacherName(source),
+          const TeacherName(source),
           MarkdownView(
-            brief.textMd.isEmpty ? _fallback : brief.textMd,
+            words.isEmpty ? _fallback : words,
             style: voiceStyle(context),
           ),
           _why(context, chat, brief.beliefLine?.conceptId),

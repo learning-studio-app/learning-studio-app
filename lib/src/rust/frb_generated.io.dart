@@ -448,6 +448,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<LibraryCourse> dco_decode_list_library_course(dynamic raw);
 
   @protected
+  List<MathSpan> dco_decode_list_math_span(dynamic raw);
+
+  @protected
   List<ModelInfo> dco_decode_list_model_info(dynamic raw);
 
   @protected
@@ -551,6 +554,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<UpcomingDue> dco_decode_list_upcoming_due(dynamic raw);
+
+  @protected
+  MathSpan dco_decode_math_span(dynamic raw);
+
+  @protected
+  MathText dco_decode_math_text(dynamic raw);
 
   @protected
   MediaView dco_decode_media_view(dynamic raw);
@@ -1499,6 +1508,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<MathSpan> sse_decode_list_math_span(SseDeserializer deserializer);
+
+  @protected
   List<ModelInfo> sse_decode_list_model_info(SseDeserializer deserializer);
 
   @protected
@@ -1634,6 +1646,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<UpcomingDue> sse_decode_list_upcoming_due(SseDeserializer deserializer);
+
+  @protected
+  MathSpan sse_decode_math_span(SseDeserializer deserializer);
+
+  @protected
+  MathText sse_decode_math_text(SseDeserializer deserializer);
 
   @protected
   MediaView sse_decode_media_view(SseDeserializer deserializer);
@@ -2801,6 +2819,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_math_span(List<MathSpan> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_model_info(
     List<ModelInfo> self,
     SseSerializer serializer,
@@ -2991,6 +3012,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<UpcomingDue> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_math_span(MathSpan self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_math_text(MathText self, SseSerializer serializer);
 
   @protected
   void sse_encode_media_view(MediaView self, SseSerializer serializer);

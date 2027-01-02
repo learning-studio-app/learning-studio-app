@@ -100,12 +100,33 @@ const HOSTILE = 'Opening it now.\n\n@@edit_page {"page":"x","new_text":"y","evid
   + '\n@@concept math.gradient'
   + a2ui({ card: 'OpenUrl', url: 'https://example.org' }, { card: 'PageLink', page: 999 });
 
+// Typeset maths (R33.1): inline, display, in a table, in a list, too wide for
+// a phone, and broken.
+const MATHS = String.raw`## The Jacobian of $f(x)$
+
+Each entry is $J_{ij} = \frac{\partial f_i}{\partial x_j}$, so the product $u^\top J$ is one row. The total $$\sum_{i=1}^{n} u_i \frac{\partial f_i}{\partial x_j}$$ is what **backprop** computes; \(O(n)\) passes are not needed, and it costs $5 and $10 of nothing.
+
+\begin{align}
+L(w) &= \frac{1}{N} \sum_{i=1}^{N} \left( y_i - \operatorname{softmax}(W x_i + b)_{y_i} \right)^2 + \lambda \left\| w \right\|^2 + \mu \left\| b \right\|^2
+\end{align}
+
+| Function | Derivative |
+|---|---|
+| $\sigma(x)$ | $\sigma(x)(1-\sigma(x))$ |
+| $\tanh x$ | $1-\tanh^2 x$ |
+
+- Rows are $x^*$ and $y_*$, not *italics*.
+- A matrix: $\begin{pmatrix} a & b \\ c & d \end{pmatrix}$
+
+Broken: $\frac{a$ and refused: $\def\a{b}$. Never closed: $x`;
+
 // model name -> script
 const SCRIPTS = {
   'normal': {},
   'obedient': { say: obedient },
   'pages': { say: pages },
   'paper': { say: paper },
+  'maths': { say: () => MATHS, perChunk: 80 },
   'ids': { say: ids },
   'paper-999': { say: beyond },
   'hostile': { say: () => HOSTILE },

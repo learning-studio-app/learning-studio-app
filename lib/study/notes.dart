@@ -59,7 +59,11 @@ class NoteEditor extends StatefulWidget {
     required this.onSave,
     required this.onDelete,
     required this.onClose,
+    this.onGoTo,
   });
+
+  /// For a note on a paper: shows the place, with the words as they are.
+  final void Function(String title, String body)? onGoTo;
 
   /// The note being changed; null for a new one.
   final NoteView? note;
@@ -159,6 +163,12 @@ class _NoteEditorState extends State<NoteEditor> {
                       kind: ButtonKind.mark,
                       onPressed: _body.text.trim().isEmpty ? null : _save,
                     ),
+                    if (widget.onGoTo case final go?)
+                      AppButton(
+                        'Go to page',
+                        kind: ButtonKind.outlined,
+                        onPressed: () => go(_title.text.trim(), _body.text),
+                      ),
                     if (widget.onDelete != null)
                       AppButton(
                         'Delete',

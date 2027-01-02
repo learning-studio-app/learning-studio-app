@@ -9,6 +9,7 @@ import '../study/study_controller.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import '../widgets/loader.dart';
+import '../widgets/markdown/maths.dart';
 
 /// How long a new session takes no taps: the second click of a double click
 /// that opened it must not pick an answer.
@@ -159,7 +160,7 @@ class _SessionState extends State<_Session> {
                           if (result != null) ...[
                             if (result.concept != null)
                               LinkText(
-                                result.concept!.title,
+                                plainLabel(context, result.concept!.title),
                                 onTap: () => app.push(
                                   Screen.concept,
                                   result.concept!.conceptId,

@@ -11,6 +11,8 @@ pub mod error;
 mod frb_generated;
 pub mod fsrs;
 mod learner;
+pub mod math;
+pub mod math_speech;
 pub mod net;
 pub mod notes;
 mod open_check;

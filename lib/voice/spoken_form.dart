@@ -5,7 +5,8 @@ library;
 const _codeOnScreen = 'See the code on screen.';
 const _formula = 'the formula on screen';
 
-/// [textMd], markdown-lite, as the sentences to speak in order.
+/// [textMd], markdown-lite, as the sentences to speak in order. Its maths is
+/// in words already: the core's `mathSpeakable` goes first (R33.1).
 List<String> spokenForm(String textMd) {
   final sentences = <String>[];
   void say(String block) => sentences.addAll(_sentences(_inline(block)));
@@ -14,14 +15,11 @@ List<String> spokenForm(String textMd) {
   var code = false;
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i].trim();
-    if (line.startsWith('```') || line.startsWith(r'$$')) {
-      final fence = line.startsWith('```') ? '```' : r'$$';
-      if (!(line.length > fence.length && line.endsWith(fence))) {
-        while (++i < lines.length && !lines[i].trim().endsWith(fence)) {}
+    if (line.startsWith('```')) {
+      if (!(line.length > 3 && line.endsWith('```'))) {
+        while (++i < lines.length && !lines[i].trim().endsWith('```')) {}
       }
-      if (fence == r'$$') {
-        sentences.add('The formula is on screen.');
-      } else if (!code) {
+      if (!code) {
         sentences.add(_codeOnScreen);
         code = true;
       }
@@ -69,11 +67,6 @@ String _inline(String text) {
 
   var s = text
       .replaceAllMapped(RegExp(r'`([^`]*)`'), (m) => keep(_code(m[1]!)))
-      // Not a price: no space inside the dollars, no digit after.
-      .replaceAllMapped(
-        RegExp(r'\$(?![\s$])([^$]*?[^\s$\\])\$(?!\d)'),
-        (m) => keep(_tex(m[1]!)),
-      )
       .replaceAllMapped(
         RegExp(r'!?\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)'),
         (m) => m[1]!,
@@ -388,7 +381,7 @@ String _power(String n) => switch (n) {
   _ => 'to the ${n.replaceFirst('-', 'minus ')}',
 };
 
-// ------------------------------------------------------------ code and TeX
+// ------------------------------------------------------------ code
 
 String _code(String code) {
   code = code.trim();
@@ -410,102 +403,6 @@ String _code(String code) {
       .replaceAll(RegExp(r'[^A-Za-z0-9 ]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
-}
-
-const _texNames = {
-  'cdot': 'times',
-  'times': 'by',
-  'approx': 'is about',
-  'le': 'at most',
-  'leq': 'at most',
-  'ge': 'at least',
-  'geq': 'at least',
-  'ne': 'is not',
-  'neq': 'is not',
-  'to': 'to',
-  'rightarrow': 'to',
-  'partial': 'd',
-  'top': 'transpose',
-  'alpha': 'alpha',
-  'beta': 'beta',
-  'gamma': 'gamma',
-  'delta': 'delta',
-  'epsilon': 'epsilon',
-  'eta': 'eta',
-  'theta': 'theta',
-  'lambda': 'lambda',
-  'mu': 'mu',
-  'pi': 'pi',
-  'rho': 'rho',
-  'sigma': 'sigma',
-  'phi': 'phi',
-};
-
-String _tex(String tex) {
-  final tokens = RegExp(r'\\[A-Za-z]+|\d+(?:\.\d+)?|[A-Za-z]|\S')
-      .allMatches(tex)
-      .map((m) => m[0]!)
-      .toList();
-  final symbols = tokens.where((t) => !'{}()^_'.contains(t)).length;
-  if (symbols > 12) return _formula;
-  var at = 0;
-
-  /// One group or one token, or `null` for something with no spoken name.
-  late String? Function() atom;
-  String? sequence(bool Function(String) stop) {
-    final words = <String>[];
-    while (at < tokens.length && !stop(tokens[at])) {
-      final word = atom();
-      if (word == null) return null;
-      words.add(word);
-    }
-    return words.join(' ');
-  }
-
-  atom = () {
-    if (at >= tokens.length) return null;
-    final t = tokens[at++];
-    if (t == '{') {
-      final inner = sequence((t) => t == '}');
-      if (at++ >= tokens.length) return null;
-      return inner;
-    }
-    if (t == '^') {
-      final power = atom();
-      return power == null ? null : _power(power == 'transpose' ? 'T' : power);
-    }
-    if (t == '_') return atom();
-    if (t == r'\frac') {
-      final over = atom(), under = atom();
-      return over == null || under == null ? null : '$over over $under';
-    }
-    if (t == r'\sum') {
-      var index = '';
-      if (at < tokens.length && tokens[at] == '_') {
-        at++;
-        final under = atom();
-        if (under == null) return null;
-        index = ' over $under';
-      }
-      final rest = sequence((t) => t == '}');
-      return rest == null ? null : 'the sum$index of $rest';
-    }
-    if (t == r'\mathbb') return atom();
-    if (t.startsWith('\\')) return _texNames[t.substring(1)];
-    return switch (t) {
-      '=' => 'equals',
-      '+' => 'plus',
-      '-' => 'minus',
-      '/' => 'over',
-      '(' || ')' || ',' => '',
-      _ => RegExp(r'^[A-Za-z0-9]').hasMatch(t) ? t : null,
-    };
-  };
-
-  final spoken = sequence((_) => false);
-  return spoken == null
-      ? _formula
-      : spoken.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
 // ---------------------------------------------------------------- sentences

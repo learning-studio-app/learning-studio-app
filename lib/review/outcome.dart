@@ -5,6 +5,7 @@ import '../src/rust/api/types.dart';
 import '../widgets/format.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/marks.dart';
+import '../widgets/markdown/maths.dart';
 
 /// A saved question with what came of it (R9.7).
 class QuestionTile extends StatelessWidget {
@@ -24,7 +25,11 @@ class QuestionTile extends StatelessWidget {
             [
               if (question.stepNumber != null) 'Step ${question.stepNumber}',
               date(question.askedAt),
-              if (c != null) '${c.concept.title}: ${severityWord(c.severity)}',
+              if (c != null)
+                plainLabel(
+                  context,
+                  '${c.concept.title}: ${severityWord(c.severity)}',
+                ),
               if (c == null) 'No concept matched',
             ].join(' · '),
             style: context.text.small,

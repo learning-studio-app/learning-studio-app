@@ -181,6 +181,7 @@ fn turn(focus: PaperFocus, message: &str, passage: Option<PaperPassage>) -> Pape
         section_id: Some("sec-1".into()),
         spoken: false,
         past_limit: false,
+        page_text: None,
     }
 }
 
@@ -250,13 +251,12 @@ fn fenced(cards: Value) -> String {
 fn without_a_model_it_answers_from_the_course_and_claims_no_reading() {
     let (env, core) = Env::installed();
     put_paper(&env, &[]);
-    let brief = core.paper_brief(PAPER).unwrap();
+    let brief = core.paper_brief(PAPER, None).unwrap();
     assert!(!brief.has_model && brief.needs.is_empty() && brief.belief_line.is_none());
     assert_eq!(
         brief.text_md,
         "Attention Is All You Need, 15 pages. Your course uses §3.2 for step 9 of L01. \
-         Select a passage to pin it or to see which course ideas it leans on. To have me \
-         explain passages, **set up a model**."
+         Select a passage to pin it or to see which course ideas it leans on."
     );
 
     let about = passage("The Jacobian of the output with respect to the input.");
@@ -299,7 +299,7 @@ fn with_no_course_it_says_so() {
         last.text_md,
         "There's no course installed to compare this with."
     );
-    assert!(core.paper_brief(PAPER).unwrap().needs.is_empty());
+    assert!(core.paper_brief(PAPER, None).unwrap().needs.is_empty());
 }
 
 #[test]
@@ -325,7 +325,8 @@ fn a_reply_streams_and_points_only_at_what_was_offered() {
     assert_eq!(reply.page, Some(6));
     assert!(reply.check.is_none() && !reply.practice);
     assert_eq!(reply.cards.len(), 2, "{:?}", reply.cards);
-    assert!(matches!(&reply.cards[0], Card::PageLink { page: 7, label } if label == "page 7"));
+    assert!(matches!(&reply.cards[0], Card::PageLink { page: 7, label }
+        if label == "§3.2 Scaled dot-product attention"));
     assert!(
         matches!(&reply.cards[1], Card::Passage { page: 6, quote, .. }
         if quote == "PINQUOTE-MARK")
@@ -587,16 +588,24 @@ fn a_reply_limit_holds_until_the_learner_goes_past_it() {
     core.save_settings(&settings).unwrap();
     model.says("Fine.");
     run(&core, &general("one"));
-    let mut request = general("two");
+    let request = general("two");
     let events = run(&core, &request);
     assert!(matches!(
         events[..],
         [TurnEvent::LimitReached { replies: 1 }]
     ));
-    assert_eq!((model.count(), thread(&core).len()), (1, 2));
-    request.past_limit = true;
-    done(&run(&core, &request));
-    assert_eq!(thread(&core).len(), 4);
+    // The words are kept while they wait.
+    assert_eq!((model.count(), thread(&core).len()), (1, 3));
+    let mut third = general("three");
+    run(&core, &third);
+    assert_eq!((model.count(), thread(&core).len()), (1, 4));
+    third.past_limit = true;
+    done(&run(&core, &third));
+    assert_eq!(thread(&core).len(), 5);
+    let sent = model.sent();
+    let last = sent.rsplit("\"assistant\"").next().unwrap();
+    assert!(last.contains("two") && last.contains("three"), "{sent}");
+    assert!(last.contains("no reply yet are part of this question"));
 }
 
 // ------------------------------------------------------------------ the learner's record
@@ -660,7 +669,7 @@ fn the_brief_and_the_needs_follow_the_record() {
         env.advance(DAY);
     }
 
-    let brief = core.paper_brief(PAPER).unwrap();
+    let brief = core.paper_brief(PAPER, None).unwrap();
     let text = &brief.text_md;
     let at = |id: &str| text.find(&format!("**{}**", title(id)));
     assert!(at(weak).is_some() && at(unused).is_some(), "{text}");
@@ -697,7 +706,7 @@ fn the_brief_and_the_needs_follow_the_record() {
         .iter()
         .filter(|e| e["told"]["lineId"] == "PaperBrief")
         .count();
-    core.paper_brief(PAPER).unwrap();
+    core.paper_brief(PAPER, None).unwrap();
     let again = logged(&env)
         .iter()
         .filter(|e| e["told"]["lineId"] == "PaperBrief")
@@ -705,7 +714,7 @@ fn the_brief_and_the_needs_follow_the_record() {
     assert_eq!((told, again), (1, 1));
 
     core.set_paused(true).unwrap();
-    let brief = core.paper_brief(PAPER).unwrap();
+    let brief = core.paper_brief(PAPER, None).unwrap();
     assert!(brief.belief_line.is_none());
     assert!(!brief.text_md.contains(&title(weak)), "{}", brief.text_md);
     assert!(brief
@@ -975,4 +984,241 @@ fn a_note_on_a_passage_reaches_a_provider_only_after_the_yes() {
     assert!(what.needs_consent && what.pages_and_notes.unwrap().contains(note));
     core.set_teacher_sharing(true).unwrap();
     assert!(core.paper_turn_text(&request).unwrap().contains(note));
+}
+
+/// `put_paper` with these sections, and no abstract unless one is given.
+fn change_paper(env: &Env, key: &str, value: Value) {
+    let path = env.path(&record_path());
+    let mut record: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    record[key] = value;
+    std::fs::write(path, record.to_string()).unwrap();
+}
+
+const PAGE_SIX: &str = "3.2 Attention\nWe call our particular attention Scaled Dot-Product \
+    Attention, as above.\nEARLY-MARK the words before the next heading.\n3.2.2 Multi-Head \
+    Atten-\ntion\nLATE-MARK instead of performing a single attention function.";
+
+#[test]
+fn a_section_is_named_only_when_it_is_the_one() {
+    let (env, core, _model) = setup();
+    change_paper(
+        &env,
+        "sections",
+        json!([
+            {"section_id": "sec-1", "title": "3.2.1 Scaled Dot-Product Attention", "page": 5},
+            {"section_id": "sec-2", "title": "3.2.2 Multi-Head Attention", "page": 6},
+        ]),
+    );
+    let current = |passage: PaperPassage, page_text: Option<&str>| {
+        let mut request = turn(PaperFocus::General, "why?", Some(passage));
+        request.section_id = Some("sec-2".into());
+        request.page_text = page_text.map(str::to_string);
+        let sent = core.paper_turn_text(&request).unwrap();
+        let line = sent
+            .lines()
+            .find_map(|l| l.strip_prefix("Current section: "));
+        line.map(str::to_string)
+    };
+    let early = passage("EARLY-MARK the words\nbefore the next heading.");
+    let late = passage("LATE-MARK instead of performing");
+    let one = Some("3.2.1 Scaled Dot-Product Attention".to_string());
+    let two = Some("3.2.2 Multi-Head Attention".to_string());
+    assert_eq!(current(early.clone(), Some(PAGE_SIX)), one);
+    assert_eq!(current(late, Some(PAGE_SIX)), two);
+    // Without the page's words, or the heading in them, none rather than a wrong one.
+    assert_eq!(current(early.clone(), None), None);
+    assert_eq!(current(early.clone(), Some("EARLY-MARK alone")), None);
+    let mut whole = passage(PAGE_SIX);
+    whole.whole_page = true;
+    assert_eq!(current(whole, None), None);
+    // A page on which no section starts is in the one before.
+    let mut later = early;
+    later.page = 7;
+    assert_eq!(current(later, None), two);
+
+    // A page link says the section, or nothing.
+    let model = Model::start();
+    use_model(&core, ProviderKind::Local, &model.url);
+    model.says(&format!(
+        "See there.{}",
+        fenced(json!([
+            {"card": "PageLink", "page": 4},
+            {"card": "PageLink", "page": 7},
+        ]))
+    ));
+    let mut request = general("where?");
+    request.page = 6;
+    let labels: Vec<_> = done(&run(&core, &request))[0]
+        .cards
+        .iter()
+        .map(|c| match c {
+            Card::PageLink { page, label } => (*page, label.clone()),
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            (4, String::new()),
+            (7, "§3.2.2 Multi-Head Attention".to_string())
+        ]
+    );
+}
+
+#[test]
+fn without_an_abstract_nothing_claims_one() {
+    let (env, core, _model) = setup();
+    change_paper(&env, "abstract_md", json!(""));
+    let nothing = turn(PaperFocus::General, "what is it about?", None);
+    let mut picture = passage("");
+    picture.whole_page = true;
+    for request in [
+        nothing,
+        turn(PaperFocus::General, "and this?", Some(picture)),
+    ] {
+        let sent = core.paper_turn_text(&request).unwrap();
+        assert!(!sent.contains("Answer from the abstract"), "{sent}");
+        assert!(sent.contains("only the paper's title"), "{sent}");
+        assert!(sent.contains("type the part they mean"), "{sent}");
+    }
+    let brief = core.paper_brief(PAPER, Some(false)).unwrap().text_md;
+    assert!(
+        brief.ends_with("Type the part you mean and ask me about it."),
+        "{brief}"
+    );
+    assert!(
+        !brief.contains("abstract") && !brief.contains("Select"),
+        "{brief}"
+    );
+    let brief = core.paper_brief(PAPER, None).unwrap().text_md;
+    assert!(
+        brief.ends_with("Select any passage and ask me about it."),
+        "{brief}"
+    );
+}
+
+#[test]
+fn the_brief_counts_the_pages_once_they_are_known() {
+    let (env, core) = Env::installed();
+    put_paper(&env, &[]);
+    change_paper(&env, "reading_progress", json!({}));
+    let brief = || core.paper_brief(PAPER, Some(false)).unwrap().text_md;
+    assert!(
+        brief().starts_with("Attention Is All You Need. "),
+        "{}",
+        brief()
+    );
+    assert!(!brief().contains("set up a model") && !brief().contains("Select"));
+    core.save_paper_position(PAPER, 1, 15, None).unwrap();
+    assert!(brief().starts_with("Attention Is All You Need, 15 pages."));
+}
+
+#[test]
+fn what_is_sent_says_all_that_a_turn_sends() {
+    let (env, core, model) = setup();
+    put_learner(&env, &core);
+    model.says("EARLIER-REPLY.");
+    run(&core, &general("EARLIER-QUESTION?"));
+    use_model(&core, ProviderKind::Claude, "https://api.example.test");
+    let request = general("and why the Jacobian?");
+    let sent = core.paper_turn_text(&request).unwrap();
+    let what = core.paper_what_is_sent(&request).unwrap();
+    assert_eq!(what.notes_line, "Your notes: not sent.");
+
+    let lines: Vec<&str> = what.about_paper.lines().collect();
+    for label in [
+        "Title: ",
+        "Authors: ",
+        "Year: ",
+        "Abstract: ",
+        "Current section: ",
+        "Outline: ",
+        "Your pinned passages (pages only): ",
+        "Pages it may point to: ",
+        "Course ideas it may point to: ",
+    ] {
+        assert!(
+            lines.iter().any(|l| l.starts_with(label)),
+            "{label}\n{what:?}"
+        );
+    }
+    // Every value shown is in what goes.
+    for line in &lines {
+        let (label, value) = line.split_once(": ").unwrap();
+        let values: Vec<&str> = match label {
+            "Outline" | "Course ideas it may point to" => value.split("; ").collect(),
+            "Your pinned passages (pages only)" => value.split(", ").collect(),
+            _ => vec![value],
+        };
+        for value in values {
+            assert!(
+                sent.contains(value.trim_start_matches('§')),
+                "{label}: {value}\n{sent}"
+            );
+        }
+    }
+    // And every idea, section and pin that goes is shown, with no id.
+    let listed = |head: &str| {
+        let after = sent.split(head).nth(1).unwrap();
+        let lines = after.lines().skip(1);
+        lines
+            .take_while(|l| !l.is_empty())
+            .filter_map(|l| l.split_once(" \u{2014} "))
+            .collect::<Vec<_>>()
+    };
+    let all = format!("{}\n{}", what.about_paper, what.conversation);
+    for (id, words) in listed("Concepts you may link:")
+        .into_iter()
+        .chain(listed("<outline"))
+        .chain(listed("Pins you may link:"))
+    {
+        assert!(what.about_paper.contains(words), "{words}\n{all}");
+        assert!(!all.contains(id), "{id}\n{all}");
+    }
+    // The reply was made from the learner's pages: it waits for the yes too.
+    assert_eq!(what.conversation, "You: EARLIER-QUESTION?");
+    assert!(!sent.contains("EARLIER-REPLY"));
+    assert!(!all.contains(PAPER) && !what.about_you.unwrap().contains("&amp;"));
+
+    core.set_teacher_sharing(true).unwrap();
+    let what = core.paper_what_is_sent(&request).unwrap();
+    assert!(what.notes_line.ends_with("sent."), "{}", what.notes_line);
+    assert!(what.conversation.ends_with("\n\nTeacher: EARLIER-REPLY."));
+}
+
+#[test]
+fn a_paper_note_is_filed_by_what_it_and_its_quote_say() {
+    let (env, core) = Env::installed();
+    put_paper(&env, &[]);
+    let topic = core
+        .paper_needs(PAPER, Some(&passage("The Jacobian of the output.")), None)
+        .unwrap()
+        .found[0]
+        .topic_id
+        .clone();
+    let listed = || core.topic_page(SERIES, &topic).unwrap().my_notes.len();
+    let save = |id: Option<&str>, body: &str, quote: Option<&str>| {
+        core.save_paper_note(PAPER, id, "", body, 2, quote, None)
+            .unwrap()
+    };
+    let quoted = save(None, "see this", Some("the Jaco\u{2010}\nbian matrix"));
+    assert_eq!(listed(), 0);
+    save(Some(&quoted.note_id), "the Jacobian again", None);
+    assert_eq!(listed(), 1);
+    save(Some(&quoted.note_id), "never mind", None);
+    assert_eq!(listed(), 0);
+    save(None, "x", Some("the Jacobian"));
+    assert_eq!(listed(), 1);
+}
+
+#[test]
+fn a_concept_is_found_across_a_line_break_of_the_pdf() {
+    let (env, core) = Env::installed();
+    put_paper(&env, &[]);
+    let about = passage("Scaled Dot\u{2010}\nProduct Attention takes a softmax.");
+    let found = core.paper_needs(PAPER, Some(&about), None).unwrap().found;
+    assert!(
+        found.iter().any(|n| n.concept_id == "tfm.self_attention"),
+        "{found:?}"
+    );
 }

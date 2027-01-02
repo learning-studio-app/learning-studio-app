@@ -167,6 +167,7 @@ fn passage(text: &str) -> PaperPassage {
         pin_id: None,
         whole_page: false,
         maybe_formula: false,
+        typed_from_picture: false,
     }
 }
 
@@ -182,6 +183,7 @@ fn turn(focus: PaperFocus, message: &str, passage: Option<PaperPassage>) -> Pape
         spoken: false,
         past_limit: false,
         page_text: None,
+        step: None,
     }
 }
 
@@ -916,7 +918,16 @@ fn a_note_on_a_passage_is_kept_listed_and_deleted() {
         .topic_id
         .clone();
     let save = |id: Option<&str>, body: &str, page: u32, section: Option<&str>| {
-        core.save_paper_note(PAPER, id, "Shapes", body, page, Some("the output"), section)
+        core.save_paper_note(
+            PAPER,
+            id,
+            "Shapes",
+            body,
+            page,
+            Some("the output"),
+            section,
+            None,
+        )
     };
     assert!(save(None, "x", 0, None).is_err());
     assert!(save(None, "x", 6, Some("sec-none")).is_err());
@@ -978,7 +989,7 @@ fn a_note_on_a_passage_is_kept_listed_and_deleted() {
 fn a_note_on_a_passage_reaches_a_provider_only_after_the_yes() {
     let (_env, core, _model) = setup();
     let note = "PAPERNOTE-MARK";
-    core.save_paper_note(PAPER, None, "", note, 6, None, None)
+    core.save_paper_note(PAPER, None, "", note, 6, None, None, None)
         .unwrap();
     use_model(&core, ProviderKind::Claude, "https://api.example.test");
     let about = passage("The Jacobian of the output with respect to the input.");
@@ -1202,7 +1213,7 @@ fn a_paper_note_is_filed_by_what_it_and_its_quote_say() {
         .clone();
     let listed = || core.topic_page(SERIES, &topic).unwrap().my_notes.len();
     let save = |id: Option<&str>, body: &str, quote: Option<&str>| {
-        core.save_paper_note(PAPER, id, "", body, 2, quote, None)
+        core.save_paper_note(PAPER, id, "", body, 2, quote, None, None)
             .unwrap()
     };
     let quoted = save(None, "see this", Some("the Jaco\u{2010}\nbian matrix"));
@@ -1225,4 +1236,133 @@ fn a_concept_is_found_across_a_line_break_of_the_pdf() {
         found.iter().any(|n| n.concept_id == "tfm.self_attention"),
         "{found:?}"
     );
+}
+
+// ------------------------------------------------------------------ your material (R32)
+
+fn material(core: &Core, bytes: &[u8], name: &str, step: &MaterialStep) -> String {
+    let source = MaterialSource::Bytes {
+        bytes: bytes.to_vec(),
+        name: name.into(),
+    };
+    match core
+        .add_material(source, Some(step.clone()), None, None, 0)
+        .unwrap()
+    {
+        PaperAddEvent::Done { paper_id, .. } => paper_id,
+        other => panic!("{other:?}"),
+    }
+}
+
+fn step_with_concepts() -> (MaterialStep, String) {
+    let course = course();
+    let lecture = course.lecture("L01").unwrap();
+    let segment = lecture
+        .segments
+        .iter()
+        .find(|s| !s.concept_ids.is_empty())
+        .unwrap();
+    let step = MaterialStep {
+        series_id: SERIES.into(),
+        lecture_id: "L01".into(),
+        step_id: segment.segment_id.clone(),
+        step_number: None,
+    };
+    (step, segment.title.clone())
+}
+
+/// A PNG of one colour, its bytes telling enough to be looked for in a request.
+fn one_pixel_picture() -> Vec<u8> {
+    let image = image::RgbImage::from_pixel(8, 8, image::Rgb([1, 2, 3]));
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgb8(image)
+        .write_to(&mut out, image::ImageFormat::Png)
+        .unwrap();
+    out.into_inner()
+}
+
+#[test]
+fn a_picture_goes_to_no_model_but_what_was_typed_from_it_does() {
+    let (env, core, model) = setup();
+    let (step, title) = step_with_concepts();
+    let id = material(&core, &one_pixel_picture(), "board.png", &step);
+    let mut ask = turn(PaperFocus::General, "What is on it?", None);
+    ask.paper_id = id.clone();
+    ask.page = 1;
+    ask.section_id = None;
+
+    let what = core.paper_what_is_sent(&ask).unwrap();
+    assert!(what.provider_line.starts_with("Nothing is sent"));
+    assert!(what.about_paper.is_empty() && what.passage.is_empty() && !what.needs_consent);
+    for _ in 0..2 {
+        let said = done(&run(&core, &ask));
+        assert!(said[0].text_md.starts_with("I can't look at pictures"));
+    }
+    assert_eq!(model.count(), 0);
+    assert_eq!(core.paper_thread(&id, None).unwrap().messages.len(), 4);
+    assert!(core
+        .paper_brief(&id, Some(false))
+        .unwrap()
+        .text_md
+        .contains("type what it says"));
+
+    let mut typed = passage("SHAPE-WORDS 3 by 4");
+    typed.page = 1;
+    typed.typed_from_picture = true;
+    ask.passage = Some(typed);
+    ask.step = Some(step);
+    run(&core, &ask);
+    assert_eq!(model.count(), 1);
+    let sent = model.sent();
+    assert!(sent.contains("SHAPE-WORDS") && sent.contains("You have not seen the picture"));
+    assert!(sent.contains(&title), "the step's title goes");
+    assert!(!sent.contains("PNG"));
+    assert!(env.path(&format!("local/papers/{id}.png")).is_file());
+}
+
+#[test]
+fn a_pdf_of_yours_carries_its_step_into_the_turn() {
+    let (_env, core, model) = setup();
+    let (step, title) = step_with_concepts();
+    let id = material(&core, b"%PDF-1.7 mine", "mine.pdf", &step);
+    let words = passage("Some words from my own file.");
+    let mut ask = turn(PaperFocus::General, "how does this relate?", Some(words));
+    ask.paper_id = id.clone();
+    ask.page = 6;
+    ask.section_id = None;
+    run(&core, &ask);
+    let sent = model.sent();
+    assert!(sent.contains("<step>") && sent.contains(&title) && sent.contains("Topics: "));
+    let course = course();
+    let segment = course
+        .lecture("L01")
+        .unwrap()
+        .segment(&step.step_id)
+        .unwrap();
+    let concepts = &segment.concept_ids;
+    assert!(sent.contains(&concepts[0]), "its ideas can be linked");
+}
+
+#[test]
+fn what_do_i_need_first_is_answered_on_the_device() {
+    let (_env, core, model) = setup();
+    let mut page = passage("The Jacobian of the output, and the softmax of the logits.");
+    page.whole_page = true;
+    let ask = turn(
+        PaperFocus::General,
+        "  what do I need first  ",
+        Some(page.clone()),
+    );
+    let what = core.paper_what_is_sent(&ask).unwrap();
+    assert!(what.provider_line.starts_with("Nothing is sent"));
+    let said = done(&run(&core, &ask));
+    assert_eq!(model.count(), 0);
+    assert_eq!(said[0].source, MessageSource::OnDeviceCheck);
+    assert!(said[0].text_md.contains("this page"), "{}", said[0].text_md);
+    let several = said[0].cards.len() > 1;
+    assert_eq!(
+        said[0].text_md.ends_with("Start with the ones at the top."),
+        several
+    );
+    assert!(several);
 }

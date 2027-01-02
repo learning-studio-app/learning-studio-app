@@ -38,7 +38,15 @@ class Attached {
     required this.text,
     this.rects = const [],
     this.pinId,
+    this.label,
+    this.typed = false,
   });
+
+  /// What the chip calls it, for a part of a picture.
+  final String? label;
+
+  /// The words were typed by the learner from a picture.
+  final bool typed;
 
   final int page;
   final String text;
@@ -352,6 +360,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     attached = passage;
     _asked = null;
     notifyListeners();
+    if (passage.typed || passage.text.isEmpty) return;
     unawaited(
       app.studio.looksLikeFormula(text: passage.text).then((formula) {
         passage.formula = formula;
@@ -399,7 +408,10 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
         text: chosen.text,
         pinId: chosen.pinId,
         wholePage: false,
-        maybeFormula: await app.studio.looksLikeFormula(text: chosen.text),
+        maybeFormula:
+            !chosen.typed &&
+            await app.studio.looksLikeFormula(text: chosen.text),
+        typedFromPicture: chosen.typed,
       );
     }
     if (noPage || !paper.readable || !paper.pdf.ready) return null;
@@ -428,6 +440,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
       sectionId: paper.sectionAt(paper.page),
       pastLimit: _pastLimit,
       spoken: spoken,
+      step: paper.from,
       // Not sent: it says where on the page the passage is.
       pageText: passage == null
           ? null

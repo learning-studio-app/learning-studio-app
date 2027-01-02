@@ -12,6 +12,7 @@ import '../widgets/marks.dart';
 import '../widgets/markdown/maths.dart';
 import 'review_stop.dart';
 import 'study_controller.dart';
+import '../material/add_material.dart';
 
 class OutlineGroup {
   OutlineGroup(this.key, this.title, {this.divider = false});
@@ -137,6 +138,19 @@ class _OutlineListState extends State<OutlineList> {
         PopupMenuItem(
           value: !step.done,
           child: Text(step.done ? 'Mark not done' : 'Mark done'),
+        ),
+        PopupMenuItem(
+          onTap: () => showAddMaterial(
+            context,
+            study.app,
+            MaterialStep(
+              seriesId: study.seriesId,
+              lectureId: study.lectureId,
+              stepId: step.segmentId,
+              stepNumber: step.number,
+            ),
+          ),
+          child: const Text('Add your own material'),
         ),
       ],
     );

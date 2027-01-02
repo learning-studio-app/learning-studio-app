@@ -23,6 +23,7 @@ import '../widgets/teacher_line.dart';
 import '../widgets/markdown/maths.dart';
 import 'notes.dart';
 import 'outline.dart';
+import '../material/add_material.dart';
 import 'review_stop.dart';
 import 'step_view.dart';
 import 'study_controller.dart';
@@ -997,6 +998,10 @@ class _Menu extends StatelessWidget {
               child: Text(plainLabel(context, label)),
             ),
           const PopupMenuDivider(),
+          item(
+            'Add your own material',
+            () => showAddMaterial(context, app, study.materialStep),
+          ),
           item('Add note', study.openNote),
           if (study.stepNotes.isNotEmpty)
             for (final note in study.stepNotes)

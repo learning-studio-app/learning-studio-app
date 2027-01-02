@@ -481,6 +481,66 @@ impl Studio {
         self.core.delete_note(&series_id, &note_id)
     }
 
+    // ------------------------------------------------------------ your material (R32)
+
+    /// Adds a PDF or a picture, and attaches it to `step`. Ends in `Done` or `Failed`. A
+    /// file already kept is attached, not added twice. `title` is the PDF's own title;
+    /// `crop` (fractions, after the turns) and `quarter_turns` are for pictures.
+    pub fn add_material(
+        &self,
+        source: MaterialSource,
+        step: Option<MaterialStep>,
+        title: Option<String>,
+        crop: Option<PageRect>,
+        quarter_turns: u32,
+    ) -> Result<PaperAddEvent> {
+        self.core
+            .add_material(source, step, title.as_deref(), crop, quarter_turns)
+    }
+    /// **Crop** or **Turn** on a kept picture. Marks turn with it; it can be cropped only
+    /// while it has none.
+    pub fn edit_picture(
+        &self,
+        paper_id: String,
+        crop: Option<PageRect>,
+        quarter_turns: u32,
+    ) -> Result<PaperView> {
+        self.core.edit_picture(&paper_id, crop, quarter_turns)
+    }
+    pub fn link_material(&self, paper_id: String, step: MaterialStep) -> Result<()> {
+        self.core.link_material(&paper_id, &step)
+    }
+    /// **Remove from this step**: the material and its marks stay.
+    pub fn unlink_material(&self, paper_id: String, step: MaterialStep) -> Result<()> {
+        self.core.unlink_material(&paper_id, &step)
+    }
+    pub fn step_material(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        step_id: String,
+    ) -> Result<Vec<MaterialItem>> {
+        self.core.material(&series_id, &lecture_id, Some(&step_id))
+    }
+    pub fn lecture_material(
+        &self,
+        series_id: String,
+        lecture_id: String,
+    ) -> Result<Vec<MaterialItem>> {
+        self.core.material(&series_id, &lecture_id, None)
+    }
+    /// **Delete the material**: its file, marks, notes and conversation.
+    pub fn delete_material(&self, paper_id: String) -> Result<()> {
+        self.core.delete_material(&paper_id)
+    }
+    pub fn rename_paper(&self, paper_id: String, title: String) -> Result<()> {
+        self.core.rename_paper(&paper_id, &title)
+    }
+    /// The title in a PDF's own metadata: taken when it is sensible and the paper is still
+    /// named after its file. Says whether it was.
+    pub fn offer_paper_title(&self, paper_id: String, title: String) -> Result<bool> {
+        self.core.offer_paper_title(&paper_id, &title)
+    }
     /// R33.1: the maths of a markdown-lite text, found before the text is parsed.
     #[frb(sync)]
     pub fn math_parse(&self, source: String) -> MathText {
@@ -509,6 +569,7 @@ impl Studio {
         page: u32,
         quote: Option<String>,
         section: Option<String>,
+        area: Option<PageRect>,
     ) -> Result<NoteView> {
         self.core.save_paper_note(
             &paper_id,
@@ -518,6 +579,7 @@ impl Studio {
             page,
             quote.as_deref(),
             section.as_deref(),
+            area,
         )
     }
     pub fn paper_notes(&self, paper_id: String) -> Result<Vec<NoteView>> {

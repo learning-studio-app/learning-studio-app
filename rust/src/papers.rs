@@ -21,6 +21,8 @@ use crate::util::{
     at, f, iso, list, obj, random_bytes, s, set, sha, sha256_hex, string, strs, time36,
 };
 
+mod material;
+
 const MAX_RECORD: usize = 2 * 1024 * 1024;
 const MAX_SECTIONS: usize = 200;
 const MAX_PINS: usize = 200;
@@ -160,6 +162,9 @@ fn plain_file(path: &Path) -> Result<Option<u64>> {
 /// A local file the learner chose, held to the download's limits.
 fn chosen_pdf(path: &str) -> std::result::Result<Vec<u8>, PaperProblem> {
     let storage = |_| problem(PaperProblemKind::Storage);
+    if material::is_slides(path) {
+        return Err(problem(PaperProblemKind::Slides));
+    }
     let file = fs::File::open(path).map_err(storage)?;
     let meta = file.metadata().map_err(storage)?;
     let too_large = |n: u64| PaperProblem {
@@ -250,9 +255,14 @@ fn page_of(v: &Value, key: &str) -> Option<u32> {
         .map(|p| p as u32)
 }
 
-fn summary(record: &Value, pdf: Option<u64>) -> PaperSummary {
+fn summary(record: &Value, size: Option<u64>) -> PaperSummary {
     let progress = &record["reading_progress"];
+    let kind = material::kind_of(record);
+    let pdf = size.filter(|_| kind == MaterialKind::Pdf);
     PaperSummary {
+        kind,
+        yours: material::is_yours(record),
+        has_file: size.is_some(),
         paper_id: string(record, "paper_id"),
         title: string(record, "title"),
         authors: strs(record, "authors"),
@@ -280,6 +290,9 @@ fn unreadable(id: &str) -> PaperSummary {
         pdf_bytes: 0,
         updated_at: String::new(),
         unreadable: true,
+        kind: MaterialKind::Pdf,
+        yours: false,
+        has_file: false,
     }
 }
 
@@ -467,20 +480,39 @@ impl Core {
         )
     }
 
-    fn pdf_path(&self, id: &str, create: bool) -> Result<Option<PathBuf>> {
+    /// `local/papers/<id>.<ext>`, where a record's file is kept.
+    fn file_path(&self, id: &str, ext: &str, create: bool) -> Result<Option<PathBuf>> {
         if !is_paper_id(id) {
             return Err(invalid("invalid paper id"));
         }
         Ok(real_dir(&self.layout.root, &["local", "papers"], create)?
-            .map(|d| d.join(format!("{id}.pdf"))))
+            .map(|d| d.join(format!("{id}.{ext}"))))
     }
 
-    /// The saved PDF's size.
-    fn pdf_size(&self, id: &str) -> Option<u64> {
-        let path = self.pdf_path(id, false).ok()??;
+    /// The size of the record's saved file.
+    fn file_size(&self, record: &Value) -> Option<u64> {
+        let id = s(record, "paper_id")?;
+        let path = self.file_path(id, material::ext_of(record), false).ok()??;
         plain_file(&path)
             .ok()?
             .filter(|n| (5..=MAX_PDF_BYTES).contains(n))
+    }
+
+    fn summary_of(&self, record: &Value) -> PaperSummary {
+        summary(record, self.file_size(record))
+    }
+
+    fn remove_files(&self, id: &str) -> Result<()> {
+        for ext in ["pdf", "jpg", "png"] {
+            if let Some(path) = self.file_path(id, ext, false)? {
+                // `remove_file` takes a link itself, not what it points to.
+                match fs::remove_file(path) {
+                    Err(e) if e.kind() != IoKind::NotFound => return Err(io(e)),
+                    _ => {}
+                }
+            }
+        }
+        Ok(())
     }
 
     fn read_record(&self, id: &str) -> Result<Option<Value>> {
@@ -547,7 +579,7 @@ impl Core {
                 continue;
             }
             match self.read_record(&id) {
-                Ok(Some(record)) => out.push(summary(&record, self.pdf_size(&id))),
+                Ok(Some(record)) => out.push(self.summary_of(&record)),
                 Ok(None) => {}
                 Err(_) => out.push(unreadable(&id)),
             }
@@ -584,14 +616,16 @@ impl Core {
     }
 
     pub fn paper(&self, id: &str) -> Result<PaperView> {
-        let (record, pdf, zoom) = {
+        let (record, file, zoom) = {
             let _guard = lock(&self.papers);
             let record = self.record(id)?;
-            let pdf = match self.pdf_size(id) {
-                Some(size) => self.pdf_path(id, false)?.map(|p| (p, size)),
+            let file = match self.file_size(&record) {
+                Some(size) => self
+                    .file_path(id, material::ext_of(&record), false)?
+                    .map(|p| (p, size)),
                 None => None,
             };
-            (record, pdf, f(&self.zooms(), id))
+            (record, file, f(&self.zooms(), id))
         };
         let text = |key: &str| {
             s(&record, key)
@@ -636,14 +670,22 @@ impl Core {
                 })
             })
             .collect();
+        let summary = summary(&record, file.as_ref().map(|(_, n)| *n));
+        let path = file.map(|(p, _)| p.to_string_lossy().into_owned());
+        let (pdf_path, image_path) = match summary.kind {
+            MaterialKind::Pdf => (path, None),
+            MaterialKind::Image => (None, path),
+        };
         Ok(PaperView {
-            summary: summary(&record, pdf.as_ref().map(|(_, n)| *n)),
+            steps: self.step_views(&record),
+            image_path,
+            summary,
             venue: text("venue"),
             arxiv_id: text("arxiv_id"),
             abstract_md: string(&record, "abstract_md"),
             source_url: link("source_url"),
             pdf_url: link("pdf_url"),
-            pdf_path: pdf.map(|(p, _)| p.to_string_lossy().into_owned()),
+            pdf_path,
             zoom,
             sections,
             pins,
@@ -685,6 +727,9 @@ impl Core {
             if moved {
                 set(progress, "current_page", page);
                 set(progress, "total_pages", total);
+                if digest_present(record) {
+                    set(record, "pages", total);
+                }
             }
             Ok((moved, ()))
         })?;
@@ -843,11 +888,9 @@ impl Core {
 
     pub fn remove_paper_pdf(&self, id: &str) -> Result<()> {
         self.change(id, |record| {
-            if let Some(path) = self.pdf_path(id, false)? {
-                if plain_file(&path)?.is_some() {
-                    fs::remove_file(path).map_err(io)?;
-                }
-            }
+            self.remove_files(id)?;
+            set(record, "sha256", Value::Null);
+            set(record, "bytes", 0);
             set(record, "pdf_local", false);
             set(record, "pdf_bytes", 0);
             set(record, "pdf_sha256", Value::Null);
@@ -860,13 +903,7 @@ impl Core {
         if !is_paper_id(id) {
             return Err(invalid("invalid paper id"));
         }
-        if let Some(path) = self.pdf_path(id, false)? {
-            // `remove_file` takes a link itself, not what it points to.
-            match fs::remove_file(path) {
-                Err(e) if e.kind() != IoKind::NotFound => return Err(io(e)),
-                _ => {}
-            }
-        }
+        self.remove_files(id)?;
         // `remove_dir_all` does not follow links inside.
         if let Some(dir) = real_dir(&self.layout.root, &["learner_repo", "papers", id], false)? {
             fs::remove_dir_all(dir).map_err(io)?;
@@ -922,7 +959,20 @@ impl Core {
             }
             PaperInput::File { path } => self.add_file(&path),
             PaperInput::Attach { paper_id, path } => {
+                let record = self.record(&paper_id).map_err(storage)?;
+                if material::kind_of(&record) == MaterialKind::Image {
+                    self.add_picture_again(&paper_id, &path)?;
+                    return Ok(saved(paper_id, false, None));
+                }
                 let bytes = chosen_pdf(&path)?;
+                // The learner's own file has no address to say which it was but this.
+                let own = ["pdf_url", "arxiv_id", "source_url"]
+                    .iter()
+                    .all(|k| s(&record, k).is_none_or(str::is_empty));
+                let other = material::digest_of(&record).is_some_and(|d| d != sha256_hex(&bytes));
+                if own && other {
+                    return Err(problem(PaperProblemKind::DifferentFile));
+                }
                 self.save_pdf(&paper_id, &bytes, None)?;
                 Ok(saved(paper_id, false, None))
             }
@@ -1070,7 +1120,7 @@ impl Core {
     ) -> std::result::Result<(), PaperProblem> {
         let _guard = lock(&self.papers);
         let mut record = self.record(id).map_err(storage)?;
-        self.write_pdf(id, bytes)?;
+        self.write_file(id, "pdf", bytes)?;
         attach(&mut record, bytes);
         if let Some(url) = from {
             if s(&record, "pdf_url").is_none() {
@@ -1080,9 +1130,14 @@ impl Core {
         self.write_record(&mut record).map_err(storage)
     }
 
-    fn write_pdf(&self, id: &str, bytes: &[u8]) -> std::result::Result<(), PaperProblem> {
+    fn write_file(
+        &self,
+        id: &str,
+        ext: &str,
+        bytes: &[u8],
+    ) -> std::result::Result<(), PaperProblem> {
         let path = self
-            .pdf_path(id, true)
+            .file_path(id, ext, true)
             .map_err(storage)?
             .ok_or_else(|| problem(PaperProblemKind::Storage))?;
         plain_file(&path).map_err(storage)?;
@@ -1112,11 +1167,18 @@ impl Core {
 
         let _guard = lock(&self.papers);
         let existing = self.read_record(&id).map_err(storage)?;
-        if existing.is_some() && self.pdf_size(&id).is_some() {
+        if existing
+            .as_ref()
+            .is_some_and(|r| self.file_size(r).is_some())
+        {
             return Ok(saved(id, true, None));
         }
-        let mut record = existing.unwrap_or_else(|| new_record(&id, &title, &iso(self.now_ms())));
-        self.write_pdf(&id, &bytes)?;
+        let mut record = existing.unwrap_or_else(|| {
+            let mut record = new_record(&id, &title, &iso(self.now_ms()));
+            set(&mut record, "title_from", "file");
+            record
+        });
+        self.write_file(&id, "pdf", &bytes)?;
         attach(&mut record, &bytes);
         self.write_record(&mut record).map_err(storage)?;
         Ok(saved(id, false, None))
@@ -1132,7 +1194,9 @@ impl Core {
         let (existed, has_pdf) = {
             let _guard = lock(&self.papers);
             let existing = self.read_record(&id).map_err(storage)?;
-            let has_pdf = existing.is_some() && self.pdf_size(&id).is_some();
+            let has_pdf = existing
+                .as_ref()
+                .is_some_and(|r| self.file_size(r).is_some());
             if has_pdf {
                 if let (Some(mut record), Some(used)) = (existing.clone(), &plan.course) {
                     let before = record.clone();
@@ -1246,7 +1310,7 @@ impl Core {
             merge_course(&mut record, used);
         }
         if let Some(bytes) = &pdf {
-            self.write_pdf(&id, bytes)?;
+            self.write_file(&id, "pdf", bytes)?;
             attach(&mut record, bytes);
             if s(&record, "pdf_url").is_none() {
                 if let Some(url) = &plan.fetch {
@@ -1259,7 +1323,14 @@ impl Core {
     }
 }
 
+fn digest_present(record: &Value) -> bool {
+    material::digest_of(record).is_some()
+}
+
 fn attach(record: &mut Value, bytes: &[u8]) {
+    set(record, "kind", "pdf");
+    set(record, "sha256", sha256_hex(bytes));
+    set(record, "bytes", bytes.len());
     set(record, "pdf_local", true);
     set(record, "pdf_bytes", bytes.len());
     set(record, "pdf_sha256", sha256_hex(bytes));

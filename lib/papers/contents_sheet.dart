@@ -10,6 +10,7 @@ import 'menu.dart';
 import 'paper_chat.dart';
 import 'paper_controller.dart';
 import 'paper_notes.dart';
+import 'picture_marks.dart';
 import '../widgets/markdown/maths.dart';
 
 /// Contents: Sections, Pinned and Details. A left sheet 320 wide, the whole
@@ -103,7 +104,15 @@ class _ContentsState extends State<_Contents> {
                   overflow: TextOverflow.ellipsis,
                   style: context.text.bodySmall,
                 ),
-                Text('p. ${note.page}', style: context.text.meta),
+                Text(
+                  !paper.picture
+                      ? 'p. ${note.page}'
+                      : switch (markNumber(paper.marks, noteId: note.noteId)) {
+                          0 => 'Whole picture',
+                          final i => 'Mark $i',
+                        },
+                  style: context.text.meta,
+                ),
               ],
             ),
           ),
@@ -115,8 +124,10 @@ class _ContentsState extends State<_Contents> {
         entries: [
           (
             'Edit',
-            () =>
-                _leave((context) => showPaperNote(context, paper, note: note)),
+            () => _leave(
+              (context) =>
+                  showPaperNote(context, paper, note: note, edit: true),
+            ),
           ),
           ('Delete', () => _leave((_) => deletePaperNote(paper, note))),
         ],
@@ -190,6 +201,24 @@ class _ContentsState extends State<_Contents> {
               semanticLabel: 'done',
             ),
         ],
+      ),
+    ),
+  );
+
+  Widget _mark(int number, Mark mark) => Tappable(
+    onTap: () {
+      Navigator.pop(context);
+      paper.selectMark(mark.id);
+    },
+    alignment: Alignment.centerLeft,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(
+        [
+          'Mark $number',
+          if (mark.note case final note?) noteName(note),
+        ].join(' · '),
+        style: context.text.bodySmall,
       ),
     ),
   );
@@ -286,17 +315,27 @@ class _ContentsState extends State<_Contents> {
                       ),
                     ],
                   ),
-                  _heading('Sections'),
-                  if (view.sections.isEmpty)
-                    _empty(
-                      'This PDF has no outline. Use the page numbers, or pin '
-                      'the places you want to return to.',
-                    ),
-                  for (final section in view.sections) _section(section),
-                  _heading('Pinned'),
-                  if (view.pins.isEmpty)
-                    _empty('Select a passage and choose Pin to keep it here.'),
-                  for (final pin in view.pins) _pin(pin),
+                  if (paper.picture) ...[
+                    _heading('Marks'),
+                    if (paper.marks.isEmpty)
+                      _empty('Choose Mark to keep a part of the picture here.'),
+                    for (final (i, mark) in paper.marks.indexed)
+                      _mark(i + 1, mark),
+                  ] else ...[
+                    _heading('Sections'),
+                    if (view.sections.isEmpty)
+                      _empty(
+                        'This PDF has no outline. Use the page numbers, or pin '
+                        'the places you want to return to.',
+                      ),
+                    for (final section in view.sections) _section(section),
+                    _heading('Pinned'),
+                    if (view.pins.isEmpty)
+                      _empty(
+                        'Select a passage and choose Pin to keep it here.',
+                      ),
+                    for (final pin in view.pins) _pin(pin),
+                  ],
                   Loader<List<NoteView>>(
                     id: 'notes:${paper.paperId}',
                     version: paper.app.version,

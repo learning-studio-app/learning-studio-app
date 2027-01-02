@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../material/remove_material.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/loader.dart';
@@ -11,9 +12,18 @@ import 'details.dart';
 import 'menu.dart';
 import '../widgets/markdown/maths.dart';
 
-/// Library → Papers (UX §7.9.1).
-class LibraryPapers extends StatelessWidget {
+enum _Shown { all, papers, yours }
+
+/// Library → Papers and your material (UX §7.9.1, §7.12).
+class LibraryPapers extends StatefulWidget {
   const LibraryPapers({super.key});
+
+  @override
+  State<LibraryPapers> createState() => _LibraryPapersState();
+}
+
+class _LibraryPapersState extends State<LibraryPapers> {
+  _Shown _shown = _Shown.all;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +38,10 @@ class LibraryPapers extends StatelessWidget {
           children: [
             Semantics(
               header: true,
-              child: Text('Papers', style: context.text.heading),
+              child: Text(
+                'Papers and your material',
+                style: context.text.heading,
+              ),
             ),
             AppButton(
               'Add a paper',
@@ -43,26 +56,57 @@ class LibraryPapers extends StatelessWidget {
           id: 'papers',
           version: app.version,
           load: app.studio.papers,
-          builder: (context, papers) => papers.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    'No papers yet. Add one by arXiv id, link or file, or open '
-                    'one from a lesson.',
-                    style: context.text.label.copyWith(
-                      color: context.colors.ink2,
+          builder: (context, all) {
+            final yours = all.any((p) => p.yours);
+            final papers = [
+              for (final p in all)
+                if (!yours ||
+                    _shown == _Shown.all ||
+                    p.yours == (_shown == _Shown.yours))
+                  p,
+            ];
+            final filter = !yours
+                ? const <Widget>[]
+                : [
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final (shown, label) in const [
+                          (_Shown.papers, 'Papers'),
+                          (_Shown.yours, 'Yours'),
+                          (_Shown.all, 'All'),
+                        ])
+                          ChoiceChip(
+                            label: Text(label),
+                            selected: _shown == shown,
+                            onSelected: (_) => setState(() => _shown = shown),
+                          ),
+                      ],
                     ),
-                  ),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < papers.length; i++) ...[
-                      if (i > 0) const Rule(),
-                      _Row(papers[i]),
+                    const SizedBox(height: 8),
+                  ];
+            return papers.isEmpty && !yours
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'No papers yet. Add one by arXiv id, link or file, or open '
+                      'one from a lesson.',
+                      style: context.text.label.copyWith(
+                        color: context.colors.ink2,
+                      ),
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ...filter,
+                      for (var i = 0; i < papers.length; i++) ...[
+                        if (i > 0) const Rule(),
+                        _Row(papers[i], key: ValueKey(papers[i].paperId)),
+                      ],
                     ],
-                  ],
-                ),
+                  );
+          },
         ),
       ],
     );
@@ -70,7 +114,7 @@ class LibraryPapers extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.paper);
+  const _Row(this.paper, {super.key});
   final PaperSummary paper;
 
   Future<void> _details(BuildContext context, AppController app) async {
@@ -188,14 +232,19 @@ class _Row extends StatelessWidget {
                     Wrap(
                       spacing: 16,
                       children: [
-                        Text(
-                          '${statusLabel(paper.status)}'
-                          '${reading ? ' p. ${paper.currentPage}' : ''}',
-                          style: context.text.label,
-                        ),
-                        Text(pdfSizeLine(paper), style: faint),
+                        if (paper.kind == MaterialKind.pdf)
+                          Text(
+                            '${statusLabel(paper.status)}'
+                            '${reading ? ' p. ${paper.currentPage}' : ''}',
+                            style: context.text.label,
+                          ),
+                        if (paper.kind == MaterialKind.image)
+                          Text('Picture', style: faint)
+                        else
+                          Text(pdfSizeLine(paper), style: faint),
                       ],
                     ),
+                    if (paper.yours) _BelongsTo(paper),
                   ],
                 ],
               ),
@@ -209,13 +258,44 @@ class _Row extends StatelessWidget {
             if (!paper.unreadable) ...[
               ('Details', () => _details(context, app)),
               ('Set status', () => _status(context, app)),
-              if (paper.hasPdf)
+              if (paper.hasPdf && !paper.yours)
                 ('Remove PDF', () => _removeFromRow(context, app)),
             ],
-            ('Remove paper', () => removePaper(context, app, paper.paperId)),
+            if (paper.yours)
+              ('Delete the material', () => deleteMaterial(context, app, paper))
+            else
+              ('Remove paper', () => removePaper(context, app, paper.paperId)),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// The lessons and steps one of the learner's own is attached to.
+class _BelongsTo extends StatelessWidget {
+  const _BelongsTo(this.paper);
+  final PaperSummary paper;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return Loader<PaperView>(
+      id: paper.paperId,
+      version: app.version,
+      load: () => app.studio.paper(paperId: paper.paperId),
+      builder: (context, view) => view.steps.isEmpty
+          ? const SizedBox.shrink()
+          : Text(
+              view.steps
+                  .map(
+                    (s) => s.stepNumber == null
+                        ? s.lectureId
+                        : '${s.lectureId} step ${s.stepNumber}',
+                  )
+                  .join(', '),
+              style: context.text.meta,
+            ),
     );
   }
 }

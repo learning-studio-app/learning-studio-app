@@ -14,6 +14,9 @@ import '../lesson/turn_text.dart';
 import '../lesson/turn_view.dart';
 import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
+import '../material/material_copy.dart';
+import '../widgets/follow.dart';
+import '../widgets/markdown/maths.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/markdown/parser.dart';
@@ -126,13 +129,18 @@ class _Quote extends StatelessWidget {
   Widget build(BuildContext context) {
     final paper = chat.paper;
     final a = chat.attached;
+    if (paper.picture && chat.hasModel && (a == null || !a.typed)) {
+      return _CantLook(chat: chat);
+    }
     if (a == null && (chat.noPage || !paper.readable)) {
       return const SizedBox.shrink();
     }
     final c = context.colors;
     final page = a?.page ?? paper.page;
     final picture = a == null && chat.pageIsImage;
-    final words = a != null
+    final words = a?.label != null
+        ? 'About: ${a!.label}'
+        : a != null
         ? '❝ p. $page · ${a.text}'
         : picture
         ? '❝ p. $page · page image (not readable)'
@@ -175,7 +183,31 @@ class _Quote extends StatelessWidget {
               ],
             ),
           ),
+          if (a?.typed ?? false) Text(typedFromPicture, style: note),
           if (a?.formula ?? false) Text(formulaLine, style: note),
+        ],
+      ),
+    );
+  }
+}
+
+/// Under the words, for a picture and a model that cannot look at it.
+class _CantLook extends StatelessWidget {
+  const _CantLook({required this.chat});
+  final PaperChat chat;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.text.small.copyWith(color: context.colors.ink2);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (chat.attached?.label case final label?)
+            Text('About: $label', style: style),
+          Text(cantLookLine, style: style),
         ],
       ),
     );
@@ -208,7 +240,7 @@ class _Chips extends StatelessWidget {
           ] else
             focus('What do I need first?', PaperFocus.checkPrereqs),
         ] else ...[
-          if (model)
+          if (model && !chat.paper.picture)
             (
               'What is this page saying?',
               () => chat.ask(PaperFocus.general, 'What is this page saying?'),
@@ -253,6 +285,9 @@ class PaperThread extends StatefulWidget {
 class _PaperThreadState extends State<PaperThread> {
   final _scroll = ScrollController();
 
+  /// The newest reply, whose start a short view holds.
+  final _reply = GlobalKey();
+
   /// New words are kept in view.
   bool _follow = true;
   bool _away = false;
@@ -292,7 +327,9 @@ class _PaperThreadState extends State<PaperThread> {
 
   void _toEnd() {
     if (mounted && _scroll.hasClients) {
-      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      _scroll.jumpTo(
+        followTo(_scroll.position, _reply.currentContext?.findRenderObject()),
+      );
       _measure();
     }
   }
@@ -310,8 +347,9 @@ class _PaperThreadState extends State<PaperThread> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd());
     }
     final rows = <Widget>[];
-    void add(Widget child, {double gap = 16}) => rows.add(
+    void add(Widget child, {double gap = 16, Key? key}) => rows.add(
       Padding(
+        key: key,
         padding: EdgeInsets.only(top: rows.isEmpty ? 0 : gap),
         child: child,
       ),
@@ -322,7 +360,7 @@ class _PaperThreadState extends State<PaperThread> {
     int? page;
     var named = false;
     void divider(int? at) {
-      if (at == null || at == page) return;
+      if (at == null || at == page || chat.paper.picture) return;
       page = at;
       named = false;
       add(
@@ -343,20 +381,27 @@ class _PaperThreadState extends State<PaperThread> {
     final typed =
         asked >= 0 && !focusWords.values.contains(messages[asked].textMd);
 
+    // The first of the replies to the last thing asked.
+    final answer = asked < 0
+        ? -1
+        : messages.indexWhere((m) => m.role == MessageRole.teacher, asked);
     for (final (i, m) in messages.indexed) {
       divider(m.page);
       if (m.role == MessageRole.learner) {
         named = false;
         add(_Learner(chat: chat, message: m));
       } else {
+        final said = _Teacher(
+          key: ValueKey(m.msgId),
+          chat: chat,
+          message: m,
+          named: !named || m.practice,
+          newest: i == newestTeacher,
+        );
         add(
-          _Teacher(
-            key: ValueKey(m.msgId),
-            chat: chat,
-            message: m,
-            named: !named || m.practice,
-            newest: i == newestTeacher,
-          ),
+          chat.turn == null && i == answer
+              ? KeyedSubtree(key: _reply, child: said)
+              : said,
           gap: named ? 8 : 16,
         );
         named = true;
@@ -382,6 +427,7 @@ class _PaperThreadState extends State<PaperThread> {
     if (turn != null) {
       final practice = chat.focus == PaperFocus.quizSection;
       add(
+        key: _reply,
         TurnBody(
           turn: turn,
           profile: chat.profile,
@@ -523,12 +569,16 @@ class _Learner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final quote = message.quote;
+    // A picture has no pages.
+    final picture = chat.paper.picture;
     final key = 'quote:${message.msgId}';
     final open = chat.opened.contains(key);
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      label: message.page == null ? 'You' : 'You, page ${message.page}',
+      label: message.page == null || picture
+          ? 'You'
+          : 'You, page ${message.page}',
       child: LearnerBubble(
         message.textMd,
         above: quote == null || quote.isEmpty
@@ -538,7 +588,9 @@ class _Learner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '❝ p. ${message.page} · $quote',
+                    picture
+                        ? '❝ ${plainLabel(context, quote)}'
+                        : '❝ p. ${message.page} · $quote',
                     maxLines: open ? null : 2,
                     overflow: open ? null : TextOverflow.ellipsis,
                     style: context.text.small.copyWith(

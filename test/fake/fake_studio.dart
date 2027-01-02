@@ -2717,6 +2717,7 @@ class FakeStudio implements Studio {
     required int page,
     String? quote,
     String? section,
+    PageRect? area,
   }) async {
     calls.add('savePaperNote $paperId');
     // A change keeps the page it was made on.
@@ -2729,6 +2730,7 @@ class FakeStudio implements Studio {
       paperId: paperId,
       page: old?.page ?? page,
       quote: old == null ? quote : old.quote,
+      area: old == null ? area : old.area,
     );
     noteList
       ..removeWhere((n) => n.noteId == note.noteId)
@@ -2821,6 +2823,7 @@ class FakeStudio implements Studio {
       pdfBytes: withPdf ? 2200000 : 0,
       updatedAt: _now.toIso8601String(),
       unreadable: false,
+      hasFile: withPdf,
     ),
     arxivId: paperId.startsWith('arxiv-') ? paperId.substring(6) : null,
     abstractMd: 'The dominant sequence transduction models are based on …',
@@ -2859,6 +2862,9 @@ class FakeStudio implements Studio {
         pdfBytes: pdf ? 2200000 : 0,
         updatedAt: _now.toIso8601String(),
         unreadable: s.unreadable,
+        kind: s.kind,
+        yours: s.yours,
+        hasFile: s.kind == MaterialKind.pdf ? pdf : s.hasFile,
       ),
       venue: p.venue,
       arxivId: p.arxivId,
@@ -2871,7 +2877,201 @@ class FakeStudio implements Studio {
       pins: pins ?? p.pins,
       usedIn: p.usedIn,
       askedInPlugin: p.askedInPlugin,
+      imagePath: p.imagePath,
+      steps: p.steps,
     );
+  }
+
+  // Your material (R32). Set [addProblem] to refuse an add; [pictureFixture] is the
+  // file an added picture shows when it came as bytes.
+  String? pictureFixture;
+  var _material = 0;
+
+  @override
+  Future<PaperAddEvent> addMaterial({
+    required MaterialSource source,
+    MaterialStep? step,
+    String? title,
+    PageRect? crop,
+    required int quarterTurns,
+  }) async {
+    calls.add('addMaterial $quarterTurns');
+    final (name, path, pdf) = switch (source) {
+      MaterialSource_Bytes(:final name, :final bytes) => (
+        name,
+        null,
+        String.fromCharCodes(bytes.take(5)) == '%PDF-',
+      ),
+      MaterialSource_Path(:final path) => (
+        path.split('/').last,
+        path,
+        path.toLowerCase().endsWith('.pdf'),
+      ),
+    };
+    final slides = RegExp(r'\.(pptx?|key|odp)$', caseSensitive: false);
+    final problem = slides.hasMatch(name)
+        ? const PaperProblem(kind: PaperProblemKind.slides)
+        : addProblem;
+    if (problem != null) return PaperAddEvent.failed(problem: problem);
+    final id = 'material-${++_material}';
+    final dot = name.lastIndexOf('.');
+    paperRecords[id] = PaperView(
+      summary: PaperSummary(
+        paperId: id,
+        title: title ?? (dot > 0 ? name.substring(0, dot) : 'Photo'),
+        authors: const [],
+        status: ReadingStatus.queued,
+        currentPage: 1,
+        totalPages: pdf ? null : 1,
+        hasPdf: pdf,
+        pdfBytes: pdf ? 2200000 : 0,
+        updatedAt: _now.toIso8601String(),
+        unreadable: false,
+        kind: pdf ? MaterialKind.pdf : MaterialKind.image,
+        yours: true,
+        hasFile: true,
+      ),
+      abstractMd: '',
+      pdfPath: pdf ? File(pdfFixture).absolute.path : null,
+      imagePath: pdf ? null : path ?? pictureFixture,
+      sections: const [],
+      pins: const [],
+      usedIn: const [],
+      askedInPlugin: const [],
+    );
+    if (step != null) await linkMaterial(paperId: id, step: step);
+    return PaperAddEvent.done(paperId: id, alreadySaved: false);
+  }
+
+  void _setMaterial(
+    String paperId, {
+    String? title,
+    List<MaterialStep>? steps,
+  }) {
+    final p = paperRecords[paperId]!;
+    final s = p.summary;
+    paperRecords[paperId] = PaperView(
+      summary: PaperSummary(
+        paperId: s.paperId,
+        title: title ?? s.title,
+        authors: s.authors,
+        year: s.year,
+        status: s.status,
+        currentPage: s.currentPage,
+        totalPages: s.totalPages,
+        hasPdf: s.hasPdf,
+        pdfBytes: s.pdfBytes,
+        updatedAt: _now.toIso8601String(),
+        unreadable: s.unreadable,
+        kind: s.kind,
+        yours: s.yours || (steps?.isNotEmpty ?? false),
+        hasFile: s.hasFile,
+      ),
+      venue: p.venue,
+      arxivId: p.arxivId,
+      abstractMd: p.abstractMd,
+      sourceUrl: p.sourceUrl,
+      pdfUrl: p.pdfUrl,
+      pdfPath: p.pdfPath,
+      zoom: p.zoom,
+      sections: p.sections,
+      pins: p.pins,
+      usedIn: p.usedIn,
+      askedInPlugin: p.askedInPlugin,
+      imagePath: p.imagePath,
+      steps: steps ?? p.steps,
+    );
+  }
+
+  bool _sameStep(MaterialStep a, MaterialStep b) =>
+      a.seriesId == b.seriesId &&
+      a.lectureId == b.lectureId &&
+      a.stepId == b.stepId;
+
+  @override
+  Future<void> linkMaterial({
+    required String paperId,
+    required MaterialStep step,
+  }) async {
+    final steps = paperRecords[paperId]!.steps;
+    if (steps.any((s) => _sameStep(s, step))) return;
+    _setMaterial(paperId, steps: [...steps, step]);
+  }
+
+  @override
+  Future<void> unlinkMaterial({
+    required String paperId,
+    required MaterialStep step,
+  }) async => _setMaterial(
+    paperId,
+    steps: [
+      for (final s in paperRecords[paperId]!.steps)
+        if (!_sameStep(s, step)) s,
+    ],
+  );
+
+  List<MaterialItem> _materialWhere(bool Function(MaterialStep) here) => [
+    for (final p in paperRecords.values)
+      if (p.steps.any(here))
+        MaterialItem(
+          paper: p.summary,
+          marks:
+              p.pins.length +
+              noteList.where((n) => n.paperId == p.summary.paperId).length,
+          addedAt: p.summary.updatedAt,
+          steps: p.steps,
+        ),
+  ];
+
+  @override
+  Future<List<MaterialItem>> stepMaterial({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+  }) async => _materialWhere(
+    (s) =>
+        s.seriesId == seriesId &&
+        s.lectureId == lectureId &&
+        s.stepId == stepId,
+  );
+
+  @override
+  Future<List<MaterialItem>> lectureMaterial({
+    required String seriesId,
+    required String lectureId,
+  }) async =>
+      _materialWhere((s) => s.seriesId == seriesId && s.lectureId == lectureId);
+
+  @override
+  Future<PaperView> editPicture({
+    required String paperId,
+    PageRect? crop,
+    required int quarterTurns,
+  }) async {
+    calls.add('editPicture $paperId $quarterTurns');
+    return paperRecords[paperId]!;
+  }
+
+  @override
+  Future<void> deleteMaterial({required String paperId}) async {
+    calls.add('deleteMaterial $paperId');
+    paperRecords.remove(paperId);
+    noteList.removeWhere((n) => n.paperId == paperId);
+  }
+
+  @override
+  Future<void> renamePaper({
+    required String paperId,
+    required String title,
+  }) async => _setMaterial(paperId, title: title);
+
+  @override
+  Future<bool> offerPaperTitle({
+    required String paperId,
+    required String title,
+  }) async {
+    calls.add('offerPaperTitle $paperId');
+    return false;
   }
 
   @override
@@ -2973,6 +3173,8 @@ class FakeStudio implements Studio {
       pins: p.pins,
       usedIn: [...p.usedIn, use],
       askedInPlugin: p.askedInPlugin,
+      imagePath: p.imagePath,
+      steps: p.steps,
     );
   }
 

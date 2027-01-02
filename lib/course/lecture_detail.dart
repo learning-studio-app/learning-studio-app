@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../material/material_list.dart';
 import '../app/shell.dart';
 import '../knowledge/note_places.dart';
 import '../lesson/transcript_page.dart';
@@ -152,6 +153,11 @@ class _Detail extends StatelessWidget {
               ],
               const SectionTitle('Conversation', top: 24),
               _Conversation(lectureId: row.lectureId),
+              const SectionTitle('Your material', top: 24),
+              LectureMaterial(
+                lectureId: row.lectureId,
+                stepId: detail.resumeSegmentId ?? '${row.lectureId}.S01',
+              ),
               if (notes.isNotEmpty) ...[
                 const SectionTitle('Notes', top: 24),
                 for (final note in notes)

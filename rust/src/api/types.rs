@@ -701,6 +701,7 @@ pub enum ReadingStatus {
     Implemented,
 }
 
+#[frb]
 #[derive(Debug, Clone)]
 pub struct PaperSummary {
     pub paper_id: String,
@@ -716,6 +717,54 @@ pub struct PaperSummary {
     pub updated_at: String,
     /// Its `paper.json` cannot be read: only removing it is possible.
     pub unreadable: bool,
+    #[frb(default = "MaterialKind.pdf")]
+    pub kind: MaterialKind,
+    /// The learner's own material: a file they added, or one attached to a lesson's step.
+    #[frb(default = false)]
+    pub yours: bool,
+    /// Its PDF or picture is on this device.
+    #[frb(default = false)]
+    pub has_file: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum MaterialKind {
+    #[default]
+    Pdf,
+    Image,
+}
+
+/// A lesson's step that material is attached to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MaterialStep {
+    pub series_id: String,
+    pub lecture_id: String,
+    pub step_id: String,
+    /// 1-based, when that course is installed; ignored when given.
+    pub step_number: Option<u32>,
+}
+
+/// One entry of a step's or a lesson's **Your material**.
+#[derive(Debug, Clone)]
+pub struct MaterialItem {
+    pub paper: PaperSummary,
+    /// Pins and marked notes, a region that has both counted once, and notes on a page.
+    pub marks: u32,
+    pub added_at: String,
+    pub steps: Vec<MaterialStep>,
+}
+
+/// A file the learner brings. Bytes are for the camera and the photo library.
+#[derive(Debug, Clone)]
+pub enum MaterialSource {
+    /// `name` is the file's name, or empty.
+    Bytes {
+        bytes: Vec<u8>,
+        name: String,
+    },
+    Path {
+        path: String,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -758,6 +807,7 @@ pub struct PaperUse {
     pub recommended_section: Option<String>,
 }
 
+#[frb]
 #[derive(Debug, Clone)]
 pub struct PaperView {
     pub summary: PaperSummary,
@@ -778,6 +828,11 @@ pub struct PaperView {
     pub used_in: Vec<PaperUse>,
     /// Questions asked in the plugin, read-only.
     pub asked_in_plugin: Vec<String>,
+    /// The saved picture on this device, for material that is one.
+    pub image_path: Option<String>,
+    /// The steps it is attached to, oldest first.
+    #[frb(default = "const []")]
+    pub steps: Vec<MaterialStep>,
 }
 
 #[derive(Debug, Clone)]
@@ -819,6 +874,14 @@ pub enum PaperProblemKind {
     Cancelled,
     /// A saved file could not be read or written.
     Storage,
+    /// PowerPoint or Keynote: export it as a PDF first.
+    Slides,
+    /// Neither a PDF nor a PNG, JPEG or WebP picture.
+    NotMaterial,
+    /// The picture cannot be read.
+    BadPicture,
+    /// **Add it again** was given another file.
+    DifferentFile,
 }
 
 #[derive(Debug, Clone)]
@@ -903,6 +966,8 @@ pub struct NoteView {
     pub paper_id: Option<String>,
     pub page: Option<u32>,
     pub quote: Option<String>,
+    /// The part of the page or picture the note is on, as fractions.
+    pub area: Option<PageRect>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1314,6 +1379,7 @@ pub enum PaperFocus {
 }
 
 /// The passage attached to a message. With none attached the message is about the paper.
+#[frb]
 #[derive(Debug, Clone)]
 pub struct PaperPassage {
     pub page: u32,
@@ -1324,6 +1390,9 @@ pub struct PaperPassage {
     pub whole_page: bool,
     /// `looks_like_formula` said so: the words may be wrong.
     pub maybe_formula: bool,
+    /// The learner typed these words from the part of a picture they marked.
+    #[frb(default = false)]
+    pub typed_from_picture: bool,
 }
 
 #[frb]
@@ -1346,6 +1415,8 @@ pub struct PaperTurnRequest {
     /// The words of the passage's page in reading order, if the shell has them. Not sent:
     /// it says which side of a heading the passage is on.
     pub page_text: Option<String>,
+    /// The step the reader was opened from.
+    pub step: Option<MaterialStep>,
 }
 
 /// A course idea the paper leans on, with what is known of the learner on it (R29.19).

@@ -62,7 +62,11 @@ class NoteEditor extends StatefulWidget {
     required this.onDelete,
     required this.onClose,
     this.onGoTo,
+    this.reading = false,
   });
+
+  /// The note is shown first, its maths typeset, with **Edit** to change it.
+  final bool reading;
 
   /// For a note on a paper: shows the place, with the words as they are.
   final void Function(String title, String body)? onGoTo;
@@ -83,6 +87,7 @@ class NoteEditor extends StatefulWidget {
 class _NoteEditorState extends State<NoteEditor> {
   late final _title = TextEditingController(text: widget.note?.title ?? '');
   late final _body = TextEditingController(text: widget.note?.bodyMd ?? '');
+  late bool _reading = widget.reading && widget.note != null;
 
   @override
   void dispose() {
@@ -121,7 +126,11 @@ class _NoteEditorState extends State<NoteEditor> {
                   children: [
                     Expanded(
                       child: Text(
-                        note == null ? 'Add note' : 'Edit note',
+                        note == null
+                            ? 'Add note'
+                            : _reading
+                            ? 'Note'
+                            : 'Edit note',
                         style: context.text.button,
                       ),
                     ),
@@ -133,38 +142,55 @@ class _NoteEditorState extends State<NoteEditor> {
                   ],
                 ),
                 ?widget.about,
-                TextField(
-                  controller: _title,
-                  maxLength: 200,
-                  style: context.text.label,
-                  decoration: const InputDecoration(
-                    hintText: 'Title (optional)',
-                    counterText: '',
+                if (_reading) ...[
+                  if (_title.text.isNotEmpty)
+                    Text(
+                      plainLabel(context, _title.text),
+                      style: context.text.button,
+                    ),
+                  MarkdownView(_body.text, style: context.text.bodySmall),
+                ] else ...[
+                  TextField(
+                    controller: _title,
+                    maxLength: 200,
+                    style: context.text.label,
+                    decoration: const InputDecoration(
+                      hintText: 'Title (optional)',
+                      counterText: '',
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _body,
-                  autofocus: true,
-                  minLines: 4,
-                  maxLines: 10,
-                  maxLength: 24000,
-                  style: context.text.bodySmall,
-                  decoration: const InputDecoration(
-                    hintText: 'Your note',
-                    counterText: '',
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _body,
+                    autofocus: true,
+                    minLines: 4,
+                    maxLines: 10,
+                    maxLength: 24000,
+                    style: context.text.bodySmall,
+                    decoration: const InputDecoration(
+                      hintText: 'Your note',
+                      counterText: '',
+                    ),
+                    onChanged: (_) => setState(() {}),
                   ),
-                  onChanged: (_) => setState(() {}),
-                ),
+                ],
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   children: [
-                    AppButton(
-                      'Save',
-                      kind: ButtonKind.mark,
-                      onPressed: _body.text.trim().isEmpty ? null : _save,
-                    ),
+                    if (_reading)
+                      AppButton(
+                        'Edit',
+                        kind: ButtonKind.mark,
+                        autofocus: true,
+                        onPressed: () => setState(() => _reading = false),
+                      )
+                    else
+                      AppButton(
+                        'Save',
+                        kind: ButtonKind.mark,
+                        onPressed: _body.text.trim().isEmpty ? null : _save,
+                      ),
                     if (widget.onGoTo case final go?)
                       AppButton(
                         'Go to page',

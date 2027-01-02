@@ -12,7 +12,7 @@ use super::failed;
 use crate::api::types::TopicHighlight;
 use crate::app::{lock, Core};
 use crate::error::Result;
-use crate::util::{list, parse_iso, s, strs};
+use crate::util::{list, parse_iso, s};
 
 /// The ids of every anchor ever written, removed ones too.
 pub(super) fn marked(files: &dyn Files) -> Result<HashSet<String>> {
@@ -30,7 +30,7 @@ pub(super) fn marked(files: &dyn Files) -> Result<HashSet<String>> {
     Ok(ids)
 }
 
-pub(super) fn all_anchors(files: &dyn Files) -> Result<Vec<Anchor>> {
+pub(crate) fn all_anchors(files: &dyn Files) -> Result<Vec<Anchor>> {
     let mut found = Vec::new();
     for path in files.list(anchors::FOLDER).map_err(failed)? {
         let text = files.read(&path).map_err(failed)?.unwrap_or_default();
@@ -47,10 +47,11 @@ impl Core {
         if pins.is_empty() || anchors::path(paper_id).is_err() {
             return Ok(());
         }
+        // Before the lock: it reads the installed course.
+        let concepts = self.material_concepts(&record);
         let _guard = lock(&self.inner);
         let mut files = self.learner_files();
         let done = marked(&files)?;
-        let concepts = strs(&record, "concept_ids");
         let mut topic_ids = None;
         for pin in pins {
             let Some(pin_id) = s(pin, "pin_id") else {
@@ -92,7 +93,10 @@ impl Core {
                     page,
                     ..Context::default()
                 }),
-                source_version: s(&record, "pdf_sha256").unwrap_or_default().to_string(),
+                source_version: s(&record, "sha256")
+                    .or_else(|| s(&record, "pdf_sha256"))
+                    .unwrap_or_default()
+                    .to_string(),
                 areas,
                 quote: s(pin, "quote").unwrap_or_default().to_string(),
                 topic_ids: topic_ids.clone(),

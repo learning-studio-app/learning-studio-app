@@ -8,6 +8,7 @@ import '../app/context.dart';
 import '../src/rust/api/types.dart';
 import '../study/notes.dart';
 import 'paper_controller.dart';
+import 'picture_marks.dart';
 
 const _unsaved = 'Your note could not be saved.';
 
@@ -18,11 +19,21 @@ Future<void> showPaperNote(
   NoteView? note,
   int? page,
   String? quote,
+
+  /// The part of a picture a new note is on.
+  PageRect? area,
+
+  /// Straight to the fields, as asked for by **Edit**.
+  bool edit = false,
 }) {
   final app = paper.app;
   final at = note?.page ?? page ?? paper.page;
   final words = note == null ? quote : note.quote;
   if (note == null) paper.chat.dropSelected();
+  // Which mark of a picture this is on, if any.
+  final part = paper.picture
+      ? markNumber(paper.marks, noteId: note?.noteId, area: note?.area ?? area)
+      : 0;
   Future<bool> save(String title, String body) => app.mutate(() async {
     await app.studio.savePaperNote(
       paperId: paper.paperId,
@@ -32,6 +43,7 @@ Future<void> showPaperNote(
       page: at,
       quote: words,
       section: paper.sectionAt(at),
+      area: note == null ? area : null,
     );
   }, _unsaved);
   return showGeneralDialog<void>(
@@ -51,10 +63,20 @@ Future<void> showPaperNote(
           ),
           child: NoteEditor(
             note: note,
+            reading: !edit,
             about: Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                words == null || words.isEmpty ? 'p. $at' : '❝ p. $at · $words',
+                paper.picture
+                    ? part > 0
+                          ? note == null
+                                ? 'Mark $part. Type what it says, or what you '
+                                      'make of it.'
+                                : 'Mark $part'
+                          : 'On the whole picture'
+                    : words == null || words.isEmpty
+                    ? 'p. $at'
+                    : '❝ p. $at · $words',
                 maxLines: 4,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.small.copyWith(color: context.colors.ink2),
@@ -65,7 +87,7 @@ Future<void> showPaperNote(
               if (await save(title, body) && context.mounted) navigator.pop();
             },
             // Changed words are kept before the page is shown.
-            onGoTo: note == null
+            onGoTo: note == null || paper.picture
                 ? null
                 : (title, body) async {
                     final changed = title != note.title || body != note.bodyMd;

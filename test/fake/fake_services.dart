@@ -42,6 +42,26 @@ class FakeFiles implements DataFiles {
 
   @override
   Future<String?> pickPdf() async => pdf;
+
+  /// What each of the material pickers returns.
+  String? material;
+  String? photo;
+  bool phone = false;
+
+  @override
+  Future<String?> pickMaterial() async => material;
+
+  @override
+  bool get hasPhotos => phone;
+
+  @override
+  bool get hasCamera => phone;
+
+  @override
+  Future<String?> pickPhoto() async => photo;
+
+  @override
+  Future<String?> takePhoto() async => photo;
 }
 
 class FakePlayer extends PlayerHandle {

@@ -6,6 +6,7 @@ import '../lesson/knowledge_lines.dart';
 import '../lesson/page_reply.dart';
 import '../lesson/turn_view.dart';
 import '../lesson/turns.dart';
+import '../material/material_list.dart';
 import '../src/rust/api/types.dart';
 import '../papers/add_paper.dart';
 import '../widgets/controls.dart';
@@ -183,6 +184,18 @@ class StepContent extends StatelessWidget {
     if (study.withTeacher && !gated) {
       children.add(_pad(KnowledgeEnd(study: study, step: step)));
     }
+    children.add(
+      _pad(
+        StepMaterialRow(
+          step: MaterialStep(
+            seriesId: study.seriesId,
+            lectureId: study.lectureId,
+            stepId: step.segmentId,
+            stepNumber: step.number,
+          ),
+        ),
+      ),
+    );
 
     Widget stacked(List<Widget> parts) =>
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: parts);

@@ -81,5 +81,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of your notes or a page, to add it to a lesson.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a picture from your photos to add it to a lesson.</string>
 </dict>
 </plist>

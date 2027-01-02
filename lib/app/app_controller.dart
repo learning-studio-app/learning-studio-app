@@ -524,8 +524,9 @@ class AppController extends ChangeNotifier {
     String paperId, {
     int? page,
     NoteView? Function(List<NoteView> notes)? note,
+    MaterialStep? from,
   }) async {
-    final controller = PaperController(this, paperId)
+    final controller = PaperController(this, paperId, from: from)
       ..openAt = page
       ..openNote = note;
     try {

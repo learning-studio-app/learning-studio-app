@@ -5,6 +5,9 @@ import 'package:flutter/widgets.dart';
 import '../app/app_controller.dart';
 import '../src/rust/api/types.dart';
 import 'fetch.dart';
+import 'page_text.dart';
+import 'paper_notes.dart';
+import 'picture_marks.dart';
 import 'paper_chat.dart';
 import 'pdf_view.dart';
 
@@ -13,7 +16,7 @@ const backChipFor = Duration(seconds: 8);
 
 /// One open paper: its record, the view's state and what the learner does.
 class PaperController extends ChangeNotifier {
-  PaperController(this.app, this.paperId) {
+  PaperController(this.app, this.paperId, {this.from}) {
     pdf.addListener(_onPdf);
     app.addListener(_onApp);
     fetch = PaperFetch(app.studio)..addListener(notifyListeners);
@@ -21,6 +24,9 @@ class PaperController extends ChangeNotifier {
 
   final AppController app;
   final String paperId;
+
+  /// The lesson's step it was opened from, to go back to.
+  final MaterialStep? from;
   final pdf = PdfViewController();
 
   /// Fetching or attaching the PDF of this paper.
@@ -76,6 +82,54 @@ class PaperController extends ChangeNotifier {
       view.pdfPath != null &&
       problem != PdfOpenProblem.missing;
   bool get readable => hasPdf && problem == null;
+
+  /// Material that is a picture: it is marked, not read.
+  bool get picture => summary.kind == MaterialKind.image;
+
+  List<Mark> get marks => picturedMarks(view.pins, notes);
+
+  /// The mark in hand.
+  String? selectedMark;
+
+  void selectMark(String? id) {
+    selectedMark = id;
+    notifyListeners();
+  }
+
+  /// A region drawn on the picture: kept as a pin.
+  Future<void> addMark(PageRect rect) async {
+    await _try(() async {
+      final made = await app.studio.pinPassage(
+        paperId: paperId,
+        page: 1,
+        quote: '',
+        rects: [rect],
+      );
+      selectedMark = made.pinId;
+    }, 'That mark could not be kept.');
+    await reload();
+  }
+
+  /// **Remove** takes the region away: its pin now, its note once **Undo** has
+  /// gone.
+  Future<void> removeMark(Mark mark) async {
+    selectedMark = null;
+    if (mark.note case final note?) deletePaperNote(this, note);
+    if (mark.pin case final pin?) await removePin(pin.pinId);
+    await reload();
+  }
+
+  /// **Turn**, a quarter clockwise. Marks turn with the picture.
+  Future<void> turnPicture() async {
+    final ok = await _try(
+      () => app.studio.editPicture(paperId: paperId, quarterTurns: 1),
+      'The picture could not be turned.',
+    );
+    if (!ok) return;
+    await reload();
+    file++;
+    await loadNotes();
+  }
 
   int get page => pdf.ready ? pdf.page : summary.currentPage;
   int? get pageCount => pdf.ready ? pdf.pageCount : summary.totalPages;
@@ -303,6 +357,15 @@ class PaperController extends ChangeNotifier {
   }
 
   /// Pins [quote] on [page]; an empty quote pins the whole page.
+  /// These words, or words holding them, are pinned on [page] already.
+  bool isPinned(int page, String quote) {
+    final words = quoteText(quote);
+    return words.isNotEmpty &&
+        view.pins.any(
+          (p) => p.page == page && quoteText(p.quote).contains(words),
+        );
+  }
+
   Future<void> pin(int page, String quote, List<PageRect> rects) async {
     PaperPin? made;
     final ok = await _try(() async {

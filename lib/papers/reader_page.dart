@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/context.dart';
 import '../lesson/ask_bar.dart';
+import '../material/remove_material.dart';
 import '../src/rust/api/types.dart';
 import '../theme/theme.dart';
 import '../widgets/controls.dart';
@@ -19,6 +20,7 @@ import 'paper_actions.dart';
 import 'paper_chat.dart';
 import 'paper_controller.dart';
 import 'paper_notes.dart';
+import 'picture_reading.dart';
 import 'panel_place.dart';
 import 'pdf_view.dart';
 import '../lesson/teacher_panel.dart';
@@ -198,12 +200,13 @@ class _ReaderPageState extends State<ReaderPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (paper.from case final step?) _ForStep(step: step, paper: paper),
             if (!hidden) _TopBar(paper: paper),
             if (paper.findOpen) _FindBar(paper: paper),
             if (paper.readable && paper.scanned && !paper.bannerDismissed)
               _Banner(paper: paper),
             Expanded(key: const ValueKey('reading'), child: _reading(context)),
-            if (paper.readable && !hidden && !layout.short)
+            if (paper.readable && !paper.picture && !hidden && !layout.short)
               _PageRow(paper: paper),
             if (paperPanelPlace(layout) == PanelPlace.bottom)
               Padding(
@@ -218,6 +221,15 @@ class _ReaderPageState extends State<ReaderPage> {
   );
 
   Widget _reading(BuildContext context) {
+    if (paper.picture) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          PictureReading(key: ValueKey(paper.paperId), paper: paper),
+          Positioned(right: 8, bottom: 8, child: TeacherPill(paper: paper)),
+        ],
+      );
+    }
     if (!paper.hasPdf) return _NoPdf(paper: paper);
     if (paper.problem != null) return _Unopenable(paper: paper);
     final c = context.colors;
@@ -305,6 +317,41 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 }
 
+/// Which step this was opened for, and the way back to it.
+class _ForStep extends StatelessWidget {
+  const _ForStep({required this.step, required this.paper});
+  final MaterialStep step;
+  final PaperController paper;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.colors.markTint,
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 16, right: 8),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              step.stepNumber == null
+                  ? 'For ${step.lectureId}'
+                  : 'For step ${step.stepNumber} of ${step.lectureId}',
+              style: context.text.label,
+            ),
+            AppButton(
+              'Back to the lesson',
+              icon: Icons.arrow_back,
+              onPressed: paper.app.back,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 /// The way back, and what can be done with the pin in hand.
 class ReaderFloats extends StatelessWidget {
   const ReaderFloats({super.key, required this.paper});
@@ -318,7 +365,7 @@ class ReaderFloats extends StatelessWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (pdf.backPage case final back? when !paper.textView)
+          if (pdf.backPage case final back?)
             _Floating(
               children: [
                 AppButton(
@@ -448,14 +495,21 @@ class SelectionActions extends StatelessWidget {
                           )
                         : null,
                   ),
-                  AppButton(
-                    'Pin',
-                    onPressed: () => paper.pin(
-                      selection.page,
-                      selection.text,
-                      selection.rects,
+                  if (paper.isPinned(selection.page, selection.text))
+                    const AppButton(
+                      'Pinned',
+                      icon: Icons.check,
+                      onPressed: null,
+                    )
+                  else
+                    AppButton(
+                      'Pin',
+                      onPressed: () => paper.pin(
+                        selection.page,
+                        selection.text,
+                        selection.rects,
+                      ),
                     ),
-                  ),
                   AppButton(
                     'Note',
                     onPressed: () {
@@ -612,20 +666,31 @@ class _TopBar extends StatelessWidget {
                 (paper.textView ? 'Page view' : 'Text view', paper.toggleText),
               ],
               ('Details', () => showContents(context, paper, details: true)),
-              (
-                'Set status',
-                () async {
-                  final status = await pickStatus(context);
-                  if (status != null) await paper.setStatus(status);
-                },
-              ),
+              if (!paper.picture)
+                (
+                  'Set status',
+                  () async {
+                    final status = await pickStatus(context);
+                    if (status != null) await paper.setStatus(status);
+                  },
+                ),
               if (view.sourceUrl ?? view.pdfUrl case final url?)
                 (
                   'Open original in browser',
                   () => paper.app.services.openUrl(url),
                 ),
-              if (view.summary.hasPdf)
+              if (view.summary.hasPdf && !view.summary.yours)
                 ('Remove PDF', () => _removePdf(context, paper)),
+              if (view.summary.yours)
+                (
+                  'Delete the material',
+                  () async {
+                    final app = paper.app;
+                    if (await deleteMaterial(context, app, view.summary)) {
+                      app.back();
+                    }
+                  },
+                ),
             ],
           ),
         ],

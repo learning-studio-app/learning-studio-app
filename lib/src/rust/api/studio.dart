@@ -11,6 +11,17 @@ import 'types.dart';
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>>
 abstract class Studio implements RustOpaqueInterface {
+  /// Adds a PDF or a picture, and attaches it to `step`. Ends in `Done` or `Failed`. A
+  /// file already kept is attached, not added twice. `title` is the PDF's own title;
+  /// `crop` (fractions, after the turns) and `quarter_turns` are for pictures.
+  Future<PaperAddEvent> addMaterial({
+    required MaterialSource source,
+    MaterialStep? step,
+    String? title,
+    PageRect? crop,
+    required int quarterTurns,
+  });
+
   /// Adds a paper, or a PDF to one. `add_id` names this run for `cancel_paper_add`.
   Stream<PaperAddEvent> addPaper({
     required String addId,
@@ -121,6 +132,9 @@ abstract class Studio implements RustOpaqueInterface {
     String? stepId,
   });
 
+  /// **Delete the material**: its file, marks, notes and conversation.
+  Future<void> deleteMaterial({required String paperId});
+
   Future<void> deleteNote({required String seriesId, required String noteId});
 
   /// Deletes the paper's folder and its PDF.
@@ -157,6 +171,14 @@ abstract class Studio implements RustOpaqueInterface {
   });
 
   Future<List<DueCard>> dueCards({required String seriesId});
+
+  /// **Crop** or **Turn** on a kept picture. Marks turn with it; it can be cropped only
+  /// while it has none.
+  Future<PaperView> editPicture({
+    required String paperId,
+    PageRect? crop,
+    required int quarterTurns,
+  });
 
   /// **Erase everything my teacher knows.**
   Future<EraseOutcome> eraseKnowledge();
@@ -205,6 +227,11 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
   });
 
+  Future<List<MaterialItem>> lectureMaterial({
+    required String seriesId,
+    required String lectureId,
+  });
+
   Future<LectureView> lectureView({
     required String seriesId,
     required String lectureId,
@@ -238,6 +265,11 @@ abstract class Studio implements RustOpaqueInterface {
   });
 
   Future<List<LibraryCourse>> library_();
+
+  Future<void> linkMaterial({
+    required String paperId,
+    required MaterialStep step,
+  });
 
   Future<List<ModelInfo>> listModels({
     required ProviderKind kind,
@@ -292,6 +324,13 @@ abstract class Studio implements RustOpaqueInterface {
   Future<List<NoteView>> notes({
     required String seriesId,
     required String lectureId,
+  });
+
+  /// The title in a PDF's own metadata: taken when it is sensible and the paper is still
+  /// named after its file. Says whether it was.
+  Future<bool> offerPaperTitle({
+    required String paperId,
+    required String title,
   });
 
   /// Opens the data directory, finishing or rolling back any interrupted write. A learner
@@ -404,6 +443,8 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<void> removePin({required String paperId, required String pinId});
 
+  Future<void> renamePaper({required String paperId, required String title});
+
   Future<void> resetProgress({required String seriesId});
 
   /// Commits a prediction, or skips the gate when `text` is `None`.
@@ -454,6 +495,7 @@ abstract class Studio implements RustOpaqueInterface {
     required int page,
     String? quote,
     String? section,
+    PageRect? area,
   });
 
   /// Fills the sections from the PDF's outline, only while the paper has none.
@@ -553,6 +595,12 @@ abstract class Studio implements RustOpaqueInterface {
     required String topicId,
   });
 
+  Future<List<MaterialItem>> stepMaterial({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+  });
+
   /// What the step does differently (U3–U5, U9).
   Future<StepPlan> stepPlan({
     required String seriesId,
@@ -646,6 +694,12 @@ abstract class Studio implements RustOpaqueInterface {
   Future<TopicPage> topicPage({
     required String seriesId,
     required String topicId,
+  });
+
+  /// **Remove from this step**: the material and its marks stay.
+  Future<void> unlinkMaterial({
+    required String paperId,
+    required MaterialStep step,
   });
 
   /// "Why this?" for a course concept. `None` when it has no topic.

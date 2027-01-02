@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -33,6 +34,19 @@ abstract class DataFiles {
 
   /// Path of a PDF the learner picked, or null.
   Future<String?> pickPdf();
+
+  /// Path of a file picked as the learner's own material, or null. Slides are
+  /// offered too, so that choosing one says what to do instead.
+  Future<String?> pickMaterial();
+
+  /// Phones and tablets keep photos apart from files, and have a camera.
+  bool get hasPhotos;
+  bool get hasCamera;
+
+  /// Path of a picture from the photo library, or a new one; null when cancelled.
+  /// Both throw when the platform refuses.
+  Future<String?> pickPhoto();
+  Future<String?> takePhoto();
 }
 
 /// Everything the shell needs from the platform, replaceable in tests.
@@ -80,6 +94,10 @@ class _SecureStore implements SecretStore {
 }
 
 class _PlatformFiles implements DataFiles {
+  static bool get _mobile =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
+
   static const _zip = XTypeGroup(
     label: 'Zip',
     extensions: ['zip'],
@@ -90,10 +108,7 @@ class _PlatformFiles implements DataFiles {
   @override
   Future<bool> export(Future<void> Function(String path) write) async {
     const name = 'learning-studio-data.zip';
-    final mobile =
-        defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS;
-    if (mobile) {
+    if (_mobile) {
       final path = '${(await getTemporaryDirectory()).path}/$name';
       await write(path);
       final result = await SharePlus.instance.share(
@@ -134,4 +149,64 @@ class _PlatformFiles implements DataFiles {
       ),
     ],
   ))?.path;
+
+  @override
+  Future<String?> pickMaterial() async => (await openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(
+        label: 'PDF, picture or slides',
+        extensions: [
+          'pdf',
+          'png',
+          'jpg',
+          'jpeg',
+          'webp',
+          'heic',
+          'heif',
+          'ppt',
+          'pptx',
+          'key',
+          'odp',
+        ],
+        mimeTypes: [
+          'application/pdf',
+          'image/png',
+          'image/jpeg',
+          'image/webp',
+          'image/heic',
+          'image/heif',
+          'application/vnd.ms-powerpoint',
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          'application/vnd.apple.keynote',
+          'application/vnd.oasis.opendocument.presentation',
+        ],
+        uniformTypeIdentifiers: [
+          'com.adobe.pdf',
+          'public.png',
+          'public.jpeg',
+          'org.webmproject.webp',
+          'public.heic',
+          'public.heif',
+          'com.microsoft.powerpoint.ppt',
+          'org.openxmlformats.presentationml.presentation',
+          'com.apple.iwork.keynote.key',
+          'org.oasis-open.opendocument.presentation',
+        ],
+      ),
+    ],
+  ))?.path;
+
+  @override
+  bool get hasPhotos => _mobile;
+
+  @override
+  bool get hasCamera => _mobile;
+
+  @override
+  Future<String?> pickPhoto() async =>
+      (await ImagePicker().pickImage(source: ImageSource.gallery))?.path;
+
+  @override
+  Future<String?> takePhoto() async =>
+      (await ImagePicker().pickImage(source: ImageSource.camera))?.path;
 }

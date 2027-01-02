@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -1830,6 +1830,92 @@ enum LineId {
   nOne,
 }
 
+/// One entry of a step's or a lesson's **Your material**.
+class MaterialItem {
+  final PaperSummary paper;
+
+  /// Pins and marked notes, a region that has both counted once, and notes on a page.
+  final int marks;
+  final String addedAt;
+  final List<MaterialStep> steps;
+
+  const MaterialItem({
+    required this.paper,
+    required this.marks,
+    required this.addedAt,
+    required this.steps,
+  });
+
+  @override
+  int get hashCode =>
+      paper.hashCode ^ marks.hashCode ^ addedAt.hashCode ^ steps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MaterialItem &&
+          runtimeType == other.runtimeType &&
+          paper == other.paper &&
+          marks == other.marks &&
+          addedAt == other.addedAt &&
+          steps == other.steps;
+}
+
+enum MaterialKind {
+  pdf,
+  image;
+
+  static Future<MaterialKind> default_() =>
+      RustLib.instance.api.crateApiTypesMaterialKindDefault();
+}
+
+@freezed
+sealed class MaterialSource with _$MaterialSource {
+  const MaterialSource._();
+
+  /// `name` is the file's name, or empty.
+  const factory MaterialSource.bytes({
+    required Uint8List bytes,
+    required String name,
+  }) = MaterialSource_Bytes;
+  const factory MaterialSource.path({required String path}) =
+      MaterialSource_Path;
+}
+
+/// A lesson's step that material is attached to.
+class MaterialStep {
+  final String seriesId;
+  final String lectureId;
+  final String stepId;
+
+  /// 1-based, when that course is installed; ignored when given.
+  final int? stepNumber;
+
+  const MaterialStep({
+    required this.seriesId,
+    required this.lectureId,
+    required this.stepId,
+    this.stepNumber,
+  });
+
+  @override
+  int get hashCode =>
+      seriesId.hashCode ^
+      lectureId.hashCode ^
+      stepId.hashCode ^
+      stepNumber.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MaterialStep &&
+          runtimeType == other.runtimeType &&
+          seriesId == other.seriesId &&
+          lectureId == other.lectureId &&
+          stepId == other.stepId &&
+          stepNumber == other.stepNumber;
+}
+
 /// One formula of a markdown-lite text.
 class MathSpan {
   /// As typed, delimiters and all.
@@ -2077,6 +2163,9 @@ class NoteView {
   final int? page;
   final String? quote;
 
+  /// The part of the page or picture the note is on, as fractions.
+  final PageRect? area;
+
   const NoteView({
     required this.noteId,
     this.lectureId,
@@ -2088,6 +2177,7 @@ class NoteView {
     this.paperId,
     this.page,
     this.quote,
+    this.area,
   });
 
   @override
@@ -2101,7 +2191,8 @@ class NoteView {
       placeLost.hashCode ^
       paperId.hashCode ^
       page.hashCode ^
-      quote.hashCode;
+      quote.hashCode ^
+      area.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2117,7 +2208,8 @@ class NoteView {
           placeLost == other.placeLost &&
           paperId == other.paperId &&
           page == other.page &&
-          quote == other.quote;
+          quote == other.quote &&
+          area == other.area;
 }
 
 enum NudgeKind {
@@ -2720,12 +2812,16 @@ class PaperPassage {
   /// `looks_like_formula` said so: the words may be wrong.
   final bool maybeFormula;
 
+  /// The learner typed these words from the part of a picture they marked.
+  final bool typedFromPicture;
+
   const PaperPassage({
     required this.page,
     required this.text,
     this.pinId,
     required this.wholePage,
     required this.maybeFormula,
+    this.typedFromPicture = false,
   });
 
   @override
@@ -2734,7 +2830,8 @@ class PaperPassage {
       text.hashCode ^
       pinId.hashCode ^
       wholePage.hashCode ^
-      maybeFormula.hashCode;
+      maybeFormula.hashCode ^
+      typedFromPicture.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2745,7 +2842,8 @@ class PaperPassage {
           text == other.text &&
           pinId == other.pinId &&
           wholePage == other.wholePage &&
-          maybeFormula == other.maybeFormula;
+          maybeFormula == other.maybeFormula &&
+          typedFromPicture == other.typedFromPicture;
 }
 
 class PaperPin {
@@ -2835,6 +2933,18 @@ enum PaperProblemKind {
 
   /// A saved file could not be read or written.
   storage,
+
+  /// PowerPoint or Keynote: export it as a PDF first.
+  slides,
+
+  /// Neither a PDF nor a PNG, JPEG or WebP picture.
+  notMaterial,
+
+  /// The picture cannot be read.
+  badPicture,
+
+  /// **Add it again** was given another file.
+  differentFile,
 }
 
 /// A course resource that is a paper. Pass it back in `PaperInput::Course`.
@@ -2986,6 +3096,13 @@ class PaperSummary {
 
   /// Its `paper.json` cannot be read: only removing it is possible.
   final bool unreadable;
+  final MaterialKind kind;
+
+  /// The learner's own material: a file they added, or one attached to a lesson's step.
+  final bool yours;
+
+  /// Its PDF or picture is on this device.
+  final bool hasFile;
 
   const PaperSummary({
     required this.paperId,
@@ -2999,6 +3116,9 @@ class PaperSummary {
     required this.pdfBytes,
     required this.updatedAt,
     required this.unreadable,
+    this.kind = MaterialKind.pdf,
+    this.yours = false,
+    this.hasFile = false,
   });
 
   @override
@@ -3013,7 +3133,10 @@ class PaperSummary {
       hasPdf.hashCode ^
       pdfBytes.hashCode ^
       updatedAt.hashCode ^
-      unreadable.hashCode;
+      unreadable.hashCode ^
+      kind.hashCode ^
+      yours.hashCode ^
+      hasFile.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3030,7 +3153,10 @@ class PaperSummary {
           hasPdf == other.hasPdf &&
           pdfBytes == other.pdfBytes &&
           updatedAt == other.updatedAt &&
-          unreadable == other.unreadable;
+          unreadable == other.unreadable &&
+          kind == other.kind &&
+          yours == other.yours &&
+          hasFile == other.hasFile;
 }
 
 class PaperTurnRequest {
@@ -3055,6 +3181,9 @@ class PaperTurnRequest {
   /// it says which side of a heading the passage is on.
   final String? pageText;
 
+  /// The step the reader was opened from.
+  final MaterialStep? step;
+
   const PaperTurnRequest({
     required this.turnId,
     required this.paperId,
@@ -3066,6 +3195,7 @@ class PaperTurnRequest {
     required this.spoken,
     this.pastLimit = false,
     this.pageText,
+    this.step,
   });
 
   @override
@@ -3079,7 +3209,8 @@ class PaperTurnRequest {
       sectionId.hashCode ^
       spoken.hashCode ^
       pastLimit.hashCode ^
-      pageText.hashCode;
+      pageText.hashCode ^
+      step.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3095,7 +3226,8 @@ class PaperTurnRequest {
           sectionId == other.sectionId &&
           spoken == other.spoken &&
           pastLimit == other.pastLimit &&
-          pageText == other.pageText;
+          pageText == other.pageText &&
+          step == other.step;
 }
 
 /// A place in a course that opened this paper.
@@ -3162,6 +3294,12 @@ class PaperView {
   /// Questions asked in the plugin, read-only.
   final List<String> askedInPlugin;
 
+  /// The saved picture on this device, for material that is one.
+  final String? imagePath;
+
+  /// The steps it is attached to, oldest first.
+  final List<MaterialStep> steps;
+
   const PaperView({
     required this.summary,
     this.venue,
@@ -3175,6 +3313,8 @@ class PaperView {
     required this.pins,
     required this.usedIn,
     required this.askedInPlugin,
+    this.imagePath,
+    this.steps = const [],
   });
 
   @override
@@ -3190,7 +3330,9 @@ class PaperView {
       sections.hashCode ^
       pins.hashCode ^
       usedIn.hashCode ^
-      askedInPlugin.hashCode;
+      askedInPlugin.hashCode ^
+      imagePath.hashCode ^
+      steps.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3208,7 +3350,9 @@ class PaperView {
           sections == other.sections &&
           pins == other.pins &&
           usedIn == other.usedIn &&
-          askedInPlugin == other.askedInPlugin;
+          askedInPlugin == other.askedInPlugin &&
+          imagePath == other.imagePath &&
+          steps == other.steps;
 }
 
 class PhaseView {

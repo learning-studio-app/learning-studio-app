@@ -1216,6 +1216,304 @@ as int?,
 }
 
 /// @nodoc
+mixin _$MaterialSource {
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is MaterialSource);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'MaterialSource()';
+}
+
+
+}
+
+/// @nodoc
+class $MaterialSourceCopyWith<$Res>  {
+$MaterialSourceCopyWith(MaterialSource _, $Res Function(MaterialSource) __);
+}
+
+
+/// Adds pattern-matching-related methods to [MaterialSource].
+extension MaterialSourcePatterns on MaterialSource {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( MaterialSource_Bytes value)?  bytes,TResult Function( MaterialSource_Path value)?  path,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case MaterialSource_Bytes() when bytes != null:
+return bytes(_that);case MaterialSource_Path() when path != null:
+return path(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( MaterialSource_Bytes value)  bytes,required TResult Function( MaterialSource_Path value)  path,}){
+final _that = this;
+switch (_that) {
+case MaterialSource_Bytes():
+return bytes(_that);case MaterialSource_Path():
+return path(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( MaterialSource_Bytes value)?  bytes,TResult? Function( MaterialSource_Path value)?  path,}){
+final _that = this;
+switch (_that) {
+case MaterialSource_Bytes() when bytes != null:
+return bytes(_that);case MaterialSource_Path() when path != null:
+return path(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( Uint8List bytes,  String name)?  bytes,TResult Function( String path)?  path,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case MaterialSource_Bytes() when bytes != null:
+return bytes(_that.bytes,_that.name);case MaterialSource_Path() when path != null:
+return path(_that.path);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( Uint8List bytes,  String name)  bytes,required TResult Function( String path)  path,}) {final _that = this;
+switch (_that) {
+case MaterialSource_Bytes():
+return bytes(_that.bytes,_that.name);case MaterialSource_Path():
+return path(_that.path);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( Uint8List bytes,  String name)?  bytes,TResult? Function( String path)?  path,}) {final _that = this;
+switch (_that) {
+case MaterialSource_Bytes() when bytes != null:
+return bytes(_that.bytes,_that.name);case MaterialSource_Path() when path != null:
+return path(_that.path);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class MaterialSource_Bytes extends MaterialSource {
+  const MaterialSource_Bytes({required this.bytes, required this.name}): super._();
+  
+
+ final  Uint8List bytes;
+ final  String name;
+
+/// Create a copy of MaterialSource
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$MaterialSource_BytesCopyWith<MaterialSource_Bytes> get copyWith => _$MaterialSource_BytesCopyWithImpl<MaterialSource_Bytes>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is MaterialSource_Bytes&&const DeepCollectionEquality().equals(other.bytes, bytes)&&(identical(other.name, name) || other.name == name));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(bytes),name);
+}
+
+@override
+String toString() {
+    return 'MaterialSource.bytes(bytes: $bytes, name: $name)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $MaterialSource_BytesCopyWith<$Res> implements $MaterialSourceCopyWith<$Res> {
+  factory $MaterialSource_BytesCopyWith(MaterialSource_Bytes value, $Res Function(MaterialSource_Bytes) _then) = _$MaterialSource_BytesCopyWithImpl;
+@useResult
+$Res call({
+ Uint8List bytes, String name
+});
+
+
+
+
+}
+/// @nodoc
+class _$MaterialSource_BytesCopyWithImpl<$Res>
+    implements $MaterialSource_BytesCopyWith<$Res> {
+  _$MaterialSource_BytesCopyWithImpl(this._self, this._then);
+
+  final MaterialSource_Bytes _self;
+  final $Res Function(MaterialSource_Bytes) _then;
+
+/// Create a copy of MaterialSource
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? bytes = null,Object? name = null,}) {
+  return _then(MaterialSource_Bytes(
+bytes: null == bytes ? _self.bytes : bytes // ignore: cast_nullable_to_non_nullable
+as Uint8List,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class MaterialSource_Path extends MaterialSource {
+  const MaterialSource_Path({required this.path}): super._();
+  
+
+ final  String path;
+
+/// Create a copy of MaterialSource
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$MaterialSource_PathCopyWith<MaterialSource_Path> get copyWith => _$MaterialSource_PathCopyWithImpl<MaterialSource_Path>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is MaterialSource_Path&&(identical(other.path, path) || other.path == path));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,path);
+}
+
+@override
+String toString() {
+    return 'MaterialSource.path(path: $path)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $MaterialSource_PathCopyWith<$Res> implements $MaterialSourceCopyWith<$Res> {
+  factory $MaterialSource_PathCopyWith(MaterialSource_Path value, $Res Function(MaterialSource_Path) _then) = _$MaterialSource_PathCopyWithImpl;
+@useResult
+$Res call({
+ String path
+});
+
+
+
+
+}
+/// @nodoc
+class _$MaterialSource_PathCopyWithImpl<$Res>
+    implements $MaterialSource_PathCopyWith<$Res> {
+  _$MaterialSource_PathCopyWithImpl(this._self, this._then);
+
+  final MaterialSource_Path _self;
+  final $Res Function(MaterialSource_Path) _then;
+
+/// Create a copy of MaterialSource
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? path = null,}) {
+  return _then(MaterialSource_Path(
+path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$PaperAddEvent {
 
 

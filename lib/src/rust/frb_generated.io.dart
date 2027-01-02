@@ -163,6 +163,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LectureRow dco_decode_box_autoadd_lecture_row(dynamic raw);
 
   @protected
+  MaterialSource dco_decode_box_autoadd_material_source(dynamic raw);
+
+  @protected
+  MaterialStep dco_decode_box_autoadd_material_step(dynamic raw);
+
+  @protected
   MediaView dco_decode_box_autoadd_media_view(dynamic raw);
 
   @protected
@@ -173,6 +179,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OpenSteps dco_decode_box_autoadd_open_steps(dynamic raw);
+
+  @protected
+  PageRect dco_decode_box_autoadd_page_rect(dynamic raw);
 
   @protected
   PageSentence dco_decode_box_autoadd_page_sentence(dynamic raw);
@@ -448,6 +457,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<LibraryCourse> dco_decode_list_library_course(dynamic raw);
 
   @protected
+  List<MaterialItem> dco_decode_list_material_item(dynamic raw);
+
+  @protected
+  List<MaterialStep> dco_decode_list_material_step(dynamic raw);
+
+  @protected
   List<MathSpan> dco_decode_list_math_span(dynamic raw);
 
   @protected
@@ -554,6 +569,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<UpcomingDue> dco_decode_list_upcoming_due(dynamic raw);
+
+  @protected
+  MaterialItem dco_decode_material_item(dynamic raw);
+
+  @protected
+  MaterialKind dco_decode_material_kind(dynamic raw);
+
+  @protected
+  MaterialSource dco_decode_material_source(dynamic raw);
+
+  @protected
+  MaterialStep dco_decode_material_step(dynamic raw);
 
   @protected
   MathSpan dco_decode_math_span(dynamic raw);
@@ -667,6 +694,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LectureRow? dco_decode_opt_box_autoadd_lecture_row(dynamic raw);
 
   @protected
+  MaterialStep? dco_decode_opt_box_autoadd_material_step(dynamic raw);
+
+  @protected
   MediaView? dco_decode_opt_box_autoadd_media_view(dynamic raw);
 
   @protected
@@ -677,6 +707,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OpenSteps? dco_decode_opt_box_autoadd_open_steps(dynamic raw);
+
+  @protected
+  PageRect? dco_decode_opt_box_autoadd_page_rect(dynamic raw);
 
   @protected
   PageSentence? dco_decode_opt_box_autoadd_page_sentence(dynamic raw);
@@ -1193,6 +1226,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LectureRow sse_decode_box_autoadd_lecture_row(SseDeserializer deserializer);
 
   @protected
+  MaterialSource sse_decode_box_autoadd_material_source(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MaterialStep sse_decode_box_autoadd_material_step(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MediaView sse_decode_box_autoadd_media_view(SseDeserializer deserializer);
 
   @protected
@@ -1203,6 +1246,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OpenSteps sse_decode_box_autoadd_open_steps(SseDeserializer deserializer);
+
+  @protected
+  PageRect sse_decode_box_autoadd_page_rect(SseDeserializer deserializer);
 
   @protected
   PageSentence sse_decode_box_autoadd_page_sentence(
@@ -1508,6 +1554,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<MaterialItem> sse_decode_list_material_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<MaterialStep> sse_decode_list_material_step(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<MathSpan> sse_decode_list_math_span(SseDeserializer deserializer);
 
   @protected
@@ -1648,6 +1704,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<UpcomingDue> sse_decode_list_upcoming_due(SseDeserializer deserializer);
 
   @protected
+  MaterialItem sse_decode_material_item(SseDeserializer deserializer);
+
+  @protected
+  MaterialKind sse_decode_material_kind(SseDeserializer deserializer);
+
+  @protected
+  MaterialSource sse_decode_material_source(SseDeserializer deserializer);
+
+  @protected
+  MaterialStep sse_decode_material_step(SseDeserializer deserializer);
+
+  @protected
   MathSpan sse_decode_math_span(SseDeserializer deserializer);
 
   @protected
@@ -1781,6 +1849,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MaterialStep? sse_decode_opt_box_autoadd_material_step(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MediaView? sse_decode_opt_box_autoadd_media_view(
     SseDeserializer deserializer,
   );
@@ -1797,6 +1870,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OpenSteps? sse_decode_opt_box_autoadd_open_steps(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PageRect? sse_decode_opt_box_autoadd_page_rect(SseDeserializer deserializer);
 
   @protected
   PageSentence? sse_decode_opt_box_autoadd_page_sentence(
@@ -2399,6 +2475,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_material_source(
+    MaterialSource self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_material_step(
+    MaterialStep self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_media_view(
     MediaView self,
     SseSerializer serializer,
@@ -2419,6 +2507,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_open_steps(
     OpenSteps self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_page_rect(
+    PageRect self,
     SseSerializer serializer,
   );
 
@@ -2819,6 +2913,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_material_item(
+    List<MaterialItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_material_step(
+    List<MaterialStep> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_math_span(List<MathSpan> self, SseSerializer serializer);
 
   @protected
@@ -3014,6 +3120,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_material_item(MaterialItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_material_kind(MaterialKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_material_source(
+    MaterialSource self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_material_step(MaterialStep self, SseSerializer serializer);
+
+  @protected
   void sse_encode_math_span(MathSpan self, SseSerializer serializer);
 
   @protected
@@ -3176,6 +3297,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_material_step(
+    MaterialStep? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_media_view(
     MediaView? self,
     SseSerializer serializer,
@@ -3196,6 +3323,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_open_steps(
     OpenSteps? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_page_rect(
+    PageRect? self,
     SseSerializer serializer,
   );
 

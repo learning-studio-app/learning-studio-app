@@ -111,7 +111,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester.getTopLeft(find.text('Papers')).dy,
+        tester.getTopLeft(find.text('Papers and your material')).dy,
         lessThan(tester.getTopLeft(find.text('LLM Research Engineer 2027')).dy),
       );
       expect(h.app.seriesId, isNull);
@@ -138,7 +138,7 @@ void main() {
       expect(find.text('○ Queued'), findsOneWidget);
       expect(find.text('No PDF yet'), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('Papers')).dy,
+        tester.getTopLeft(find.text('Papers and your material')).dy,
         greaterThan(
           tester.getTopLeft(find.text('LLM Research Engineer 2027')).dy,
         ),

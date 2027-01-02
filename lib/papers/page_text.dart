@@ -83,21 +83,31 @@ List<String> _paragraphs(String text) {
     current.clear();
   }
 
+  final stops = RegExp(r'[.!?:]["”’)\]]?$');
+  final opens = RegExp(r'^[A-Z0-9]');
+  var headed = true; // the page's start reads like the end of a heading
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i];
     if (line.isEmpty) {
       end();
+      headed = true;
       continue;
     }
-    current.add(line);
-    final short = line.length < full * 0.8;
-    final stops = RegExp(r'[.!?:]["”’)\]]?$').hasMatch(line);
+    // A heading: a short line with no full stop, after a finished paragraph or
+    // another heading, with a new sentence or heading under it.
     final heading =
-        line.length < full * 0.5 &&
-        current.length == 1 &&
+        line.length < full * 0.6 &&
+        !stops.hasMatch(line) &&
+        !line.endsWith(',') &&
+        !line.endsWith('-') &&
+        opens.hasMatch(line) &&
+        (headed || (i > 0 && stops.hasMatch(lines[i - 1]))) &&
         i + 1 < lines.length &&
-        RegExp(r'^[A-Z0-9]').hasMatch(lines[i + 1]);
-    if (short && (stops || heading)) end();
+        opens.hasMatch(lines[i + 1]);
+    if (heading) end();
+    current.add(line);
+    headed = heading;
+    if (heading || (line.length < full * 0.8 && stops.hasMatch(line))) end();
   }
   end();
   return out;

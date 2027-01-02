@@ -243,6 +243,14 @@ class StudyController extends ChangeNotifier implements TeacherHost {
       if (i is TimelineItem_Step) i.field0,
   ];
 
+  /// The step the learner's own material goes to.
+  MaterialStep get materialStep => MaterialStep(
+    seriesId: seriesId,
+    lectureId: lectureId,
+    stepId: anchorStep.segmentId,
+    stepNumber: anchorStep.number,
+  );
+
   /// The step on screen, or the one a stop follows.
   StepView get anchorStep {
     for (var i = index; i >= 0; i--) {

@@ -19,6 +19,7 @@ mod open_check;
 pub mod paper_source;
 pub mod paper_turns;
 pub mod papers;
+pub mod picture;
 pub mod policy;
 pub mod providers;
 pub mod reducer;

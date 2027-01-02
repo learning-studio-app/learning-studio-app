@@ -24,7 +24,7 @@ use crate::papers::is_paper_id;
 use crate::providers::{ChatRequest, Role, TURN_MAX_TOKENS};
 use crate::teach::{rules_text, Learner, Need, Standing};
 use crate::teacher_model::{clip, data, messages, model_fields, model_replies, turns_of, Cut};
-use crate::util::{flag, s, set, strs, uuid_v4};
+use crate::util::{flag, s, set, uuid_v4};
 use crate::views::{concept_row, relation};
 
 const MAX_MESSAGE: usize = 2_000;
@@ -40,6 +40,9 @@ const OTHERS_BEFORE_SOLID: usize = 3;
 const MAX_CONCEPTS: usize = 60;
 const MAX_SECTIONS: usize = 60;
 const THREAD_PAGE: usize = 50;
+/// R32.5: what is said of a picture until a model can look at it.
+const CANT_LOOK: &str = "I can't look at pictures with this model. Mark a region and type what \
+                         it says, or choose a model that can see in Settings.";
 
 const SYSTEM: &str = "\
 You are the teacher inside a study app, beside a paper the learner is reading. You are warm, \
@@ -131,6 +134,16 @@ fn task(focus: PaperFocus) -> &'static str {
              knowledge and not from the paper. Under 150 words."
         }
     }
+}
+
+/// The words of **What do I need first?**, however they are typed.
+fn asks_needs(message: &str) -> bool {
+    bare(message) == bare(focus_words(PaperFocus::CheckPrereqs))
+}
+
+/// A picture with no words the learner typed: there is nothing a turn could send.
+fn only_a_picture(paper: &Paper, passage: Option<&PaperPassage>) -> bool {
+    paper.view.summary.kind == MaterialKind::Image && passage_text(passage).is_empty()
 }
 
 /// The installed course a paper is read against: the one that opened it, else the first.
@@ -271,8 +284,15 @@ fn names(paper: &Paper) -> Names {
     for s in &paper.view.sections {
         known.push((s.section_id.clone(), section_words(&s.title)));
     }
+    let picture = paper.view.summary.kind == MaterialKind::Image;
     for pin in &paper.view.pins {
-        let words = format!("the passage you pinned on page {}", pin.page);
+        let words = if picture {
+            "the part you marked".to_string()
+        } else if pin.quote.is_empty() {
+            format!("the part you marked on page {}", pin.page)
+        } else {
+            format!("the passage you pinned on page {}", pin.page)
+        };
         known.push((pin.pin_id.clone(), words));
     }
     let mut areas = BTreeSet::new();
@@ -606,13 +626,17 @@ impl Core {
         let view = self.paper(paper_id)?;
         let record = self.paper_record(paper_id)?;
         let linked = view.used_in.iter().map(|u| u.series_id.clone());
-        let course = linked.chain(self.installed_series()).find_map(|series| {
-            let installed = self.installed(&series).ok()?;
-            Some((series, installed))
-        });
+        let attached = view.steps.iter().map(|s| s.series_id.clone());
+        let course = linked
+            .chain(attached)
+            .chain(self.installed_series())
+            .find_map(|series| {
+                let installed = self.installed(&series).ok()?;
+                Some((series, installed))
+            });
         Ok(Paper {
             view,
-            concepts: strs(&record, "concept_ids"),
+            concepts: self.material_concepts(&record),
             course,
         })
     }
@@ -699,7 +723,19 @@ impl Core {
             self.paper_told(paper_id, &first.topic_id)?;
         }
         let has_abstract = !paper.view.abstract_md.trim().is_empty();
-        if paper.view.pdf_path.is_none() {
+        let picture = paper.view.summary.kind == MaterialKind::Image;
+        let attached = paper.view.steps.iter().find(|s| s.step_number.is_some());
+        if let Some((step, number)) = attached.and_then(|s| Some((s, s.step_number?))) {
+            let lecture = &step.lecture_id;
+            text.push_str(&format!(" You added it to step {number} of {lecture}."));
+        }
+        if picture {
+            text.push_str(match (paper.view.image_path.is_some(), has_model) {
+                (false, _) => " The picture is not on this device.",
+                (true, true) => " Mark a part of it and type what it says, and ask me about it.",
+                (true, false) => " Mark a part of it to pin it or add a note.",
+            });
+        } else if paper.view.pdf_path.is_none() {
             text.push_str(if has_abstract {
                 " Its PDF is not on this device, so I can only go by the abstract."
             } else {
@@ -707,11 +743,12 @@ impl Core {
                  title."
             });
         }
-        let pictures = has_text == Some(false);
+        let pictures = has_text == Some(false) && !picture;
         if pictures {
             text.push_str(" Its pages are pictures, so there are no words to select or read.");
         }
         let next = match (has_model, pictures) {
+            _ if picture => "",
             (true, false) => " Select any passage and ask me about it.",
             (false, false) => {
                 " Select a passage to pin it or to see which course ideas it leans on."
@@ -835,6 +872,10 @@ impl Core {
     ) -> Result<PaperNeeds> {
         let paper = self.reading(paper_id)?;
         let typed = message.map(str::trim).filter(|m| !m.is_empty());
+        let here = match passage {
+            Some(p) if p.whole_page => "this page",
+            _ => "this passage",
+        };
         let words = clip(
             typed.unwrap_or(focus_words(PaperFocus::CheckPrereqs)),
             MAX_MESSAGE,
@@ -862,14 +903,17 @@ impl Core {
         // The cards carry the titles and how the learner stands on them.
         let text = if !course_installed {
             "There's no course installed to compare this with.".to_string()
+        } else if found.len() > 1 {
+            format!("I looked for course ideas in {here}. Start with the ones at the top.")
         } else if !found.is_empty() {
-            "I looked for course ideas in this passage.".to_string()
-        } else if typed.is_some() && self.settings().active_provider.is_none() {
+            format!("I looked for course ideas in {here}.")
+        } else if typed.is_some_and(|t| !asks_needs(t)) && self.settings().active_provider.is_none()
+        {
             "I can't read free text without a model. I looked for course concepts in your \
              question and found none."
                 .to_string()
         } else {
-            "I looked for course ideas in this passage and found none.".to_string()
+            format!("I looked for course ideas in {here} and found none.")
         };
         let mut reply = self.paper_message(page, "teacher", "on_device_result", &text, None);
         set(&mut reply, "source", "engine");
@@ -922,12 +966,22 @@ impl Core {
             about.push(format!("Current section: {}", one_line(&section.title)));
         }
         let mut shown = about.clone();
+        let picture = view.summary.kind == MaterialKind::Image;
         let has_abstract = !view.abstract_md.trim().is_empty();
         let mut parts = vec![data("paper", &about.join("\n"))];
 
         match passage {
             Some(p) if !words.is_empty() => {
-                let what = if p.whole_page {
+                let what = if picture {
+                    "The learner typed this from the part of their picture they marked. You \
+                     have not seen the picture:"
+                        .to_string()
+                } else if p.typed_from_picture {
+                    format!(
+                        "The learner typed this from the part they marked on page {}:",
+                        p.page
+                    )
+                } else if p.whole_page {
                     format!("The text of page {}:", p.page)
                 } else {
                     format!("The passage the learner selected on page {}:", p.page)
@@ -964,6 +1018,37 @@ impl Core {
                  and ask the learner to type the part they mean."
                     .to_string()
             }),
+        }
+
+        // R32.5: the step the material was opened from, when it is attached to it.
+        let opened = request.step.as_ref().and_then(|from| {
+            view.steps.iter().find(|s| {
+                (&s.series_id, &s.lecture_id, &s.step_id)
+                    == (&from.series_id, &from.lecture_id, &from.step_id)
+            })
+        });
+        if let Some(step) = opened.or_else(|| view.steps.first()) {
+            let installed = self.installed(&step.series_id).ok();
+            let course = installed.as_ref().map(|i| &i.course);
+            let segment = course
+                .and_then(|c| c.lecture(&step.lecture_id))
+                .and_then(|l| l.segment(&step.step_id));
+            if let (Some(course), Some(segment)) = (course, segment) {
+                let topics: Vec<String> = segment
+                    .concept_ids
+                    .iter()
+                    .filter_map(|id| course.graph.get(id))
+                    .take(MAX_TOPICS)
+                    .map(|c| one_line(&c.title))
+                    .collect();
+                let mut line = format!("Title: {}", one_line(&segment.title));
+                if !topics.is_empty() {
+                    line.push_str(&format!("\nTopics: {}", topics.join("; ")));
+                }
+                parts.push("The learner added this to this step of their lesson:".to_string());
+                parts.push(data("step", &line));
+                shown.push(format!("Your lesson step: {}", line.replace('\n', ". ")));
+            }
         }
 
         // Pages near the one on screen and pinned ones; only their numbers.
@@ -1176,6 +1261,43 @@ impl Core {
             let reply = self.hold_back(&paper, request.page, mine, lecture)?;
             on(TurnEvent::Done {
                 messages: vec![reply],
+            });
+            return Ok(());
+        }
+
+        // Answered on the device: nothing is sent, with a model set up or without.
+        let picture = only_a_picture(&paper, passage);
+        if request.focus == PaperFocus::General && asks_needs(&words) {
+            self.paper_needs(paper_id, passage, Some(&words))?;
+            let records = self.paper_records(paper_id)?;
+            let found = records
+                .iter()
+                .rev()
+                .find(|m| s(m, "kind") == Some("on_device_result"));
+            let messages = found.map_or_else(Vec::new, |m| {
+                let state = self.paper_state(&paper);
+                let words = self.card_words(&paper, std::slice::from_ref(m));
+                vec![read_message(m, &paper, &state, self.paused(), &words)]
+            });
+            on(TurnEvent::Done { messages });
+            return Ok(());
+        }
+        if picture {
+            let under = self.keep_question(mine, request.page, &paper)?;
+            let mut reply =
+                self.paper_message(request.page, "teacher", "on_device_result", CANT_LOOK, None);
+            set(&mut reply, "source", "engine");
+            set(&mut reply, "reply_to", under.clone());
+            let kept = std::slice::from_ref(&reply);
+            self.add_to_paper_thread(paper_id, Some(Under::Prompt(&under)), kept)?;
+            on(TurnEvent::Done {
+                messages: vec![read_message(
+                    &reply,
+                    &paper,
+                    &Value::Null,
+                    true,
+                    &HashMap::new(),
+                )],
             });
             return Ok(());
         }
@@ -1414,7 +1536,15 @@ impl Core {
         let open = self.open_checks();
         let words = clip(request.message.trim(), MAX_MESSAGE);
         let passage = passage_text(request.passage.as_ref());
-        let held = open.hit(&words).is_some() || open.hit(&passage).is_some();
+        // What is answered on the device.
+        let stays = if request.focus == PaperFocus::General && asks_needs(&words) {
+            Some("Nothing is sent: this is answered on this device.")
+        } else if only_a_picture(&paper, request.passage.as_ref()) {
+            Some("Nothing is sent: this model can't look at pictures.")
+        } else {
+            None
+        };
+        let held = stays.is_some() || open.hit(&words).is_some() || open.hit(&passage).is_some();
         let (mut about_you, mut pages_and_notes) = (None, None);
         let (mut about_paper, mut conversation, mut notes_line) = Default::default();
         if !held {
@@ -1433,11 +1563,13 @@ impl Core {
             };
         }
         Ok(PaperSent {
-            provider_line,
+            provider_line: stays.map_or(provider_line, str::to_string),
             about_you,
             pages_and_notes,
             passage: if held { String::new() } else { passage },
-            needs_consent: sharing.needs_choice && sharing.choice == ShareChoice::NotAsked,
+            needs_consent: stays.is_none()
+                && sharing.needs_choice
+                && sharing.choice == ShareChoice::NotAsked,
             about_paper,
             conversation,
             notes_line,

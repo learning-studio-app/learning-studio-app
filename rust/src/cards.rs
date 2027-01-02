@@ -219,6 +219,14 @@ pub fn check(block: &str, offered: &Offered) -> Checked {
     check_with(block, &|card| checked(card, offered))
 }
 
+/// A figure or a demo, as against a card that asks for an answer or a tap.
+pub(crate) fn is_picture(card: &Value) -> bool {
+    matches!(
+        s(card, "card"),
+        Some("Figure" | "Plot" | "Diagram" | "Grid" | "Demo")
+    )
+}
+
 /// `check` for a reply beside a paper.
 pub fn check_paper(block: &str, offered: &PaperOffered) -> Checked {
     check_with(block, &|card| paper_checked(card, offered))

@@ -157,6 +157,8 @@ Future<void> _addPicked(
   var source = MaterialSource.path(path: path);
   var turns = 0;
   PageRect? crop;
+  // A HEIC picture as a PNG, which the core gets as a file too.
+  Uint8List? converted;
   final kind = fileKind(name, head);
   if (kind == FileKind.slides) {
     await _say(context, slidesLine);
@@ -178,7 +180,7 @@ Future<void> _addPicked(
         return;
       }
       bytes = png;
-      source = MaterialSource.bytes(bytes: png, name: _asPngName(name));
+      converted = png;
     }
     if (!context.mounted) return;
     final chosen = await cropPicture(
@@ -192,8 +194,17 @@ Future<void> _addPicked(
     crop = chosen.crop;
   }
 
+  Directory? scratch;
   final PaperAddEvent event;
   try {
+    if (converted != null) {
+      scratch = await Directory.systemTemp.createTemp('material');
+      final copy = File(
+        '${scratch.path}${Platform.pathSeparator}${_asPngName(name)}',
+      );
+      await copy.writeAsBytes(converted);
+      source = MaterialSource.path(path: copy.path);
+    }
     event = await app.studio.addMaterial(
       source: source,
       step: step,
@@ -203,6 +214,15 @@ Future<void> _addPicked(
   } on StudioError catch (e) {
     app.handle(e, "That couldn't be added.");
     return;
+  } on FileSystemException {
+    app.toast("That couldn't be added.");
+    return;
+  } finally {
+    try {
+      await scratch?.delete(recursive: true);
+    } on FileSystemException {
+      // The system clears its temporary folder.
+    }
   }
   switch (event) {
     case PaperAddEvent_Done(:final paperId, :final alreadySaved):

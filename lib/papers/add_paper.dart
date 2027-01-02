@@ -296,7 +296,8 @@ class _AddSheetState extends State<_AddSheet> {
           ],
           const SizedBox(height: 16),
           Text(
-            '${_savedWhere(AppScope.of(context).sync)} Limit 50 MB.',
+            '${_savedWhere(AppScope.of(context).sync)} Files can be added up to '
+            '100 MB; those over 50 MB stay on this device.',
             style: context.text.small.copyWith(color: c.ink3),
           ),
         ],

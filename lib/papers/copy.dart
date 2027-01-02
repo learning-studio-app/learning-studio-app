@@ -32,7 +32,8 @@ String paperByline(PaperSummary paper) => [
 String pdfSizeLine(PaperSummary paper) =>
     paper.hasPdf ? 'PDF · ${megabytes(paper.pdfBytes)}' : 'No PDF yet';
 
-/// The limit is 50 MiB (R29.6), so sizes against it are counted the same way.
+/// The limits are 100 MiB for a chosen file and 50 MiB for a link (R29.6), so
+/// sizes against them are counted the same way.
 String _size(int bytes) {
   final mb = bytes / (1 << 20);
   return '${mb >= 10 ? mb.ceil() : mb.toStringAsFixed(1)} MB';
@@ -66,10 +67,7 @@ String? paperProblemLine(PaperProblem problem, {bool haveDetails = false}) {
       "You're offline. Saved papers still open. To add one now, choose a PDF "
           'file.',
     PaperProblemKind.noSuchArxivId => 'arXiv has no paper with that id.',
-    PaperProblemKind.tooLarge =>
-      problem.bytes == null
-          ? 'This PDF is too large. The limit is 50 MB.'
-          : 'This PDF is ${_size(problem.bytes!)}. The limit is 50 MB.',
+    PaperProblemKind.tooLarge => _tooLargeLine(problem.bytes),
     PaperProblemKind.notPdf => "That file isn't a PDF.",
     PaperProblemKind.differentFile => differentFileLine,
     PaperProblemKind.noSpace =>
@@ -80,6 +78,18 @@ String? paperProblemLine(PaperProblem problem, {bool haveDetails = false}) {
     PaperProblemKind.cancelled => null,
     _ => 'That did not work. Your data is unchanged.',
   };
+}
+
+/// A file is refused over 100 MiB. A link is over from 50 MiB, and the file can
+/// then be chosen instead.
+String _tooLargeLine(int? bytes) {
+  if (bytes != null && bytes > 100 << 20) {
+    return 'This PDF is ${_size(bytes)}. Files can be added up to 100 MB.';
+  }
+  final size = bytes == null ? 'over 50 MB' : _size(bytes);
+  return 'This PDF is $size, too large to fetch from a link. Save it in your '
+      'browser, then choose the file. Files can be added up to 100 MB; those '
+      'over 50 MB stay on this device.';
 }
 
 /// Whether the learner can get round it by fetching the file themselves.

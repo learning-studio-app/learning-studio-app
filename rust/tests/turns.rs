@@ -1587,3 +1587,47 @@ fn a_demo_is_offered_where_the_topics_fit_and_asked_about_by_name() {
         .unwrap();
     assert_eq!(mine.about.as_deref(), Some(about));
 }
+
+#[test]
+fn a_greeting_and_a_close_show_figures_and_demos_and_nothing_to_answer() {
+    let (_env, core, model) = setup();
+    let plot = json!({"card": "Plot", "title": "A line", "x_label": "x", "y_label": "y",
+        "x": [0, 1], "series": [{"label": "y", "expr": "x"}], "alt": "A line."});
+    let reply = format!(
+        "Welcome.\n\n```a2ui\n{}\n```\n@@check L02.Q01",
+        json!({"cards": [
+            {"card": "Demo", "demo_id": "softmax_temperature"},
+            plot,
+            {"card": "Steps", "items": ["one", "two"]},
+            {"card": "Suggestions", "items": ["Why?"]},
+        ]})
+    );
+    model.says(&reply);
+    let open = TurnRequest {
+        lecture_id: "L02".into(),
+        ..request(TurnKind::LessonOpen, "L02.S06")
+    };
+    let messages = done(&run(&core, &open));
+    assert_eq!(messages[0].text_md, "Welcome.");
+    assert!(messages[0].check.is_none());
+    assert!(
+        matches!(
+            messages[0].cards.as_slice(),
+            [Card::Demo { .. }, Card::Plot { .. }]
+        ),
+        "{:?}",
+        messages[0].cards
+    );
+    let sent = model.sent();
+    assert!(sent.contains("Demos you may show:\nsoftmax_temperature"));
+    assert!(sent.contains("Figures you may show:"));
+    assert!(!sent.contains("Checks you may ask"));
+
+    // The close keeps them too; a step with no topics of its own offers no demo.
+    go(&core, 27);
+    model.says(&reply);
+    let close = request(TurnKind::LessonClose, "L01.S27");
+    let messages = done(&run(&core, &close));
+    assert!(matches!(messages[0].cards.as_slice(), [Card::Plot { .. }]));
+    assert!(!model.sent().contains("Demos you may show"));
+}

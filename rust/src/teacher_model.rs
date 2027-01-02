@@ -819,34 +819,30 @@ impl Core {
         material.push(format!("Concepts:\n{}", listed.join("\n")));
 
         // A demo is offered where the step's topics, or the question's, call for it.
-        let mut demos = Vec::new();
-        if !silent(request.kind) {
-            let mut topics = segment.concept_ids.clone();
-            let asked = request.question_id.as_deref();
-            if let Some(id) = asked.filter(|_| request.kind == TurnKind::Answer) {
-                let found = self.ask_result(series, installed, id)?.classification;
-                topics.extend(found.map(|c| c.concept.concept_id));
-            }
-            demos = demos::offered(&topics);
-            material.extend(demos::offer_lines(&demos));
+        // Figures and demos go with every kind of reply, the greeting and the close too.
+        let mut topics = segment.concept_ids.clone();
+        let asked = request.question_id.as_deref();
+        if let Some(id) = asked.filter(|_| request.kind == TurnKind::Answer) {
+            let found = self.ask_result(series, installed, id)?.classification;
+            topics.extend(found.map(|c| c.concept.concept_id));
         }
+        let demos = demos::offered(&topics);
+        material.extend(demos::offer_lines(&demos));
 
         let mut figures = Vec::new();
-        if !silent(request.kind) {
-            let predictions = self.predictions();
-            let committed = |seg: &Segment| {
-                let key = format!("{series}:{}:{}", lecture.lecture_id, seg.segment_id);
-                !predictions[&key].is_null()
-            };
-            let offered = cards::figures(&view, segment, &committed);
-            if !offered.is_empty() {
-                let lines: Vec<String> = offered
-                    .iter()
-                    .map(|(id, caption)| format!("{id} \u{2014} {caption}"))
-                    .collect();
-                material.push(format!("Figures you may show:\n{}", lines.join("\n")));
-                figures = offered.into_iter().map(|(id, _)| id).collect();
-            }
+        let predictions = self.predictions();
+        let committed = |seg: &Segment| {
+            let key = format!("{series}:{}:{}", lecture.lecture_id, seg.segment_id);
+            !predictions[&key].is_null()
+        };
+        let offered = cards::figures(&view, segment, &committed);
+        if !offered.is_empty() {
+            let lines: Vec<String> = offered
+                .iter()
+                .map(|(id, caption)| format!("{id} \u{2014} {caption}"))
+                .collect();
+            material.push(format!("Figures you may show:\n{}", lines.join("\n")));
+            figures = offered.into_iter().map(|(id, _)| id).collect();
         }
 
         let mut checks = Vec::new();
@@ -1263,9 +1259,16 @@ impl Core {
             figures: &pack.figures,
         };
         let mut checked = block
-            .filter(|_| !stopped && !silent(request.kind))
+            .filter(|_| !stopped)
             .map(|b| cards::check(&b, &offered))
             .unwrap_or_default();
+        // The greeting and the close ask for nothing: of their cards only what is looked at
+        // or played with stays.
+        if silent(request.kind) {
+            checked.cards.retain(cards::is_picture);
+            checked.suggestions.clear();
+            checked.fallback.clear();
+        }
         let mut extra = directives::without_ids(&std::mem::take(&mut checked.fallback));
         for card in &mut checked.cards {
             without_ids_in(card);

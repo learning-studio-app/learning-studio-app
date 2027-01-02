@@ -135,7 +135,8 @@ void main() {
     );
     expect(isMobileData([ConnectivityResult.wifi]), isFalse);
     expect(isMobileData([ConnectivityResult.none]), isFalse);
-    expect(isMobileData([ConnectivityResult.other]), isFalse);
+    // A phone that says only this may be on mobile data behind a VPN.
+    expect(isMobileData([ConnectivityResult.other]), isTrue);
   });
 
   testWidgets('the connection is said first, and files follow the text', (

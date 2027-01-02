@@ -74,7 +74,7 @@ pub(crate) struct SyncState {
 impl Default for SyncState {
     fn default() -> SyncState {
         SyncState {
-            hosts: Mutex::new(SyncHosts::default()),
+            hosts: Mutex::new(start_hosts()),
             client_id: Mutex::new(GITHUB_CLIENT_ID.to_string()),
             running: Mutex::new(()),
             // Until the shell says: a phone or tablet may be paying for its data.
@@ -84,6 +84,40 @@ impl Default for SyncState {
             limits: Mutex::new(files::LIMITS),
         }
     }
+}
+
+/// GitHub. A debug build started with `LEARNING_STUDIO_TEST_SYNC_HOST` talks to a stand-in
+/// on this machine instead (tool/stand_in_github); release builds never read the variable.
+fn start_hosts() -> SyncHosts {
+    #[cfg(debug_assertions)]
+    if let Some(value) = std::env::var_os("LEARNING_STUDIO_TEST_SYNC_HOST") {
+        return value.to_str().and_then(test_hosts).unwrap_or_else(|| {
+            log::warn!("the test sync host is not on this machine; nothing will sync");
+            // Nothing listens there: a mistyped value must not fall back to GitHub.
+            one_host("http://127.0.0.1:9")
+        });
+    }
+    SyncHosts::default()
+}
+
+#[cfg(debug_assertions)]
+fn one_host(base: &str) -> SyncHosts {
+    SyncHosts {
+        api: format!("{base}/api"),
+        git: base.to_string(),
+        web: base.to_string(),
+    }
+}
+
+/// `http://<loopback>:<port>` and nothing else.
+#[cfg(debug_assertions)]
+fn test_hosts(value: &str) -> Option<SyncHosts> {
+    let rest = value.trim().strip_prefix("http://")?;
+    let rest = rest.strip_suffix('/').unwrap_or(rest);
+    let (host, port) = rest.rsplit_once(':')?;
+    let loopback = ["127.0.0.1", "localhost", "[::1]"].contains(&host);
+    let port: u16 = port.parse().ok().filter(|p| *p > 0)?;
+    loopback.then(|| one_host(&format!("http://{host}:{port}")))
 }
 
 /// What asking GitHub about a repository found.
@@ -358,6 +392,44 @@ impl Core {
             (None, Some("authorization_pending" | "slow_down")) => Ok(None),
             (None, Some(_)) => Err(err(ErrorKind::KeyRejected, "the code was not accepted")),
             (None, None) => Err(err(ErrorKind::Server, format!("HTTP {status}"))),
+        }
+    }
+}
+
+#[cfg(all(test, debug_assertions))]
+mod tests {
+    use super::test_hosts;
+
+    #[test]
+    fn a_test_sync_host_must_be_on_this_machine() {
+        for fine in [
+            "http://127.0.0.1:8080",
+            "http://127.0.0.1:8080/",
+            "http://localhost:1",
+            "http://[::1]:65535",
+        ] {
+            assert!(test_hosts(fine).is_some(), "{fine}");
+        }
+        let hosts = test_hosts("http://127.0.0.1:8080").unwrap();
+        assert_eq!(hosts.api, "http://127.0.0.1:8080/api");
+        assert_eq!(hosts.git, "http://127.0.0.1:8080");
+        for refused in [
+            "http://192.168.1.5:8080",
+            "http://10.0.2.2:8080",
+            "http://0.0.0.0:8080",
+            "http://example.com:80",
+            "http://127.0.0.1.example.com:80",
+            "http://localhost.example.com:80",
+            "http://127.0.0.1@example.com:80",
+            "http://example.com:80@127.0.0.1:80",
+            "http://127.0.0.1:80/path",
+            "http://127.0.0.1:0",
+            "http://127.0.0.1",
+            "https://127.0.0.1:443",
+            "127.0.0.1:8080",
+            "",
+        ] {
+            assert!(test_hosts(refused).is_none(), "{refused}");
         }
     }
 }

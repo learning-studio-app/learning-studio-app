@@ -27,6 +27,8 @@ pub struct Settings {
     pub hold: Option<Arc<Hold>>,
     /// How many more pushes are taken; the ones after fail.
     pub pushes: Option<Arc<AtomicI64>>,
+    /// Every request waits a second, and bodies move at this many KB a second.
+    pub slow: Option<u64>,
 }
 
 pub struct GitHub {
@@ -53,13 +55,18 @@ fn git(dir: &Path, args: &[&str]) -> Option<String> {
 impl GitHub {
     /// With one empty private repository, [`REPOSITORY`].
     pub fn start() -> GitHub {
+        GitHub::start_on(0)
+    }
+
+    /// `start` on a chosen port; 0 takes a free one.
+    pub fn start_on(port: u16) -> GitHub {
         let dir = tempfile::tempdir().expect("temp dir");
         let root = dir.path().to_path_buf();
         let bare = root.join(format!("{REPOSITORY}.git"));
         std::fs::create_dir_all(&bare).unwrap();
         git(&bare, &["init", "--bare", "--quiet", "-b", "main"]).unwrap();
         git(&bare, &["config", "http.receivepack", "true"]).unwrap();
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let listener = TcpListener::bind(("127.0.0.1", port)).unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         let settings: Arc<Mutex<Settings>> = Arc::default();
         let seen: Arc<Mutex<Vec<String>>> = Arc::default();
@@ -214,6 +221,14 @@ pub fn wait_for(done: impl Fn() -> bool) {
     panic!("waited too long");
 }
 
+/// Waits as long as `bytes` take at `rate` KB a second.
+fn pace(rate: Option<u64>, bytes: usize) {
+    if let Some(rate) = rate {
+        let millis = bytes as u64 / rate.max(1);
+        std::thread::sleep(std::time::Duration::from_millis(millis));
+    }
+}
+
 fn reply(stream: &mut TcpStream, status: &str, extra: &str, body: &[u8]) {
     let head = format!(
         "HTTP/1.1 {status}\r\n{extra}Content-Length: {}\r\nConnection: close\r\n\r\n",
@@ -249,8 +264,14 @@ fn answer(mut stream: TcpStream, root: &Path, settings: &Settings, seen: &Mutex<
             _ => {}
         }
     }
+    if settings.slow.is_some() {
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
     let mut body = vec![0; length];
-    reader.read_exact(&mut body).unwrap();
+    for part in body.chunks_mut(64 * 1024) {
+        reader.read_exact(part).unwrap();
+        pace(settings.slow, part.len());
+    }
     let (path, query) = target.split_once('?').unwrap_or((&target, ""));
 
     if path == "/login/device/code" {
@@ -347,5 +368,17 @@ fn answer(mut stream: TcpStream, root: &Path, settings: &Settings, seen: &Mutex<
         .filter(|l| !l.starts_with("Status:"))
         .map(|l| format!("{l}\r\n"))
         .collect();
-    reply(&mut stream, status, &extra, &output[split + 4..]);
+    let body = &output[split + 4..];
+    if settings.slow.is_none() {
+        return reply(&mut stream, status, &extra, body);
+    }
+    let head = format!(
+        "HTTP/1.1 {status}\r\n{extra}Content-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    let _ = stream.write_all(head.as_bytes());
+    for part in body.chunks(64 * 1024) {
+        let _ = stream.write_all(part);
+        pace(settings.slow, part.len());
+    }
 }

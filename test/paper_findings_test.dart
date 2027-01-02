@@ -127,10 +127,7 @@ void main() {
     Future<void> opened() async {
       // Read first: no fields until Edit.
       expect(find.text('Edit'), findsOneWidget);
-      expect(
-        find.widgetWithText(TextField, 'why sort at all'),
-        findsNothing,
-      );
+      expect(find.widgetWithText(TextField, 'why sort at all'), findsNothing);
       final words = h.studio.noteList.single.quote;
       expect(find.text('❝ p. 1 · $words'), findsOneWidget);
       expect(
@@ -160,10 +157,7 @@ void main() {
     await opened();
     await h.press(find.text('Edit'));
     expect(find.text('Edit note'), findsOneWidget);
-    expect(
-      find.widgetWithText(TextField, 'why sort at all'),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(TextField, 'why sort at all'), findsOneWidget);
     await h.press(find.bySemanticsLabel('Close note').last);
     await h.leave();
   });

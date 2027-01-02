@@ -157,6 +157,65 @@ DemoSetting descentAt(List<FormulaParam> values) {
   );
 }
 
+/// As the core's: a straight warm-up to the peak, then half a cosine to 0.
+DemoSetting scheduleAt(List<FormulaParam> values) {
+  final peak = _at(values, 'peak', .0003);
+  final warmup = _at(values, 'warmup', 100);
+  final step = _at(values, 'step', 500);
+  double rate(double x) => x < warmup
+      ? peak * x / warmup
+      : peak * .5 * (1 + math.cos(math.pi * (x - warmup) / (1000 - warmup)));
+  final now = rate(step);
+  String words(double v) => v == 0 ? '0' : v.toStringAsPrecision(2);
+  return DemoSetting(
+    values: [
+      FormulaParam(name: 'peak', value: peak),
+      FormulaParam(name: 'warmup', value: warmup),
+      FormulaParam(name: 'step', value: step),
+    ],
+    words: [words(peak), formatValue(warmup), formatValue(step)],
+    sentence:
+        'At step ${step.round()} the learning rate is ${words(now)}, '
+        '${(now / peak * 100).round()}% of the peak, '
+        '${step < warmup ? 'warming up' : 'falling'}.',
+    about:
+        'Learning-rate schedule demo · peak ${words(peak)}, warmup steps '
+        '${warmup.round()}, at step ${step.round()}',
+    view: DemoView.plot(
+      figure: PlotFigure(
+        title: 'Learning-rate schedule',
+        xLabel: 'step',
+        yLabel: 'learning rate',
+        xMin: 0,
+        xMax: 1000,
+        yMin: 0,
+        yMax: .001,
+        xTicks: Float64List.fromList([0, 250, 500, 750, 1000]),
+        yTicks: Float64List.fromList([0, .00025, .0005, .00075, .001]),
+        series: [
+          PlotSeries(
+            label: 'learning rate',
+            points: [
+              for (var i = 0; i <= 200; i++)
+                PlotPoint(x: i * 5.0, y: rate(i * 5.0)),
+            ],
+          ),
+        ],
+        marks: [PlotMark(x: step, y: now, label: 'now')],
+        alt: 'The learning rate over 1000 steps of training.',
+        summary: 'Line chart, 1 line, x from 0 to 1000',
+        table: FigureTable(
+          columns: const ['step', 'learning rate'],
+          rows: [
+            for (var i = 0; i <= 10; i++)
+              ['${i * 100}', words(rate(i * 100.0))],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class DemoStudio extends MathStudio {
   /// The values of each setting asked for.
   final sampled = <List<double>>[];
@@ -172,6 +231,7 @@ class DemoStudio extends MathStudio {
     sampled.add([for (final v in values) v.value]);
     if (source.contains('attention')) return attentionAt(values);
     if (source.contains('descent')) return descentAt(values);
+    if (source.contains('schedule')) return scheduleAt(values);
     // Snapped, as the core does.
     return super.sampleDemo(
       source: source,
@@ -221,4 +281,17 @@ DemoFigure descentDemo() => DemoFigure(
     _param('steps', 'steps', 0, 20, 1, 5),
   ],
   setting: descentAt(const []),
+);
+
+DemoFigure scheduleDemo() => DemoFigure(
+  source: '{"demo_id":"learning_rate_schedule"}',
+  demoId: 'learning_rate_schedule',
+  title: 'Learning-rate schedule',
+  alt: 'The learning rate over 1000 steps of training.',
+  params: [
+    _param('peak', 'peak', .0001, .001, .0001, .0003),
+    _param('warmup', 'warmup steps', 0, 500, 50, 100),
+    _param('step', 'at step', 0, 1000, 10, 500),
+  ],
+  setting: scheduleAt(const []),
 );

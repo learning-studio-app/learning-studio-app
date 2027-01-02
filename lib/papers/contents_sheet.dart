@@ -107,7 +107,7 @@ class _ContentsState extends State<_Contents> {
                 Text(
                   !paper.picture
                       ? 'p. ${note.page}'
-                      : switch (markNumber(paper.marks, noteId: note.noteId)) {
+                      : switch (paper.partNumber(noteId: note.noteId)) {
                           0 => 'Whole picture',
                           final i => 'Mark $i',
                         },

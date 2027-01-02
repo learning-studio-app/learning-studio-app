@@ -77,6 +77,10 @@ class PaperPanelPlace extends StatelessWidget {
   }
 }
 
+/// The height of the sheet at half, in a room [most] high below the status bar.
+double halfSheet(LayoutInfo layout, double most) =>
+    math.min(math.max(320.0, layout.size.height * .5), most);
+
 /// Half the window, or all of it below the status bar, as in a lesson.
 class _Sheet extends StatelessWidget {
   const _Sheet({required this.chat, required this.child});
@@ -90,7 +94,7 @@ class _Sheet extends StatelessWidget {
       final keyboard =
           MediaQueryData.fromView(View.of(context)).viewInsets.bottom > 0;
       final most = room.maxHeight - MediaQuery.paddingOf(context).top;
-      final half = math.min(math.max(320.0, layout.size.height * .5), most);
+      final half = halfSheet(layout, most);
       // With too little of the thread left under the keyboard, it takes all.
       final chrome = layout.largeText ? 320.0 : 200.0;
       final full = chat.full || keyboard && half - chrome < 120;

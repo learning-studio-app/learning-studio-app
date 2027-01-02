@@ -8,7 +8,6 @@ import '../app/context.dart';
 import '../src/rust/api/types.dart';
 import '../study/notes.dart';
 import 'paper_controller.dart';
-import 'picture_marks.dart';
 
 const _unsaved = 'Your note could not be saved.';
 
@@ -32,7 +31,7 @@ Future<void> showPaperNote(
   if (note == null) paper.chat.dropSelected();
   // Which mark of a picture this is on, if any.
   final part = paper.picture
-      ? markNumber(paper.marks, noteId: note?.noteId, area: note?.area ?? area)
+      ? paper.partNumber(noteId: note?.noteId, area: note?.area ?? area)
       : 0;
   Future<bool> save(String title, String body) => app.mutate(() async {
     await app.studio.savePaperNote(

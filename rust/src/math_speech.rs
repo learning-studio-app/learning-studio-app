@@ -34,6 +34,356 @@ pub fn math_to_speech(latex: &str) -> String {
     lines.join(". Then ")
 }
 
+/// `latex` on one line in Unicode, for a label: "J_ij = ∂f_i/∂x_j". `None` where it has
+/// something a line of characters can't show, and it is better said in words.
+pub fn math_to_label(latex: &str) -> Option<String> {
+    let mut parser = Parser {
+        chars: latex.chars().collect(),
+        at: 0,
+        depth: 0,
+        too_deep: false,
+    };
+    let nodes = parser.sequence();
+    if parser.too_deep || parser.at < parser.chars.len() {
+        return None;
+    }
+    let out = line_of(&nodes)?;
+    (!out.is_empty()).then_some(out)
+}
+
+/// The character of a command that stands for one.
+fn command_char(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "alpha" => "α",
+        "beta" => "β",
+        "gamma" => "γ",
+        "delta" => "δ",
+        "epsilon" | "varepsilon" => "ε",
+        "zeta" => "ζ",
+        "eta" => "η",
+        "theta" | "vartheta" => "θ",
+        "iota" => "ι",
+        "kappa" => "κ",
+        "lambda" => "λ",
+        "mu" => "μ",
+        "nu" => "ν",
+        "xi" => "ξ",
+        "omicron" => "ο",
+        "pi" => "π",
+        "rho" => "ρ",
+        "sigma" => "σ",
+        "tau" => "τ",
+        "upsilon" => "υ",
+        "phi" | "varphi" => "φ",
+        "chi" => "χ",
+        "psi" => "ψ",
+        "omega" => "ω",
+        "Gamma" => "Γ",
+        "Delta" => "Δ",
+        "Theta" => "Θ",
+        "Lambda" => "Λ",
+        "Xi" => "Ξ",
+        "Pi" => "Π",
+        "Sigma" => "Σ",
+        "Phi" => "Φ",
+        "Psi" => "Ψ",
+        "Omega" => "Ω",
+        "neq" | "ne" => "≠",
+        "lt" => "<",
+        "gt" => ">",
+        "le" | "leq" => "≤",
+        "ge" | "geq" => "≥",
+        "ll" => "≪",
+        "gg" => "≫",
+        "approx" => "≈",
+        "equiv" => "≡",
+        "propto" => "∝",
+        "sim" => "∼",
+        "in" => "∈",
+        "notin" => "∉",
+        "subset" => "⊂",
+        "subseteq" => "⊆",
+        "cup" => "∪",
+        "cap" => "∩",
+        "to" | "rightarrow" => "→",
+        "leftarrow" | "gets" => "←",
+        "Rightarrow" | "implies" => "⇒",
+        "mapsto" => "↦",
+        "cdot" => "·",
+        "times" => "×",
+        "pm" => "±",
+        "odot" => "⊙",
+        "otimes" => "⊗",
+        "oplus" => "⊕",
+        "circ" => "∘",
+        "ast" => "∗",
+        "star" => "⋆",
+        "mid" => "|",
+        "forall" => "∀",
+        "exists" => "∃",
+        "infty" => "∞",
+        "partial" => "∂",
+        "nabla" => "∇",
+        "ell" => "ℓ",
+        "top" => "⊤",
+        "prime" => "′",
+        "ldots" | "cdots" | "dots" | "vdots" | "ddots" => "…",
+        "sum" => "∑",
+        "prod" => "∏",
+        "int" => "∫",
+        "langle" => "⟨",
+        "rangle" => "⟩",
+        "openbrace" => "{",
+        "closebrace" => "}",
+        _ => return None,
+    })
+}
+
+/// A sign that stands between two things, with a space on each side.
+fn between(c: &str) -> bool {
+    matches!(
+        c,
+        "=" | "+"
+            | "−"
+            | "<"
+            | ">"
+            | "≠"
+            | "≤"
+            | "≥"
+            | "≪"
+            | "≫"
+            | "≈"
+            | "≡"
+            | "∝"
+            | "∼"
+            | "∈"
+            | "∉"
+            | "⊂"
+            | "⊆"
+            | "∪"
+            | "∩"
+            | "→"
+            | "←"
+            | "⇒"
+            | "↦"
+            | "×"
+            | "±"
+            | "|"
+    )
+}
+
+fn raised(text: &str) -> Option<String> {
+    text.chars()
+        .map(|c| {
+            Some(match c {
+                '0'..='9' => "⁰¹²³⁴⁵⁶⁷⁸⁹".chars().nth(c.to_digit(10)? as usize)?,
+                '−' => '⁻',
+                '+' => '⁺',
+                'n' => 'ⁿ',
+                'T' | '⊤' => 'ᵀ',
+                '′' => '′',
+                _ => return None,
+            })
+        })
+        .collect()
+}
+
+fn lowered(text: &str) -> Option<String> {
+    text.chars()
+        .map(|c| "₀₁₂₃₄₅₆₇₈₉".chars().nth(c.to_digit(10)? as usize))
+        .collect()
+}
+
+/// In brackets unless it is one word.
+fn grouped(text: String) -> String {
+    match text.chars().all(|c| c.is_alphanumeric() || c == '∂') {
+        true => text,
+        false => format!("({text})"),
+    }
+}
+
+/// Whether a denominator holds together without brackets: one thing, or `∂x` and `dx`.
+fn one_thing(nodes: &[Node]) -> bool {
+    match nodes {
+        [_] => true,
+        [Node::Command(c), _] => c == "partial" || c == "nabla",
+        [Node::Letter('d'), _] => true,
+        _ => nodes.iter().all(|n| matches!(n, Node::Number(_))),
+    }
+}
+
+fn line_of(nodes: &[Node]) -> Option<String> {
+    let mut out = String::new();
+    // Whether what was written last is something a sign can follow.
+    let mut operand = false;
+    for (i, node) in nodes.iter().enumerate() {
+        let more = i + 1 < nodes.len();
+        let (text, is_operand) = match node {
+            Node::Number(n) => (n.clone(), true),
+            Node::Letter(c) => (c.to_string(), true),
+            Node::Symbol(c @ (',' | ';' | ':')) => {
+                out.push(*c);
+                if more {
+                    out.push(' ');
+                }
+                operand = false;
+                continue;
+            }
+            Node::Symbol(c) => {
+                let c = if *c == '-' { '−' } else { *c };
+                let text = c.to_string();
+                let closes = matches!(c, ')' | ']' | '!' | '%' | '′');
+                // A bar may open or close, and is written as it stands.
+                if c != '|' && between(&text) {
+                    (text, false)
+                } else {
+                    (text, closes)
+                }
+            }
+            Node::Command(name) => {
+                let c = command_char(name)?;
+                let sign = between(c)
+                    || matches!(
+                        c,
+                        "∂" | "∇" | "∑" | "∏" | "∫" | "·" | "∘" | "⊙" | "⊗" | "⊕" | "⟨"
+                    );
+                (c.to_string(), !sign)
+            }
+            Node::Group(inner) => (line_of(inner)?, true),
+            Node::Text(t) => (t.clone(), true),
+            Node::Function(name) => {
+                let next = nodes.get(i + 1);
+                let opens = matches!(next, Some(Node::Symbol('(' | '[')));
+                let space = if more && !opens { " " } else { "" };
+                (format!("{name}{space}"), false)
+            }
+            Node::Fraction(over, under) => {
+                let top = line_of(over)?;
+                let top = match top.contains([' ', '/']) {
+                    true => format!("({top})"),
+                    false => top,
+                };
+                let bottom = line_of(under)?;
+                let bottom = match one_thing(under) && !bottom.contains([' ', '/']) {
+                    true => bottom,
+                    false => format!("({bottom})"),
+                };
+                (format!("{top}/{bottom}"), true)
+            }
+            Node::Root(None, inner) => (format!("√{}", grouped(line_of(inner)?)), true),
+            Node::Root(Some(_), _) => return None,
+            Node::Choose(n, k) => (format!("C({}, {})", line_of(n)?, line_of(k)?), true),
+            Node::Blackboard(inner) => {
+                let text = line_of(inner)?;
+                let set = match text.as_str() {
+                    "R" => "ℝ",
+                    "E" => "𝔼",
+                    "N" => "ℕ",
+                    "Z" => "ℤ",
+                    "Q" => "ℚ",
+                    "C" => "ℂ",
+                    "P" => "ℙ",
+                    other => other,
+                };
+                (set.to_string(), true)
+            }
+            Node::Accent(kind, inner) => {
+                let text = line_of(inner)?;
+                if text.chars().count() != 1 {
+                    return None;
+                }
+                let mark = match *kind {
+                    "hat" => '\u{302}',
+                    "bar" => '\u{304}',
+                    "tilde" => '\u{303}',
+                    "vector" => '\u{20d7}',
+                    _ => '\u{307}',
+                };
+                (format!("{text}{mark}"), true)
+            }
+            Node::Script { base, sub, sup } => {
+                let mut text = line_of(std::slice::from_ref(&**base))?;
+                let text_end = text.trim_end().len();
+                text.truncate(text_end);
+                if let Some(sub) = sub {
+                    let below = line_of(sub)?.replace(' ', "");
+                    match lowered(&below) {
+                        Some(low) => text.push_str(&low),
+                        None => {
+                            text.push('_');
+                            text.push_str(&grouped(below));
+                        }
+                    }
+                }
+                if let Some(sup) = sup {
+                    let above = line_of(sup)?.replace(' ', "");
+                    match raised(&above) {
+                        Some(high) => text.push_str(&high),
+                        None if above == "∘" => text.push('°'),
+                        None => {
+                            text.push('^');
+                            text.push_str(&grouped(above));
+                        }
+                    }
+                }
+                let big = matches!(&**base, Node::Command(c) if matches!(c.as_str(), "sum" | "prod" | "int"));
+                let named = matches!(**base, Node::Function(_));
+                if (big || named) && more {
+                    text.push(' ');
+                }
+                (text, !(big || named))
+            }
+            Node::Environment(name, body) => (environment_line(name, body)?, true),
+            Node::Break => {
+                if !out.is_empty() && more {
+                    out.push_str("; ");
+                }
+                operand = false;
+                continue;
+            }
+            Node::Column => continue,
+        };
+        if between(&text) && text != "|" && operand && more {
+            out.push(' ');
+            out.push_str(&text);
+            out.push(' ');
+            operand = false;
+            continue;
+        }
+        out.push_str(&text);
+        operand = is_operand;
+    }
+    Some(out.trim().to_string())
+}
+
+/// A matrix as "[a b; c d]", aligned lines one after another; other environments in words.
+fn environment_line(name: &str, body: &[Node]) -> Option<String> {
+    let rows = body
+        .split(|n| matches!(n, Node::Break))
+        .filter(|row| !row.is_empty());
+    let matrix = matches!(
+        name,
+        "matrix" | "pmatrix" | "bmatrix" | "Bmatrix" | "vmatrix" | "smallmatrix" | "array"
+    );
+    if matrix {
+        let rows = rows
+            .map(|row| {
+                let cells = row.split(|n| matches!(n, Node::Column)).map(line_of);
+                cells.collect::<Option<Vec<_>>>().map(|c| c.join(" "))
+            })
+            .collect::<Option<Vec<_>>>()?;
+        return Some(format!("[{}]", rows.join("; ")));
+    }
+    if !matches!(
+        name,
+        "equation" | "align" | "aligned" | "gather" | "gathered" | "split"
+    ) {
+        return None;
+    }
+    let lines = rows.map(line_of).collect::<Option<Vec<_>>>()?;
+    Some(lines.join("; "))
+}
+
 #[derive(Debug, Clone)]
 enum Node {
     Number(String),

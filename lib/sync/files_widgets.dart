@@ -32,9 +32,27 @@ Future<void> getFilesNow(BuildContext context) async {
   await sync.moveFiles(getNow: true);
 }
 
+/// Where a deletion reaches: the record leaves the other devices too.
+String removedFrom(AppController app) => app.sync.connected
+    ? 'from this device and, at the next sync, your other devices'
+    : 'from this device';
+
 /// The sentence a delete confirmation adds while a repository is in use.
 String? keptByGitHubLine(AppController app) =>
     app.sync.connected ? keptByGitHub : null;
+
+/// [fileStateLine] of one paper's or picture's file; null when no repository is
+/// in use or there is nothing to say.
+String? fileLineOf(AppController app, String paperId) {
+  final files = app.sync.files;
+  final file = files?.papers.where((p) => p.paperId == paperId).firstOrNull;
+  return fileStateLine(
+    file?.state,
+    file?.bytes.toInt() ?? 0,
+    keeps: files?.keepFiles ?? true,
+    asking: files?.question != null,
+  );
+}
 
 /// Where a paper's or picture's file stands, when that needs saying. Nothing
 /// when no repository is in use.
@@ -51,12 +69,9 @@ class FileLine extends StatelessWidget {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        final file = app.sync.files?.papers
-            .where((p) => p.paperId == paperId)
-            .firstOrNull;
-        final line = fileStateLine(file?.state, file?.bytes.toInt() ?? 0);
+        final line = fileLineOf(app, paperId);
         if (line == null) return const SizedBox.shrink();
-        final waiting = file!.state == FileState.toDownload;
+        final waiting = app.sync.stateOf(paperId) == FileState.toDownload;
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Wrap(
@@ -168,6 +183,8 @@ class FilesSettings extends StatelessWidget {
     final inStep = files.papers
         .where((p) => p.state == FileState.inStep)
         .length;
+    const here = [FileState.deviceOnly, FileState.tooLarge, FileState.noRoom];
+    final only = files.papers.where((p) => here.contains(p.state)).length;
     final waiting = [
       if (files.toUploadFiles > 0)
         '${files.toUploadFiles} to send, '
@@ -189,10 +206,26 @@ class FilesSettings extends StatelessWidget {
           value: files.keepFiles,
           onChanged: (on) => unawaited(sync.setKeepFiles(on)),
         ),
+        if (!files.keepFiles)
+          line(
+            'Off: new PDFs and pictures stay on this device. Copies already in '
+            'your repository stay there, and nothing is fetched from it.',
+          )
+        else if (!app.services.connection.handheld && !files.useMobileData)
+          line(
+            'Files wait for Wi-Fi rather than use mobile data. This computer '
+            'always counts as Wi-Fi.',
+          ),
         if (files.keepFiles && app.services.connection.handheld)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text('Use mobile data for files', style: text.label),
+            subtitle: Text(
+              files.useMobileData
+                  ? 'Files go over Wi-Fi and mobile data.'
+                  : 'Files wait for Wi-Fi.',
+              style: quiet,
+            ),
             value: files.useMobileData,
             onChanged: (on) => unawaited(sync.setFilesOnMobileData(on)),
           ),
@@ -202,6 +235,7 @@ class FilesSettings extends StatelessWidget {
             onTap: () => sync.ask(again: true),
           ),
         line('${plural(inStep, 'file')} in step'),
+        if (only > 0) line('${plural(only, 'file')} only on this device'),
         if (waiting.isNotEmpty) line('Waiting: ${waiting.join(' · ')}'),
         line(
           'Files kept in step: ${fileSize(files.storedBytes.toInt())} of '

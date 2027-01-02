@@ -125,9 +125,14 @@ class _SyncPageState extends State<SyncPage> {
               child: AppButton(
                 'Sync now',
                 kind: ButtonKind.outlined,
-                onPressed: sync.busy || sync.moving
+                onPressed: sync.busy
                     ? null
-                    : () => unawaited(sync.run()),
+                    : () {
+                        if (sync.moving) {
+                          app.toast('Syncs again once the files have moved.');
+                        }
+                        unawaited(sync.run());
+                      },
               ),
             ),
           const SizedBox(height: 8),

@@ -44,11 +44,26 @@ String _markdownTable(List<String> columns, List<List<String>> rows) => [
   for (final row in rows) '| ${row.map(_cell).join(' | ')} |',
 ].join('\n');
 
+/// A chart's numbers under the names as they were written, so that their maths
+/// is typeset: the core's own heads are plain words.
+FigureTable tableOf(PlotFigure figure) {
+  final table = figure.table;
+  // A demo's table may have other columns than its lines.
+  if (table.columns.length != figure.series.length + 1) return table;
+  return FigureTable(
+    columns: [
+      figure.xLabel.isEmpty ? table.columns.first : figure.xLabel,
+      for (final s in figure.series) s.label,
+    ],
+    rows: table.rows,
+  );
+}
+
 /// What **Show the numbers** shows, as markdown so that its maths is typeset.
 String numbersOf(Object figure) {
   switch (figure) {
     case PlotFigure():
-      final table = figure.table;
+      final table = tableOf(figure);
       return [
         _markdownTable(table.columns, table.rows),
         if (figure.marks.isNotEmpty)
@@ -199,7 +214,7 @@ class _FigureCardState extends State<FigureCard> {
           ),
         // A grid is text already: there is nothing more to show.
         if (!isGrid || widget.onAsk != null)
-          CardActions([
+          CardActions(spacing: 0, [
             if (!isGrid)
               AppButton(switch (first) {
                 DiagramFigure() => _numbers ? hideText : showAsText,
@@ -259,7 +274,7 @@ class _FigureCardState extends State<FigureCard> {
     if (figure is! PlotFigure) return const SizedBox.shrink();
     return Semantics(
       container: true,
-      label: _spoken(figure.table),
+      label: _spoken(tableOf(figure)),
       child: const SizedBox(height: 1, width: double.infinity),
     );
   }

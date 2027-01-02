@@ -23,21 +23,41 @@ const differentFileLine =
 const repositoryLarge =
     'Your repository is getting large. GitHub suggests staying under 1 GB.';
 
+/// The core's `sync::MAX_FILE`: a larger file stays where it is.
+const maxKeptBytes = 50000000;
+
+const onlyHere = 'Only on this device';
+
+const notHereLine = "This file isn't on this device. Add it again.";
+
 /// What the learner is told about one file; null when there is nothing to say.
-String? fileStateLine(FileState? state, int bytes) => switch (state) {
+/// [keeps] is this device's switch, [asking] that the question is unanswered.
+String? fileStateLine(
+  FileState? state,
+  int bytes, {
+  bool keeps = true,
+  bool asking = false,
+}) => switch (state) {
   FileState.toDownload => 'Not on this device yet · ${fileSize(bytes)}',
-  FileState.notHere => "This file isn't on this device. Add it again.",
+  FileState.notHere =>
+    '$notHereLine ${bytes > maxKeptBytes
+        ? 'It is too large to keep in step.'
+        : !keeps
+        ? 'Keeping files in step is off on this device.'
+        : "It isn't in your repository."}',
   FileState.tooLarge =>
-    '${fileSize(bytes)}. Too large to keep in step, so it stays on this device.',
-  FileState.noRoom =>
-    'Your repository is full, so this file stays on this device.',
+    '$onlyHere: ${fileSize(bytes)} is too large to keep in step.',
+  FileState.noRoom => '$onlyHere: your repository is full.',
   FileState.damaged =>
     "The copy in your repository doesn't match this file, so it wasn't kept. "
         'Add it again.',
-  FileState.inStep ||
-  FileState.toUpload ||
-  FileState.deviceOnly ||
-  null => null,
+  FileState.deviceOnly =>
+    !keeps
+        ? '$onlyHere: keeping files in step is off.'
+        : asking
+        ? '$onlyHere until you choose what happens to your files.'
+        : null,
+  FileState.inStep || FileState.toUpload || null => null,
 };
 
 /// "Getting 3 files · 18 of 34 MB".

@@ -177,13 +177,15 @@ class _PlotViewState extends State<PlotView> {
     return KeyEventResult.handled;
   }
 
-  /// "x 1.5, tanh 0.91".
-  String _reading(PlotCursor? at) {
+  /// "x 1.5, tanh 0.91". [written] keeps the line's name as it was written,
+  /// to be typeset.
+  String _reading(PlotCursor? at, {bool written = false}) {
     if (at == null) return '';
     final line = _series[at.series];
     final p = line.points[at.point];
     return 'x ${formatValue(p.x)}, '
-        '${plainLabel(context, line.label)} ${formatValue(p.y)}';
+        '${written ? line.label : plainLabel(context, line.label)} '
+        '${formatValue(p.y)}';
   }
 
   String _after(int by) {
@@ -247,9 +249,8 @@ class _PlotViewState extends State<PlotView> {
             valueListenable: _cursor,
             builder: (context, at, _) => Semantics(
               liveRegion: true,
-              child: Text(
-                _reading(at),
-                textAlign: TextAlign.end,
+              child: InlineText(
+                at == null ? ' ' : _reading(at, written: true),
                 style: text.small.copyWith(
                   color: c.ink,
                   fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -287,7 +288,11 @@ class _PlotViewState extends State<PlotView> {
                         children: [
                           CustomPaint(
                             size: const Size(32, 12),
-                            painter: _SwatchPainter(seriesColor(c, i), i),
+                            painter: _SwatchPainter(
+                              seriesColor(c, i),
+                              i,
+                              marked: _data(s) || figure.series.length > 1,
+                            ),
                           ),
                           const SizedBox(width: 6),
                           Flexible(child: InlineText(s.label, style: quiet)),
@@ -358,9 +363,16 @@ class _PlotViewState extends State<PlotView> {
     final right = endWidth == null
         ? math.max(12.0, tick(figure.xMax).width / 2)
         : endWidth + 14;
-    final markHeight = figure.marks.isEmpty || widget.path
-        ? 0.0
-        : names.fold(lineHeight * 1.2, (h, s) => math.max(h, s.height));
+    final markStyle = context.text.small.copyWith(color: c.ink2);
+    final placed = widget.path
+        ? const <_Named>[]
+        : _names(context, markStyle, left, size.width - right);
+    final markRow = names.fold(
+      lineHeight * 1.2,
+      (h, s) => math.max(h, s.height),
+    );
+    final markHeight =
+        markRow * placed.fold(0, (r, n) => math.max(r, n.row + 1));
     final plot = Rect.fromLTRB(
       left,
       math.max(lineHeight / 2, markHeight + 2),
@@ -433,6 +445,11 @@ class _PlotViewState extends State<PlotView> {
                           cursor: _cursor,
                           marks: figure.marks,
                           path: widget.path,
+                          // The dashed line reaches up to its name.
+                          tops: {
+                            for (final name in placed)
+                              name.mark: plot.top - markRow * name.row,
+                          },
                           colors: c,
                         ),
                       ),
@@ -458,7 +475,15 @@ class _PlotViewState extends State<PlotView> {
                   if (widget.path)
                     ..._stepLabels(context, frame)
                   else
-                    ..._markLabels(context, frame, markHeight),
+                    for (final name in placed)
+                      Positioned(
+                        left: name.left,
+                        // The first row is the one next to the chart.
+                        top: markHeight - markRow * (name.row + 1),
+                        width: name.width,
+                        height: markRow,
+                        child: InlineText(name.mark.label, style: markStyle),
+                      ),
                 ],
               );
             },
@@ -515,40 +540,49 @@ class _PlotViewState extends State<PlotView> {
     ];
   }
 
-  List<Widget> _markLabels(BuildContext context, _Frame frame, double height) {
-    final style = context.text.small.copyWith(color: context.colors.ink);
+  /// Where each mark's name goes, between [from] and [to]: on a second row
+  /// when the first is taken, and left to the numbers when both are.
+  List<_Named> _names(
+    BuildContext context,
+    TextStyle style,
+    double from,
+    double to,
+  ) {
+    final figure = widget.figure;
     final scaler = MediaQuery.textScalerOf(context);
-    final out = <Widget>[];
-    var used = -double.infinity;
-    final marks = [...widget.figure.marks]..sort((a, b) => a.x.compareTo(b.x));
+    final out = <_Named>[];
+    final used = [-double.infinity, -double.infinity];
+    final marks = [...figure.marks]..sort((a, b) => a.x.compareTo(b.x));
     for (final mark in marks) {
       final painter = TextPainter(
         text: TextSpan(text: plainLabel(context, mark.label), style: style),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
-      )..layout(maxWidth: frame.plot.width / 2);
+        maxLines: 1,
+      )..layout(maxWidth: (to - from) / 2);
       final width = painter.width + 2;
       painter.dispose();
-      final at = frame.x(mark.x);
+      final at =
+          from +
+          (mark.x - figure.xMin) / (figure.xMax - figure.xMin) * (to - from);
       final left = (at - width / 2).clamp(
-        frame.plot.left,
-        math.max<double>(frame.plot.left, frame.plot.right - width),
+        from,
+        math.max<double>(from, to - width),
       );
-      // A name that would cover its neighbour is left to the numbers.
-      if (left < used + 6) continue;
-      used = left + width;
-      out.add(
-        Positioned(
-          left: left,
-          top: 0,
-          width: width,
-          height: height,
-          child: InlineText(mark.label, style: style),
-        ),
-      );
+      final row = used.indexWhere((end) => left >= end + 6);
+      if (row < 0) continue;
+      used[row] = left + width;
+      out.add(_Named(mark, left, width, row));
     }
     return out;
   }
+}
+
+class _Named {
+  const _Named(this.mark, this.left, this.width, this.row);
+  final PlotMark mark;
+  final double left, width;
+  final int row;
 }
 
 class _End {
@@ -603,8 +637,18 @@ Path _dashed(Path path, List<double> dashes) {
   return out;
 }
 
-void _marker(Canvas canvas, Offset at, int series, Color color, Color paper) {
-  const r = 4.0;
+/// Points that were given, not sampled from a formula, and few enough to show.
+bool _data(PlotSeries series) =>
+    series.expr == null && series.points.length <= 40;
+
+void _marker(
+  Canvas canvas,
+  Offset at,
+  int series,
+  Color color,
+  Color paper,
+  double r,
+) {
   final path = Path();
   switch (_Marker.values[series % 4]) {
     case _Marker.circle:
@@ -644,8 +688,12 @@ class _PlotPainter extends CustomPainter {
     required this.cursor,
     required this.marks,
     required this.path,
+    required this.tops,
     required this.colors,
   }) : super(repaint: cursor);
+
+  /// How high the dashed line of each named mark goes.
+  final Map<PlotMark, double> tops;
 
   final bool path;
 
@@ -712,18 +760,25 @@ class _PlotPainter extends CustomPainter {
           ..strokeCap = StrokeCap.butt
           ..strokeJoin = StrokeJoin.round,
       );
-      // Markers along the line, set off from line to line; none where the
-      // dots are a demo's steps.
-      const apart = 72.0;
-      for (final metric
-          in path ? const <ui.PathMetric>[] : drawn.computeMetrics()) {
-        for (
-          var at = 12.0 + i * apart / lines.length;
-          at < metric.length;
-          at += apart
-        ) {
-          final spot = metric.getTangentForOffset(at)!.position;
-          _marker(canvas, spot, i, color, colors.paper);
+      if (path) continue;
+      if (_data(lines[i])) {
+        // Data: a dot where each point is.
+        for (final p in points) {
+          _marker(canvas, frame.place(p), i, color, colors.paper, 3.5);
+        }
+      } else if (lines.length > 1) {
+        // A formula has no points of its own: a few small marks, only to
+        // tell its line from the others.
+        const apart = 150.0;
+        for (final metric in drawn.computeMetrics()) {
+          for (
+            var at = 24.0 + i * apart / lines.length;
+            at < metric.length;
+            at += apart
+          ) {
+            final spot = metric.getTangentForOffset(at)!.position;
+            _marker(canvas, spot, i, color, colors.paper, 3);
+          }
         }
       }
     }
@@ -736,7 +791,7 @@ class _PlotPainter extends CustomPainter {
       canvas.drawPath(
         _dashed(
           Path()
-            ..moveTo(x, plot.top)
+            ..moveTo(x, tops[mark] ?? plot.top)
             ..lineTo(x, plot.bottom),
           const [3, 3],
         ),
@@ -820,7 +875,8 @@ class _PlotPainter extends CustomPainter {
 
 /// A line's dash and marker, for the legend.
 class _SwatchPainter extends CustomPainter {
-  const _SwatchPainter(this.color, this.series);
+  const _SwatchPainter(this.color, this.series, {required this.marked});
+  final bool marked;
   final Color color;
   final int series;
 
@@ -839,18 +895,20 @@ class _SwatchPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.25,
     );
+    if (!marked) return;
     _marker(
       canvas,
       Offset(size.width / 2, y),
       series,
       color,
       const Color(0x00000000),
+      3.5,
     );
   }
 
   @override
   bool shouldRepaint(_SwatchPainter old) =>
-      old.color != color || old.series != series;
+      old.color != color || old.series != series || old.marked != marked;
 }
 
 /// A short line from the end of a line to a name that had to move.

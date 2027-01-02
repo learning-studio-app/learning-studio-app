@@ -112,35 +112,136 @@ class _ScrollsState extends State<_Scrolls> {
   final _down = ScrollController();
   final _across = ScrollController();
 
+  /// Whether there is more above, and below.
+  final _more = ValueNotifier((false, false));
+
   @override
   void dispose() {
     _down.dispose();
     _across.dispose();
+    _more.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(maxHeight: widget.maxHeight),
-    // Both bars stand at the edges of what is seen, and show while there is
-    // more to see.
-    child: FigureScrollbar(
-      controller: _down,
-      child: FigureScrollbar(
-        controller: _across,
-        notificationPredicate: (n) => n.depth == 1,
-        child: SingleChildScrollView(
-          controller: _down,
-          primary: false,
-          child: SingleChildScrollView(
-            controller: _across,
-            scrollDirection: Axis.horizontal,
-            child: widget.child,
-          ),
-        ),
+  bool _measure(ScrollMetrics metrics) {
+    if (metrics.axis == Axis.vertical) {
+      _more.value = (metrics.extentBefore > 1, metrics.extentAfter > 1);
+    }
+    return false;
+  }
+
+  /// A fade over the edge that hides more of the figure.
+  Widget _fade({required bool top}) => Positioned(
+    left: 0,
+    right: 8,
+    top: top ? 0 : null,
+    bottom: top ? null : 0,
+    height: 32,
+    child: IgnorePointer(
+      child: ValueListenableBuilder(
+        valueListenable: _more,
+        builder: (context, more, _) {
+          if (!(top ? more.$1 : more.$2)) return const SizedBox.shrink();
+          final paper = context.colors.paper;
+          return DecoratedBox(
+            key: ValueKey(top ? 'fade above' : 'fade below'),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+                end: top ? Alignment.bottomCenter : Alignment.topCenter,
+                colors: [paper, paper.withValues(alpha: 0)],
+              ),
+            ),
+          );
+        },
       ),
     ),
   );
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      NotificationListener<ScrollMetricsNotification>(
+        onNotification: (n) => _measure(n.metrics),
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: (n) => _measure(n.metrics),
+          child: _Cut(
+            maxHeight: widget.maxHeight,
+            // Both bars stand at the edges of what is seen, and show while
+            // there is more to see.
+            child: FigureScrollbar(
+              controller: _down,
+              child: FigureScrollbar(
+                controller: _across,
+                notificationPredicate: (n) => n.depth == 1,
+                child: SingleChildScrollView(
+                  controller: _down,
+                  primary: false,
+                  child: SingleChildScrollView(
+                    controller: _across,
+                    scrollDirection: Axis.horizontal,
+                    child: widget.child,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      _fade(top: true),
+      _fade(top: false),
+    ],
+  );
+}
+
+/// No taller than [maxHeight], and where that is too short for the diagram,
+/// cut between two layers rather than through a box.
+class _Cut extends SingleChildRenderObjectWidget {
+  const _Cut({required this.maxHeight, required super.child});
+  final double maxHeight;
+
+  @override
+  _RenderCut createRenderObject(BuildContext context) => _RenderCut(maxHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderCut renderObject) {
+    renderObject
+      ..maxHeight = maxHeight
+      ..markNeedsLayout();
+  }
+}
+
+class _RenderCut extends RenderProxyBox {
+  _RenderCut(this.maxHeight);
+  double maxHeight;
+
+  @override
+  void performLayout() {
+    void lay(double height) => child!.layout(
+      constraints.copyWith(maxHeight: math.min(height, constraints.maxHeight)),
+      parentUsesSize: true,
+    );
+    lay(maxHeight);
+    RenderDiagram? diagram;
+    void find(RenderObject object) {
+      if (object is RenderDiagram) {
+        diagram = object;
+      } else {
+        object.visitChildren(find);
+      }
+    }
+
+    find(child!);
+    final found = diagram;
+    if (found != null && found.drawnHeight > maxHeight) {
+      // The lowest gap that still leaves most of the room in use.
+      final cut = found.gapLines
+          .where((y) => y <= maxHeight && y >= maxHeight * .6)
+          .lastOrNull;
+      if (cut != null) lay(cut);
+    }
+    size = child!.size;
+  }
 }
 
 class _Diagram extends MultiChildRenderObjectWidget {
@@ -190,6 +291,13 @@ class RenderDiagram extends RenderBox
 
   /// Where each node and each arrow went, for tests as well as painting.
   final nodeRects = <Rect>[];
+
+  /// The middle of each gap between layers, going down: where a cut halves no
+  /// box.
+  final gapLines = <double>[];
+
+  /// How tall the drawing came out: what [_RenderCut], not its parent, reads.
+  double drawnHeight = 0;
   final routes = <List<Offset>>[];
   final _bands = <Rect>[];
 
@@ -394,6 +502,12 @@ class RenderDiagram extends RenderBox
         ? 20
         : band;
 
+    gapLines
+      ..clear()
+      ..addAll([
+        if (!across)
+          for (var r = 1; r < ranks.length; r++) (ends[r - 1] + starts[r]) / 2,
+      ]);
     final margin = band;
     Offset point(double cross, double m) =>
         across ? Offset(m, cross + margin) : Offset(cross + margin, m);
@@ -512,6 +626,7 @@ class RenderDiagram extends RenderBox
             Rect.fromLTRB(0, starts[r] - band, wide, ends[r] + band),
       ]);
     size = constraints.constrain(Size(wide, content.height));
+    drawnHeight = size.height;
   }
 
   @override

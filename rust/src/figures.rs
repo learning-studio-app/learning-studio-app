@@ -25,8 +25,11 @@ pub(crate) const MAX_COLUMNS: usize = 8;
 pub(crate) const MAX_ROWS: usize = 12;
 /// The points a formula is drawn with.
 const SAMPLES: usize = 200;
-/// The rows of a plot's numbers.
-const TABLE_ROWS: usize = 12;
+/// The rows of a plot's numbers, before its marks: data's own x values up to the most, else
+/// about this many round ones.
+const TABLE_ROWS: i64 = 11;
+const FEWEST_ROWS: i64 = 9;
+const MOST_ROWS: i64 = 13;
 pub(crate) const MAX_X: f64 = 1e9;
 const MIN_SPAN: f64 = 1e-6;
 pub(crate) const MAX_Y: f64 = 1e12;
@@ -292,8 +295,30 @@ fn series(v: &Value, from: f64, to: f64, with: &Sliders) -> Option<Option<Series
     }
 }
 
-/// The x values of the numbers: the data's own when they are few, else evenly spaced.
-fn rows_at(series: &[Series], from: f64, to: f64) -> Vec<f64> {
+/// A round step that gives 9 to 13 values from `from` to `to`; 1, 2, 2.5 and 5 first.
+fn row_step(from: f64, to: f64) -> f64 {
+    let power = 10f64.powf(((to - from) / TABLE_ROWS as f64).log10().floor());
+    let count =
+        |step: f64| (to / step + 1e-6).floor() as i64 - (from / step - 1e-6).ceil() as i64 + 1;
+    let tiers: [&[f64]; 2] = [&[1.0, 2.0, 2.5, 5.0], &[1.25, 1.5, 3.0, 4.0, 6.0, 7.5, 8.0]];
+    let steps = |tier: &'static [f64]| {
+        let scales = [power / 10.0, power, power * 10.0];
+        scales
+            .into_iter()
+            .flat_map(move |p| tier.iter().map(move |m| m * p))
+    };
+    let closest =
+        |found: &mut dyn Iterator<Item = f64>| found.min_by_key(|s| (count(*s) - TABLE_ROWS).abs());
+    let fits = |s: &f64| (FEWEST_ROWS..=MOST_ROWS).contains(&count(*s));
+    closest(&mut steps(tiers[0]).filter(fits))
+        .or_else(|| closest(&mut steps(tiers[1]).filter(fits)))
+        .or_else(|| closest(&mut steps(tiers[0]).chain(steps(tiers[1]))))
+        .unwrap_or(power)
+}
+
+/// The x values of the numbers: the data's own when they are few, else round ones; and
+/// where the marks are.
+fn rows_at(series: &[Series], marks: &[(f64, String)], from: f64, to: f64) -> Vec<f64> {
     let mut own: Vec<f64> = series
         .iter()
         .filter(|s| s.expr.is_none())
@@ -301,19 +326,16 @@ fn rows_at(series: &[Series], from: f64, to: f64) -> Vec<f64> {
         .collect();
     own.sort_by(f64::total_cmp);
     own.dedup();
-    if !own.is_empty() && own.len() <= TABLE_ROWS {
-        return own;
-    }
-    let step = (to - from) / (TABLE_ROWS - 1) as f64;
-    (0..TABLE_ROWS)
-        .map(|i| {
-            if i == TABLE_ROWS - 1 {
-                to
-            } else {
-                from + step * i as f64
-            }
-        })
-        .collect()
+    let mut rows = if !own.is_empty() && own.len() as i64 <= MOST_ROWS {
+        own
+    } else {
+        multiples(from, to, row_step(from, to))
+    };
+    rows.extend(marks.iter().map(|(x, _)| *x));
+    rows.sort_by(f64::total_cmp);
+    // A mark on a row is that row.
+    rows.dedup_by(|a, b| number_words(*a) == number_words(*b));
+    rows
 }
 
 fn plot(card: &Value) -> Option<(Value, Card)> {
@@ -358,7 +380,7 @@ pub(crate) fn plot_with(card: &Value, with: &Sliders) -> Option<(Value, PlotFigu
 
     let mut columns = vec![x_label.as_deref().map_or_else(|| "x".into(), math::plain)];
     columns.extend(kept.iter().map(|s| math::plain(&s.label)));
-    let rows = rows_at(&kept, from, to)
+    let rows = rows_at(&kept, &marks, from, to)
         .into_iter()
         .map(|x| {
             let mut row = vec![number_words(x)];
@@ -438,7 +460,7 @@ pub(crate) fn plot_with(card: &Value, with: &Sliders) -> Option<(Value, PlotFigu
             })
             .collect(),
         marks,
-        alt,
+        alt: math::plain(&alt),
         summary,
         table: FigureTable { columns, rows },
     };
@@ -620,7 +642,7 @@ fn diagram(card: &Value) -> Option<(Value, Card)> {
                 order,
             })
             .collect(),
-        alt,
+        alt: math::plain(&alt),
     };
     Some((stored, Card::Diagram { figure }))
 }
@@ -694,7 +716,7 @@ fn grid(card: &Value) -> Option<(Value, Card)> {
             .into_iter()
             .map(|(row, col)| GridCell { row, col })
             .collect(),
-        alt,
+        alt: math::plain(&alt),
         summary,
     };
     Some((stored, Card::Grid { figure }))

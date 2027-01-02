@@ -26,7 +26,11 @@ class PictureMark {
     required this.rect,
     this.note,
     this.pinned = false,
+    this.number,
   });
+
+  /// What it is called; its place in reading order without one.
+  final int? number;
 
   final String id;
   final PageRect rect;
@@ -274,7 +278,8 @@ class PictureViewerState extends State<PictureViewer> {
       for (final m in widget.marks) turned(m.rect, widget.turns),
     ]);
     final numbered = [
-      for (final (i, at) in order.indexed) (i + 1, widget.marks[at]),
+      for (final (i, at) in order.indexed)
+        (widget.marks[at].number ?? i + 1, widget.marks[at]),
     ];
     final inHand = numbered
         .where((m) => m.$2.id == widget.selected)
@@ -408,6 +413,15 @@ class PictureViewerState extends State<PictureViewer> {
     }
 
     final note = mark.note;
+    // Outside the corner, so that it hides none of what was marked: above it,
+    // else beside it, and inside only for a mark that fills the picture.
+    final above = box.top >= badge;
+    final left = !above && box.left >= badge;
+    final at = above
+        ? Offset(box.left, box.top - badge)
+        : left
+        ? Offset(box.left - badge, box.top)
+        : box.topLeft;
     return [
       Positioned.fromRect(
         rect: box,
@@ -455,8 +469,8 @@ class PictureViewerState extends State<PictureViewer> {
         ),
       ),
       Positioned(
-        left: box.left,
-        top: box.top,
+        left: at.dx,
+        top: at.dy,
         child: IgnorePointer(
           child: ExcludeSemantics(
             child: Container(
@@ -490,7 +504,7 @@ class PictureViewerState extends State<PictureViewer> {
       if (note != null)
         Positioned(
           left: box.right - badge,
-          top: box.top,
+          top: above ? box.top - badge : box.top,
           width: badge,
           height: badge,
           child: Semantics(
@@ -536,17 +550,34 @@ class _Bar extends StatelessWidget {
         color: context.colors.surface,
         border: Border(top: BorderSide(color: context.colors.rule)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: Wrap(
-        spacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Text(label, style: context.text.label),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: LayoutBuilder(
+        builder: (context, room) => Padding(
+          // A small phone has no width to spare around the words.
+          padding: EdgeInsets.symmetric(
+            horizontal: room.maxWidth < 380 ? 4 : 12,
           ),
-          for (final (label, run) in actions) AppButton(label, onPressed: run),
-        ],
+          child: Wrap(
+            spacing: room.maxWidth < 380 ? 0 : 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(right: room.maxWidth < 380 ? 2 : 8),
+                child: Text(label, style: context.text.label),
+              ),
+              for (final (label, run) in actions)
+                // On a phone the bar keeps to one row.
+                if (label == 'Remove' && room.maxWidth < 420)
+                  AppIconButton(
+                    Icons.delete_outline,
+                    label: label,
+                    onPressed: run,
+                  )
+                else
+                  AppButton(label, onPressed: run),
+            ],
+          ),
+        ),
       ),
     ),
   );

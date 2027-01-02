@@ -320,6 +320,20 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
+  /// [mutate], for a [delete] of [paperId]: the reader last opened on it is
+  /// kept, and stops asking about it.
+  Future<bool> delete(
+    String paperId,
+    Future<void> Function() delete, [
+    String? message,
+  ]) async {
+    final open = paper?.paperId == paperId ? paper : null;
+    open?.gone = true;
+    final done = await mutate(delete, message);
+    if (!done) open?.gone = false;
+    return done;
+  }
+
   /// Notes whose **Undo** is still open: out of sight, not yet deleted.
   final deletingNotes = <String>{};
 

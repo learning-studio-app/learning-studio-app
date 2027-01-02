@@ -1,8 +1,12 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
+import 'package:learning_studio/figures/figure_card.dart';
 import 'package:learning_studio/papers/paper_controller.dart';
+import 'package:learning_studio/papers/paper_panel.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 
+import 'figure_samples.dart';
 import 'paper_panel_helpers.dart';
 import 'papers_helpers.dart';
 
@@ -93,6 +97,52 @@ void main() {
     await h.say('How?');
     expect(find.text('Softmax'), findsOneWidget);
     expect(find.text('Not run. Copy it to try it yourself.'), findsOneWidget);
+    await h.leave();
+  });
+
+  testWidgets('figures show beside a paper; a lesson check does not', (
+    tester,
+  ) async {
+    final studio = PaperStudio()
+      ..cards = [
+        Card.plot(figure: tanhPlot),
+        Card.diagram(figure: pipeline),
+        const Card.stepLink(
+          segmentId: 'L01.S02',
+          number: 2,
+          title: 'A step of a lesson',
+          kind: StepKind.reading,
+          minutes: 2,
+          done: false,
+        ),
+      ];
+    final h = await reader(tester, studio: studio);
+    await h.say('Draw it');
+    expect(find.byType(FigureCard), findsNWidgets(2));
+    expect(find.textContaining('A step of a lesson'), findsNothing);
+    await h.leave();
+  });
+
+  testWidgets('a reply with figures is read from its start', (tester) async {
+    final studio = PaperStudio()
+      ..cards = [Card.plot(figure: tanhPlot), Card.diagram(figure: longFlow)];
+    final h = await reader(tester, studio: studio);
+    await h.say('Draw it');
+    await h.pumpPdf();
+    final list = find
+        .descendant(
+          of: find.byType(PaperThread),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final at = tester.state<ScrollableState>(list).position;
+    expect(at.extentAfter, greaterThan(100), reason: 'longer than the panel');
+    final said = find.textContaining('The scale keeps');
+    expect(
+      tester.getRect(said).top,
+      greaterThanOrEqualTo(tester.getRect(list).top - 1),
+    );
+    expect(said.hitTestable(), findsOneWidget);
     await h.leave();
   });
 }

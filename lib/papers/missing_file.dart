@@ -81,8 +81,7 @@ class _MissingFileState extends State<MissingFile> {
                   const FilesProgressLine(),
                 ] else ...[
                   Text(
-                    fileStateLine(state, paper.summary.pdfBytes) ??
-                        fileStateLine(FileState.notHere, 0)!,
+                    fileLineOf(paper.app, paper.paperId) ?? notHereLine,
                     style: context.text.body,
                   ),
                   if (problem != null)

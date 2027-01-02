@@ -452,7 +452,7 @@ fn a_plot_comes_with_its_points_ticks_numbers_and_words() {
     assert_eq!(figure.y_ticks, [-1.0, -0.5, 0.0, 0.5, 1.0]);
     assert_eq!(figure.summary, "Line chart, 2 lines, x from \u{2212}4 to 4");
     assert_eq!(figure.table.columns, ["x", "tanh", "sigmoid"]);
-    assert_eq!(figure.table.rows.len(), 12);
+    assert_eq!(figure.table.rows.len(), 9);
     assert_eq!(
         figure.table.rows[0],
         ["\u{2212}4", "\u{2212}0.9993", "0.01799"]
@@ -629,4 +629,87 @@ fn find(dir: &std::path::Path, name: &str) -> Option<std::path::PathBuf> {
         }
     }
     None
+}
+
+#[test]
+fn the_numbers_are_taken_at_round_places_and_at_the_marks() {
+    let rows = |x: Value, marks: Value| {
+        let card = with(
+            with(plot(), "/x", x),
+            "/series",
+            json!([{"label": "a", "expr": "x"}]),
+        );
+        let card = with(card, "/marks", marks);
+        let Some(Card::Plot { figure }) = figures::drawn(&card) else {
+            panic!("a plot")
+        };
+        let column: Vec<String> = figure.table.rows.iter().map(|r| r[0].clone()).collect();
+        column
+    };
+    let words = |all: &[f64]| {
+        all.iter()
+            .map(|v| figures::number_words(*v))
+            .collect::<Vec<_>>()
+    };
+    let none = json!([]);
+    assert_eq!(
+        rows(json!([-5, 5]), none.clone()),
+        words(&[-5., -4., -3., -2., -1., 0., 1., 2., 3., 4., 5.])
+    );
+    assert_eq!(rows(json!([-3, 3]), none.clone()).len(), 13);
+    assert_eq!(rows(json!([0, 1000]), none.clone())[1], "100");
+    // The ends need not be round; the rows are.
+    let pi = rows(json!([-3.3, 3.3]), none.clone());
+    assert_eq!(
+        (pi[0].as_str(), pi.last().unwrap().as_str()),
+        ("\u{2212}3", "3")
+    );
+    // Every range has a round step with 9 to 13 rows, or close to it.
+    for span in 1..200 {
+        let span = f64::from(span) / 7.0;
+        let n = rows(json!([-span / 3.0, span * 2.0 / 3.0]), none.clone()).len();
+        assert!((8..=14).contains(&n), "{span}: {n}");
+    }
+    // A mark has its row; one on a round place is that row.
+    let marked = rows(
+        json!([-5, 5]),
+        json!([{"x": 0.5, "label": "m"}, {"x": 2, "label": "n"}]),
+    );
+    assert_eq!(marked.len(), 12);
+    assert_eq!(marked[6], "0.5");
+}
+
+#[test]
+fn single_lines_show_maths_in_characters() {
+    use rust_lib_learning_studio::math::plain;
+    for (source, is) in [
+        (
+            r"Jacobian $J_{ij}=\frac{\partial f_i}{\partial x_j}$",
+            "Jacobian J_ij = ∂f_i/∂x_j",
+        ),
+        (r"$x^2 + y_1$", "x² + y₁"),
+        (r"$\alpha \le \beta_{t-1}$", "α ≤ β_(t−1)"),
+        (r"$e^{-x}$ and $u^\top J$", "e^(−x) and uᵀJ"),
+        (r"$\frac{a+b}{2n}$", "(a + b)/(2n)"),
+        (r"$\sqrt{d_k}$", "√(d_k)"),
+        (r"$\sum_{i=1}^{n} x_i$", "∑_(i=1)ⁿ x_i"),
+        (r"$\log x$, $\tanh(x)$", "log x, tanh(x)"),
+        (r"$\mathbb{R}^{n \times m}$", "ℝ^(n×m)"),
+        (r"$\hat{y} = -x$", "y\u{302} = −x"),
+        (r"$\begin{pmatrix}a & b\\c & d\end{pmatrix}$", "[a b; c d]"),
+    ] {
+        assert_eq!(plain(source), is, "{source}");
+    }
+    // What a line can't show is said in words.
+    assert_eq!(plain(r"$\sqrt[3]{x}$"), {
+        use rust_lib_learning_studio::math_speech::math_to_speech;
+        math_to_speech(r"\sqrt[3]{x}")
+    });
+    // And an alt, which is read aloud, comes the same way.
+    let card = with(plot(), "/alt", json!(r"The curve $x^2$."));
+    let Some(Card::Plot { figure }) = figures::drawn(&card) else {
+        panic!("a plot")
+    };
+    assert_eq!(figure.alt, "The curve x².");
+    assert_eq!(figures::checked(&card).unwrap()["alt"], r"The curve $x^2$.");
 }

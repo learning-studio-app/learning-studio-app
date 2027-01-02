@@ -134,7 +134,7 @@ void main() {
       await tester.ensureVisible(find.text('LoRA'));
       expect(find.text('Vaswani et al. · 2017'), findsNWidgets(2));
       expect(find.text('◐ Reading p. 1'), findsOneWidget);
-      expect(find.text('PDF saved · 2.2 MB'), findsOneWidget);
+      expect(find.text('PDF · 2.2 MB'), findsOneWidget);
       expect(find.text('○ Queued'), findsOneWidget);
       expect(find.text('No PDF yet'), findsOneWidget);
       expect(
@@ -153,7 +153,7 @@ void main() {
       await h.settle();
       await h.tap('Details');
       expect(find.text('Used in L01 step 15'), findsOneWidget);
-      expect(find.text('PDF · 2.2 MB'), findsOneWidget);
+      expect(find.text('PDF · 2.2 MB'), findsNWidgets(2));
       await h.tap('Close');
 
       await tester.tap(menu);

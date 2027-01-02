@@ -35,6 +35,14 @@ class SyncController {
   /// Where the PDFs and pictures stand (R32.10); none when nothing is set up.
   SyncFiles? files;
 
+  /// Text and files are both where they should be.
+  bool get allInStep =>
+      !busy &&
+      !moving &&
+      !behind &&
+      files?.question == null &&
+      (files?.toUploadFiles ?? 0) + (files?.toDownloadFiles ?? 0) == 0;
+
   /// While files move, and what has moved so far.
   bool moving = false;
   FilesProgress? progress;
@@ -114,6 +122,9 @@ class SyncController {
     try {
       status = await app.studio.syncStatus();
       if (!connected) return;
+      // Before the network is waited for, so that the switches and totals are
+      // there from the start, such as after a restart during an upload.
+      await loadFiles();
       final String? key;
       try {
         key = await token();

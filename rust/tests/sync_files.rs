@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use common::Env;
-use github::{GitHub, REPOSITORY, TOKEN};
+use github::{wait_for, GitHub, Hold, REPOSITORY, TOKEN};
 use rust_lib_learning_studio::api::types::*;
 use rust_lib_learning_studio::app::Core;
 use serde_json::Value;
@@ -380,4 +380,132 @@ fn a_repository_made_public_gets_no_file_and_stopping_forgets_the_files() {
     assert!(!a.env.path("local/files.json").exists());
     assert!(a.view().question.is_none());
     assert_eq!(a.files(false).outcome, SyncOutcome::NotSetUp);
+}
+
+/// A large PDF is added, stays on its device and is said to.
+#[test]
+fn a_pdf_of_100_mib_is_added_and_one_over_is_not() {
+    let github = GitHub::start();
+    let a = device(&github);
+    a.setup();
+    let id = a.add("large", 100 * 1024 * 1024);
+    assert_eq!(a.bytes(&id).unwrap().len(), 100 * 1024 * 1024);
+    a.sync();
+    assert_eq!(a.state(&id), Some(FileState::TooLarge));
+    assert_eq!(a.core.sync_pending().unwrap().only_here, 1);
+    assert!(github.kept_files().is_empty());
+
+    let path = a.env.path("over.pdf");
+    let mut file = fs::File::create(&path).unwrap();
+    file.write_all(b"%PDF-1.4\n").unwrap();
+    file.set_len(100 * 1024 * 1024 + 1).unwrap();
+    let source = MaterialSource::Path {
+        path: path.to_str().unwrap().to_string(),
+    };
+    match a.core.add_material(source, None, None, None, 0).unwrap() {
+        PaperAddEvent::Failed { problem } => {
+            assert_eq!(problem.kind, PaperProblemKind::TooLarge)
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn what_is_left_to_do_is_said_until_it_is_done() {
+    let (_github, a, b) = pair();
+    assert_eq!(a.core.sync_pending().unwrap(), SyncPending::default());
+    let id = a.add("paper", 4_000);
+    let pending = a.core.sync_pending().unwrap();
+    assert!(pending.text);
+    assert_eq!(pending.files, 1);
+    a.text();
+    let pending = a.core.sync_pending().unwrap();
+    assert_eq!((pending.text, pending.files), (false, 1));
+    a.files(false);
+    assert_eq!(a.core.sync_pending().unwrap(), SyncPending::default());
+
+    b.core.sync_set_connection(true);
+    b.text();
+    assert_eq!(b.core.sync_pending().unwrap().files, 1);
+    b.files(true);
+    assert_eq!(b.core.sync_pending().unwrap(), SyncPending::default());
+
+    // A removal is pending until the branch has let the file go.
+    a.core.delete_material(&id).unwrap();
+    assert!(a.core.sync_pending().unwrap().text);
+    a.text();
+    assert_eq!(a.core.sync_pending().unwrap().files, 1);
+    a.files(false);
+    assert_eq!(a.core.sync_pending().unwrap(), SyncPending::default());
+}
+
+#[test]
+fn what_is_written_or_removed_during_an_upload_goes_with_it() {
+    let (github, a, _b) = pair();
+    let old = a.add("old", 4_000);
+    a.sync();
+    let old_path = kept_path(&a, &old);
+    a.add("first", 5_000);
+    a.text();
+
+    let hold: Arc<Hold> = Arc::default();
+    github.set(|s| s.hold = Some(hold.clone()));
+    let during = std::thread::scope(|scope| {
+        let running = scope.spawn(|| a.core.sync_files_now(TOKEN, false).unwrap());
+        wait_for(|| hold.reached.load(Ordering::SeqCst));
+        let during = a.add("during", 6_000);
+        a.core.delete_material(&old).unwrap();
+        github.set(|s| s.hold = None);
+        hold.open.store(true, Ordering::SeqCst);
+        assert_eq!(running.join().unwrap().outcome, SyncOutcome::InStep);
+        during
+    });
+    let record = format!("papers/{during}/paper.json");
+    assert!(github.files().contains(&record), "{:?}", github.files());
+    assert!(!github.files().contains(&format!("papers/{old}/paper.json")));
+    assert!(github.kept_files().contains(&kept_path(&a, &during)));
+    assert!(!github.kept_files().contains(&old_path));
+    assert_eq!(a.core.sync_pending().unwrap(), SyncPending::default());
+}
+
+/// A screen may still have a removed paper open.
+#[test]
+fn late_calls_for_a_removed_paper_do_nothing() {
+    let (_github, a, b) = pair();
+    let here = a.add("here", 4_000);
+    let there = a.add("there", 5_000);
+    // A side left with nothing is taken for a new one, and deletes nothing.
+    a.add("stays", 6_000);
+    a.sync();
+    b.sync();
+    a.core.open_paper(&here).unwrap();
+    b.core.open_paper(&there).unwrap();
+    // The opening is in step first: a removal loses to a change made since.
+    b.sync();
+    a.sync();
+    a.core.delete_material(&here).unwrap();
+    a.core.delete_material(&there).unwrap();
+    a.sync();
+    b.sync();
+
+    for (device, id) in [(&a, &here), (&b, &there)] {
+        let core = &device.core;
+        core.save_paper_position(id, 2, 3, Some(1.5)).unwrap();
+        core.set_paper_status(id, ReadingStatus::Studied).unwrap();
+        core.save_paper_outline(id, &[]).unwrap();
+        core.remove_pin(id, "PIN-x").unwrap();
+        core.rename_paper(id, "Another").unwrap();
+        assert!(!core.offer_paper_title(id, "A better title").unwrap());
+        assert!(core.paper_brief(id, None).unwrap().needs.is_empty());
+        assert!(core.paper_thread(id, None).unwrap().messages.is_empty());
+        assert!(core.paper_notes(id).unwrap().is_empty());
+        assert!(!device.record(id).exists());
+    }
+    // Where the paper was removed, no folder came back. (A sync leaves an empty one.)
+    assert!(!a.record(&here).parent().unwrap().exists());
+    // One that never was is still said to be unknown.
+    assert!(a
+        .core
+        .set_paper_status("paper-none", ReadingStatus::Studied)
+        .is_err());
 }

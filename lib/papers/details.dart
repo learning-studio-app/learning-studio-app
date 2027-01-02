@@ -18,14 +18,15 @@ Future<bool> removePaper(
   final yes = await confirm(
     context,
     message: [
-      'Remove this paper, its pins and its conversation from this device? '
+      'Remove this paper, its pins and its conversation ${removedFrom(app)}? '
           'Notes stay in Notes.',
       ?keptByGitHubLine(app),
     ].join('\n\n'),
     action: 'Remove paper',
   );
   if (!yes) return false;
-  return app.mutate(
+  return app.delete(
+    paperId,
     () => app.studio.deletePaper(paperId: paperId),
     'The paper could not be removed.',
   );

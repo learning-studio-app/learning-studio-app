@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../src/rust/api/types.dart';
+import '../sync/sync_controller.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import 'copy.dart';
@@ -295,7 +296,7 @@ class _AddSheetState extends State<_AddSheet> {
           ],
           const SizedBox(height: 16),
           Text(
-            'Papers are saved on this device. Limit 50 MB.',
+            '${_savedWhere(AppScope.of(context).sync)} Limit 50 MB.',
             style: context.text.small.copyWith(color: c.ink3),
           ),
         ],
@@ -303,3 +304,9 @@ class _AddSheetState extends State<_AddSheet> {
     );
   }
 }
+
+/// Where an added paper's file goes, as things are set.
+String _savedWhere(SyncController sync) =>
+    sync.connected && (sync.files?.keepFiles ?? false)
+    ? 'Papers are saved on this device and kept in step with your repository.'
+    : 'Papers are saved on this device.';

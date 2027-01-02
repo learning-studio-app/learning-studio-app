@@ -413,7 +413,7 @@ fn a_chosen_file_is_copied_once_and_can_be_removed() {
     assert!(core.paper(&id).unwrap().pdf_path.is_some());
 
     let huge = fs::File::create(env.path("huge.pdf")).unwrap();
-    huge.set_len(50 * 1024 * 1024 + 1).unwrap();
+    huge.set_len(100 * 1024 * 1024 + 1).unwrap();
     let path = env.path("huge.pdf").to_string_lossy().into_owned();
     assert_eq!(
         failed(add(&core, PaperInput::File { path }).pop().unwrap()).kind,

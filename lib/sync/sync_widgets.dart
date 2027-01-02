@@ -80,17 +80,21 @@ class SyncStatusLine extends StatelessWidget {
     if (problem != null) return _Problem(problem, status.repository!);
     final at = status.lastSuccessMs;
     final when = at == null ? null : ago(at.toInt(), DateTime.now());
+    final files = sync.files;
+    final pending = _pending(files);
     final line = sync.storeMissing
         ? noSecureStoreLine
-        : here && sync.progress != null
+        : sync.progress != null
         ? progressLine(sync.progress!)
-        : here && (sync.busy || sync.moving || status.syncing)
+        : sync.busy || sync.moving || status.syncing
         ? 'Catching up…'
         : sync.behind || when == null
         ? '${when == null ? 'Not in step yet' : 'Last in step $when'}. '
               "Will try when you're online."
+        : pending != null
+        ? 'Notes and progress in step · $pending'
         : '${here ? 'In step · $when' : 'In step with GitHub · $when'}'
-              '${_waiting(sync.files)}';
+              '${_waiting(files)}';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text(
@@ -101,9 +105,30 @@ class SyncStatusLine extends StatelessWidget {
   }
 }
 
+bool _waitsForWifi(SyncFiles files) =>
+    files.onMobileData && !files.useMobileData;
+
+/// Files that are not where they should be, and not because of the connection.
+String? _pending(SyncFiles? files) {
+  if (files == null) return null;
+  if (files.question case final q?) {
+    return '${plural(q.files, 'file')} waiting for your choice';
+  }
+  if (_waitsForWifi(files)) return null;
+  final up = files.toUploadFiles, down = files.toDownloadFiles;
+  return [
+    if (up > 0) '${plural(up, 'file')} still to send',
+    if (down > 0) '${plural(down, 'file')} still to get',
+  ].join(' · ').nonEmpty;
+}
+
+extension on String {
+  String? get nonEmpty => isEmpty ? null : this;
+}
+
 /// " · 2 files waiting for Wi-Fi", which is never an error.
 String _waiting(SyncFiles? files) {
-  if (files == null || !files.onMobileData || files.useMobileData) return '';
+  if (files == null || !_waitsForWifi(files)) return '';
   final n = files.toUploadFiles + files.toDownloadFiles;
   return n == 0 ? '' : ' · ${plural(n, 'file')} waiting for Wi-Fi';
 }

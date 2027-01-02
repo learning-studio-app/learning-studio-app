@@ -40,7 +40,11 @@ class Attached {
     this.pinId,
     this.label,
     this.typed = false,
+    this.markId,
   });
+
+  /// The part of a picture it is.
+  final String? markId;
 
   /// What the chip calls it, for a part of a picture.
   final String? label;
@@ -195,40 +199,43 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
   );
 
   Future<void> _freshBrief() async {
-    if (_briefFor == null || _briefFor == _briefFacts) return;
+    if (paper.gone || _briefFor == null || _briefFor == _briefFacts) return;
     _briefFor = _briefFacts;
     try {
       brief = await _askBrief();
     } on StudioError catch (e) {
-      app.handle(e);
+      if (!paper.gone) app.handle(e);
     }
     notifyListeners();
   }
 
   /// Read again, such as once the reader's first place has been saved.
   Future<void> briefAgain() async {
+    if (paper.gone) return;
     try {
       brief = await _askBrief();
       _briefFor = _briefFacts;
     } on StudioError catch (e) {
-      app.handle(e);
+      if (!paper.gone) app.handle(e);
     }
     notifyListeners();
   }
 
   Future<void> load() async {
+    if (paper.gone) return;
     try {
       final found = await _askBrief();
       brief = found;
       _briefFor = _briefFacts;
     } on StudioError catch (e) {
-      app.handle(e);
+      if (!paper.gone) app.handle(e);
     }
     await reload();
   }
 
   /// The newest messages; earlier ones already read are kept.
   Future<void> reload() async {
+    if (paper.gone) return;
     try {
       final page = await app.studio.paperThread(paperId: paperId);
       if (_disposed) return;
@@ -251,7 +258,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
         ),
       );
     } on StudioError catch (e) {
-      app.handle(e);
+      if (!paper.gone) app.handle(e);
     }
     notifyListeners();
   }
@@ -269,13 +276,14 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
       thread = [...page.messages, ...thread];
       hasEarlier = page.hasMore;
     } on StudioError catch (e) {
-      app.handle(e);
+      if (!paper.gone) app.handle(e);
     }
     _loadingEarlier = false;
     notifyListeners();
   }
 
   void _onApp() {
+    if (paper.gone) return;
     // Such as **Clear** in Contents, or a model chosen in Settings.
     if (app.version != _version) {
       _version = app.version;
@@ -353,8 +361,29 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
       }
       notifyListeners();
     }
+    _typedOnMark();
     unawaited(_freshBrief());
     unawaited(_lookAtPage());
+  }
+
+  /// A part of a picture is asked about with the words of its note, which may
+  /// be typed, or changed, after it was chosen.
+  void _typedOnMark() {
+    final a = attached;
+    if (a?.markId == null) return;
+    final mark = paper.marks.where((m) => m.id == a!.markId).firstOrNull;
+    if (mark == null) return;
+    final typed = mark.note?.bodyMd.trim() ?? '';
+    if (typed == a!.text) return;
+    attached = Attached(
+      page: a.page,
+      text: typed,
+      pinId: a.pinId,
+      label: a.label,
+      typed: typed.isNotEmpty,
+      markId: a.markId,
+    )..asked = a.asked;
+    notifyListeners();
   }
 
   void _onPdf() {
@@ -648,7 +677,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
         }
       }
     } on Object catch (e) {
-      if (e is StudioError) app.handle(e);
+      if (e is StudioError && !paper.gone) app.handle(e);
       now.failure = const TurnFailure(
         kind: FailureKind.server,
         host: '',

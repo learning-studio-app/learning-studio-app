@@ -56,6 +56,17 @@ class PaperController extends ChangeNotifier {
 
   PaperChat? _chat;
 
+  bool _gone = false;
+
+  /// It is deleted, or being deleted: nothing asks the core about it again.
+  /// The reader is kept after leaving, so it would be told of the change.
+  bool get gone => _gone;
+
+  set gone(bool value) {
+    _gone = value;
+    if (value) _chat?.stop();
+  }
+
   /// The teacher beside this paper.
   PaperChat get chat => _chat ??= PaperChat(this);
 
@@ -87,6 +98,37 @@ class PaperController extends ChangeNotifier {
   bool get picture => summary.kind == MaterialKind.image;
 
   List<Mark> get marks => picturedMarks(view.pins, notes);
+
+  /// Each mark's number, by its pin and its note.
+  Map<String, int> _numbers = const {};
+
+  /// The number a mark keeps, however the picture is turned (R32.3).
+  int numberOf(Mark mark) =>
+      _numbers[mark.pin?.pinId] ??
+      _numbers[mark.note?.noteId] ??
+      marks.indexWhere((m) => m.id == mark.id) + 1;
+
+  /// The number of the mark that holds the note [noteId], or stands on [area];
+  /// 0 for neither.
+  int partNumber({String? noteId, PageRect? area}) {
+    final at = markNumber(marks, noteId: noteId, area: area);
+    return at == 0 ? 0 : numberOf(marks[at - 1]);
+  }
+
+  Future<void> _loadNumbers() async {
+    if (gone || !picture) return;
+    try {
+      final found = await app.studio.paperMarks(paperId: paperId);
+      _numbers = {
+        for (final m in found) ...{?m.pinId: m.number, ?m.noteId: m.number},
+      };
+    } on StudioError catch (e) {
+      if (!gone) app.handle(e);
+    }
+  }
+
+  /// The picture on screen, which the bar above it marks.
+  final picturePane = GlobalKey();
 
   /// The mark in hand.
   String? selectedMark;
@@ -145,6 +187,7 @@ class PaperController extends ChangeNotifier {
   FileState? _file;
 
   void _onApp() {
+    if (gone) return;
     final state = app.sync.stateOf(paperId);
     if (state != _file) {
       const away = [FileState.toDownload, FileState.notHere, FileState.damaged];
@@ -175,6 +218,7 @@ class PaperController extends ChangeNotifier {
   }
 
   Future<void> loadNotes() async {
+    if (gone) return;
     _notesFor = (app.version, app.deletingNotes.length);
     try {
       final found = await app.studio.paperNotes(paperId: paperId);
@@ -183,8 +227,9 @@ class PaperController extends ChangeNotifier {
           if (!app.deletingNotes.contains(n.noteId)) n,
       ];
     } on StudioError catch (e) {
-      app.handle(e);
+      if (!gone) app.handle(e);
     }
+    await _loadNumbers();
     if (!_disposed) await _mark();
   }
 
@@ -212,11 +257,13 @@ class PaperController extends ChangeNotifier {
   }
 
   Future<void> reload() async {
+    if (gone) return;
     try {
       view = await app.studio.paper(paperId: paperId);
     } on StudioError catch (e) {
-      app.handle(e);
+      if (!gone) app.handle(e);
     }
+    await _loadNumbers();
     notifyListeners();
   }
 
@@ -230,7 +277,7 @@ class PaperController extends ChangeNotifier {
     // The outline arrives a moment after the pages.
     if (pdf.ready && !_outlined && pdf.outline.isNotEmpty) {
       _outlined = true;
-      if (view.sections.isEmpty) {
+      if (view.sections.isEmpty && !gone) {
         unawaited(
           _try(
             () => app.studio.savePaperOutline(
@@ -262,10 +309,11 @@ class PaperController extends ChangeNotifier {
   }
 
   Future<bool> _try(Future<void> Function() action, [String? message]) async {
+    if (gone) return false;
     try {
       await action();
     } on StudioError catch (e) {
-      app.handle(e, message);
+      if (!gone) app.handle(e, message);
       return false;
     }
     await reload();

@@ -351,6 +351,10 @@ abstract class Studio implements RustOpaqueInterface {
   /// The teacher's first words on a paper.
   Future<PaperBrief> paperBrief({required String paperId, bool? hasText});
 
+  /// A picture's marks by number; empty for a PDF. Ask again after a pin or note is made
+  /// or removed.
+  Future<List<PaperMark>> paperMarks({required String paperId});
+
   /// The course ideas a passage or a message leans on, without a model. The answer is also
   /// kept in the paper's thread.
   Future<PaperNeeds> paperNeeds({
@@ -667,6 +671,9 @@ abstract class Studio implements RustOpaqueInterface {
 
   /// On opening, after a lesson, going to the background, and "Sync now".
   Future<SyncResult> syncNow({required String token});
+
+  /// For the status line. Reads this device alone; all false and 0 when nothing is set up.
+  Future<SyncPending> syncPending();
 
   /// The repositories the token can see, for "Use one I have".
   Future<List<SyncRepository>> syncRepositories({required String token});

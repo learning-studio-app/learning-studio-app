@@ -757,6 +757,14 @@ impl Core {
 
     /// `has_text` is `Some(false)` once the shell knows the pages are pictures.
     pub fn paper_brief(&self, paper_id: &str, has_text: Option<bool>) -> Result<PaperBrief> {
+        if self.paper_deleted(paper_id) {
+            return Ok(PaperBrief {
+                text_md: String::new(),
+                needs: Vec::new(),
+                belief_line: None,
+                has_model: self.settings().active_provider.is_some(),
+            });
+        }
         let paper = self.reading(paper_id)?;
         let known = !self.paused();
         let (concepts, _) = concepts_of(&paper, &[]);
@@ -972,9 +980,18 @@ impl Core {
         let found = self.shown_needs(&needs, known)?;
         let under = self.keep_question(mine, page, &paper)?;
 
+        // Nothing of a picture is read: only what was typed from it.
+        let unread = only_a_picture(&paper, passage) && typed.is_none_or(asks_needs);
         // The cards carry the titles and how the learner stands on them.
         let text = if !course_installed {
             "There's no course installed to compare this with.".to_string()
+        } else if unread && !found.is_empty() {
+            "I can't read the picture. These ideas are the ones it is filed under; type what \
+             it says and I'll look there too."
+                .to_string()
+        } else if unread {
+            "I can't read the picture. Type what it says and I'll look for course ideas in that."
+                .to_string()
         } else if found.len() > 1 {
             format!("I looked for course ideas in {here}. Start with the ones at the top.")
         } else if !found.is_empty() {
@@ -1127,13 +1144,27 @@ impl Core {
         }
 
         // Pages near the one on screen and pinned ones; only their numbers.
-        let last = view.summary.total_pages.unwrap_or(u32::MAX);
-        let near = request.page.saturating_sub(2).max(1)..=request.page.saturating_add(2).min(last);
-        let mut pages: BTreeSet<u32> = near.collect();
-        pages.extend(view.pins.iter().map(|p| p.page));
+        // A picture has no pages; a PDF none past its last, and where that isn't known,
+        // only the one on screen.
+        let mut pages: BTreeSet<u32> = BTreeSet::new();
+        if !picture {
+            match view.summary.total_pages {
+                Some(last) => {
+                    let near = request.page.saturating_sub(2).max(1)
+                        ..=request.page.saturating_add(2).min(last);
+                    pages.extend(near);
+                    pages.extend(view.pins.iter().map(|p| p.page).filter(|p| *p <= last));
+                }
+                None => {
+                    pages.insert(request.page.max(1));
+                }
+            }
+        }
         let listed: Vec<String> = pages.iter().map(u32::to_string).collect();
-        parts.push(format!("Pages you may link: {}", listed.join(", ")));
         let pages_listed = listed.join(", ");
+        if !listed.is_empty() {
+            parts.push(format!("Pages you may link: {pages_listed}"));
+        }
 
         let sections: Vec<&PaperSection> = view.sections.iter().take(MAX_SECTIONS).collect();
         if !sections.is_empty() {
@@ -1148,7 +1179,10 @@ impl Core {
             let lines: Vec<String> = view
                 .pins
                 .iter()
-                .map(|p| format!("{} \u{2014} page {}", p.pin_id, p.page))
+                .map(|p| match picture {
+                    true => p.pin_id.clone(),
+                    false => format!("{} \u{2014} page {}", p.pin_id, p.page),
+                })
                 .collect();
             parts.push(format!("Pins you may link:\n{}", lines.join("\n")));
         }
@@ -1156,7 +1190,9 @@ impl Core {
             let titles: Vec<String> = sections.iter().map(|s| section_words(&s.title)).collect();
             shown.push(format!("Outline: {}", titles.join("; ")));
         }
-        if !view.pins.is_empty() {
+        if !view.pins.is_empty() && picture {
+            shown.push(format!("Parts you marked: {}", view.pins.len()));
+        } else if !view.pins.is_empty() {
             let on: Vec<String> = view
                 .pins
                 .iter()
@@ -1167,7 +1203,9 @@ impl Core {
                 on.join(", ")
             ));
         }
-        shown.push(format!("Pages it may point to: {pages_listed}"));
+        if !pages_listed.is_empty() {
+            shown.push(format!("Pages it may point to: {pages_listed}"));
+        }
 
         let (topics_of, _) = concepts_of(paper, &[message, &words]);
         let mut concepts: Vec<String> = Vec::new();
@@ -1567,6 +1605,12 @@ impl Core {
 
     /// R29.12: the newest messages of a paper's thread, or those before `before`.
     pub fn paper_thread(&self, paper_id: &str, before: Option<&str>) -> Result<ThreadPage> {
+        if self.paper_deleted(paper_id) {
+            return Ok(ThreadPage {
+                messages: Vec::new(),
+                has_more: false,
+            });
+        }
         let paper = self.reading(paper_id)?;
         let mut records = self.paper_records(paper_id)?;
         if let Some(id) = before {

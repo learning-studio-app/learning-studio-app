@@ -1070,28 +1070,30 @@ Nothing about sync ever appears inside a lesson. Compact: all of the above are f
 
 - While a reply streams, an open `$` shows as typed; the formula snaps to typeset when it closes. Height changes are made without moving the text above.
 - Cannot typeset: the source with its delimiters as typed, in the code style, nothing else. No red text, no "error". The full list of where the source shows is R33.1.
-- Single-line labels (list titles, chips, buttons, notifications, search results) show the source without delimiters.
+- Single-line labels (list titles, chips, buttons, notifications, search results) show the source without delimiters. A card's title and column heads are typeset, not labels in this sense.
 - The learner's own messages are typeset by the same rules.
 - Notes and topic pages: typeset when reading; tapping Edit shows the source. The note editor gets no maths keyboard in these slices.
 - Dark and high-contrast themes: maths takes the text colour; no images are involved.
 - Screen readers: one item per formula, label = the spoken form, hint "maths"; read aloud uses the same words. Display formulas are their own stop.
 - Compact: the same, with the sideways scroll doing more work; nothing shrinks below the learner's text size.
 
-**Figures** are cards (§7.8) with a title row, the drawing, and a foot row: **Show the numbers** · **Ask about this**.
+**Figures** are cards (§7.8) with a title row, the drawing, and a foot row: **Show the numbers** on a chart (**Hide the numbers** once open) or **Show as text** on a diagram (**Hide the text**), then **Ask about this**. A grid is already a table, so it has only **Ask about this**. Titles, column heads and slider names are typeset like any other line.
+
+Keyboard order inside a figure: the drawing, then its buttons, then whatever follows.
 
 | Card | Drawn as | Compact | Screen reader |
 |---|---|---|---|
-| Plot | axes with at most 5 ticks each, up to 4 lines told apart by colour **and** dash pattern, labels at line ends where they fit, else a legend below; marks as dots with short labels | full width, 4:3; legend below | `alt`, then "Line chart, 2 lines, x from −3 to 3", then the table from Show the numbers (at most 12 rows per line, evenly spaced) |
-| Diagram | boxes and arrows laid out by the app (flow left to right, or top to bottom when narrow; tree; stacked layers) | top to bottom, scrolls inside the card if taller than 60% of the screen | `alt`, then "5 parts", then "Tokens goes to Embedding…" in edge order |
+| Plot | axes with at most 5 ticks each, up to 4 lines told apart by colour **and** dash pattern, labels at line ends where they fit, else a legend below. A series of given points (40 or fewer) has a dot at every point; a formula line has sparse markers only when there is another line to tell it from. Marks are dots or dashed rules with short names, on a second row where two would collide | full width, 4:3; legend below | `alt`, then "Line chart, 2 lines, x from −3 to 3", then the table from Show the numbers (at most 12 rows per line, evenly spaced) |
+| Diagram | boxes and arrows laid out by the app (flow left to right, or top to bottom when narrow; tree; stacked layers) | top to bottom, scrolls inside the card if taller than 60% of the screen, ending between two layers with a fade on the side that hides more | `alt`, then "5 parts", then "Tokens goes to Embedding…" in edge order |
 | Grid | a table with optional highlighted cells (a border and a tint, never colour alone) | scrolls sideways inside the card past 4 columns | read as a table with row and column headers; highlighted cells say "highlighted" |
 
 Touching or hovering a line shows the value at that point ("x 1.5, tanh 0.91"); with the keyboard, focus the plot and use the arrow keys to step along a line, Tab to change line. Figures never animate on their own. A figure the core rejected simply is not there; the reply's words stand.
 
-**Demos** are a figure with a panel of up to 3 sliders (beside it when the card is at least 560 wide, below otherwise). Each slider: label, value, min and max at the ends; drag, arrow keys (one step), Page Up/Down (ten steps), and a **Reset**. Under the figure, one sentence about the current setting, updated as the slider moves and announced politely (not more than once a second) to screen readers. Reduce Motion: the figure redraws when the slider is released rather than while it moves. "Ask about this" puts a chip "About: softmax demo · temperature 0.5" on the next message.
+**Demos** are a figure with a panel of up to 3 sliders (beside it when the card is at least 560 wide, below otherwise). Each slider: label, value, min and max at the ends; drag, arrow keys (one step), Page Up/Down (ten steps), and a **Reset**. Under the figure, one sentence about the current setting, updated as the slider moves and announced politely (not more than once a second) to screen readers. Reduce Motion: the figure redraws when the slider is released rather than while it moves. "Ask about this" puts a chip "About: Softmax temperature demo · temperature 0.5" above the message box, with **Remove**; the words are the core's, go with the next message only, and stay visible on the sent message.
 
 **Course pages.** The same cards in authored steps look the same but carry no "from the teacher" mark. With no model, authored maths, figures and demos all work; only "Ask about this" is off.
 
-**Words.** "Show the numbers" · "Hide the numbers" · "Copy as LaTeX" · "Reset" · "This figure couldn't be drawn." is **not** used: a bad figure is dropped silently and logged for the developer panel.
+**Words.** "Show the numbers" · "Hide the numbers" · "Show as text" · "Hide the text" · "Ask about this" · "About: …" · "Remove" · "Copy as LaTeX" · "Reset". "This figure couldn't be drawn." is **not** used: a bad figure is dropped silently and logged for the developer panel.
 
 ## 8. Copy
 

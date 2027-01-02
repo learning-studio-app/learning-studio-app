@@ -598,6 +598,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PaperFileState> dco_decode_list_paper_file_state(dynamic raw);
 
   @protected
+  List<PaperMark> dco_decode_list_paper_mark(dynamic raw);
+
+  @protected
   List<PaperNeed> dco_decode_list_paper_need(dynamic raw);
 
   @protected
@@ -946,6 +949,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PaperInput dco_decode_paper_input(dynamic raw);
 
   @protected
+  PaperMark dco_decode_paper_mark(dynamic raw);
+
+  @protected
   PaperNeed dco_decode_paper_need(dynamic raw);
 
   @protected
@@ -1127,6 +1133,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncOutcome dco_decode_sync_outcome(dynamic raw);
+
+  @protected
+  SyncPending dco_decode_sync_pending(dynamic raw);
 
   @protected
   SyncProblem dco_decode_sync_problem(dynamic raw);
@@ -1860,6 +1869,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PaperMark> sse_decode_list_paper_mark(SseDeserializer deserializer);
+
+  @protected
   List<PaperNeed> sse_decode_list_paper_need(SseDeserializer deserializer);
 
   @protected
@@ -2300,6 +2312,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PaperInput sse_decode_paper_input(SseDeserializer deserializer);
 
   @protected
+  PaperMark sse_decode_paper_mark(SseDeserializer deserializer);
+
+  @protected
   PaperNeed sse_decode_paper_need(SseDeserializer deserializer);
 
   @protected
@@ -2481,6 +2496,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncOutcome sse_decode_sync_outcome(SseDeserializer deserializer);
+
+  @protected
+  SyncPending sse_decode_sync_pending(SseDeserializer deserializer);
 
   @protected
   SyncProblem sse_decode_sync_problem(SseDeserializer deserializer);
@@ -3431,6 +3449,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_paper_mark(
+    List<PaperMark> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_paper_need(
     List<PaperNeed> self,
     SseSerializer serializer,
@@ -4001,6 +4025,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_paper_input(PaperInput self, SseSerializer serializer);
 
   @protected
+  void sse_encode_paper_mark(PaperMark self, SseSerializer serializer);
+
+  @protected
   void sse_encode_paper_need(PaperNeed self, SseSerializer serializer);
 
   @protected
@@ -4215,6 +4242,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sync_outcome(SyncOutcome self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_pending(SyncPending self, SseSerializer serializer);
 
   @protected
   void sse_encode_sync_problem(SyncProblem self, SseSerializer serializer);

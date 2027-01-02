@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 use crate::course::{is_lecture_id, PAPERS_DIR};
 use crate::error::{corrupt, io, Result};
@@ -101,6 +102,44 @@ fn sync_dir(dir: &Path) {
 
 /// Publishes a complete file: temp file in the same directory, fsync, rename.
 pub fn atomic_write(path: &Path, data: &[u8], faults: &Faults) -> std::io::Result<()> {
+    replace(path, faults, |file| file.write_all(data))
+}
+
+/// `atomic_write` of a file read a piece at a time. Nothing changes unless what was read has
+/// the checksum `sha256`.
+pub fn atomic_copy(
+    path: &Path,
+    from: &mut dyn Read,
+    sha256: &str,
+    faults: &Faults,
+) -> std::io::Result<()> {
+    replace(path, faults, |file| {
+        let mut hash = Sha256::new();
+        let mut block = vec![0u8; 64 * 1024];
+        loop {
+            match from.read(&mut block) {
+                Ok(0) => break,
+                Ok(n) => {
+                    hash.update(&block[..n]);
+                    file.write_all(&block[..n])?;
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(e) => return Err(e),
+            }
+        }
+        let read: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
+        if read != sha256 {
+            return Err(std::io::Error::other("the file changed while it was read"));
+        }
+        Ok(())
+    })
+}
+
+fn replace(
+    path: &Path,
+    faults: &Faults,
+    write: impl FnOnce(&mut File) -> std::io::Result<()>,
+) -> std::io::Result<()> {
     let dir = path
         .parent()
         .ok_or_else(|| std::io::Error::other("no parent directory"))?;
@@ -111,7 +150,10 @@ pub fn atomic_write(path: &Path, data: &[u8], faults: &Faults) -> std::io::Resul
     let tmp = dir.join(name);
     faults.hit()?;
     let mut file = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
-    file.write_all(data)?;
+    if let Err(e) = write(&mut file) {
+        let _ = fs::remove_file(&tmp);
+        return Err(e);
+    }
     file.sync_all()?;
     drop(file);
     faults.hit()?;

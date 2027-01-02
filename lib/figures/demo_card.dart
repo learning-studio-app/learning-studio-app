@@ -187,7 +187,10 @@ class _Param extends StatelessWidget {
             alignment: WrapAlignment.spaceBetween,
             spacing: 12,
             children: [
-              Text(name, style: small.copyWith(color: context.colors.ink2)),
+              InlineText(
+                param.label,
+                style: small.copyWith(color: context.colors.ink2),
+              ),
               Text(
                 paramWords(param, value),
                 style: weighted(

@@ -11,13 +11,14 @@ use std::io::{ErrorKind as IoKind, Read};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use learning_studio_core::sync::{file_path, MAX_FILE};
+use learning_studio_core::sync::{file_path, synced, Store, MAX_FILE};
+use learning_studio_core::Files;
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
 use crate::api::types::*;
 use crate::app::{lock, Core};
-use crate::error::{corrupt, io, Result};
+use crate::error::{corrupt, err, io, Result};
 use crate::papers::is_paper_id;
 use crate::storage::atomic_write;
 use crate::util::{list, s, set, string};
@@ -214,7 +215,7 @@ impl Core {
     /// Notes what each record names. A checksum no record names any more is to be taken off
     /// the repository, and a record that is gone takes its file on this device with it.
     pub(super) fn note_records(&self) -> Result<()> {
-        let _guard = lock(&self.papers);
+        let mut papers = lock(&self.papers);
         let records = self.file_records_held()?;
         let folder = self.layout.local().join("papers");
         let state = self.files_state();
@@ -234,6 +235,7 @@ impl Core {
             .collect();
         for id in gone {
             drop.extend(seen.remove(&id));
+            papers.deleted.insert(id.clone());
             for ext in EXTENSIONS {
                 if real(&folder) {
                     match fs::remove_file(folder.join(format!("{id}.{ext}"))) {
@@ -390,6 +392,57 @@ impl Core {
             full: !full.is_empty(),
             large_notice: s(&state, "notice") == Some("due"),
         })
+    }
+
+    pub fn sync_pending(&self) -> Result<SyncPending> {
+        let settings = self.sync_settings();
+        if s(&settings, "repository").is_none() {
+            return Ok(SyncPending::default());
+        }
+        let view = self.sync_files()?;
+        let state = self.files_state();
+        let removals = strings(&state, "drop")
+            .iter()
+            .filter(|sha| held(&state, sha))
+            .count() as u32;
+        let count = |wanted: &[FileState]| {
+            let all = view.papers.iter().filter(|p| wanted.contains(&p.state));
+            all.count() as u32
+        };
+        Ok(SyncPending {
+            text: settings["last_success_ms"].is_null() || self.text_pending()?,
+            files: view.to_upload_files + view.to_download_files + removals,
+            question: view.question.is_some(),
+            only_here: count(&[
+                FileState::TooLarge,
+                FileState::NoRoom,
+                FileState::DeviceOnly,
+            ]),
+            not_here: count(&[FileState::NotHere, FileState::Damaged]),
+        })
+    }
+
+    /// Whether the synced files differ from what the repository held when last agreed with.
+    pub(super) fn text_pending(&self) -> Result<bool> {
+        let conversations = self.sync_status()?.include_conversations;
+        let _guard = lock(&self.inner);
+        let files = self.learner_files();
+        let read = |folder: &str| -> learning_studio_core::Result<BTreeMap<String, Vec<u8>>> {
+            let mut found = BTreeMap::new();
+            for path in files.list(folder)? {
+                let inside = path.strip_prefix(folder).and_then(|p| p.strip_prefix('/'));
+                let taken = inside
+                    .filter(|p| synced(p) && (conversations || !p.starts_with("conversations/")));
+                if let Some(inside) = taken {
+                    if let Some(bytes) = files.read_bytes(&path)? {
+                        found.insert(inside.to_string(), bytes);
+                    }
+                }
+            }
+            Ok(found)
+        };
+        let both = read("learner_repo").and_then(|here| Ok(here != read("local/sync/base")?));
+        both.map_err(|e| err(ErrorKind::Io, e.to_string()))
     }
 
     pub fn sync_set_keep_files(&self, keep: bool) -> Result<()> {

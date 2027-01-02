@@ -2,6 +2,7 @@
 //! is a paper's, with `kind`, `sha256`, `bytes`, `pages` and `steps`; a record without them
 //! is a PDF attached to no step. A picture is kept at `local/papers/<id>.<ext>`.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::io::{BufReader, Cursor, ErrorKind as IoKind, Read, Seek};
 use std::path::Path;
@@ -14,6 +15,7 @@ use sha2::{Digest, Sha256};
 use super::*;
 use crate::picture::{self, Picture};
 use crate::teach::all_anchors;
+use crate::util::parse_iso;
 
 const MAX_STEPS: usize = 64;
 
@@ -109,7 +111,7 @@ fn holds_slides<R: Read + Seek>(source: R) -> bool {
     })
 }
 
-fn digest<R: Read>(source: &mut R) -> std::io::Result<String> {
+pub(super) fn digest<R: Read>(source: &mut R) -> std::io::Result<String> {
     let mut hash = Sha256::new();
     let mut block = [0u8; 64 * 1024];
     loop {
@@ -126,6 +128,8 @@ fn digest<R: Read>(source: &mut R) -> std::io::Result<String> {
 /// What was brought, once it is known to be a PDF or may be a picture.
 enum Brought {
     Pdf(Vec<u8>),
+    /// Copied from the file, never held whole.
+    PdfFile(Chosen),
     /// Read from the file as it is decoded, never held whole.
     PictureFile(fs::File, String),
     PictureBytes(Vec<u8>, String),
@@ -153,7 +157,7 @@ fn brought(source: MaterialSource) -> std::result::Result<(Brought, String), Pap
             }
             let size = bytes.len() as u64;
             if bytes.starts_with(b"%PDF-") {
-                if size > MAX_PDF_BYTES {
+                if size > MAX_OWN_PDF_BYTES {
                     return Err(too_large(size));
                 }
                 return Ok((Brought::Pdf(bytes), name));
@@ -189,7 +193,7 @@ fn brought(source: MaterialSource) -> std::result::Result<(Brought, String), Pap
                 .map_err(storage)?;
             file.rewind().map_err(storage)?;
             if head == b"%PDF-" {
-                return Ok((Brought::Pdf(chosen_pdf(&path)?), name));
+                return Ok((Brought::PdfFile(chosen_pdf(&path)?), name));
             }
             if head.starts_with(b"PK") && holds_slides(BufReader::new(&file)) {
                 return Err(failed(PaperProblemKind::Slides));
@@ -241,6 +245,33 @@ fn attach_picture(record: &mut Value, kept: &Picture) {
     set(record, "pages", 1);
 }
 
+/// A mark while it is numbered.
+struct Found {
+    rect: PageRect,
+    /// When the first of what is on it was made.
+    at: i64,
+    ids: Vec<String>,
+    pin_id: Option<String>,
+    note_id: Option<String>,
+}
+
+enum Of<'a> {
+    Pin(&'a String),
+    Note(&'a String),
+}
+
+/// The same region, as near as the screens draw it.
+fn same_place(a: &PageRect, b: &PageRect) -> bool {
+    [
+        a.left - b.left,
+        a.top - b.top,
+        a.width - b.width,
+        a.height - b.height,
+    ]
+    .iter()
+    .all(|d| d.abs() < 0.002)
+}
+
 impl Core {
     pub fn add_material(
         &self,
@@ -276,6 +307,7 @@ impl Core {
         let (what, name) = brought(source)?;
         let digest = match &what {
             Brought::Pdf(bytes) => sha256_hex(bytes),
+            Brought::PdfFile(chosen) => chosen.sha256.clone(),
             Brought::PictureFile(_, digest) | Brought::PictureBytes(_, digest) => digest.clone(),
         };
         if let Some(id) = self.kept_already(&digest).map_err(storage)? {
@@ -286,9 +318,9 @@ impl Core {
             .map_or(name.as_str(), |(s, _)| s)
             .trim();
         let given = title.and_then(sensible_title);
-        let is_pdf = matches!(what, Brought::Pdf(_));
+        let is_pdf = matches!(what, Brought::Pdf(_) | Brought::PdfFile(_));
         let kept = match what {
-            Brought::Pdf(bytes) => Err(bytes),
+            pdf @ (Brought::Pdf(_) | Brought::PdfFile(_)) => Err(pdf),
             Brought::PictureFile(file, _) => {
                 Ok(picture::keep(BufReader::new(file), turns, crop).map_err(failed)?)
             }
@@ -319,10 +351,11 @@ impl Core {
             record
         });
         match kept {
-            Err(bytes) => {
-                self.write_file(&id, "pdf", &bytes)?;
-                attach(&mut record, &bytes);
+            Err(Brought::Pdf(bytes)) => self.keep_pdf(&id, &mut record, Pdf::Held(&bytes))?,
+            Err(Brought::PdfFile(chosen)) => {
+                self.keep_pdf(&id, &mut record, Pdf::Chosen(&chosen))?
             }
+            Err(_) => return Err(failed(PaperProblemKind::Storage)),
             Ok(kept) => {
                 self.write_file(&id, kept.ext, &kept.bytes)?;
                 attach_picture(&mut record, &kept);
@@ -504,6 +537,111 @@ impl Core {
         Ok(u32::try_from(pins.len() + more).unwrap_or(u32::MAX))
     }
 
+    /// R32.3: a picture's marks, by number. A mark is a region with a pin, a note or both.
+    /// Its number is given in the order marks were made and stays with it: turning changes
+    /// none, and a removed mark's is not used again. The record keeps them by pin and note.
+    pub fn paper_marks(&self, paper_id: &str) -> Result<Vec<PaperMark>> {
+        if kind_of(&self.paper_record(paper_id)?) != MaterialKind::Image {
+            return Ok(Vec::new());
+        }
+        let notes = self.paper_note_times(paper_id)?;
+        let _guard = lock(&self.papers);
+        let mut record = self.record(paper_id)?;
+        let (changed, out) = {
+            let mut pins: Vec<PaperPin> =
+                list(&record, "pins").iter().filter_map(pin_view).collect();
+            pins.sort_by(|a, b| {
+                (parse_iso(&a.created_at), &a.pin_id).cmp(&(parse_iso(&b.created_at), &b.pin_id))
+            });
+            let mut notes: Vec<_> = notes.clone();
+            notes.sort_by(|a, b| {
+                (parse_iso(&a.1), &a.0.note_id).cmp(&(parse_iso(&b.1), &b.0.note_id))
+            });
+            let made = pins
+                .iter()
+                .filter_map(|p| {
+                    Some((*p.rects.first()?, p.created_at.as_str(), Of::Pin(&p.pin_id)))
+                })
+                .chain(
+                    notes
+                        .iter()
+                        .filter_map(|(n, at)| Some((n.area?, at.as_str(), Of::Note(&n.note_id)))),
+                );
+            let mut marks: Vec<Found> = Vec::new();
+            for (rect, at, of) in made {
+                let at = parse_iso(at).unwrap_or_default();
+                let i = match marks.iter().position(|m| same_place(&m.rect, &rect)) {
+                    Some(i) => i,
+                    None => {
+                        marks.push(Found {
+                            rect,
+                            at,
+                            ids: Vec::new(),
+                            pin_id: None,
+                            note_id: None,
+                        });
+                        marks.len() - 1
+                    }
+                };
+                let mark = &mut marks[i];
+                mark.at = mark.at.min(at);
+                match of {
+                    Of::Pin(id) => {
+                        mark.ids.push(id.clone());
+                        mark.pin_id.get_or_insert_with(|| id.clone());
+                    }
+                    Of::Note(id) => {
+                        mark.ids.push(id.clone());
+                        mark.note_id.get_or_insert_with(|| id.clone());
+                    }
+                }
+            }
+            marks.sort_by(|a, b| (a.at, &a.ids).cmp(&(b.at, &b.ids)));
+
+            let kept = record["mark_numbers"]
+                .as_object()
+                .cloned()
+                .unwrap_or_default();
+            let mut numbers = kept.clone();
+            let number = |v: &Value| v.as_u64().and_then(|n| u32::try_from(n).ok());
+            let mut next = kept.values().filter_map(number).max().unwrap_or(0);
+            let mut taken = BTreeSet::new();
+            let mut out = Vec::new();
+            for mark in marks {
+                let had = mark
+                    .ids
+                    .iter()
+                    .filter_map(|id| kept.get(id))
+                    .filter_map(number);
+                // Two devices may each have given the same number while apart.
+                let n = had.filter(|n| !taken.contains(n)).min().unwrap_or_else(|| {
+                    next = next.saturating_add(1);
+                    next
+                });
+                taken.insert(n);
+                for id in &mark.ids {
+                    numbers.insert(id.clone(), n.into());
+                }
+                out.push(PaperMark {
+                    number: n,
+                    rect: mark.rect,
+                    pin_id: mark.pin_id,
+                    note_id: mark.note_id,
+                });
+            }
+            out.sort_by_key(|m| m.number);
+            let changed = numbers != kept;
+            if changed {
+                set(&mut record, "mark_numbers", Value::Object(numbers));
+            }
+            (changed, out)
+        };
+        if changed {
+            self.store_record(&record)?;
+        }
+        Ok(out)
+    }
+
     fn known_step(&self, step: &MaterialStep) -> Result<()> {
         let installed = self.installed(&step.series_id)?;
         installed
@@ -536,6 +674,9 @@ impl Core {
     }
 
     pub fn unlink_material(&self, paper_id: &str, step: &MaterialStep) -> Result<()> {
+        if self.paper_deleted(paper_id) {
+            return Ok(());
+        }
         let value = step_value(step);
         self.change(paper_id, |record| {
             let had = list(record, "steps").len();
@@ -628,6 +769,9 @@ impl Core {
     }
 
     pub fn rename_paper(&self, paper_id: &str, title: &str) -> Result<()> {
+        if self.paper_deleted(paper_id) {
+            return Ok(());
+        }
         let title = one_line(title, 400);
         if title.is_empty() {
             return Err(invalid("a title can't be empty"));
@@ -641,6 +785,9 @@ impl Core {
     }
 
     pub fn offer_paper_title(&self, paper_id: &str, title: &str) -> Result<bool> {
+        if self.paper_deleted(paper_id) {
+            return Ok(false);
+        }
         let Some(title) = sensible_title(title) else {
             return Ok(false);
         };

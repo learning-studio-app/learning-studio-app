@@ -6,10 +6,13 @@ String formatValue(double v) {
   if (v == 0 || !v.isFinite) return '0';
   final size = v.abs();
   String text;
-  if (size >= 1e6 || size < 1e-3) {
+  if (size >= 1e6 || size < 1e-4) {
     text = v.toStringAsExponential(1).replaceAll('.0e', 'e');
   } else if (size >= 1e4) {
     text = '${_trim((v / 1000).toStringAsFixed(1))}k';
+  } else if (size < .1) {
+    // A learning rate reads 0.00025, not 2.5e−4.
+    text = _trim(v.toStringAsPrecision(3));
   } else {
     text = _trim(
       v.toStringAsFixed(
@@ -17,9 +20,7 @@ String formatValue(double v) {
             ? 0
             : size >= 10
             ? 1
-            : size >= .1
-            ? 2
-            : 4,
+            : 2,
       ),
     );
   }

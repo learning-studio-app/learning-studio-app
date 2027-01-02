@@ -608,6 +608,11 @@ impl Studio {
             area,
         )
     }
+    /// A picture's marks by number; empty for a PDF. Ask again after a pin or note is made
+    /// or removed.
+    pub fn paper_marks(&self, paper_id: String) -> Result<Vec<PaperMark>> {
+        self.core.paper_marks(&paper_id)
+    }
     pub fn paper_notes(&self, paper_id: String) -> Result<Vec<NoteView>> {
         self.core.paper_notes(&paper_id)
     }
@@ -999,6 +1004,11 @@ impl Studio {
 
     pub fn sync_files(&self) -> Result<SyncFiles> {
         self.core.sync_files()
+    }
+
+    /// For the status line. Reads this device alone; all false and 0 when nothing is set up.
+    pub fn sync_pending(&self) -> Result<SyncPending> {
+        self.core.sync_pending()
     }
 
     /// While `sync_files_now` moves files; none otherwise.

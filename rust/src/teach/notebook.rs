@@ -38,6 +38,8 @@ pub(crate) struct Stored {
     pub series: String,
     /// The topics its anchor names.
     pub topic_ids: Vec<String>,
+    /// When it was written, as its header says.
+    pub created: String,
     pinned: bool,
 }
 
@@ -349,6 +351,7 @@ impl Core {
             let (title, body_md) = read_parts(&note.page);
             let updated = note.page.label("updated");
             out.push(Stored {
+                created: note.page.label("created").unwrap_or_default(),
                 view: NoteView {
                     note_id: shown_id(&note.id),
                     place_lost: lecture_id.is_some() && segment_id.is_none(),
@@ -523,6 +526,13 @@ impl Core {
             self.copy_notes(&series)?;
         }
         self.notebook("standalone")
+    }
+
+    /// When each of a paper's notes was written.
+    pub(crate) fn paper_note_times(&self, paper_id: &str) -> Result<Vec<(NoteView, String)>> {
+        let found = self.paper_note_book()?.into_iter();
+        let here = found.filter(|n| n.view.paper_id.as_deref() == Some(paper_id));
+        Ok(here.map(|n| (n.view, n.created)).collect())
     }
 
     /// A paper's notes, by page, and then pinned and newest first.

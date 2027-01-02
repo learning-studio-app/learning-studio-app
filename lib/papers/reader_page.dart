@@ -197,12 +197,15 @@ class _ReaderPageState extends State<ReaderPage> {
     builder: (context, _) {
       final layout = context.layout;
       final hidden = layout.compact && !layout.short && paper.chromeHidden;
+      // One bar above a picture on a phone, not three.
+      final folded = toolsInTopBar(paper, layout);
       return ColoredBox(
         color: context.colors.paper,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (paper.from case final step?) _ForStep(step: step, paper: paper),
+            if (paper.from case final step? when !folded)
+              _ForStep(step: step, paper: paper),
             if (!hidden) _TopBar(paper: paper),
             if (paper.findOpen) _FindBar(paper: paper),
             // Here, and staying here: the learner is told why.
@@ -331,7 +334,7 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 }
 
-/// A file too large for the repository, or one it has no room for.
+/// A file that is here and nowhere else, with why.
 class _StaysHere extends StatelessWidget {
   const _StaysHere({required this.paper});
   final PaperController paper;
@@ -341,7 +344,8 @@ class _StaysHere extends StatelessWidget {
     listenable: paper.app,
     builder: (context, _) {
       final state = paper.app.sync.stateOf(paper.paperId);
-      return state == FileState.tooLarge || state == FileState.noRoom
+      const here = [FileState.tooLarge, FileState.noRoom, FileState.deviceOnly];
+      return here.contains(state)
           ? FileLine(paperId: paper.paperId)
           : const SizedBox.shrink();
     },
@@ -635,6 +639,7 @@ class _TopBar extends StatelessWidget {
     final compact = layout.compact;
     final readable = paper.readable;
     final view = paper.view;
+    final folded = toolsInTopBar(paper, layout);
     return Container(
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: context.colors.rule)),
@@ -644,8 +649,10 @@ class _TopBar extends StatelessWidget {
       child: Row(
         children: [
           AppIconButton(
-            Icons.chevron_left,
-            label: 'Back',
+            folded && paper.from != null
+                ? Icons.arrow_back
+                : Icons.chevron_left,
+            label: folded && paper.from != null ? 'Back to the lesson' : 'Back',
             onPressed: paper.app.back,
           ),
           if (!compact)
@@ -655,22 +662,30 @@ class _TopBar extends StatelessWidget {
               shortcut: 'O',
               onPressed: () => showContents(context, paper),
             ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  plainLabel(context, view.summary.title),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textScaler: MediaQuery.textScalerOf(context)
-                      .clamp(maxScaleFactor: 1.5),
-                  style: weighted(context.text.body, FontWeight.w600),
+          if (folded)
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.spaceEvenly,
+                children: pictureTools(context, paper, icons: false),
+              ),
+            )
+          else
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    plainLabel(context, view.summary.title),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textScaler: MediaQuery.textScalerOf(context)
+                        .clamp(maxScaleFactor: 1.5),
+                    style: weighted(context.text.body, FontWeight.w600),
+                  ),
                 ),
               ),
             ),
-          ),
           if (readable) ...[
             if (layout.short) ...[
               _Turn(paper: paper, step: -1),

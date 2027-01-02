@@ -1505,3 +1505,40 @@ fn a_paper_on_attention_may_show_its_demo() {
         if figure.demo_id.as_deref() == Some("attention_weights"))
     );
 }
+
+#[test]
+fn only_pages_that_are_there_are_offered() {
+    let offered = |record_pages: Value, page: u32| {
+        let (env, core, _model) = setup();
+        let path = env.path(&record_path());
+        let mut record: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        record["reading_progress"]["total_pages"] = record_pages;
+        std::fs::write(&path, record.to_string()).unwrap();
+        let request = PaperTurnRequest {
+            page,
+            ..general("why?")
+        };
+        let sent = core.paper_turn_text(&request).unwrap();
+        let line = sent.lines().find(|l| l.starts_with("Pages you may link"));
+        line.map(str::to_string)
+    };
+    // The pin is on page 6.
+    assert_eq!(
+        offered(json!(15), 6).unwrap(),
+        "Pages you may link: 4, 5, 6, 7, 8"
+    );
+    assert_eq!(offered(json!(3), 2).unwrap(), "Pages you may link: 1, 2, 3");
+    assert_eq!(offered(Value::Null, 2).unwrap(), "Pages you may link: 2");
+
+    // A picture has none.
+    let (env, core, _model) = setup();
+    let path = env.path(&record_path());
+    let mut record: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    record["kind"] = json!("image");
+    std::fs::write(&path, record.to_string()).unwrap();
+    let sent = core.paper_turn_text(&general("why?")).unwrap();
+    assert!(!sent.contains("Pages you may link"), "{sent}");
+    // A pin is named by itself: a picture has no pages to put it on.
+    assert!(sent.contains(&format!("Pins you may link:\n{PIN}")));
+    assert!(!sent.contains(&format!("{PIN} \u{2014} page")));
+}

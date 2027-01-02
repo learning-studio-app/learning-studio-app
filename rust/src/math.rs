@@ -2,7 +2,7 @@
 //! app draws what this finds, and the id filter leaves it alone.
 
 use crate::api::types::{MathSpan, MathText};
-use crate::math_speech::math_to_speech;
+use crate::math_speech::{math_to_label, math_to_speech};
 
 /// The longest formula typeset, in characters, and its deepest braces.
 const MAX_CHARS: usize = 2_000;
@@ -423,14 +423,17 @@ pub fn parse(text: &str) -> MathText {
     }
 }
 
-/// `text` for a single-line label: each formula's source without its delimiters.
+/// `text` for a single-line label: each formula on one line in Unicode, or in words where a
+/// line can't show it. One that isn't typeset keeps its source.
 pub fn plain(text: &str) -> String {
     let found = find(text);
     rewritten(text, &found, |_, f| {
-        text[f.body.0..f.body.1]
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ")
+        let body = &text[f.body.0..f.body.1];
+        let source = || body.split_whitespace().collect::<Vec<_>>().join(" ");
+        if !allowed(body) {
+            return source();
+        }
+        math_to_label(&normalised(body)).unwrap_or_else(|| span(text, f).spoken)
     })
 }
 
@@ -562,7 +565,7 @@ mod tests {
 
     #[test]
     fn labels_and_speech_drop_the_delimiters() {
-        assert_eq!(plain("The $x^2$ term, \\$5"), "The x^2 term, $5");
+        assert_eq!(plain("The $x^2$ term, \\$5"), "The x² term, $5");
         assert_eq!(
             speakable("So $x^2$.\n$$\\frac{a}{b}$$"),
             "So x squared.\n\na over b\n"

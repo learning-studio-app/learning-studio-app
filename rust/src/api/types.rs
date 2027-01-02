@@ -791,6 +791,15 @@ pub struct PageRect {
     pub height: f64,
 }
 
+/// A numbered mark on a picture (R32.3): show `number` wherever the mark is named.
+#[derive(Debug, Clone)]
+pub struct PaperMark {
+    pub number: u32,
+    pub rect: PageRect,
+    pub pin_id: Option<String>,
+    pub note_id: Option<String>,
+}
+
 #[derive(Debug, Clone)]
 pub struct PaperPin {
     pub pin_id: String,
@@ -2270,6 +2279,22 @@ pub struct FilesProgress {
     pub files: u32,
     pub done_bytes: i64,
     pub total_bytes: i64,
+}
+
+/// What is left before this device and the repository agree. "In step" is true only when
+/// `text` is false, `files` is 0 and `question` is false.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SyncPending {
+    /// Notes, progress or a removal the repository does not have yet.
+    pub text: bool,
+    /// Files to send, fetch or take off the repository.
+    pub files: u32,
+    /// The once-only sheet has not been answered.
+    pub question: bool,
+    /// Papers whose file is on this device alone: too large, no room, or not kept in step.
+    pub only_here: u32,
+    /// Papers whose file is on neither side: "Add it again".
+    pub not_here: u32,
 }
 
 /// What Settings → Sync and the reader show about files. Read from this device alone.

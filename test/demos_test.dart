@@ -229,6 +229,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the schedule moves its mark and keeps its axis', (tester) async {
+    await _show(tester, (_) => scheduleDemo());
+    final chart = tester.getRect(find.byType(PlotView));
+    await _focusSlider(tester, 'at step');
+    await _key(tester, LogicalKeyboardKey.home);
+    expect(find.textContaining('At step 0 '), findsOneWidget);
+    expect(find.textContaining('warming up'), findsOneWidget);
+    await _focusSlider(tester, 'peak');
+    await _key(tester, LogicalKeyboardKey.end);
+    expect(tester.getRect(find.byType(PlotView)).height, chart.height);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('sliders stand beside a wide figure, else below it', (
     tester,
   ) async {
@@ -249,6 +263,7 @@ void main() {
       softmaxDemo,
       (DemoStudio _) => attentionDemo(),
       (DemoStudio _) => descentDemo(),
+      (DemoStudio _) => scheduleDemo(),
     ]) {
       await _show(tester, demo, scale: 2, reduceMotion: true, onAsk: (_) {});
       expect(tester.takeException(), isNull);

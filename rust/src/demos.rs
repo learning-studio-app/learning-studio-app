@@ -365,7 +365,7 @@ pub(crate) fn read(card: &Value) -> Option<(Value, Card)> {
         source,
         demo_id: demo.demo_id,
         title: demo.title,
-        alt: demo.alt,
+        alt: math::plain(&demo.alt),
         params: demo.params,
         setting,
     };
@@ -512,7 +512,7 @@ fn grid_figure(
                 col: c.col + 1,
             })
             .collect(),
-        alt: alt.to_string(),
+        alt: math::plain(alt),
         summary: format!("Table, {} rows, {} columns", names.len(), columns.len() + 1),
         columns: heads,
         about: math::plain(title),

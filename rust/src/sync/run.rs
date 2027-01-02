@@ -415,7 +415,7 @@ impl Core {
     }
 
     /// One sync, after the private check. The caller holds the running lock.
-    fn run_sync(&self, repository: &str, token: &str) -> Result<SyncResult> {
+    pub(super) fn run_sync(&self, repository: &str, token: &str) -> Result<SyncResult> {
         let remote = match self.open_remote(repository, token) {
             Ok(remote) => remote,
             Err(e) => return self.failure(repository, e),

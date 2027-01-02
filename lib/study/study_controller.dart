@@ -1185,6 +1185,20 @@ class StudyController extends ChangeNotifier implements TeacherHost {
   /// The question is saved with its on-device check at once; the model's
   /// answer waits its turn if the teacher is speaking (R23.7).
   Future<bool> _deliver(Outgoing message) async {
+    saving.add(message.text);
+    try {
+      return await _save(message);
+    } finally {
+      saving.remove(message.text);
+      notify();
+    }
+  }
+
+  /// Questions being saved: their answer is asked for next, so none of them is
+  /// offered **Try again** yet.
+  final saving = <String>[];
+
+  Future<bool> _save(Outgoing message) async {
     AskResult? result;
     final ok = await act(
       () async => result = await studio.ask(

@@ -667,6 +667,18 @@ class FakeStudio implements Studio {
   @override
   FilesProgress? syncFilesProgress() => filesProgress;
 
+  /// What `syncPending` answers.
+  SyncPending syncPendingState = const SyncPending(
+    text: false,
+    files: 0,
+    question: false,
+    onlyHere: 0,
+    notHere: 0,
+  );
+
+  @override
+  Future<SyncPending> syncPending() async => syncPendingState;
+
   @override
   Future<void> syncSetKeepFiles({required bool keep}) async {
     calls.add('syncSetKeepFiles $keep');
@@ -2901,6 +2913,39 @@ class FakeStudio implements Studio {
       ..removeWhere((n) => n.noteId == note.noteId)
       ..add(note);
     return note;
+  }
+
+  /// Numbers as the marks were made, kept by pin and note id as the core does.
+  final Map<String, int> markNumbers = {};
+
+  @override
+  Future<List<PaperMark>> paperMarks({required String paperId}) async {
+    final view = paperRecords[paperId];
+    if (view == null || view.summary.kind != MaterialKind.image) return [];
+    final marks = <PaperMark>[];
+    void add(PageRect rect, {String? pin, String? note}) {
+      final i = marks.indexWhere((m) => m.rect == rect);
+      final old = i < 0 ? null : marks[i];
+      final id = pin ?? note!;
+      final number = markNumbers[id] ??=
+          old?.number ??
+          markNumbers.values.fold(0, (a, b) => a > b ? a : b) + 1;
+      final mark = PaperMark(
+        number: number,
+        rect: rect,
+        pinId: old?.pinId ?? pin,
+        noteId: old?.noteId ?? note,
+      );
+      i < 0 ? marks.add(mark) : marks[i] = mark;
+    }
+
+    for (final pin in view.pins.reversed) {
+      if (pin.rects.isNotEmpty) add(pin.rects.first, pin: pin.pinId);
+    }
+    for (final note in noteList.where((n) => n.paperId == paperId)) {
+      if (note.area case final area?) add(area, note: note.noteId);
+    }
+    return marks..sort((a, b) => a.number.compareTo(b.number));
   }
 
   @override

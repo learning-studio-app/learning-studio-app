@@ -1,9 +1,9 @@
 //! The paper reader's records (R29), in the plugin's shape (`paper_reader.mjs`). A record is
 //! read as JSON and only the fields a call owns are changed, so everything else is kept.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::io::{ErrorKind as IoKind, Read};
+use std::io::{ErrorKind as IoKind, Read, Seek};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -16,7 +16,7 @@ use crate::conversations::{self, Under};
 use crate::error::{corrupt, err, invalid, io, Result};
 use crate::paper_source::{self as source, problem, Arxiv, MAX_PDF_BYTES};
 use crate::sources::paper_hosts;
-use crate::storage::atomic_write;
+use crate::storage::{atomic_copy, atomic_write};
 use crate::util::{
     at, f, iso, list, obj, random_bytes, s, set, sha, sha256_hex, string, strs, time36,
 };
@@ -36,6 +36,9 @@ const MAX_PAGE: u32 = 100_000;
 pub(crate) struct PaperState {
     /// Cancel flags of the adds now running.
     adds: HashMap<String, Arc<AtomicBool>>,
+    /// Papers removed while the app ran, here or by sync. A screen that still has one open
+    /// may read and write: that answers nothing and does nothing.
+    pub(crate) deleted: HashSet<String>,
 }
 
 /// `^[a-z0-9][a-z0-9._-]{1,79}$`, without `..`.
@@ -159,35 +162,82 @@ fn plain_file(path: &Path) -> Result<Option<u64>> {
     }
 }
 
-/// A local file the learner chose, held to the download's limits.
-fn chosen_pdf(path: &str) -> std::result::Result<Vec<u8>, PaperProblem> {
+/// The largest PDF the learner can bring. A file is copied a piece at a time, so this is far
+/// above what is downloaded (held in memory while it arrives) and what syncs: one over
+/// `sync::MAX_FILE` stays on the device.
+pub const MAX_OWN_PDF_BYTES: u64 = 100 * 1024 * 1024;
+
+/// A PDF the learner chose: looked at, not held.
+struct Chosen {
+    path: PathBuf,
+    bytes: u64,
+    sha256: String,
+}
+
+/// A PDF to be kept.
+enum Pdf<'a> {
+    Held(&'a [u8]),
+    Chosen(&'a Chosen),
+}
+
+impl Chosen {
+    fn held_too_large(n: u64) -> PaperProblem {
+        PaperProblem {
+            bytes: Some(u32::try_from(n).unwrap_or(u32::MAX)),
+            ..problem(PaperProblemKind::TooLarge)
+        }
+    }
+}
+
+fn chosen_pdf(path: &str) -> std::result::Result<Chosen, PaperProblem> {
     let storage = |_| problem(PaperProblemKind::Storage);
     if material::is_slides(path) {
         return Err(problem(PaperProblemKind::Slides));
     }
-    let file = fs::File::open(path).map_err(storage)?;
-    let meta = file.metadata().map_err(storage)?;
-    let too_large = |n: u64| PaperProblem {
-        bytes: Some(u32::try_from(n).unwrap_or(u32::MAX)),
-        ..problem(PaperProblemKind::TooLarge)
-    };
-    if !meta.is_file() {
+    // Looked at first, so that a pipe is never opened.
+    if !fs::metadata(path).map_err(storage)?.is_file() {
         return Err(problem(PaperProblemKind::Storage));
     }
-    if meta.len() > MAX_PDF_BYTES {
-        return Err(too_large(meta.len()));
+    let mut file = fs::File::open(path).map_err(storage)?;
+    let size = file.metadata().map_err(storage)?.len();
+    if size > MAX_OWN_PDF_BYTES {
+        return Err(Chosen::held_too_large(size));
     }
-    let mut bytes = Vec::new();
-    file.take(MAX_PDF_BYTES + 1)
-        .read_to_end(&mut bytes)
+    let mut head = Vec::new();
+    (&mut file)
+        .take(5)
+        .read_to_end(&mut head)
         .map_err(storage)?;
-    if bytes.len() as u64 > MAX_PDF_BYTES {
-        return Err(too_large(bytes.len() as u64));
-    }
-    if !bytes.starts_with(b"%PDF-") {
+    if head != b"%PDF-" {
         return Err(problem(PaperProblemKind::NotPdf));
     }
-    Ok(bytes)
+    file.rewind().map_err(storage)?;
+    let mut counted = Counted {
+        from: file.take(MAX_OWN_PDF_BYTES + 1),
+        bytes: 0,
+    };
+    let sha256 = material::digest(&mut counted).map_err(storage)?;
+    if counted.bytes > MAX_OWN_PDF_BYTES {
+        return Err(Chosen::held_too_large(counted.bytes));
+    }
+    Ok(Chosen {
+        path: PathBuf::from(path),
+        bytes: counted.bytes,
+        sha256,
+    })
+}
+
+struct Counted<R> {
+    from: R,
+    bytes: u64,
+}
+
+impl<R: Read> Read for Counted<R> {
+    fn read(&mut self, block: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.from.read(block)?;
+        self.bytes += n as u64;
+        Ok(n)
+    }
 }
 
 fn write_problem(e: std::io::Error) -> PaperProblem {
@@ -495,7 +545,7 @@ impl Core {
         let path = self.file_path(id, material::ext_of(record), false).ok()??;
         plain_file(&path)
             .ok()?
-            .filter(|n| (5..=MAX_PDF_BYTES).contains(n))
+            .filter(|n| (5..=MAX_OWN_PDF_BYTES).contains(n))
     }
 
     fn summary_of(&self, record: &Value) -> PaperSummary {
@@ -541,6 +591,11 @@ impl Core {
 
     fn write_record(&self, record: &mut Value) -> Result<()> {
         set(record, "updated_at", iso(self.now_ms()));
+        self.store_record(record)
+    }
+
+    /// `write_record` for what the app notes down by itself: the paper was not changed.
+    fn store_record(&self, record: &Value) -> Result<()> {
         let id = string(record, "paper_id");
         // The plugin's own layout: two spaces and a final newline.
         let mut text =
@@ -563,6 +618,20 @@ impl Core {
             self.write_record(&mut record)?;
         }
         Ok(out)
+    }
+
+    /// Removed while the app ran, and not added again since.
+    pub(crate) fn paper_deleted(&self, id: &str) -> bool {
+        let papers = lock(&self.papers);
+        papers.deleted.contains(id) && matches!(self.read_record(id), Ok(None))
+    }
+
+    /// A write that came after the paper was removed does nothing.
+    fn late<T: Default>(&self, id: &str, done: Result<T>) -> Result<T> {
+        match done {
+            Err(e) if e.kind == ErrorKind::NotFound && self.paper_deleted(id) => Ok(T::default()),
+            done => done,
+        }
     }
 
     pub fn papers(&self) -> Result<Vec<PaperSummary>> {
@@ -720,6 +789,9 @@ impl Core {
         if !valid(page) || !valid(total) {
             return Err(invalid("page out of range"));
         }
+        if self.paper_deleted(id) {
+            return Ok(());
+        }
         self.change(id, |record| {
             let progress = at(record, "reading_progress");
             let moved = page_of(progress, "current_page") != Some(page)
@@ -750,7 +822,7 @@ impl Core {
     }
 
     pub fn set_paper_status(&self, id: &str, status: ReadingStatus) -> Result<()> {
-        self.change(id, |record| {
+        let done = self.change(id, |record| {
             let changed = status_of(record) != status;
             set(
                 at(record, "reading_progress"),
@@ -758,10 +830,14 @@ impl Core {
                 status_name(status),
             );
             Ok((changed, ()))
-        })
+        });
+        self.late(id, done)
     }
 
     pub fn save_paper_outline(&self, id: &str, entries: &[OutlineEntry]) -> Result<()> {
+        if self.paper_deleted(id) {
+            return Ok(());
+        }
         self.change(id, |record| {
             if !list(record, "sections").is_empty() {
                 return Ok((false, ()));
@@ -876,6 +952,9 @@ impl Core {
     }
 
     pub fn remove_pin(&self, id: &str, pin_id: &str) -> Result<()> {
+        if self.paper_deleted(id) {
+            return Ok(());
+        }
         self.remove_pin_anchor(id, pin_id)?;
         self.change(id, |record| {
             let had = list(record, "pins").len();
@@ -887,6 +966,9 @@ impl Core {
     }
 
     pub fn remove_paper_pdf(&self, id: &str) -> Result<()> {
+        if self.paper_deleted(id) {
+            return Ok(());
+        }
         self.change(id, |record| {
             self.remove_files(id)?;
             set(record, "sha256", Value::Null);
@@ -899,10 +981,11 @@ impl Core {
     }
 
     pub fn delete_paper(&self, id: &str) -> Result<()> {
-        let _guard = lock(&self.papers);
+        let mut papers = lock(&self.papers);
         if !is_paper_id(id) {
             return Err(invalid("invalid paper id"));
         }
+        papers.deleted.insert(id.to_string());
         self.remove_files(id)?;
         // `remove_dir_all` does not follow links inside.
         if let Some(dir) = real_dir(&self.layout.root, &["learner_repo", "papers", id], false)? {
@@ -964,16 +1047,16 @@ impl Core {
                     self.add_picture_again(&paper_id, &path)?;
                     return Ok(saved(paper_id, false, None));
                 }
-                let bytes = chosen_pdf(&path)?;
+                let chosen = chosen_pdf(&path)?;
                 // The learner's own file has no address to say which it was but this.
                 let own = ["pdf_url", "arxiv_id", "source_url"]
                     .iter()
                     .all(|k| s(&record, k).is_none_or(str::is_empty));
-                let other = material::digest_of(&record).is_some_and(|d| d != sha256_hex(&bytes));
+                let other = material::digest_of(&record).is_some_and(|d| d != chosen.sha256);
                 if own && other {
                     return Err(problem(PaperProblemKind::DifferentFile));
                 }
-                self.save_pdf(&paper_id, &bytes, None)?;
+                self.save_pdf(&paper_id, Pdf::Chosen(&chosen), None)?;
                 Ok(saved(paper_id, false, None))
             }
             PaperInput::Download { paper_id } => {
@@ -983,7 +1066,7 @@ impl Core {
                     .or_else(|| source::arxiv(s(&record, "arxiv_id")?).map(|a| a.pdf_url))
                     .ok_or_else(|| problem(PaperProblemKind::NotAnAddress))?;
                 let bytes = self.download(&url, cancelled, on)?;
-                self.save_pdf(&paper_id, &bytes, Some(&url))?;
+                self.save_pdf(&paper_id, Pdf::Held(&bytes), Some(&url))?;
                 Ok(saved(paper_id, false, None))
             }
         }
@@ -1115,13 +1198,12 @@ impl Core {
     fn save_pdf(
         &self,
         id: &str,
-        bytes: &[u8],
+        pdf: Pdf,
         from: Option<&str>,
     ) -> std::result::Result<(), PaperProblem> {
         let _guard = lock(&self.papers);
         let mut record = self.record(id).map_err(storage)?;
-        self.write_file(id, "pdf", bytes)?;
-        attach(&mut record, bytes);
+        self.keep_pdf(id, &mut record, pdf)?;
         if let Some(url) = from {
             if s(&record, "pdf_url").is_none() {
                 set(&mut record, "pdf_url", url);
@@ -1146,9 +1228,39 @@ impl Core {
         Ok(())
     }
 
+    /// Writes the PDF's file and says so in `record`, which the caller writes.
+    fn keep_pdf(
+        &self,
+        id: &str,
+        record: &mut Value,
+        pdf: Pdf,
+    ) -> std::result::Result<(), PaperProblem> {
+        match pdf {
+            Pdf::Held(bytes) => {
+                self.write_file(id, "pdf", bytes)?;
+                attach(record, bytes.len() as u64, &sha256_hex(bytes));
+            }
+            Pdf::Chosen(chosen) => {
+                let path = self
+                    .file_path(id, "pdf", true)
+                    .map_err(storage)?
+                    .ok_or_else(|| problem(PaperProblemKind::Storage))?;
+                plain_file(&path).map_err(storage)?;
+                let from = fs::File::open(&chosen.path).map_err(write_problem)?;
+                // One byte more, so that a file that grew does not match.
+                let mut from = from.take(chosen.bytes + 1);
+                atomic_copy(&path, &mut from, &chosen.sha256, &self.faults)
+                    .map_err(write_problem)?;
+                private(&path, 0o600);
+                attach(record, chosen.bytes, &chosen.sha256);
+            }
+        }
+        Ok(())
+    }
+
     fn add_file(&self, path: &str) -> std::result::Result<PaperAddEvent, PaperProblem> {
-        let bytes = chosen_pdf(path)?;
-        let digest = sha256_hex(&bytes);
+        let chosen = chosen_pdf(path)?;
+        let digest = chosen.sha256.clone();
         let name = Path::new(path)
             .file_name()
             .and_then(|n| n.to_str())
@@ -1178,8 +1290,7 @@ impl Core {
             set(&mut record, "title_from", "file");
             record
         });
-        self.write_file(&id, "pdf", &bytes)?;
-        attach(&mut record, &bytes);
+        self.keep_pdf(&id, &mut record, Pdf::Chosen(&chosen))?;
         self.write_record(&mut record).map_err(storage)?;
         Ok(saved(id, false, None))
     }
@@ -1310,8 +1421,7 @@ impl Core {
             merge_course(&mut record, used);
         }
         if let Some(bytes) = &pdf {
-            self.write_file(&id, "pdf", bytes)?;
-            attach(&mut record, bytes);
+            self.keep_pdf(&id, &mut record, Pdf::Held(bytes))?;
             if s(&record, "pdf_url").is_none() {
                 if let Some(url) = &plan.fetch {
                     set(&mut record, "pdf_url", url.as_str());
@@ -1327,13 +1437,13 @@ fn digest_present(record: &Value) -> bool {
     material::digest_of(record).is_some()
 }
 
-fn attach(record: &mut Value, bytes: &[u8]) {
+fn attach(record: &mut Value, bytes: u64, sha256: &str) {
     set(record, "kind", "pdf");
-    set(record, "sha256", sha256_hex(bytes));
-    set(record, "bytes", bytes.len());
+    set(record, "sha256", sha256);
+    set(record, "bytes", bytes);
     set(record, "pdf_local", true);
-    set(record, "pdf_bytes", bytes.len());
-    set(record, "pdf_sha256", sha256_hex(bytes));
+    set(record, "pdf_bytes", bytes);
+    set(record, "pdf_sha256", sha256);
 }
 
 fn saved(

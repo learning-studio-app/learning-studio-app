@@ -14,6 +14,7 @@ import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
 import '../theme/theme.dart';
+import '../widgets/follow.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/markdown/parser.dart';
@@ -131,8 +132,19 @@ class _PanelThreadState extends State<PanelThread> {
 
   void _toEnd() {
     if (_scroll.hasClients) {
-      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      _scroll.jumpTo(followTo(_scroll.position, _figuredReply(), figure: true));
     }
+  }
+
+  /// The newest reply, once it has come, when it has a figure in it.
+  RenderObject? _figuredReply() {
+    final m = study.thread.lastOrNull;
+    return m == null ||
+            m.role != MessageRole.teacher ||
+            study.turns.inThread.any((t) => t.running) ||
+            !hasFigure(m.cards)
+        ? null
+        : _box('message:${m.msgId}');
   }
 
   RenderObject? _box(String? id) {
@@ -506,6 +518,7 @@ class _PanelThreadState extends State<PanelThread> {
             !_picked(index) &&
             study.turns.reading &&
             !study.turns.answering(retry) &&
+            !study.saving.contains(m.textMd) &&
             slot?.questionId != retry) {
           // It keeps its place while a reply runs, so the text does not move
           // under someone reading back.

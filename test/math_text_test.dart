@@ -276,10 +276,13 @@ void main() {
         ),
       ),
     );
-    for (final label in ['Lesson on x^2', 'Start y', 'Open z', 'Why w']) {
+    for (final label in ['Lesson on x^2', 'Start y', 'Open z']) {
       expect(_words(label), findsOneWidget);
     }
-    expect(_drawn, findsNothing);
+    // A card's title is a line of text, not a one-line label: typeset.
+    final card = find.byType(CardFrame);
+    expect(find.descendant(of: card, matching: _drawn), findsOneWidget);
+    expect(_drawn, findsOneWidget);
   });
 
   testWidgets("a check's options and a card's text typeset", (tester) async {

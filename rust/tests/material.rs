@@ -315,3 +315,78 @@ fn a_title_comes_from_the_pdf_when_it_is_one() {
     assert!(core.rename_paper(&poor, " \n ").is_err());
     assert!(record(&env, &poor).get("title_from").is_none());
 }
+
+#[test]
+fn a_mark_keeps_its_number_for_life() {
+    let (env, core) = Env::installed();
+    let (id, _) = add(&core, bytes(picture(1_200, 800), "a.jpg"), None);
+    assert!(core.paper_marks(&id).unwrap().is_empty());
+    let low = rect(0.6, 0.7, 0.2, 0.1);
+    let high = rect(0.1, 0.1, 0.2, 0.1);
+    let pin = |area: PageRect| {
+        env.advance(1_000);
+        core.pin_passage(&id, 1, "", std::slice::from_ref(&area))
+            .unwrap();
+    };
+    let numbers = || {
+        core.paper_marks(&id)
+            .unwrap()
+            .into_iter()
+            .map(|m| (m.number, m.pin_id.is_some(), m.note_id.is_some()))
+            .collect::<Vec<_>>()
+    };
+    // Made low on the picture first, then high: numbered as made, not as they lie.
+    pin(low);
+    env.advance(1_000);
+    core.save_paper_note(&id, None, "", "note", 1, None, None, Some(high))
+        .unwrap();
+    let first = core.paper_marks(&id).unwrap();
+    assert_eq!(numbers(), [(1, true, false), (2, false, true)]);
+    assert!((first[0].rect.left - 0.6).abs() < 1e-9);
+
+    // A turn moves them and renumbers nothing.
+    let before = record(&env, &id)["updated_at"].clone();
+    for turns in [1, 2, 1] {
+        core.edit_picture(&id, None, turns).unwrap();
+        assert_eq!(numbers(), [(1, true, false), (2, false, true)]);
+    }
+    assert_ne!(record(&env, &id)["updated_at"], before);
+
+    // A note on a pinned region is that mark, and keeps the number when the pin goes.
+    let low_now = core.paper_marks(&id).unwrap()[0].rect;
+    env.advance(1_000);
+    core.save_paper_note(&id, None, "", "on the pin", 1, None, None, Some(low_now))
+        .unwrap();
+    assert_eq!(numbers(), [(1, true, true), (2, false, true)]);
+    let pin_id = core.paper_marks(&id).unwrap()[0].pin_id.clone().unwrap();
+    core.remove_pin(&id, &pin_id).unwrap();
+    assert_eq!(numbers(), [(1, false, true), (2, false, true)]);
+
+    // A removed mark's number is not used again.
+    let note = core.paper_marks(&id).unwrap()[1].note_id.clone().unwrap();
+    core.delete_paper_note(&id, &note).unwrap();
+    assert_eq!(numbers(), [(1, false, true)]);
+    pin(rect(0.4, 0.4, 0.1, 0.1));
+    assert_eq!(numbers(), [(1, false, true), (3, true, false)]);
+
+    // Reading them again writes nothing.
+    let saved = record(&env, &id);
+    core.paper_marks(&id).unwrap();
+    assert_eq!(record(&env, &id), saved);
+
+    // A PDF has none.
+    let (pdf, _) = add(&core, bytes(PDF.to_vec(), "a.pdf"), None);
+    assert!(core.paper_marks(&pdf).unwrap().is_empty());
+}
+
+#[test]
+fn a_photo_says_it_is_not_read_when_asked_what_is_needed_first() {
+    let (_env, core) = Env::installed();
+    let (first, _) = steps();
+    let (id, _) = add(&core, bytes(picture(100, 100), "a.jpg"), Some(&first));
+    core.paper_needs(&id, None, None).unwrap();
+    let said = core.paper_thread(&id, None).unwrap().messages;
+    let reply = &said.last().unwrap().text_md;
+    assert!(reply.starts_with("I can't read the picture."), "{reply}");
+    assert!(reply.contains("ype what it says"), "{reply}");
+}

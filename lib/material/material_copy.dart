@@ -16,6 +16,10 @@ const cantLookLine =
     "This model can't look at pictures. Mark a part and type what it says, or "
     'choose a model that can in Settings.';
 
+/// How the core's own answer to a question about a picture begins: with it in
+/// the thread, [cantLookLine] is not said again.
+const cantLookReplyStart = "I can't look at pictures";
+
 const typedFromPicture = 'You typed this from the picture.';
 
 const noTextLine =

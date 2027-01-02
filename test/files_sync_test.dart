@@ -349,13 +349,85 @@ void main() {
     unawaited(h.app.openPaper(_id));
     await h.settle();
     expect(
-      find.text("This file isn't on this device. Add it again."),
+      find.text('$notHereLine It isn\'t in your repository.'),
       findsOneWidget,
     );
     await h.tap('Add it again');
     expect(find.text(differentFileLine), findsOneWidget);
     expect(find.text('Add as new material'), findsOneWidget);
   });
+
+  testWidgets('in step only once the files are, and the switches stay', (
+    tester,
+  ) async {
+    final hold = Completer<void>();
+    final studio = _Studio()
+      ..hold = hold
+      ..syncFilesState = _files(state: FileState.toUpload, toUpload: 2)
+      ..filesProgress = const FilesProgress(
+        upload: true,
+        files: 2,
+        doneBytes: 0,
+        totalBytes: 2000000,
+      );
+    final h = await _open(tester, studio);
+    // Opening the app finds an upload still going.
+    await _syncPage(h);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Keep PDFs and pictures in step'), findsOneWidget);
+    expect(find.textContaining('In step'), findsNothing);
+    expect(find.textContaining('Sending 2 files'), findsWidgets);
+    await h.tap('Sync now');
+    expect(find.text('Syncs again once the files have moved.'), findsOneWidget);
+    studio.filesProgress = null;
+    hold.complete();
+    await h.settle();
+    // Sent nothing after all, by the fake's count.
+    expect(find.textContaining('2 files still to send'), findsOneWidget);
+
+    await h.tap('Keep PDFs and pictures in step');
+    expect(find.textContaining('Copies already in your repository'), findsOne);
+  });
+
+  test('only here, or not here, with why', () {
+    expect(fileStateLine(FileState.deviceOnly, 1), isNull);
+    expect(
+      fileStateLine(FileState.deviceOnly, 1, keeps: false),
+      '$onlyHere: keeping files in step is off.',
+    );
+    expect(
+      fileStateLine(FileState.deviceOnly, 1, asking: true),
+      startsWith('$onlyHere until you choose'),
+    );
+    expect(
+      fileStateLine(FileState.notHere, 84000000),
+      endsWith('It is too large to keep in step.'),
+    );
+    expect(
+      fileStateLine(FileState.notHere, 1, keeps: false),
+      endsWith('Keeping files in step is off on this device.'),
+    );
+  });
+
+  testWidgets(
+    'the switch off: marked in the Library, the reader and Settings',
+    (tester) async {
+      final studio = _Studio()
+        ..syncFilesState = _files(state: FileState.deviceOnly, keep: false);
+      studio.addTestPaper();
+      final h = await _open(tester, studio);
+      const line = '$onlyHere: keeping files in step is off.';
+      h.app.go(Screen.library);
+      await h.settle();
+      expect(find.text(line), findsOneWidget);
+      unawaited(h.app.openPaper(_id));
+      await h.settle();
+      expect(find.text(line), findsOneWidget);
+      h.app.back();
+      await _syncPage(h);
+      expect(find.text('1 file only on this device'), findsOneWidget);
+    },
+  );
 
   for (final state in [FileState.tooLarge, FileState.noRoom]) {
     testWidgets('here and staying here says why: $state', (tester) async {
@@ -364,7 +436,7 @@ void main() {
       final h = await _open(tester, studio);
       h.app.go(Screen.library);
       await h.settle();
-      expect(find.textContaining('stays on this device'), findsOneWidget);
+      expect(find.textContaining(onlyHere), findsOneWidget);
     });
   }
 
@@ -380,5 +452,11 @@ void main() {
     await h.settle();
     await h.tap('Remove paper');
     expect(find.textContaining(keptByGitHub), findsOneWidget);
+    expect(
+      find.textContaining(
+        'from this device and, at the next sync, your other devices?',
+      ),
+      findsOneWidget,
+    );
   });
 }

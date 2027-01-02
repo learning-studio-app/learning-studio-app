@@ -17,6 +17,9 @@ use crate::app::{lock, Core};
 use crate::error::{io, Result};
 use crate::util::{list, s, set};
 
+/// How often one call goes back for text written while it worked.
+const ROUNDS: usize = 3;
+
 /// Downloads wait here until their checksum is known to be right.
 const STAGING: &str = "files-staging";
 
@@ -350,6 +353,40 @@ impl Core {
             Err(TryLockError::Poisoned(e)) => e.into_inner(),
             Err(TryLockError::WouldBlock) => return self.answer(SyncOutcome::AlreadyRunning),
         };
+        let mut done = self.files_pass(token, get_now)?;
+        // What was written or removed while files moved goes now, not at the next sync,
+        // and the files it names or drops go after it. Bounded: the next sync has the rest.
+        let mut changed = done.changed;
+        for _ in 0..ROUNDS {
+            let settings = self.sync_settings();
+            let Some(repository) = s(&settings, "repository") else {
+                break;
+            };
+            if done.outcome != SyncOutcome::InStep
+                || self.sync_stopping()
+                || settings["last_success_ms"].is_null()
+                || !self.text_pending()?
+            {
+                break;
+            }
+            if let Some(refused) = self.refused(repository, token)? {
+                done = refused;
+                break;
+            }
+            done = self.run_sync(repository, token)?;
+            changed |= done.changed;
+            if done.outcome != SyncOutcome::InStep {
+                break;
+            }
+            done = self.files_pass(token, false)?;
+            changed |= done.changed;
+        }
+        done.changed = changed;
+        Ok(done)
+    }
+
+    /// One round of the files. The caller holds the running lock.
+    fn files_pass(&self, token: &str, get_now: bool) -> Result<SyncResult> {
         let settings = self.sync_settings();
         let Some(repository) = s(&settings, "repository") else {
             return self.answer(SyncOutcome::NotSetUp);

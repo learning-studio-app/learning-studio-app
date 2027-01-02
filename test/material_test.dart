@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
+import 'package:learning_studio/papers/paper_panel.dart';
 import 'package:learning_studio/material/material_copy.dart';
 import 'package:learning_studio/papers/page_text.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
@@ -176,6 +177,89 @@ void main() {
     await h.leave();
   });
 
+  testWidgets('a picture that cannot be looked at: type, take off, no chips, '
+      'and the mark stays above the sheet', (tester) async {
+    final files = FakeFiles()..material = await _png(tester, 'board.png');
+    final h = await pumpApp(
+      tester,
+      size: phone,
+      studio: FakeStudio()..useModel(),
+      files: files,
+    );
+    await h.study(1);
+    await h.addFile();
+    await h.pumpPdf(() => find.text('Use this').evaluate().isNotEmpty);
+    await h.press(find.text('Use this'));
+    await h.pumpPdf(
+      () => find.byKey(const ValueKey('picture stage')).evaluate().isNotEmpty,
+    );
+    final paper = h.app.paper!;
+    // Near the foot, where the sheet would stand.
+    await paper.addMark(
+      const PageRect(left: .1, top: .75, width: .5, height: .2),
+    );
+    await h.pumpPdf();
+    final mark = find.byKey(ValueKey('mark ${paper.marks.single.id}'));
+    await tester.tap(mark);
+    await h.pumpPdf();
+    await h.press(find.text('Ask about this'));
+    await h.pumpPdf();
+
+    expect(find.text('About: the part you marked, 1'), findsOneWidget);
+    expect(find.text(cantLookLine), findsOneWidget);
+    for (final chip in ['Explain this', 'Derive it', 'Quiz me']) {
+      expect(find.text(chip), findsNothing);
+    }
+    final sheet = find.byType(PaperPanel);
+    expect(
+      tester.getRect(mark).bottom,
+      lessThanOrEqualTo(tester.getRect(sheet).top),
+    );
+
+    await h.press(find.text('Type what it says'));
+    await tester.enterText(find.byType(TextField).last, 'y = f(g(x))');
+    await h.pumpPdf();
+    await h.press(find.text('Save'));
+    await h.pumpPdf(() => find.text(typedFromPicture).evaluate().isNotEmpty);
+    expect(paper.chat.attached?.text, 'y = f(g(x))');
+
+    await h.press(find.bySemanticsLabel('Remove passage'));
+    expect(paper.chat.attached, isNull);
+    await h.leave();
+  });
+
+  testWidgets('a mark keeps its number when the picture is turned', (
+    tester,
+  ) async {
+    final files = FakeFiles()..material = await _png(tester, 'board.png');
+    final h = await pumpApp(tester, size: laptop, files: files);
+    await h.study(1);
+    await h.addFile();
+    await h.pumpPdf(() => find.text('Use this').evaluate().isNotEmpty);
+    await h.press(find.text('Use this'));
+    await h.pumpPdf(
+      () => find.byKey(const ValueKey('picture stage')).evaluate().isNotEmpty,
+    );
+    final paper = h.app.paper!;
+    for (final top in [.1, .6]) {
+      await paper.addMark(PageRect(left: .1, top: top, width: .3, height: .2));
+    }
+    await h.pumpPdf();
+    Map<String, int> numbers() => {
+      for (final m in paper.marks) m.id: paper.numberOf(m),
+    };
+    final before = numbers();
+    expect(before.values, [1, 2]);
+    await paper.turnPicture();
+    await paper.turnPicture();
+    await h.pumpPdf();
+    expect(numbers(), before);
+    await tester.tap(find.byKey(ValueKey('mark ${before.keys.first}')));
+    await h.pumpPdf();
+    expect(find.text('Mark 1'), findsOneWidget);
+    await h.leave();
+  });
+
   testWidgets('lesson details and the Library list the material', (
     tester,
   ) async {
@@ -213,7 +297,7 @@ void main() {
     await h.pumpPdf(() => find.text('Use this').evaluate().isNotEmpty);
     await h.press(find.text('Use this'));
     await h.pumpPdf(() => h.app.route.screen == Screen.paper);
-    await h.press(find.text('Back to the lesson'));
+    await h.press(find.bySemanticsLabel('Back to the lesson'));
     final row = find.text('Your material · 1');
     await h.pumpPdf(() => row.evaluate().isNotEmpty);
     ScrollController page() => tester
@@ -230,7 +314,7 @@ void main() {
     await h.press(row);
     await h.press(find.text('board'));
     await h.pumpPdf(() => h.app.route.screen == Screen.paper);
-    await h.press(find.text('Back to the lesson'));
+    await h.press(find.bySemanticsLabel('Back to the lesson'));
     await h.pumpPdf(() => row.evaluate().isNotEmpty);
     expect(page().offset, left);
   });

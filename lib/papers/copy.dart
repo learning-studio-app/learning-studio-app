@@ -30,7 +30,7 @@ String paperByline(PaperSummary paper) => [
 ].join(' · ');
 
 String pdfSizeLine(PaperSummary paper) =>
-    paper.hasPdf ? 'PDF saved · ${megabytes(paper.pdfBytes)}' : 'No PDF yet';
+    paper.hasPdf ? 'PDF · ${megabytes(paper.pdfBytes)}' : 'No PDF yet';
 
 /// The limit is 50 MiB (R29.6), so sizes against it are counted the same way.
 String _size(int bytes) {

@@ -202,7 +202,10 @@ void main() {
     );
     expect(diagram.downwards, isTrue);
     expect(diagram.size.height, greaterThan(780 * .6));
-    expect(tester.getSize(find.byType(DiagramView)).height, 780 * .6);
+    // No taller than its room, and shorter only to end between two layers.
+    final shown = tester.getSize(find.byType(DiagramView)).height;
+    expect(shown, lessThanOrEqualTo(780 * .6));
+    expect(shown, greaterThanOrEqualTo(780 * .6 * .6));
     final first = find.text('Raw text');
     final before = tester.getTopLeft(first).dy;
     await tester.drag(first, const Offset(0, -200));
@@ -324,6 +327,96 @@ void main() {
     // The reading stays at its place on the line as it moves.
     expect(find.textContaining(RegExp(r'^x .+, ')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a tall diagram is cut between layers, and fades there', (
+    tester,
+  ) async {
+    await _show(tester, longFlow);
+    final d = tester.renderObject<RenderDiagram>(
+      find.byElementPredicate((e) => e.renderObject is RenderDiagram).first,
+    );
+    final view = tester.getRect(find.byType(DiagramView));
+    // The cut halves no box.
+    for (final box in d.nodeRects) {
+      expect(
+        box.top < view.height - 1 && box.bottom > view.height + 1,
+        isFalse,
+        reason: '$box across ${view.height}',
+      );
+    }
+    expect(find.byKey(const ValueKey('fade below')), findsOneWidget);
+    expect(find.byKey(const ValueKey('fade above')), findsNothing);
+    await tester.drag(find.text('Raw text'), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('fade above')), findsOneWidget);
+    expect(find.byKey(const ValueKey('fade below')), findsNothing);
+  });
+
+  testWidgets('a title and a column head are typeset', (tester) async {
+    final figure = plot(
+      title: r'Where $\tanh$ saturates',
+      lines: {r'$\tanh x$': tanh},
+    );
+    await _show(tester, figure);
+    await tester.ensureVisible(find.text(showNumbers));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(showNumbers));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(r'\tanh'), findsNothing);
+    // Title, legend or end name, and the head of its column.
+    expect(find.byType(MathView), findsAtLeastNWidgets(3));
+  });
+
+  testWidgets('Tab goes from the chart to its buttons, then on', (
+    tester,
+  ) async {
+    final app = await mathController(tester);
+    tester.view.physicalSize = const Size(720, 900);
+    final after = FocusNode(debugLabel: 'after');
+    final before = FocusNode(debugLabel: 'before');
+    addTearDown(after.dispose);
+    addTearDown(before.dispose);
+    await tester.pumpWidget(
+      figureApp(
+        app: app,
+        child: Column(
+          children: [
+            // Beside the card and level with its buttons, as a header or the
+            // message box can be.
+            TextButton(
+              focusNode: before,
+              onPressed: () {},
+              child: const Text('before'),
+            ),
+            FigureCard(plot(), onAsk: () {}),
+            TextButton(
+              focusNode: after,
+              onPressed: () {},
+              child: const Text('after'),
+            ),
+          ],
+        ),
+      ),
+    );
+    before.requestFocus();
+    await tester.pump();
+    final seen = <String>[];
+    for (var i = 0; i < 4; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focused = FocusManager.instance.primaryFocus!;
+      final words = <String>[];
+      void walk(Element e) {
+        final w = e.widget;
+        if (w is Text && w.data != null) words.add(w.data!);
+        e.visitChildren(walk);
+      }
+
+      if (focused.debugLabel != 'plot') walk(focused.context! as Element);
+      seen.add(focused.debugLabel == 'plot' ? 'plot' : words.join(' '));
+    }
+    expect(seen, ['plot', showNumbers, askAboutThis, 'after']);
   });
 
   // ------------------------------------------------------------ in the app

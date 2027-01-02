@@ -1,5 +1,7 @@
 // The teacher panel (R28, UX §5.4, §6.2, §6.6): where it goes at each width,
 // what survives a resize and a restart, and how it reads.
+import 'dart:async';
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/lesson/ask_bar.dart';
@@ -12,6 +14,7 @@ import 'package:material_ui/material_ui.dart' hide Card;
 
 import 'fake/fake_speech_io.dart';
 import 'fake/fake_studio.dart';
+import 'figure_samples.dart' show longFlow, tanhPlot;
 import 'helpers.dart';
 import 'lesson_helpers.dart';
 
@@ -84,6 +87,49 @@ Future<void> _golden(String name) => expectLater(
 );
 
 void main() {
+  testWidgets('no Try again while a question is being saved', (tester) async {
+    final studio = _Slow();
+    final h = await pumpApp(tester, size: laptop, studio: studio);
+    await h.study(9);
+    final gate = studio.gate = Completer<void>();
+    unawaited(h.app.study!.sendText('what is a jacobian'));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('what is a jacobian'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+    gate.complete();
+    await h.settle();
+    expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('a reply with figures is read from its start', (tester) async {
+    final studio = _Figures();
+    studio.replies[TurnKind.reexplain] = 'Here is another way to see it.';
+    final h = await pumpApp(tester, size: laptop, studio: studio);
+    await h.study(9);
+    // A piece at a time, so that the reply is followed as it comes.
+    studio.pace = const Duration(milliseconds: 20);
+    h.app.study!.reexplain();
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    await h.settle();
+    final list = find
+        .descendant(
+          of: find.byType(TeacherPanel),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final at = tester.state<ScrollableState>(list).position;
+    expect(at.extentAfter, greaterThan(100), reason: 'longer than the panel');
+    final said = find.textContaining('another way to see it');
+    expect(
+      tester.getRect(said).top,
+      greaterThanOrEqualTo(tester.getRect(list).top - 1),
+    );
+    expect(said.hitTestable(), findsOneWidget);
+  });
+
   for (final brightness in Brightness.values) {
     for (final width in [360.0, 599.0, 820.0, 1023.0]) {
       testWidgets('a sheet at ${width.round()}, ${brightness.name}', (
@@ -313,4 +359,60 @@ void main() {
       matchesGoldenFile('goldens/panel_empty.png'),
     );
   });
+}
+
+/// A model's reply that ends with figures.
+class _Figures extends FakeStudio {
+  _Figures() {
+    useModel();
+  }
+
+  @override
+  Stream<TurnEvent> teacherTurn({
+    required TurnRequest request,
+    String? apiKey,
+  }) async* {
+    await for (final event in super.teacherTurn(
+      request: request,
+      apiKey: apiKey,
+    )) {
+      if (event is TurnEvent_Done) {
+        final thread = threads[request.pageId]!;
+        final m = thread.removeLast();
+        thread.add(
+          ThreadMessage(
+            msgId: m.msgId,
+            at: m.at,
+            pageId: m.pageId,
+            role: m.role,
+            source: m.source,
+            textMd: m.textMd,
+            model: m.model,
+            cards: [
+              Card.plot(figure: tanhPlot),
+              Card.diagram(figure: longFlow),
+            ],
+            suggestions: const [],
+            stopped: false,
+          ),
+        );
+      }
+      yield event;
+    }
+  }
+}
+
+/// A core that is slow to say how the course stands.
+class _Slow extends FakeStudio {
+  _Slow() {
+    useModel();
+  }
+
+  Completer<void>? gate;
+
+  @override
+  Future<CourseOverview> courseOverview({required String seriesId}) async {
+    await gate?.future;
+    return super.courseOverview(seriesId: seriesId);
+  }
 }

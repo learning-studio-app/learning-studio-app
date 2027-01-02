@@ -37,14 +37,15 @@ Future<bool> deleteMaterial(
     context,
     message: [
       'Delete ${paper.title}? This removes ${gone.take(gone.length - 1).join(', ')} '
-          'and ${gone.last} from this device.',
+          'and ${gone.last} ${removedFrom(app)}.',
       if (names.isNotEmpty) names.join('\n'),
       ?keptByGitHubLine(app),
     ].join('\n\n'),
     action: 'Delete',
   );
   if (!yes) return false;
-  return app.mutate(
+  return app.delete(
+    paper.paperId,
     () => app.studio.deleteMaterial(paperId: paper.paperId),
     'The material could not be deleted.',
   );

@@ -227,6 +227,11 @@ pub(crate) fn is_picture(card: &Value) -> bool {
     )
 }
 
+/// A picture the learner can try values on, or read them off.
+pub(crate) fn is_played(card: &Value) -> bool {
+    matches!(s(card, "card"), Some("Demo" | "Plot"))
+}
+
 /// `check` for a reply beside a paper.
 pub fn check_paper(block: &str, offered: &PaperOffered) -> Checked {
     check_with(block, &|card| paper_checked(card, offered))

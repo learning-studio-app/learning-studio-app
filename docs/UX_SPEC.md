@@ -1070,7 +1070,7 @@ Nothing about sync ever appears inside a lesson. Compact: all of the above are f
 
 - While a reply streams, an open `$` shows as typed; the formula snaps to typeset when it closes. Height changes are made without moving the text above.
 - Cannot typeset: the source with its delimiters as typed, in the code style, nothing else. No red text, no "error". The full list of where the source shows is R33.1.
-- Single-line labels (list titles, chips, buttons, notifications, search results) show the source without delimiters. A card's title and column heads are typeset, not labels in this sense.
+- Single-line labels (list titles, chips, buttons, notifications, search results) show the formula as readable Unicode worked out by the core ("J_ij = ∂f_i/∂x_j"), never its source. A card's title and column heads are typeset, not labels in this sense.
 - The learner's own messages are typeset by the same rules.
 - Notes and topic pages: typeset when reading; tapping Edit shows the source. The note editor gets no maths keyboard in these slices.
 - Dark and high-contrast themes: maths takes the text colour; no images are involved.

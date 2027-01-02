@@ -1590,44 +1590,85 @@ fn a_demo_is_offered_where_the_topics_fit_and_asked_about_by_name() {
 
 #[test]
 fn a_greeting_and_a_close_show_figures_and_demos_and_nothing_to_answer() {
-    let (_env, core, model) = setup();
+    let (env, core, model) = setup();
     let plot = json!({"card": "Plot", "title": "A line", "x_label": "x", "y_label": "y",
         "x": [0, 1], "series": [{"label": "y", "expr": "x"}], "alt": "A line."});
-    let reply = format!(
-        "Welcome.\n\n```a2ui\n{}\n```\n@@check L02.Q01",
-        json!({"cards": [
-            {"card": "Demo", "demo_id": "softmax_temperature"},
-            plot,
-            {"card": "Steps", "items": ["one", "two"]},
-            {"card": "Suggestions", "items": ["Why?"]},
-        ]})
-    );
-    model.says(&reply);
+    let flow = json!({"card": "Diagram", "title": "Flow", "layout": "flow",
+        "nodes": [{"id": "a", "label": "in"}, {"id": "b", "label": "out"}],
+        "edges": [{"from": "a", "to": "b"}], "alt": "In, then out."});
+    let reply = |second: &serde_json::Value| {
+        format!(
+            "Welcome.\n\n```a2ui\n{}\n```\n@@check L02.Q01",
+            json!({"cards": [
+                {"card": "Demo", "demo_id": "softmax_temperature"},
+                plot,
+                second,
+                {"card": "Steps", "items": ["one", "two"]},
+                {"card": "Suggestions", "items": ["Why?"]},
+            ]})
+        )
+    };
     let open = TurnRequest {
         lecture_id: "L02".into(),
         ..request(TurnKind::LessonOpen, "L02.S06")
     };
+    // The step opens with a prediction: nothing to play with until the learner commits.
+    model.says(&reply(&flow));
     let messages = done(&run(&core, &open));
     assert_eq!(messages[0].text_md, "Welcome.");
+    assert!(
+        matches!(messages[0].cards.as_slice(), [Card::Diagram { .. }]),
+        "{:?}",
+        messages[0].cards
+    );
+    assert!(!model.sent().contains("Demos you may show"));
+    assert!(model.sent().contains("Figures you may show:"));
+
+    core.resolve_prediction(SERIES, "L02", "L02.S06", Some("it overflows"), None)
+        .unwrap();
+    env.advance(DAY);
+    model.says(&reply(&flow));
+    let messages = done(&run(&core, &open));
     assert!(messages[0].check.is_none());
     assert!(
         matches!(
             messages[0].cards.as_slice(),
-            [Card::Demo { .. }, Card::Plot { .. }]
+            [Card::Demo { .. }, Card::Plot { .. }, Card::Diagram { .. }]
         ),
         "{:?}",
         messages[0].cards
     );
     let sent = model.sent();
     assert!(sent.contains("Demos you may show:\nsoftmax_temperature"));
-    assert!(sent.contains("Figures you may show:"));
     assert!(!sent.contains("Checks you may ask"));
 
-    // The close keeps them too; a step with no topics of its own offers no demo.
+    // A step with an unanswered check holds them back the same way.
+    go(&core, 10);
+    env.advance(DAY);
+    model.says(&reply(&flow));
+    let held = request(TurnKind::LessonOpen, "L01.S10");
+    let messages = done(&run(&core, &held));
+    assert!(matches!(
+        messages[0].cards.as_slice(),
+        [Card::Diagram { .. }]
+    ));
+    // A reply the learner typed for keeps them.
+    let asked = ask(&core, 1, "L01", "L01.S10", "what is reverse mode?");
+    model.says(&reply(&flow));
+    let messages = done(&run(&core, &answer("L01.S10", &asked)));
+    assert!(messages[0]
+        .cards
+        .iter()
+        .any(|card| matches!(card, Card::Plot { .. })));
+
+    // The close keeps them too; a step with no topics of its own offers no built-in demo.
     go(&core, 27);
-    model.says(&reply);
+    model.says(&reply(&flow));
     let close = request(TurnKind::LessonClose, "L01.S27");
     let messages = done(&run(&core, &close));
-    assert!(matches!(messages[0].cards.as_slice(), [Card::Plot { .. }]));
+    assert!(matches!(
+        messages[0].cards.as_slice(),
+        [Card::Plot { .. }, Card::Diagram { .. }]
+    ));
     assert!(!model.sent().contains("Demos you may show"));
 }

@@ -140,6 +140,9 @@ struct Pack {
     listed: Vec<String>,
     figures: Vec<String>,
     demos: Vec<String>,
+    /// An opening on a step that still asks for an answer: nothing to play with, which
+    /// could give it away.
+    no_play: bool,
     /// The request held text of the learner's pages or notes.
     read_pages: bool,
     /// A closing reply may write on topic pages.
@@ -820,13 +823,19 @@ impl Core {
 
         // A demo is offered where the step's topics, or the question's, call for it.
         // Figures and demos go with every kind of reply, the greeting and the close too.
+        // But a greeting the learner did not ask for must not answer the step's question.
+        let no_play = request.kind == TurnKind::LessonOpen && (gated || unanswered);
         let mut topics = segment.concept_ids.clone();
         let asked = request.question_id.as_deref();
         if let Some(id) = asked.filter(|_| request.kind == TurnKind::Answer) {
             let found = self.ask_result(series, installed, id)?.classification;
             topics.extend(found.map(|c| c.concept.concept_id));
         }
-        let demos = demos::offered(&topics);
+        let demos = if no_play {
+            Vec::new()
+        } else {
+            demos::offered(&topics)
+        };
         material.extend(demos::offer_lines(&demos));
 
         let mut figures = Vec::new();
@@ -1042,6 +1051,7 @@ impl Core {
             },
             figures,
             demos,
+            no_play,
             concepts: if request.kind == TurnKind::Answer {
                 concepts
             } else {
@@ -1266,6 +1276,9 @@ impl Core {
         // or played with stays.
         if silent(request.kind) {
             checked.cards.retain(cards::is_picture);
+            if pack.no_play {
+                checked.cards.retain(|card| !cards::is_played(card));
+            }
             checked.suggestions.clear();
             checked.fallback.clear();
         }

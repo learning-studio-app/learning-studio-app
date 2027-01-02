@@ -62,7 +62,7 @@ class StepContent extends StatelessWidget {
         place: place,
         top: top,
         bottom: bottom,
-        stored: (messages) => PageReply(messages),
+        stored: (messages) => PageReply(messages, study: study),
       );
 
   Widget _md(BuildContext context, String source, {TextStyle? style}) =>

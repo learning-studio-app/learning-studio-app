@@ -509,3 +509,48 @@ fn late_calls_for_a_removed_paper_do_nothing() {
         .set_paper_status("paper-none", ReadingStatus::Studied)
         .is_err());
 }
+
+/// The core's delete rule: reading a paper, unlike changing it, does not bring it back.
+#[test]
+fn a_paper_only_read_on_one_device_goes_from_both_when_removed_on_the_other() {
+    let (github, a, b) = pair();
+    let first = a.add("first", 4_000);
+    let second = a.add("second", 5_000);
+    a.add("stays", 6_000);
+    a.sync();
+    b.sync();
+    assert!(b.local(&first, "pdf").exists() && b.local(&second, "pdf").exists());
+    let read = |id: &str| {
+        b.env.advance(60_000);
+        b.core.open_paper(id).unwrap();
+        b.core.save_paper_position(id, 3, 9, Some(1.5)).unwrap();
+    };
+
+    // The removal is synced first, then the reading.
+    let path = kept_path(&a, &first);
+    a.env.advance(60_000);
+    a.core.delete_material(&first).unwrap();
+    a.sync();
+    read(&first);
+    b.sync();
+    a.sync();
+
+    // The reading is synced first, then the removal, and it comes back to the reader.
+    read(&second);
+    b.sync();
+    a.env.advance(60_000);
+    let later = kept_path(&a, &second);
+    a.core.delete_material(&second).unwrap();
+    a.sync();
+    b.sync();
+
+    for (id, path) in [(&first, path), (&second, later)] {
+        for device in [&a, &b] {
+            assert!(!device.record(id).exists(), "{id}");
+            assert!(!device.local(id, "pdf").exists(), "{id}");
+            assert_eq!(device.state(id), None);
+        }
+        assert!(!github.kept_files().contains(&path));
+    }
+    assert_eq!(github.kept_files().len(), 1);
+}

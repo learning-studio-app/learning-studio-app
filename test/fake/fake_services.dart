@@ -62,6 +62,12 @@ class FakeFiles implements DataFiles {
 
   @override
   Future<String?> takePhoto() async => photo;
+
+  /// What Android kept from a pick the app did not live to receive.
+  String? lost;
+
+  @override
+  Future<String?> lostPhoto() async => lost;
 }
 
 class FakePlayer extends PlayerHandle {

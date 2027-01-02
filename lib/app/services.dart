@@ -47,6 +47,9 @@ abstract class DataFiles {
   /// Both throw when the platform refuses.
   Future<String?> pickPhoto();
   Future<String?> takePhoto();
+
+  /// On Android, the picture from a pick the app did not live to receive.
+  Future<String?> lostPhoto();
 }
 
 /// Everything the shell needs from the platform, replaceable in tests.
@@ -209,4 +212,10 @@ class _PlatformFiles implements DataFiles {
   @override
   Future<String?> takePhoto() async =>
       (await ImagePicker().pickImage(source: ImageSource.camera))?.path;
+
+  @override
+  Future<String?> lostPhoto() async =>
+      defaultTargetPlatform == TargetPlatform.android
+      ? (await ImagePicker().retrieveLostData()).file?.path
+      : null;
 }

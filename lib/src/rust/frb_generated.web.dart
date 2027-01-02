@@ -144,6 +144,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
+  FilesProgress dco_decode_box_autoadd_files_progress(dynamic raw);
+
+  @protected
+  FilesQuestion dco_decode_box_autoadd_files_question(dynamic raw);
+
+  @protected
   FirstSync dco_decode_box_autoadd_first_sync(dynamic raw);
 
   @protected
@@ -354,6 +360,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FailureKind dco_decode_failure_kind(dynamic raw);
 
   @protected
+  FileState dco_decode_file_state(dynamic raw);
+
+  @protected
+  FilesChoice dco_decode_files_choice(dynamic raw);
+
+  @protected
+  FilesProgress dco_decode_files_progress(dynamic raw);
+
+  @protected
+  FilesQuestion dco_decode_files_question(dynamic raw);
+
+  @protected
   FirstSync dco_decode_first_sync(dynamic raw);
 
   @protected
@@ -499,6 +517,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PageRect> dco_decode_list_page_rect(dynamic raw);
+
+  @protected
+  List<PaperFileState> dco_decode_list_paper_file_state(dynamic raw);
 
   @protected
   List<PaperNeed> dco_decode_list_paper_need(dynamic raw);
@@ -675,6 +696,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
 
   @protected
+  FilesProgress? dco_decode_opt_box_autoadd_files_progress(dynamic raw);
+
+  @protected
+  FilesQuestion? dco_decode_opt_box_autoadd_files_question(dynamic raw);
+
+  @protected
   FirstSync? dco_decode_opt_box_autoadd_first_sync(dynamic raw);
 
   @protected
@@ -814,6 +841,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PaperBrief dco_decode_paper_brief(dynamic raw);
+
+  @protected
+  PaperFileState dco_decode_paper_file_state(dynamic raw);
 
   @protected
   PaperFocus dco_decode_paper_focus(dynamic raw);
@@ -976,6 +1006,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SubjectFluency dco_decode_subject_fluency(dynamic raw);
+
+  @protected
+  SyncFiles dco_decode_sync_files(dynamic raw);
 
   @protected
   SyncInfo dco_decode_sync_info(dynamic raw);
@@ -1205,6 +1238,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  FilesProgress sse_decode_box_autoadd_files_progress(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FilesQuestion sse_decode_box_autoadd_files_question(
+    SseDeserializer deserializer,
+  );
 
   @protected
   FirstSync sse_decode_box_autoadd_first_sync(SseDeserializer deserializer);
@@ -1443,6 +1486,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FailureKind sse_decode_failure_kind(SseDeserializer deserializer);
 
   @protected
+  FileState sse_decode_file_state(SseDeserializer deserializer);
+
+  @protected
+  FilesChoice sse_decode_files_choice(SseDeserializer deserializer);
+
+  @protected
+  FilesProgress sse_decode_files_progress(SseDeserializer deserializer);
+
+  @protected
+  FilesQuestion sse_decode_files_question(SseDeserializer deserializer);
+
+  @protected
   FirstSync sse_decode_first_sync(SseDeserializer deserializer);
 
   @protected
@@ -1608,6 +1663,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PageRect> sse_decode_list_page_rect(SseDeserializer deserializer);
+
+  @protected
+  List<PaperFileState> sse_decode_list_paper_file_state(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<PaperNeed> sse_decode_list_paper_need(SseDeserializer deserializer);
@@ -1824,6 +1884,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
+  FilesProgress? sse_decode_opt_box_autoadd_files_progress(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FilesQuestion? sse_decode_opt_box_autoadd_files_question(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FirstSync? sse_decode_opt_box_autoadd_first_sync(
     SseDeserializer deserializer,
   );
@@ -2009,6 +2079,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PaperBrief sse_decode_paper_brief(SseDeserializer deserializer);
 
   @protected
+  PaperFileState sse_decode_paper_file_state(SseDeserializer deserializer);
+
+  @protected
   PaperFocus sse_decode_paper_focus(SseDeserializer deserializer);
 
   @protected
@@ -2169,6 +2242,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SubjectFluency sse_decode_subject_fluency(SseDeserializer deserializer);
+
+  @protected
+  SyncFiles sse_decode_sync_files(SseDeserializer deserializer);
 
   @protected
   SyncInfo sse_decode_sync_info(SseDeserializer deserializer);
@@ -2439,6 +2515,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_files_progress(
+    FilesProgress self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_files_question(
+    FilesQuestion self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_first_sync(
@@ -2780,6 +2868,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_failure_kind(FailureKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_file_state(FileState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_files_choice(FilesChoice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_files_progress(FilesProgress self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_files_question(FilesQuestion self, SseSerializer serializer);
+
+  @protected
   void sse_encode_first_sync(FirstSync self, SseSerializer serializer);
 
   @protected
@@ -2985,6 +3085,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_page_rect(List<PageRect> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_paper_file_state(
+    List<PaperFileState> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_paper_need(
@@ -3260,6 +3366,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_files_progress(
+    FilesProgress? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_files_question(
+    FilesQuestion? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_first_sync(
     FirstSync? self,
     SseSerializer serializer,
@@ -3500,6 +3618,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_paper_brief(PaperBrief self, SseSerializer serializer);
 
   @protected
+  void sse_encode_paper_file_state(
+    PaperFileState self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_paper_focus(PaperFocus self, SseSerializer serializer);
 
   @protected
@@ -3690,6 +3814,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     SubjectFluency self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_sync_files(SyncFiles self, SseSerializer serializer);
 
   @protected
   void sse_encode_sync_info(SyncInfo self, SseSerializer serializer);

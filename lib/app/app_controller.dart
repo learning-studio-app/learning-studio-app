@@ -432,6 +432,7 @@ class AppController extends ChangeNotifier {
   ];
 
   Screen get destination {
+    if (paperFrom case final from? when from != Screen.library) return from;
     for (final r in stack.reversed) {
       switch (r.screen) {
         case Screen.today:
@@ -447,6 +448,30 @@ class AppController extends ChangeNotifier {
       }
     }
     return Screen.today;
+  }
+
+  /// While a paper is open, what the side menu lights: the destination it was
+  /// opened from, else Library.
+  Screen? get paperFrom {
+    if (route.screen != Screen.paper) return null;
+    for (final r in stack.reversed.skip(1)) {
+      switch (r.screen) {
+        case Screen.today:
+          return Screen.today;
+        case Screen.course || Screen.lecture:
+          return Screen.course;
+        case Screen.review || Screen.session:
+          return Screen.review;
+        case Screen.concepts || Screen.concept:
+          return Screen.concepts;
+        // A lesson lights nothing of its own, so a paper from one is Library's.
+        case Screen.library || Screen.study:
+          return Screen.library;
+        default:
+          continue;
+      }
+    }
+    return Screen.library;
   }
 
   void go(Screen screen) {

@@ -47,7 +47,13 @@ TextSpan inlineSpan(
     for (final m in mathMark.allMatches(span.text, last)) {
       final formula = markedMath(m[0]!, math);
       if (formula == null) continue;
-      words(span.text.substring(last, m.start));
+      var before = span.text.substring(last, m.start);
+      // An opening bracket or quote goes with a formula set in the line.
+      final head = !span.code && formula.typeset && (!formula.display || inCell)
+          ? mathHead.stringMatch(before) ?? ''
+          : '';
+      before = before.substring(0, before.length - head.length);
+      words(before);
       last = m.end;
       if (span.code) {
         // The core leaves code alone; should the two disagree, as typed.
@@ -74,7 +80,9 @@ TextSpan inlineSpan(
           taken = more?.length ?? 0;
           tail += more ?? '';
         }
-        children.add(MathWidgetSpan(formula, style: style, tail: tail));
+        children.add(
+          MathWidgetSpan(formula, style: style, head: head, tail: tail),
+        );
       }
     }
     words(span.text.substring(last));

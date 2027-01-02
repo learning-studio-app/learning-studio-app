@@ -617,11 +617,29 @@ abstract class Studio implements RustOpaqueInterface {
   /// **Settings → Teacher → Suggestions**.
   Future<bool> suggestions();
 
+  /// The answer to `SyncFiles::question`; then call `sync_files_now`.
+  Future<void> syncAnswerFiles({required FilesChoice choice});
+
   /// GitHub's device sign-in, when `sync_info().device_sign_in`.
   Future<DeviceCode> syncDeviceCode();
 
   /// The token once the learner has entered the code; none while waiting.
   Future<String?> syncDeviceToken({required String deviceCode});
+
+  Future<SyncFiles> syncFiles();
+
+  Future<void> syncFilesNoticeSeen();
+
+  /// The second step of a sync: call it after `sync_now` or `sync_setup` answers
+  /// `InStep`. `get_now` is **Get it now**: the waiting files are fetched whatever the
+  /// connection and the switches say.
+  Future<SyncResult> syncFilesNow({
+    required String token,
+    required bool getNow,
+  });
+
+  /// While `sync_files_now` moves files; none otherwise.
+  FilesProgress? syncFilesProgress();
 
   SyncInfo syncInfo();
 
@@ -635,7 +653,15 @@ abstract class Studio implements RustOpaqueInterface {
   /// The repositories the token can see, for "Use one I have".
   Future<List<SyncRepository>> syncRepositories({required String token});
 
+  /// The shell says what the connection is, at start and when it changes. Until it does,
+  /// a phone or tablet is taken to be on mobile data and a desktop on Wi-Fi.
+  void syncSetConnection({required bool mobileData});
+
+  Future<void> syncSetFilesOnMobileData({required bool useMobileData});
+
   Future<void> syncSetIncludeConversations({required bool include});
+
+  Future<void> syncSetKeepFiles({required bool keep});
 
   /// Checks the repository and syncs for the first time. With `NeedsChoice`, nothing was
   /// kept or sent: call again with `first`; `UsePlace` needs `export_path`.

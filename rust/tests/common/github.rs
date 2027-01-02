@@ -1,11 +1,13 @@
 //! A stand-in for GitHub on this machine: `git http-backend` for the repositories, asking
 //! for the token as Git sends it, and the few REST calls the app makes under `/api`.
 
+#![allow(dead_code)]
+
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use base64::prelude::{Engine, BASE64_STANDARD};
@@ -23,6 +25,8 @@ pub struct Settings {
     pub expired: bool,
     /// Holds the repository back while set.
     pub hold: Option<Arc<Hold>>,
+    /// How many more pushes are taken; the ones after fail.
+    pub pushes: Option<Arc<AtomicI64>>,
 }
 
 pub struct GitHub {
@@ -107,6 +111,55 @@ impl GitHub {
         git(&self.bare(), &["rev-list", "--count", "main"])
             .and_then(|n| n.trim().parse().ok())
             .unwrap_or(0)
+    }
+
+    /// Every file of the `files` branch.
+    pub fn kept_files(&self) -> Vec<String> {
+        git(&self.bare(), &["ls-tree", "-r", "--name-only", "files"])
+            .unwrap_or_default()
+            .lines()
+            .map(str::to_string)
+            .collect()
+    }
+
+    /// The commits of the `files` branch, and whether any of them has `path`.
+    pub fn kept_commits(&self) -> usize {
+        git(&self.bare(), &["rev-list", "--count", "files"])
+            .and_then(|n| n.trim().parse().ok())
+            .unwrap_or(0)
+    }
+
+    pub fn once_kept(&self, path: &str) -> bool {
+        git(&self.bare(), &["rev-list", "files"])
+            .unwrap_or_default()
+            .lines()
+            .any(|c| git(&self.bare(), &["cat-file", "-e", &format!("{c}:{path}")]).is_some())
+    }
+
+    /// Changes a file of the `files` branch as someone with the repository could.
+    pub fn spoil(&self, path: &str) {
+        let work = tempfile::tempdir().unwrap();
+        let run = |args: &[&str]| {
+            let done = Command::new("git")
+                .current_dir(work.path())
+                .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+                .args(args)
+                .output()
+                .expect("git");
+            assert!(done.status.success(), "git {args:?}: {done:?}");
+        };
+        let bare = self.bare();
+        run(&[
+            "clone",
+            "--quiet",
+            "-b",
+            "files",
+            bare.to_str().unwrap(),
+            ".",
+        ]);
+        std::fs::write(work.path().join(path), "%PDF-1.4 something else").unwrap();
+        run(&["commit", "--quiet", "-am", "spoilt"]);
+        run(&["push", "--quiet", "origin", "files"]);
     }
 
     /// Puts a file in the repository as another Git client would.
@@ -253,6 +306,13 @@ fn answer(mut stream: TcpStream, root: &Path, settings: &Settings, seen: &Mutex<
     if settings.expired || auth != format!("Basic {expected}") {
         let ask = "WWW-Authenticate: Basic\r\n";
         return reply(&mut stream, "401 Unauthorized", ask, b"");
+    }
+    if method == "POST" && path.ends_with("git-receive-pack") {
+        if let Some(left) = &settings.pushes {
+            if left.fetch_sub(1, Ordering::SeqCst) <= 0 {
+                return reply(&mut stream, "500 Internal Server Error", "", b"");
+            }
+        }
     }
     if path.ends_with("git-upload-pack") || path.ends_with("info/refs") {
         if let Some(hold) = &settings.hold {

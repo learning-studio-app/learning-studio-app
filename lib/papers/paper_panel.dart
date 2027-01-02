@@ -21,6 +21,7 @@ import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/markdown/parser.dart';
 import '../widgets/teacher_line.dart';
+import 'page_text.dart';
 import 'paper_chat.dart';
 import 'paper_controller.dart';
 import 'privacy_sheet.dart';
@@ -385,11 +386,16 @@ class _PaperThreadState extends State<PaperThread> {
     final answer = asked < 0
         ? -1
         : messages.indexWhere((m) => m.role == MessageRole.teacher, asked);
+    // A passage is quoted where it changes, not under every follow-up.
+    String? quoted;
     for (final (i, m) in messages.indexed) {
       divider(m.page);
       if (m.role == MessageRole.learner) {
         named = false;
-        add(_Learner(chat: chat, message: m));
+        final quote = quoteText(m.quote ?? '');
+        final passage = quote.isEmpty ? '' : '${m.page} $quote';
+        add(_Learner(chat: chat, message: m, showQuote: passage != quoted));
+        quoted = passage;
       } else {
         final said = _Teacher(
           key: ValueKey(m.msgId),
@@ -562,13 +568,18 @@ class _Privacy extends StatelessWidget {
 }
 
 class _Learner extends StatelessWidget {
-  const _Learner({required this.chat, required this.message});
+  const _Learner({
+    required this.chat,
+    required this.message,
+    required this.showQuote,
+  });
   final PaperChat chat;
   final ThreadMessage message;
+  final bool showQuote;
 
   @override
   Widget build(BuildContext context) {
-    final quote = message.quote;
+    final quote = showQuote ? message.quote : null;
     // A picture has no pages.
     final picture = chat.paper.picture;
     final key = 'quote:${message.msgId}';

@@ -962,6 +962,49 @@ impl Studio {
         self.core.sync_device_token(&device_code)
     }
 
+    // ------------------------------------------------------------ files in step (R32.10)
+
+    /// The shell says what the connection is, at start and when it changes. Until it does,
+    /// a phone or tablet is taken to be on mobile data and a desktop on Wi-Fi.
+    #[frb(sync)]
+    pub fn sync_set_connection(&self, mobile_data: bool) {
+        self.core.sync_set_connection(mobile_data)
+    }
+
+    pub fn sync_files(&self) -> Result<SyncFiles> {
+        self.core.sync_files()
+    }
+
+    /// While `sync_files_now` moves files; none otherwise.
+    #[frb(sync)]
+    pub fn sync_files_progress(&self) -> Option<FilesProgress> {
+        self.core.sync_files_progress()
+    }
+
+    pub fn sync_set_keep_files(&self, keep: bool) -> Result<()> {
+        self.core.sync_set_keep_files(keep)
+    }
+
+    pub fn sync_set_files_on_mobile_data(&self, use_mobile_data: bool) -> Result<()> {
+        self.core.sync_set_files_on_mobile_data(use_mobile_data)
+    }
+
+    /// The answer to `SyncFiles::question`; then call `sync_files_now`.
+    pub fn sync_answer_files(&self, choice: FilesChoice) -> Result<()> {
+        self.core.sync_answer_files(choice)
+    }
+
+    pub fn sync_files_notice_seen(&self) -> Result<()> {
+        self.core.sync_files_notice_seen()
+    }
+
+    /// The second step of a sync: call it after `sync_now` or `sync_setup` answers
+    /// `InStep`. `get_now` is **Get it now**: the waiting files are fetched whatever the
+    /// connection and the switches say.
+    pub fn sync_files_now(&self, token: String, get_now: bool) -> Result<SyncResult> {
+        self.core.sync_files_now(&token, get_now)
+    }
+
     /// R30.U10: the teacher stops using and adding to what it knows. Courses go on.
     pub fn paused(&self) -> bool {
         self.core.paused()

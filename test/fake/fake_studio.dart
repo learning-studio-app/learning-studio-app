@@ -606,6 +606,102 @@ class FakeStudio implements Studio {
     return _syncResult(SyncOutcome.inStep);
   }
 
+  // Files in step (R32.10). Set `syncFilesState` to what the screen is to show.
+  SyncFiles syncFilesState = const SyncFiles(
+    keepFiles: true,
+    useMobileData: false,
+    onMobileData: false,
+    papers: [],
+    toDownloadFiles: 0,
+    toDownloadBytes: 0,
+    toUploadFiles: 0,
+    toUploadBytes: 0,
+    storedBytes: 0,
+    limitBytes: 4000000000,
+    deviceBytes: 0,
+    full: false,
+    largeNotice: false,
+  );
+  FilesProgress? filesProgress;
+
+  /// What `syncFilesNow` answers; in step when null.
+  SyncResult? syncFilesAnswer;
+
+  SyncFiles _files({
+    bool? keep,
+    bool? mobile,
+    bool? onMobile,
+    bool answered = false,
+    bool? largeNotice,
+  }) {
+    final f = syncFilesState;
+    return syncFilesState = SyncFiles(
+      keepFiles: keep ?? f.keepFiles,
+      useMobileData: mobile ?? f.useMobileData,
+      onMobileData: onMobile ?? f.onMobileData,
+      question: answered ? null : f.question,
+      papers: f.papers,
+      toDownloadFiles: f.toDownloadFiles,
+      toDownloadBytes: f.toDownloadBytes,
+      toUploadFiles: f.toUploadFiles,
+      toUploadBytes: f.toUploadBytes,
+      storedBytes: f.storedBytes,
+      limitBytes: f.limitBytes,
+      deviceBytes: f.deviceBytes,
+      full: f.full,
+      largeNotice: largeNotice ?? f.largeNotice,
+    );
+  }
+
+  @override
+  void syncSetConnection({required bool mobileData}) {
+    calls.add('syncSetConnection $mobileData');
+    _files(onMobile: mobileData);
+  }
+
+  @override
+  Future<SyncFiles> syncFiles() async => syncFilesState;
+
+  @override
+  FilesProgress? syncFilesProgress() => filesProgress;
+
+  @override
+  Future<void> syncSetKeepFiles({required bool keep}) async {
+    calls.add('syncSetKeepFiles $keep');
+    _files(keep: keep, answered: true);
+  }
+
+  @override
+  Future<void> syncSetFilesOnMobileData({required bool useMobileData}) async {
+    calls.add('syncSetFilesOnMobileData $useMobileData');
+    _files(mobile: useMobileData);
+  }
+
+  @override
+  Future<void> syncAnswerFiles({required FilesChoice choice}) async {
+    calls.add('syncAnswerFiles ${choice.name}');
+    _files(
+      keep: choice != FilesChoice.keepOnDevice,
+      mobile: choice == FilesChoice.upload,
+      answered: true,
+    );
+  }
+
+  @override
+  Future<void> syncFilesNoticeSeen() async {
+    calls.add('syncFilesNoticeSeen');
+    _files(largeNotice: false);
+  }
+
+  @override
+  Future<SyncResult> syncFilesNow({
+    required String token,
+    required bool getNow,
+  }) async {
+    calls.add(getNow ? 'syncFilesNow getNow' : 'syncFilesNow');
+    return syncFilesAnswer ?? _syncResult(SyncOutcome.inStep);
+  }
+
   @override
   Future<void> syncStop() async {
     calls.add('syncStop');

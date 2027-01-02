@@ -256,8 +256,8 @@ class _ContentsState extends State<_Contents> {
         entries: [
           (
             'Ask about this',
-            () => _leave((_) {
-              paper.goToPage(pin.page);
+            () => _leave((_) async {
+              await paper.goToPage(pin.page);
               paper.chat.about(
                 Attached(
                   page: pin.page,

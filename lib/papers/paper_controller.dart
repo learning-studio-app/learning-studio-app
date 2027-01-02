@@ -280,10 +280,10 @@ class PaperController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void goToPage(int page) {
+  Future<void> goToPage(int page) {
     if (tappedPin != null && tappedPin!.page != page) tapPin(null);
     final pages = pageCount;
-    pdf.goToPage(pages == null ? page : page.clamp(1, pages));
+    return pdf.goToPage(pages == null ? page : page.clamp(1, pages));
   }
 
   /// Offers **Back to page n** after the panel moved the reader (UX §7.9.6).

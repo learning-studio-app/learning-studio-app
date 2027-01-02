@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../sync/sync_widgets.dart';
 
 import 'dart:math' as math;
@@ -18,6 +20,7 @@ import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
 import '../study/study_page.dart';
 import '../today/today_page.dart';
+import '../material/add_material.dart';
 import '../widgets/controls.dart';
 import '../widgets/loader.dart';
 import '../widgets/recap_facts.dart';
@@ -35,6 +38,7 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   final _content = GlobalKey();
   late AppController _app;
+  bool _recovered = false;
 
   @override
   void initState() {
@@ -101,6 +105,12 @@ class _AppShellState extends State<AppShell> {
     final app = _app = AppScope.of(context);
     final layout = context.layout;
     if (!app.ready) return const Scaffold();
+    if (!_recovered) {
+      _recovered = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(recoverLostPhoto(context, app));
+      });
+    }
     final route = app.route;
     final content = KeyedSubtree(
       key: _content,
@@ -360,7 +370,9 @@ class _BottomBar extends StatelessWidget {
                     icon: icon,
                     label: label,
                     showLabel: true,
-                    selected: app.destination == screen,
+                    selected:
+                        app.paperFrom != Screen.library &&
+                        app.destination == screen,
                     badge: screen == Screen.review
                         ? app.overview?.reviewBadge ?? 0
                         : 0,
@@ -384,11 +396,11 @@ class _Rail extends StatelessWidget {
     final layout = context.layout;
     final labels = layout.expanded && !layout.largeText;
     // Library and Settings are their own places: no destination stays lit.
-    final elsewhere = const {
-      Screen.study,
-      Screen.library,
-      Screen.settings,
-    }.contains(app.route.screen);
+    final inLibrary =
+        app.route.screen == Screen.library || app.paperFrom == Screen.library;
+    final elsewhere =
+        inLibrary ||
+        const {Screen.study, Screen.settings}.contains(app.route.screen);
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -437,7 +449,7 @@ class _Rail extends StatelessWidget {
                       icon: Icons.local_library_outlined,
                       label: 'Library',
                       showLabel: labels,
-                      selected: app.route.screen == Screen.library,
+                      selected: inLibrary,
                       onTap: () => app.push(Screen.library),
                     ),
                     SyncDot(

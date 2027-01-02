@@ -1490,3 +1490,16 @@ fn cards_without_their_label_are_cards_and_not_text() {
     assert_eq!(kept.text_md, "Go back a little.");
     assert_eq!(kept.cards.len(), 1);
 }
+
+#[test]
+fn a_sentence_that_echoes_the_sent_entities_is_kept_as_characters() {
+    let (_env, core, model) = closing_setup();
+    let echoed = "Asked about rows &amp; columns with n &lt; 4 on 11 Jan.";
+    close(&core, &model, &[(echoed, true)]);
+    let kept = core.recap_sentences(SERIES, "L01").unwrap();
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    assert_eq!(
+        kept[0].text,
+        "Asked about rows & columns with n < 4 on 11 Jan."
+    );
+}

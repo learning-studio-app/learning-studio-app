@@ -283,8 +283,8 @@ impl Core {
                 };
                 let change = rules::Change {
                     section: asked.section,
-                    old_text: asked.old_text,
-                    new_text: asked.new_text,
+                    old_text: as_written(&asked.old_text),
+                    new_text: as_written(&asked.new_text),
                     evidence: asked.evidence,
                 };
                 let moment = known.moment(lecture);
@@ -302,6 +302,12 @@ impl Core {
             Ok(())
         })
     }
+}
+
+/// A page is sent with `&` and `<` as entities. A model that copies them into a sentence
+/// means the characters: kept as entities, they would be escaped again.
+fn as_written(text: &str) -> String {
+    text.replace("&lt;", "<").replace("&amp;", "&")
 }
 
 /// The pages and notes of a context as sent. Text of others has its `<` escaped, so the

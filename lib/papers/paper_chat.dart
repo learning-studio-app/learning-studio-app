@@ -291,11 +291,12 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
 
   // ------------------------------------------------------------ the passage
 
-  /// The passage the learner chose.
+  /// The passage the learner chose. It stays for follow-ups until they take it
+  /// off, choose another or turn the page.
   Attached? attached;
 
-  /// The one last asked about, which stays highlighted while the panel is open.
-  Attached? _asked;
+  /// The page on screen when it was attached, until its own page is reached.
+  int? _from;
 
   /// **✕** on "this page": the next message is about the paper.
   bool noPage = false;
@@ -309,7 +310,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
 
   /// The highlight for what is attached or was just asked about.
   PaperPin? get highlight {
-    final a = attached ?? _asked;
+    final a = attached;
     if (a == null || a.rects.isEmpty || !open) return null;
     return PaperPin(
       pinId: attachedPin,
@@ -325,6 +326,14 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     if (page != _page) {
       _page = page;
       noPage = false;
+      final a = attached;
+      if (a != null) {
+        if (page == a.page) {
+          _from = null;
+        } else if (page != _from) {
+          attached = null;
+        }
+      }
       notifyListeners();
     }
     unawaited(_freshBrief());
@@ -358,7 +367,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
 
   void attach(Attached passage) {
     attached = passage;
-    _asked = null;
+    _from = passage.page == paper.page ? null : paper.page;
     notifyListeners();
     if (passage.typed || passage.text.isEmpty) return;
     unawaited(
@@ -376,7 +385,6 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     } else {
       noPage = true;
     }
-    _asked = null;
     notifyListeners();
   }
 
@@ -563,8 +571,8 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
       ),
       {for (final m in thread) m.msgId},
     ));
-    _asked = chosen;
-    attached = null;
+    // Kept for follow-ups: a note or a pin made next is of something else.
+    chosen?.asked = true;
     unawaited(paper.pdf.clearSelection());
     if (onDevice) {
       turn = null;

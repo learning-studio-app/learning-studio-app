@@ -2181,3 +2181,95 @@ pub struct DeviceCode {
     pub device_code: String,
     pub interval_seconds: u32,
 }
+
+// ------------------------------------------------------------ files in step (R32.10)
+
+/// Where one paper's or picture's file stands on this device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileState {
+    /// Here, and the repository holds it.
+    InStep,
+    /// Here, not sent yet.
+    ToUpload,
+    /// "Not on this device yet. 12 MB." with **Get it now**.
+    ToDownload,
+    /// "This file isn't on this device. Add it again."
+    NotHere,
+    /// Here, over the limit: "84 MB. Too large to keep in step, so it stays on this device."
+    TooLarge,
+    /// Here; the repository has reached its limit, so it stays on this device.
+    NoRoom,
+    /// What came from the repository does not match the record's checksum. It was thrown away.
+    Damaged,
+    /// Here; files are not kept in step, or the question has not been answered.
+    DeviceOnly,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PaperFileState {
+    pub paper_id: String,
+    pub title: String,
+    pub state: FileState,
+    pub bytes: i64,
+}
+
+/// The once-only sheet "Keep your PDFs and pictures in step?".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FilesQuestion {
+    /// What **Upload** would send.
+    pub files: u32,
+    pub bytes: i64,
+    /// Over the limit: they stay on this device.
+    pub too_large: u32,
+    /// `owner/name`.
+    pub repository: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FilesChoice {
+    /// Also over mobile data.
+    Upload,
+    UploadOnWifiOnly,
+    /// Turns **Keep PDFs and pictures in step** off.
+    KeepOnDevice,
+}
+
+/// "Getting 3 files · 18 of 34 MB".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FilesProgress {
+    pub upload: bool,
+    pub files: u32,
+    pub done_bytes: i64,
+    pub total_bytes: i64,
+}
+
+/// What Settings → Sync and the reader show about files. Read from this device alone.
+#[derive(Debug, Clone)]
+pub struct SyncFiles {
+    /// **Keep PDFs and pictures in step**.
+    pub keep_files: bool,
+    /// **Use mobile data for files**.
+    pub use_mobile_data: bool,
+    /// What the shell last said of the connection.
+    pub on_mobile_data: bool,
+    /// Set while the once-only sheet has to be shown.
+    pub question: Option<FilesQuestion>,
+    /// Every record with a file, here or elsewhere.
+    pub papers: Vec<PaperFileState>,
+    /// **Get it now** fetches these; each file counted once.
+    pub to_download_files: u32,
+    pub to_download_bytes: i64,
+    /// Waiting to be sent: "2 files waiting for Wi-Fi".
+    pub to_upload_files: u32,
+    pub to_upload_bytes: i64,
+    /// "Files kept in step: 310 MB of 4 GB": all the repository held when last seen.
+    pub stored_bytes: i64,
+    pub limit_bytes: i64,
+    /// "On this device: 640 MB": the files and Git's own copy of them.
+    pub device_bytes: i64,
+    /// New files no longer go: the limit is reached.
+    pub full: bool,
+    /// Show "Your repository is getting large. GitHub suggests staying under 1 GB." once,
+    /// then call `sync_files_notice_seen`.
+    pub large_notice: bool,
+}

@@ -1366,3 +1366,73 @@ fn what_do_i_need_first_is_answered_on_the_device() {
     );
     assert!(several);
 }
+
+#[test]
+fn a_figures_labels_are_not_taken_for_headings() {
+    let (env, core, _model) = setup();
+    // Outline titles without their numbers, and both sections start on the page.
+    change_paper(
+        &env,
+        "sections",
+        json!([
+            {"section_id": "sec-1", "title": "Scaled Dot-Product Attention", "page": 6},
+            {"section_id": "sec-2", "title": "Multi-Head Attention", "page": 6},
+        ]),
+    );
+    let current = |page: &str, words: &str| {
+        let mut request = turn(PaperFocus::General, "why?", Some(passage(words)));
+        request.section_id = Some("sec-2".into());
+        request.page_text = Some(page.to_string());
+        let sent = core.paper_turn_text(&request).unwrap();
+        let line = sent
+            .lines()
+            .find_map(|l| l.strip_prefix("Current section: "));
+        line.map(str::to_string)
+    };
+    let words = "We call our particular attention by this name.";
+    let figure = "Scaled Dot-Product Attention\nMulti-Head Attention\nFigure 2: both.\n";
+    let page = |first: &str, second: &str| {
+        format!("{figure}{first}\n{words}\n{second}\nInstead of performing a single one.\n")
+    };
+    let one = Some("Scaled Dot-Product Attention".to_string());
+    // The text layer's odd spaces and split lines.
+    for heading in [
+        "3.2.1 Scaled Dot-Product Attention",
+        "3 . 2 . 1   Scaled Dot- Product Attention",
+        "3.2.1\nScaled Dot-Product\nAttention",
+        "3.2.1Scaled Dot-Product Atten-\ntion",
+    ] {
+        let page = page(heading, "3.2.2 Multi-Head Attention");
+        assert_eq!(current(&page, words), one, "{heading}");
+    }
+    // A heading that can't be told from the figure's label: none, not the wrong one.
+    let unclear = page("3.2.1 Scaled Dot-Product Attention", "and so on");
+    assert_eq!(current(&unclear, words), None);
+    let unnumbered = page("Scaled Dot-Product Attention", "Multi-Head Attention");
+    assert_eq!(current(&unnumbered, words), None);
+
+    // With no passage the page may hold the end of one section and the start of the next.
+    let mut request = turn(PaperFocus::General, "why?", None);
+    request.section_id = Some("sec-2".into());
+    let sent = core.paper_turn_text(&request).unwrap();
+    assert!(!sent.contains("Current section: "), "{sent}");
+}
+
+#[test]
+fn an_ampersand_in_a_topics_name_is_written_as_an_entity_once() {
+    let (env, core, model) = setup();
+    put_paper(&env, &["math.vectors_matrices"]);
+    let course = course();
+    let title = &course.graph.get("math.vectors_matrices").unwrap().title;
+    assert!(title.contains('&'), "{title}");
+    let words = passage("matrix multiplication shapes");
+    let request = turn(PaperFocus::General, "why?", Some(words));
+    run(&core, &request);
+    let sent = model.sent();
+    assert!(
+        sent.contains("&amp;") && !sent.contains("&amp;amp;"),
+        "{sent}"
+    );
+    let what = core.paper_what_is_sent(&request).unwrap();
+    assert!(!format!("{what:?}").contains("&amp;"), "{what:?}");
+}

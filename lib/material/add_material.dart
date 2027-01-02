@@ -2,6 +2,7 @@
 /// its way into a lesson's step (UX §7.12).
 library;
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -75,8 +76,69 @@ Future<void> _add(
   MaterialStep? step,
   _From from,
 ) async {
+  // Android may end the app while the camera or the photos are open: the step
+  // is kept, for what comes back to the next run.
+  final away = from != _From.file && step != null;
+  if (away) await _keepPending(app, jsonEncode(_stepJson(step, from)));
   final path = await _pick(app, from);
+  if (away) await _keepPending(app, null);
   if (path == null || !context.mounted) return;
+  await _addPicked(context, app, step, from, path);
+}
+
+const _pending = 'material.pendingStep';
+
+Map<String, Object?> _stepJson(MaterialStep step, _From from) => {
+  'series': step.seriesId,
+  'lecture': step.lectureId,
+  'step': step.stepId,
+  'number': step.stepNumber,
+  'camera': from == _From.camera,
+};
+
+Future<void> _keepPending(AppController app, String? value) async {
+  try {
+    await app.services.secrets.write(_pending, value);
+  } on Object {
+    // Without a store a lost photo stays lost.
+  }
+}
+
+/// At startup: a photo picked while Android had ended the app goes to the step
+/// it was meant for.
+Future<void> recoverLostPhoto(BuildContext context, AppController app) async {
+  final MaterialStep step;
+  final _From from;
+  final String path;
+  try {
+    // Asked first, so that a start with nothing lost leaves the keyring alone.
+    final lost = await app.services.files.lostPhoto();
+    if (lost == null) return;
+    final kept = await app.services.secrets.read(_pending);
+    if (kept == null) return;
+    await _keepPending(app, null);
+    final json = jsonDecode(kept) as Map<String, Object?>;
+    step = MaterialStep(
+      seriesId: json['series']! as String,
+      lectureId: json['lecture']! as String,
+      stepId: json['step']! as String,
+      stepNumber: json['number'] as int?,
+    );
+    from = json['camera'] == true ? _From.camera : _From.photos;
+    path = lost;
+  } on Object {
+    return;
+  }
+  if (context.mounted) await _addPicked(context, app, step, from, path);
+}
+
+Future<void> _addPicked(
+  BuildContext context,
+  AppController app,
+  MaterialStep? step,
+  _From from,
+  String path,
+) async {
   final name = path.split(Platform.pathSeparator).last;
 
   final Uint8List head;

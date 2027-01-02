@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -1276,6 +1276,108 @@ enum FailureKind {
   /// The model declined to answer.
   refused,
   server,
+}
+
+/// Where one paper's or picture's file stands on this device.
+enum FileState {
+  /// Here, and the repository holds it.
+  inStep,
+
+  /// Here, not sent yet.
+  toUpload,
+
+  /// "Not on this device yet. 12 MB." with **Get it now**.
+  toDownload,
+
+  /// "This file isn't on this device. Add it again."
+  notHere,
+
+  /// Here, over the limit: "84 MB. Too large to keep in step, so it stays on this device."
+  tooLarge,
+
+  /// Here; the repository has reached its limit, so it stays on this device.
+  noRoom,
+
+  /// What came from the repository does not match the record's checksum. It was thrown away.
+  damaged,
+
+  /// Here; files are not kept in step, or the question has not been answered.
+  deviceOnly,
+}
+
+enum FilesChoice {
+  /// Also over mobile data.
+  upload,
+  uploadOnWifiOnly,
+
+  /// Turns **Keep PDFs and pictures in step** off.
+  keepOnDevice,
+}
+
+/// "Getting 3 files · 18 of 34 MB".
+class FilesProgress {
+  final bool upload;
+  final int files;
+  final PlatformInt64 doneBytes;
+  final PlatformInt64 totalBytes;
+
+  const FilesProgress({
+    required this.upload,
+    required this.files,
+    required this.doneBytes,
+    required this.totalBytes,
+  });
+
+  @override
+  int get hashCode =>
+      upload.hashCode ^
+      files.hashCode ^
+      doneBytes.hashCode ^
+      totalBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FilesProgress &&
+          runtimeType == other.runtimeType &&
+          upload == other.upload &&
+          files == other.files &&
+          doneBytes == other.doneBytes &&
+          totalBytes == other.totalBytes;
+}
+
+/// The once-only sheet "Keep your PDFs and pictures in step?".
+class FilesQuestion {
+  /// What **Upload** would send.
+  final int files;
+  final PlatformInt64 bytes;
+
+  /// Over the limit: they stay on this device.
+  final int tooLarge;
+
+  /// `owner/name`.
+  final String repository;
+
+  const FilesQuestion({
+    required this.files,
+    required this.bytes,
+    required this.tooLarge,
+    required this.repository,
+  });
+
+  @override
+  int get hashCode =>
+      files.hashCode ^ bytes.hashCode ^ tooLarge.hashCode ^ repository.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FilesQuestion &&
+          runtimeType == other.runtimeType &&
+          files == other.files &&
+          bytes == other.bytes &&
+          tooLarge == other.tooLarge &&
+          repository == other.repository;
 }
 
 enum FirstSync {
@@ -2691,6 +2793,34 @@ class PaperBrief {
           needs == other.needs &&
           beliefLine == other.beliefLine &&
           hasModel == other.hasModel;
+}
+
+class PaperFileState {
+  final String paperId;
+  final String title;
+  final FileState state;
+  final PlatformInt64 bytes;
+
+  const PaperFileState({
+    required this.paperId,
+    required this.title,
+    required this.state,
+    required this.bytes,
+  });
+
+  @override
+  int get hashCode =>
+      paperId.hashCode ^ title.hashCode ^ state.hashCode ^ bytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperFileState &&
+          runtimeType == other.runtimeType &&
+          paperId == other.paperId &&
+          title == other.title &&
+          state == other.state &&
+          bytes == other.bytes;
 }
 
 /// What a model turn in a paper is asked to do (R29.14).
@@ -4416,6 +4546,100 @@ class SubjectFluency {
           title == other.title &&
           declared == other.declared &&
           shown == other.shown;
+}
+
+/// What Settings → Sync and the reader show about files. Read from this device alone.
+class SyncFiles {
+  /// **Keep PDFs and pictures in step**.
+  final bool keepFiles;
+
+  /// **Use mobile data for files**.
+  final bool useMobileData;
+
+  /// What the shell last said of the connection.
+  final bool onMobileData;
+
+  /// Set while the once-only sheet has to be shown.
+  final FilesQuestion? question;
+
+  /// Every record with a file, here or elsewhere.
+  final List<PaperFileState> papers;
+
+  /// **Get it now** fetches these; each file counted once.
+  final int toDownloadFiles;
+  final PlatformInt64 toDownloadBytes;
+
+  /// Waiting to be sent: "2 files waiting for Wi-Fi".
+  final int toUploadFiles;
+  final PlatformInt64 toUploadBytes;
+
+  /// "Files kept in step: 310 MB of 4 GB": all the repository held when last seen.
+  final PlatformInt64 storedBytes;
+  final PlatformInt64 limitBytes;
+
+  /// "On this device: 640 MB": the files and Git's own copy of them.
+  final PlatformInt64 deviceBytes;
+
+  /// New files no longer go: the limit is reached.
+  final bool full;
+
+  /// Show "Your repository is getting large. GitHub suggests staying under 1 GB." once,
+  /// then call `sync_files_notice_seen`.
+  final bool largeNotice;
+
+  const SyncFiles({
+    required this.keepFiles,
+    required this.useMobileData,
+    required this.onMobileData,
+    this.question,
+    required this.papers,
+    required this.toDownloadFiles,
+    required this.toDownloadBytes,
+    required this.toUploadFiles,
+    required this.toUploadBytes,
+    required this.storedBytes,
+    required this.limitBytes,
+    required this.deviceBytes,
+    required this.full,
+    required this.largeNotice,
+  });
+
+  @override
+  int get hashCode =>
+      keepFiles.hashCode ^
+      useMobileData.hashCode ^
+      onMobileData.hashCode ^
+      question.hashCode ^
+      papers.hashCode ^
+      toDownloadFiles.hashCode ^
+      toDownloadBytes.hashCode ^
+      toUploadFiles.hashCode ^
+      toUploadBytes.hashCode ^
+      storedBytes.hashCode ^
+      limitBytes.hashCode ^
+      deviceBytes.hashCode ^
+      full.hashCode ^
+      largeNotice.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncFiles &&
+          runtimeType == other.runtimeType &&
+          keepFiles == other.keepFiles &&
+          useMobileData == other.useMobileData &&
+          onMobileData == other.onMobileData &&
+          question == other.question &&
+          papers == other.papers &&
+          toDownloadFiles == other.toDownloadFiles &&
+          toDownloadBytes == other.toDownloadBytes &&
+          toUploadFiles == other.toUploadFiles &&
+          toUploadBytes == other.toUploadBytes &&
+          storedBytes == other.storedBytes &&
+          limitBytes == other.limitBytes &&
+          deviceBytes == other.deviceBytes &&
+          full == other.full &&
+          largeNotice == other.largeNotice;
 }
 
 /// Fixed things the setup screens need.

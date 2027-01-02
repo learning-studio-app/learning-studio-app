@@ -16,6 +16,7 @@ pub mod math_speech;
 pub mod net;
 pub mod notes;
 mod open_check;
+pub mod paper_match;
 pub mod paper_source;
 pub mod paper_turns;
 pub mod papers;

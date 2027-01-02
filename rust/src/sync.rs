@@ -10,6 +10,9 @@
     allow(dead_code)
 )]
 
+mod files;
+#[cfg(all(feature = "sync-git", not(target_family = "wasm")))]
+mod files_run;
 #[cfg(all(feature = "sync-git", not(target_family = "wasm")))]
 mod merge;
 #[cfg(all(feature = "sync-git", not(target_family = "wasm")))]
@@ -34,9 +37,14 @@ mod run {
         pub fn sync_now(&self, _: &str) -> Result<SyncResult> {
             Err(invalid("syncing is not available in this build"))
         }
+
+        pub fn sync_files_now(&self, _: &str, _: bool) -> Result<SyncResult> {
+            Err(invalid("syncing is not available in this build"))
+        }
     }
 }
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, TryLockError};
 
 use serde_json::{json, Value};
@@ -56,6 +64,11 @@ pub(crate) struct SyncState {
     client_id: Mutex<String>,
     /// Held while a sync runs: one at a time.
     running: Mutex<()>,
+    on_mobile_data: AtomicBool,
+    /// Set while **Stop syncing** waits for the files on the way.
+    stopping: AtomicBool,
+    progress: Mutex<Option<FilesProgress>>,
+    limits: Mutex<(u64, u64)>,
 }
 
 impl Default for SyncState {
@@ -64,6 +77,11 @@ impl Default for SyncState {
             hosts: Mutex::new(SyncHosts::default()),
             client_id: Mutex::new(GITHUB_CLIENT_ID.to_string()),
             running: Mutex::new(()),
+            // Until the shell says: a phone or tablet may be paying for its data.
+            on_mobile_data: AtomicBool::new(cfg!(any(target_os = "ios", target_os = "android"))),
+            stopping: AtomicBool::new(false),
+            progress: Mutex::new(None),
+            limits: Mutex::new(files::LIMITS),
         }
     }
 }
@@ -124,6 +142,39 @@ impl Core {
         *lock(&self.sync.client_id) = client_id.to_string();
     }
 
+    pub fn sync_set_connection(&self, mobile_data: bool) {
+        self.sync
+            .on_mobile_data
+            .store(mobile_data, Ordering::SeqCst);
+    }
+
+    pub(crate) fn on_mobile_data(&self) -> bool {
+        self.sync.on_mobile_data.load(Ordering::SeqCst)
+    }
+
+    pub fn sync_files_progress(&self) -> Option<FilesProgress> {
+        *lock(&self.sync.progress)
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn set_files_progress(&self, progress: Option<FilesProgress>) {
+        *lock(&self.sync.progress) = progress;
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn sync_stopping(&self) -> bool {
+        self.sync.stopping.load(Ordering::SeqCst)
+    }
+
+    pub(crate) fn file_limits(&self) -> (u64, u64) {
+        *lock(&self.sync.limits)
+    }
+
+    /// For tests: other sizes for the notice and the stop.
+    pub fn set_file_limits(&self, notice: u64, stop: u64) {
+        *lock(&self.sync.limits) = (notice, stop);
+    }
+
     pub(crate) fn sync_settings(&self) -> Value {
         self.local_file(SETTINGS).unwrap_or_else(|_| json!({}))
     }
@@ -164,8 +215,10 @@ impl Core {
 
     /// Forgets the place; every file stays here and there.
     pub fn sync_stop(&self) -> Result<()> {
-        // Not while a sync is writing.
+        // Not while a sync is writing. Files on the way are let go first.
+        self.sync.stopping.store(true, Ordering::SeqCst);
         let _running = lock(&self.sync.running);
+        self.sync.stopping.store(false, Ordering::SeqCst);
         let _guard = lock(&self.inner);
         let local = self.layout.local();
         let gone = |r: std::io::Result<()>| match r {
@@ -173,6 +226,7 @@ impl Core {
             _ => Ok(()),
         };
         gone(std::fs::remove_file(local.join(SETTINGS)))?;
+        gone(std::fs::remove_file(local.join("files.json")))?;
         gone(std::fs::remove_dir_all(local.join("sync")))?;
         gone(std::fs::remove_dir_all(local.join("sync-git")))
     }

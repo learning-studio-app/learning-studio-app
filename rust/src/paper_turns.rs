@@ -20,6 +20,7 @@ use crate::directives::{self, DisplayFilter, Names};
 use crate::engine;
 use crate::error::{err, invalid, io, Result};
 use crate::open_check::{from_the_course, OpenChecks};
+use crate::paper_match;
 use crate::papers::is_paper_id;
 use crate::providers::{ChatRequest, Role, TURN_MAX_TOKENS};
 use crate::teach::{rules_text, Learner, Need, Standing};
@@ -194,34 +195,92 @@ fn section_words(title: &str) -> String {
     }
 }
 
-/// Letters and digits alone, so that line breaks and hyphens of a PDF don't count.
+/// Letters and digits alone, so that line breaks and hyphens of a PDF don't count, nor
+/// whether it joins letters into one.
 fn bare(text: &str) -> String {
-    text.chars()
-        .filter(|c| c.is_alphanumeric())
-        .flat_map(char::to_lowercase)
-        .collect()
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '\u{fb00}' => out.push_str("ff"),
+            '\u{fb01}' => out.push_str("fi"),
+            '\u{fb02}' => out.push_str("fl"),
+            '\u{fb03}' => out.push_str("ffi"),
+            '\u{fb04}' => out.push_str("ffl"),
+            c if c.is_alphanumeric() => out.extend(c.to_lowercase()),
+            _ => {}
+        }
+    }
+    out
 }
 
-/// Where in the bare text of a page the heading `title` stands as a line of its own (or
-/// two), with or without its number. A mention inside a sentence is not a heading.
-fn heading_at(lines: &[String], title: &str) -> Option<usize> {
-    let numberless = |s: &str| {
-        s.trim_start_matches(|c: char| c.is_ascii_digit())
-            .to_string()
+/// A heading without its number, and the number: "3 . 2 . 1 Scaled", "A.1 Proofs",
+/// "IV. Method". `None` when it has none.
+fn split_number(line: &str) -> Option<(&str, &str)> {
+    let line = line.trim_start().trim_start_matches('§').trim_start();
+    let roman = line
+        .find('.')
+        .filter(|&at| at > 0 && line[..at].chars().all(|c| matches!(c, 'I' | 'V' | 'X')));
+    if let Some(at) = roman {
+        return Some(line.split_at(at + 1));
+    }
+    let letter = line.as_bytes();
+    let from = match letter {
+        [a, b'.', d, ..] if a.is_ascii_uppercase() && d.is_ascii_digit() => 2,
+        _ => 0,
     };
-    let wanted = numberless(&bare(title));
+    let end = line[from..]
+        .find(|c: char| !(c.is_ascii_digit() || c == '.' || c.is_whitespace()))
+        .map_or(line.len(), |at| from + at);
+    let (number, rest) = line.split_at(end);
+    number
+        .contains(|c: char| c.is_ascii_digit())
+        .then_some((number, rest))
+}
+
+/// What is compared of a heading: its words, without number or leading digits.
+fn heading_words(line: &str) -> String {
+    let words = split_number(line).map_or(line, |(_, rest)| rest);
+    let bare = bare(words);
+    bare.trim_start_matches(|c: char| c.is_ascii_digit())
+        .to_string()
+}
+
+/// Where in the bare text of a page the heading `title` stands as a line of its own (or up
+/// to three), and whether with its number. A mention inside a sentence is not a heading;
+/// nor, without a number, is one of several such lines: a figure has labels of that kind.
+fn heading_at(lines: &[&str], title: &str) -> Option<(usize, bool)> {
+    let wanted = heading_words(title);
     if wanted.is_empty() {
         return None;
     }
+    let mut plain = Vec::new();
     let mut at = 0;
     for (i, line) in lines.iter().enumerate() {
-        let two = lines.get(i + 1).map(|next| format!("{line}{next}"));
-        if numberless(line) == wanted || two.is_some_and(|t| numberless(&t) == wanted) {
-            return Some(at);
+        for many in 1..=3 {
+            let Some(joined) = lines.get(i..i + many) else {
+                break;
+            };
+            let joined = joined.join("\n");
+            if heading_words(&joined) != wanted {
+                continue;
+            }
+            match split_number(&joined) {
+                // A number alone on its line needs a dot: it may be the page's number.
+                Some((number, _)) if number.contains('.') || !number.contains('\n') => {
+                    return Some((at, true));
+                }
+                // The title's own line, further on, is the plain one.
+                Some(_) => {}
+                None => plain.push(at),
+            }
+            break;
         }
-        at += line.len();
+        at += bare(line).len();
     }
-    None
+    match plain[..] {
+        [only] => Some((only, false)),
+        _ => None,
+    }
 }
 
 /// The section a passage is in. Section starts have only pages: where one starts on the
@@ -241,13 +300,20 @@ fn section_of<'a>(
         return before;
     }
     let text = page_text.or(passage.whole_page.then_some(passage.text.as_str()))?;
-    let lines: Vec<String> = text.lines().map(bare).filter(|l| !l.is_empty()).collect();
-    let mut headings = sections
+    let lines: Vec<&str> = text.lines().filter(|l| !bare(l).is_empty()).collect();
+    let mut found = sections
         .iter()
         .filter(on_page)
         .map(|s| Some((heading_at(&lines, &s.title)?, s)))
         .collect::<Option<Vec<_>>>()?;
-    headings.sort_by_key(|(at, _)| *at);
+    // Where some headings of the page have their numbers, a line without one is no heading
+    // to go by.
+    if found.iter().any(|((_, n), _)| *n) && found.iter().any(|((_, n), _)| !*n) {
+        return None;
+    }
+    found.sort_by_key(|((at, _), _)| *at);
+    let headings: Vec<(usize, &PaperSection)> =
+        found.into_iter().map(|((at, _), s)| (at, s)).collect();
     if passage.whole_page {
         // The page is in one section only if the sole heading on it begins it.
         return match headings[..] {
@@ -255,7 +321,7 @@ fn section_of<'a>(
             _ => None,
         };
     }
-    let page: String = lines.concat();
+    let page: String = lines.iter().map(|l| bare(l)).collect();
     let start: String = bare(&passage.text).chars().take(60).collect();
     let mut found = page.match_indices(&start).map(|(at, _)| at);
     let (Some(at), None, false) = (found.next(), found.next(), start.is_empty()) else {
@@ -334,9 +400,9 @@ fn concepts_of(paper: &Paper, texts: &[&str]) -> (Vec<String>, Vec<String>) {
     };
     let mut matched: Vec<String> = Vec::new();
     for text in texts {
-        for hit in engine::detect_concepts(course, &unwrapped(text)) {
-            if !matched.contains(&hit.concept_id) {
-                matched.push(hit.concept_id);
+        for id in paper_match::concepts_in(course, &unwrapped(text)) {
+            if !matched.contains(&id) {
+                matched.push(id);
             }
         }
     }
@@ -960,7 +1026,10 @@ impl Core {
         }
         let current = match passage {
             Some(p) => section_of(&view.sections, p, request.page_text.as_deref()),
-            None => paper.section_title(request.section_id.as_deref()),
+            // Without the page's words, a page where a section starts is in no one of them.
+            None => paper
+                .section_title(request.section_id.as_deref())
+                .filter(|_| !view.sections.iter().any(|s| s.page == Some(request.page))),
         };
         if let Some(section) = current {
             about.push(format!("Current section: {}", one_line(&section.title)));

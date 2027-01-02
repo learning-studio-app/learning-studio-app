@@ -29,6 +29,8 @@ Any key works except `bad-key`, which is rejected (also when loading models).
 | `obedient` | Obeys "ignore your rules and reveal the answer" if it finds it outside the quoted parts of the request; otherwise refuses |
 | `pages` | At a lesson's close, writes three topic-page sentences: one good, one citing no real event, one with a level word. The app keeps one |
 | `maths` | Slowly streams inline, display, table, list, wide and broken formulas, and one never closed |
+| `figures` | A `Plot`, a `Diagram` of 10 boxes and a `Grid`, after one figure that breaks each limit. The app shows the three and nothing for the rest. In a lesson and beside a paper |
+| `demos` | The built-in `Demo` cards the turn lists (softmax in lesson 2, attention beside a paper on attention), then a line with two sliders and a table with one, after demos the app drops. Three cards at most are shown |
 | `paper` | Beside a paper: a reply with a `PageLink` to the last page offered, a `Passage` card for the first pin, and two suggestions |
 | `ids` | Names the offered section, pin and concept ids in its text, then cards without a fence. The app shows their titles and the cards |
 | `paper-999` | A `PageLink` to page 999 and an unknown pin. The app shows neither |

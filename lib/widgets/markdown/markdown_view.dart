@@ -26,6 +26,27 @@ class MarkdownView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = style ?? context.text.body;
+    final parts = splitQuotes(source);
+    if (parts.any((p) => p.quoted)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, part)
+              in parts.where((p) => p.text.trim().isNotEmpty).indexed)
+            Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : base.fontSize! * .8),
+              child: part.quoted
+                  ? _quote(context, part.text, base)
+                  : MarkdownView(
+                      part.text,
+                      style: style,
+                      inset: inset,
+                      bleed: bleed,
+                    ),
+            ),
+        ],
+      );
+    }
     final parsed = parseMaths(context, source);
     final math = parsed.spans;
     final blocks = parseMarkdown(parsed.text);
@@ -67,6 +88,7 @@ class MarkdownView extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(top: i == 0 ? 0 : gap),
             child: switch (blocks[i]) {
+              MdRule() => pad(Divider(height: 1, color: context.colors.rule)),
               MdParagraph(:final text) => pad(flow(text, base)),
               MdHeading(:final text, :final level) => pad(
                 Semantics(
@@ -127,4 +149,19 @@ class MarkdownView extends StatelessWidget {
       ],
     );
   }
+
+  /// Quoted words, set in behind a line.
+  Widget _quote(BuildContext context, String text, TextStyle base) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: inset),
+    child: Container(
+      padding: const EdgeInsets.only(left: 12),
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: context.colors.rule, width: 3)),
+      ),
+      child: MarkdownView(
+        text,
+        style: base.copyWith(color: context.colors.ink2),
+      ),
+    ),
+  );
 }

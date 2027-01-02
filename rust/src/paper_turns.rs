@@ -16,15 +16,20 @@ use crate::app::{lock, Core, Installed};
 use crate::cards::{self, written_card, PaperOffered};
 use crate::conversations::{self, bare_view, Under};
 use crate::course::Course;
+use crate::demos;
 use crate::directives::{self, DisplayFilter, Names};
 use crate::engine;
 use crate::error::{err, invalid, io, Result};
+use crate::figures;
 use crate::open_check::{from_the_course, OpenChecks};
+use crate::paper_match;
 use crate::papers::is_paper_id;
 use crate::providers::{ChatRequest, Role, TURN_MAX_TOKENS};
 use crate::teach::{rules_text, Learner, Need, Standing};
-use crate::teacher_model::{clip, data, messages, model_fields, model_replies, turns_of, Cut};
-use crate::util::{flag, s, set, strs, uuid_v4};
+use crate::teacher_model::{
+    asked_about, clip, data, messages, model_fields, model_replies, turns_of, Cut,
+};
+use crate::util::{flag, s, set, uuid_v4};
 use crate::views::{concept_row, relation};
 
 const MAX_MESSAGE: usize = 2_000;
@@ -40,6 +45,9 @@ const OTHERS_BEFORE_SOLID: usize = 3;
 const MAX_CONCEPTS: usize = 60;
 const MAX_SECTIONS: usize = 60;
 const THREAD_PAGE: usize = 50;
+/// R32.5: what is said of a picture until a model can look at it.
+const CANT_LOOK: &str = "I can't look at pictures with this model. Mark a region and type what \
+                         it says, or choose a model that can see in Settings.";
 
 const SYSTEM: &str = "\
 You are the teacher inside a study app, beside a paper the learner is reading. You are warm, \
@@ -70,6 +78,7 @@ A reply may end with one fenced block labelled a2ui holding a JSON object \
 {\"card\":\"Code\",\"language\":\"\u{2026}\",\"text\":\"at most 40 lines\",\"caption\":\"\u{2026}\"}
 and one {\"card\":\"Suggestions\",\"items\":[1 to 3 things the learner might say next, at most 60 \
 characters each]}
+{figures}
 
 Use only ids and page numbers listed for this turn, and add a card only when it helps. Never \
 write an id or mention cards in your text: say \"page 6\" or a section's title. Write no \
@@ -133,6 +142,16 @@ fn task(focus: PaperFocus) -> &'static str {
     }
 }
 
+/// The words of **What do I need first?**, however they are typed.
+fn asks_needs(message: &str) -> bool {
+    bare(message) == bare(focus_words(PaperFocus::CheckPrereqs))
+}
+
+/// A picture with no words the learner typed: there is nothing a turn could send.
+fn only_a_picture(paper: &Paper, passage: Option<&PaperPassage>) -> bool {
+    paper.view.summary.kind == MaterialKind::Image && passage_text(passage).is_empty()
+}
+
 /// The installed course a paper is read against: the one that opened it, else the first.
 type PaperCourse = Option<(String, Arc<Installed>)>;
 
@@ -181,34 +200,92 @@ fn section_words(title: &str) -> String {
     }
 }
 
-/// Letters and digits alone, so that line breaks and hyphens of a PDF don't count.
+/// Letters and digits alone, so that line breaks and hyphens of a PDF don't count, nor
+/// whether it joins letters into one.
 fn bare(text: &str) -> String {
-    text.chars()
-        .filter(|c| c.is_alphanumeric())
-        .flat_map(char::to_lowercase)
-        .collect()
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '\u{fb00}' => out.push_str("ff"),
+            '\u{fb01}' => out.push_str("fi"),
+            '\u{fb02}' => out.push_str("fl"),
+            '\u{fb03}' => out.push_str("ffi"),
+            '\u{fb04}' => out.push_str("ffl"),
+            c if c.is_alphanumeric() => out.extend(c.to_lowercase()),
+            _ => {}
+        }
+    }
+    out
 }
 
-/// Where in the bare text of a page the heading `title` stands as a line of its own (or
-/// two), with or without its number. A mention inside a sentence is not a heading.
-fn heading_at(lines: &[String], title: &str) -> Option<usize> {
-    let numberless = |s: &str| {
-        s.trim_start_matches(|c: char| c.is_ascii_digit())
-            .to_string()
+/// A heading without its number, and the number: "3 . 2 . 1 Scaled", "A.1 Proofs",
+/// "IV. Method". `None` when it has none.
+fn split_number(line: &str) -> Option<(&str, &str)> {
+    let line = line.trim_start().trim_start_matches('§').trim_start();
+    let roman = line
+        .find('.')
+        .filter(|&at| at > 0 && line[..at].chars().all(|c| matches!(c, 'I' | 'V' | 'X')));
+    if let Some(at) = roman {
+        return Some(line.split_at(at + 1));
+    }
+    let letter = line.as_bytes();
+    let from = match letter {
+        [a, b'.', d, ..] if a.is_ascii_uppercase() && d.is_ascii_digit() => 2,
+        _ => 0,
     };
-    let wanted = numberless(&bare(title));
+    let end = line[from..]
+        .find(|c: char| !(c.is_ascii_digit() || c == '.' || c.is_whitespace()))
+        .map_or(line.len(), |at| from + at);
+    let (number, rest) = line.split_at(end);
+    number
+        .contains(|c: char| c.is_ascii_digit())
+        .then_some((number, rest))
+}
+
+/// What is compared of a heading: its words, without number or leading digits.
+fn heading_words(line: &str) -> String {
+    let words = split_number(line).map_or(line, |(_, rest)| rest);
+    let bare = bare(words);
+    bare.trim_start_matches(|c: char| c.is_ascii_digit())
+        .to_string()
+}
+
+/// Where in the bare text of a page the heading `title` stands as a line of its own (or up
+/// to three), and whether with its number. A mention inside a sentence is not a heading;
+/// nor, without a number, is one of several such lines: a figure has labels of that kind.
+fn heading_at(lines: &[&str], title: &str) -> Option<(usize, bool)> {
+    let wanted = heading_words(title);
     if wanted.is_empty() {
         return None;
     }
+    let mut plain = Vec::new();
     let mut at = 0;
     for (i, line) in lines.iter().enumerate() {
-        let two = lines.get(i + 1).map(|next| format!("{line}{next}"));
-        if numberless(line) == wanted || two.is_some_and(|t| numberless(&t) == wanted) {
-            return Some(at);
+        for many in 1..=3 {
+            let Some(joined) = lines.get(i..i + many) else {
+                break;
+            };
+            let joined = joined.join("\n");
+            if heading_words(&joined) != wanted {
+                continue;
+            }
+            match split_number(&joined) {
+                // A number alone on its line needs a dot: it may be the page's number.
+                Some((number, _)) if number.contains('.') || !number.contains('\n') => {
+                    return Some((at, true));
+                }
+                // The title's own line, further on, is the plain one.
+                Some(_) => {}
+                None => plain.push(at),
+            }
+            break;
         }
-        at += line.len();
+        at += bare(line).len();
     }
-    None
+    match plain[..] {
+        [only] => Some((only, false)),
+        _ => None,
+    }
 }
 
 /// The section a passage is in. Section starts have only pages: where one starts on the
@@ -228,13 +305,20 @@ fn section_of<'a>(
         return before;
     }
     let text = page_text.or(passage.whole_page.then_some(passage.text.as_str()))?;
-    let lines: Vec<String> = text.lines().map(bare).filter(|l| !l.is_empty()).collect();
-    let mut headings = sections
+    let lines: Vec<&str> = text.lines().filter(|l| !bare(l).is_empty()).collect();
+    let mut found = sections
         .iter()
         .filter(on_page)
         .map(|s| Some((heading_at(&lines, &s.title)?, s)))
         .collect::<Option<Vec<_>>>()?;
-    headings.sort_by_key(|(at, _)| *at);
+    // Where some headings of the page have their numbers, a line without one is no heading
+    // to go by.
+    if found.iter().any(|((_, n), _)| *n) && found.iter().any(|((_, n), _)| !*n) {
+        return None;
+    }
+    found.sort_by_key(|((at, _), _)| *at);
+    let headings: Vec<(usize, &PaperSection)> =
+        found.into_iter().map(|((at, _), s)| (at, s)).collect();
     if passage.whole_page {
         // The page is in one section only if the sole heading on it begins it.
         return match headings[..] {
@@ -242,7 +326,7 @@ fn section_of<'a>(
             _ => None,
         };
     }
-    let page: String = lines.concat();
+    let page: String = lines.iter().map(|l| bare(l)).collect();
     let start: String = bare(&passage.text).chars().take(60).collect();
     let mut found = page.match_indices(&start).map(|(at, _)| at);
     let (Some(at), None, false) = (found.next(), found.next(), start.is_empty()) else {
@@ -271,8 +355,15 @@ fn names(paper: &Paper) -> Names {
     for s in &paper.view.sections {
         known.push((s.section_id.clone(), section_words(&s.title)));
     }
+    let picture = paper.view.summary.kind == MaterialKind::Image;
     for pin in &paper.view.pins {
-        let words = format!("the passage you pinned on page {}", pin.page);
+        let words = if picture {
+            "the part you marked".to_string()
+        } else if pin.quote.is_empty() {
+            format!("the part you marked on page {}", pin.page)
+        } else {
+            format!("the passage you pinned on page {}", pin.page)
+        };
         known.push((pin.pin_id.clone(), words));
     }
     let mut areas = BTreeSet::new();
@@ -314,9 +405,9 @@ fn concepts_of(paper: &Paper, texts: &[&str]) -> (Vec<String>, Vec<String>) {
     };
     let mut matched: Vec<String> = Vec::new();
     for text in texts {
-        for hit in engine::detect_concepts(course, &unwrapped(text)) {
-            if !matched.contains(&hit.concept_id) {
-                matched.push(hit.concept_id);
+        for id in paper_match::concepts_in(course, &unwrapped(text)) {
+            if !matched.contains(&id) {
+                matched.push(id);
             }
         }
     }
@@ -523,6 +614,7 @@ struct Pack {
     pins: Vec<String>,
     sections: Vec<String>,
     concepts: Vec<String>,
+    demos: Vec<String>,
     read_pages: bool,
     about_you: Option<String>,
     pages_and_notes: Option<String>,
@@ -606,13 +698,17 @@ impl Core {
         let view = self.paper(paper_id)?;
         let record = self.paper_record(paper_id)?;
         let linked = view.used_in.iter().map(|u| u.series_id.clone());
-        let course = linked.chain(self.installed_series()).find_map(|series| {
-            let installed = self.installed(&series).ok()?;
-            Some((series, installed))
-        });
+        let attached = view.steps.iter().map(|s| s.series_id.clone());
+        let course = linked
+            .chain(attached)
+            .chain(self.installed_series())
+            .find_map(|series| {
+                let installed = self.installed(&series).ok()?;
+                Some((series, installed))
+            });
         Ok(Paper {
             view,
-            concepts: strs(&record, "concept_ids"),
+            concepts: self.material_concepts(&record),
             course,
         })
     }
@@ -661,6 +757,14 @@ impl Core {
 
     /// `has_text` is `Some(false)` once the shell knows the pages are pictures.
     pub fn paper_brief(&self, paper_id: &str, has_text: Option<bool>) -> Result<PaperBrief> {
+        if self.paper_deleted(paper_id) {
+            return Ok(PaperBrief {
+                text_md: String::new(),
+                needs: Vec::new(),
+                belief_line: None,
+                has_model: self.settings().active_provider.is_some(),
+            });
+        }
         let paper = self.reading(paper_id)?;
         let known = !self.paused();
         let (concepts, _) = concepts_of(&paper, &[]);
@@ -699,7 +803,19 @@ impl Core {
             self.paper_told(paper_id, &first.topic_id)?;
         }
         let has_abstract = !paper.view.abstract_md.trim().is_empty();
-        if paper.view.pdf_path.is_none() {
+        let picture = paper.view.summary.kind == MaterialKind::Image;
+        let attached = paper.view.steps.iter().find(|s| s.step_number.is_some());
+        if let Some((step, number)) = attached.and_then(|s| Some((s, s.step_number?))) {
+            let lecture = &step.lecture_id;
+            text.push_str(&format!(" You added it to step {number} of {lecture}."));
+        }
+        if picture {
+            text.push_str(match (paper.view.image_path.is_some(), has_model) {
+                (false, _) => " The picture is not on this device.",
+                (true, true) => " Mark a part of it and type what it says, and ask me about it.",
+                (true, false) => " Mark a part of it to pin it or add a note.",
+            });
+        } else if paper.view.pdf_path.is_none() {
             text.push_str(if has_abstract {
                 " Its PDF is not on this device, so I can only go by the abstract."
             } else {
@@ -707,11 +823,12 @@ impl Core {
                  title."
             });
         }
-        let pictures = has_text == Some(false);
+        let pictures = has_text == Some(false) && !picture;
         if pictures {
             text.push_str(" Its pages are pictures, so there are no words to select or read.");
         }
         let next = match (has_model, pictures) {
+            _ if picture => "",
             (true, false) => " Select any passage and ask me about it.",
             (false, false) => {
                 " Select a passage to pin it or to see which course ideas it leans on."
@@ -835,6 +952,10 @@ impl Core {
     ) -> Result<PaperNeeds> {
         let paper = self.reading(paper_id)?;
         let typed = message.map(str::trim).filter(|m| !m.is_empty());
+        let here = match passage {
+            Some(p) if p.whole_page => "this page",
+            _ => "this passage",
+        };
         let words = clip(
             typed.unwrap_or(focus_words(PaperFocus::CheckPrereqs)),
             MAX_MESSAGE,
@@ -859,17 +980,29 @@ impl Core {
         let found = self.shown_needs(&needs, known)?;
         let under = self.keep_question(mine, page, &paper)?;
 
+        // Nothing of a picture is read: only what was typed from it.
+        let unread = only_a_picture(&paper, passage) && typed.is_none_or(asks_needs);
         // The cards carry the titles and how the learner stands on them.
         let text = if !course_installed {
             "There's no course installed to compare this with.".to_string()
+        } else if unread && !found.is_empty() {
+            "I can't read the picture. These ideas are the ones it is filed under; type what \
+             it says and I'll look there too."
+                .to_string()
+        } else if unread {
+            "I can't read the picture. Type what it says and I'll look for course ideas in that."
+                .to_string()
+        } else if found.len() > 1 {
+            format!("I looked for course ideas in {here}. Start with the ones at the top.")
         } else if !found.is_empty() {
-            "I looked for course ideas in this passage.".to_string()
-        } else if typed.is_some() && self.settings().active_provider.is_none() {
+            format!("I looked for course ideas in {here}.")
+        } else if typed.is_some_and(|t| !asks_needs(t)) && self.settings().active_provider.is_none()
+        {
             "I can't read free text without a model. I looked for course concepts in your \
              question and found none."
                 .to_string()
         } else {
-            "I looked for course ideas in this passage and found none.".to_string()
+            format!("I looked for course ideas in {here} and found none.")
         };
         let mut reply = self.paper_message(page, "teacher", "on_device_result", &text, None);
         set(&mut reply, "source", "engine");
@@ -916,18 +1049,31 @@ impl Core {
         }
         let current = match passage {
             Some(p) => section_of(&view.sections, p, request.page_text.as_deref()),
-            None => paper.section_title(request.section_id.as_deref()),
+            // Without the page's words, a page where a section starts is in no one of them.
+            None => paper
+                .section_title(request.section_id.as_deref())
+                .filter(|_| !view.sections.iter().any(|s| s.page == Some(request.page))),
         };
         if let Some(section) = current {
             about.push(format!("Current section: {}", one_line(&section.title)));
         }
         let mut shown = about.clone();
+        let picture = view.summary.kind == MaterialKind::Image;
         let has_abstract = !view.abstract_md.trim().is_empty();
         let mut parts = vec![data("paper", &about.join("\n"))];
 
         match passage {
             Some(p) if !words.is_empty() => {
-                let what = if p.whole_page {
+                let what = if picture {
+                    "The learner typed this from the part of their picture they marked. You \
+                     have not seen the picture:"
+                        .to_string()
+                } else if p.typed_from_picture {
+                    format!(
+                        "The learner typed this from the part they marked on page {}:",
+                        p.page
+                    )
+                } else if p.whole_page {
                     format!("The text of page {}:", p.page)
                 } else {
                     format!("The passage the learner selected on page {}:", p.page)
@@ -966,14 +1112,59 @@ impl Core {
             }),
         }
 
+        // R32.5: the step the material was opened from, when it is attached to it.
+        let opened = request.step.as_ref().and_then(|from| {
+            view.steps.iter().find(|s| {
+                (&s.series_id, &s.lecture_id, &s.step_id)
+                    == (&from.series_id, &from.lecture_id, &from.step_id)
+            })
+        });
+        if let Some(step) = opened.or_else(|| view.steps.first()) {
+            let installed = self.installed(&step.series_id).ok();
+            let course = installed.as_ref().map(|i| &i.course);
+            let segment = course
+                .and_then(|c| c.lecture(&step.lecture_id))
+                .and_then(|l| l.segment(&step.step_id));
+            if let (Some(course), Some(segment)) = (course, segment) {
+                let topics: Vec<String> = segment
+                    .concept_ids
+                    .iter()
+                    .filter_map(|id| course.graph.get(id))
+                    .take(MAX_TOPICS)
+                    .map(|c| one_line(&c.title))
+                    .collect();
+                let mut line = format!("Title: {}", one_line(&segment.title));
+                if !topics.is_empty() {
+                    line.push_str(&format!("\nTopics: {}", topics.join("; ")));
+                }
+                parts.push("The learner added this to this step of their lesson:".to_string());
+                parts.push(data("step", &line));
+                shown.push(format!("Your lesson step: {}", line.replace('\n', ". ")));
+            }
+        }
+
         // Pages near the one on screen and pinned ones; only their numbers.
-        let last = view.summary.total_pages.unwrap_or(u32::MAX);
-        let near = request.page.saturating_sub(2).max(1)..=request.page.saturating_add(2).min(last);
-        let mut pages: BTreeSet<u32> = near.collect();
-        pages.extend(view.pins.iter().map(|p| p.page));
+        // A picture has no pages; a PDF none past its last, and where that isn't known,
+        // only the one on screen.
+        let mut pages: BTreeSet<u32> = BTreeSet::new();
+        if !picture {
+            match view.summary.total_pages {
+                Some(last) => {
+                    let near = request.page.saturating_sub(2).max(1)
+                        ..=request.page.saturating_add(2).min(last);
+                    pages.extend(near);
+                    pages.extend(view.pins.iter().map(|p| p.page).filter(|p| *p <= last));
+                }
+                None => {
+                    pages.insert(request.page.max(1));
+                }
+            }
+        }
         let listed: Vec<String> = pages.iter().map(u32::to_string).collect();
-        parts.push(format!("Pages you may link: {}", listed.join(", ")));
         let pages_listed = listed.join(", ");
+        if !listed.is_empty() {
+            parts.push(format!("Pages you may link: {pages_listed}"));
+        }
 
         let sections: Vec<&PaperSection> = view.sections.iter().take(MAX_SECTIONS).collect();
         if !sections.is_empty() {
@@ -988,7 +1179,10 @@ impl Core {
             let lines: Vec<String> = view
                 .pins
                 .iter()
-                .map(|p| format!("{} \u{2014} page {}", p.pin_id, p.page))
+                .map(|p| match picture {
+                    true => p.pin_id.clone(),
+                    false => format!("{} \u{2014} page {}", p.pin_id, p.page),
+                })
                 .collect();
             parts.push(format!("Pins you may link:\n{}", lines.join("\n")));
         }
@@ -996,7 +1190,9 @@ impl Core {
             let titles: Vec<String> = sections.iter().map(|s| section_words(&s.title)).collect();
             shown.push(format!("Outline: {}", titles.join("; ")));
         }
-        if !view.pins.is_empty() {
+        if !view.pins.is_empty() && picture {
+            shown.push(format!("Parts you marked: {}", view.pins.len()));
+        } else if !view.pins.is_empty() {
             let on: Vec<String> = view
                 .pins
                 .iter()
@@ -1007,7 +1203,9 @@ impl Core {
                 on.join(", ")
             ));
         }
-        shown.push(format!("Pages it may point to: {pages_listed}"));
+        if !pages_listed.is_empty() {
+            shown.push(format!("Pages it may point to: {pages_listed}"));
+        }
 
         let (topics_of, _) = concepts_of(paper, &[message, &words]);
         let mut concepts: Vec<String> = Vec::new();
@@ -1070,11 +1268,17 @@ impl Core {
                     .to_string(),
             );
         }
-        parts.push(data("learner_message", message));
-        let mut system = SYSTEM.to_string();
+        let demos = demos::offered(&topics_of);
+        parts.extend(demos::offer_lines(&demos));
+        let about = self.about_of(request.about.as_deref());
+        parts.push(data(
+            "learner_message",
+            &asked_about(about.as_deref(), message),
+        ));
+        let mut system = SYSTEM.replace("{figures}", figures::RULES);
         let (mut read_pages, mut about_you, mut pages_and_notes) = (false, None, None);
         if let Some((learner, worked_out, pages)) = learner {
-            system = format!("{SYSTEM}\n\n{}", rules_text());
+            system = format!("{system}\n\n{}", rules_text());
             read_pages = learner.read_pages;
             parts.push(learner.text);
             about_you = Some(worked_out);
@@ -1117,6 +1321,7 @@ impl Core {
             pins: view.pins.iter().map(|p| p.pin_id.clone()).collect(),
             sections: sections.iter().map(|s| s.section_id.clone()).collect(),
             concepts,
+            demos,
             read_pages,
             about_you,
             pages_and_notes,
@@ -1165,7 +1370,10 @@ impl Core {
         }
         let passage = request.passage.as_ref();
         let kind = focus_name(request.focus);
-        let mine = self.paper_message(request.page, "learner", kind, &words, passage);
+        let mut mine = self.paper_message(request.page, "learner", kind, &words, passage);
+        if let Some(about) = self.about_of(request.about.as_deref()) {
+            set(&mut mine, "about", about);
+        }
 
         let open = self.open_checks();
         let held = open.hit(&words).or_else(|| {
@@ -1176,6 +1384,43 @@ impl Core {
             let reply = self.hold_back(&paper, request.page, mine, lecture)?;
             on(TurnEvent::Done {
                 messages: vec![reply],
+            });
+            return Ok(());
+        }
+
+        // Answered on the device: nothing is sent, with a model set up or without.
+        let picture = only_a_picture(&paper, passage);
+        if request.focus == PaperFocus::General && asks_needs(&words) {
+            self.paper_needs(paper_id, passage, Some(&words))?;
+            let records = self.paper_records(paper_id)?;
+            let found = records
+                .iter()
+                .rev()
+                .find(|m| s(m, "kind") == Some("on_device_result"));
+            let messages = found.map_or_else(Vec::new, |m| {
+                let state = self.paper_state(&paper);
+                let words = self.card_words(&paper, std::slice::from_ref(m));
+                vec![read_message(m, &paper, &state, self.paused(), &words)]
+            });
+            on(TurnEvent::Done { messages });
+            return Ok(());
+        }
+        if picture {
+            let under = self.keep_question(mine, request.page, &paper)?;
+            let mut reply =
+                self.paper_message(request.page, "teacher", "on_device_result", CANT_LOOK, None);
+            set(&mut reply, "source", "engine");
+            set(&mut reply, "reply_to", under.clone());
+            let kept = std::slice::from_ref(&reply);
+            self.add_to_paper_thread(paper_id, Some(Under::Prompt(&under)), kept)?;
+            on(TurnEvent::Done {
+                messages: vec![read_message(
+                    &reply,
+                    &paper,
+                    &Value::Null,
+                    true,
+                    &HashMap::new(),
+                )],
             });
             return Ok(());
         }
@@ -1199,7 +1444,11 @@ impl Core {
             .rev()
             .find(|m| s(m, "role") == Some("learner"));
         let repeat = repeat
-            .filter(|m| m["text_md"] == mine["text_md"] && m["quote"] == mine["quote"])
+            .filter(|m| {
+                ["text_md", "quote", "about"]
+                    .into_iter()
+                    .all(|k| m[k] == mine[k])
+            })
             .and_then(|m| s(m, "msg_id"))
             .map(str::to_string);
         let earlier: Vec<Value> = records
@@ -1245,6 +1494,7 @@ impl Core {
             pins: &pack.pins,
             sections: &pack.sections,
             concepts: &pack.concepts,
+            demos: &pack.demos,
         };
         let mut checked = block
             .filter(|_| cut == Cut::No)
@@ -1355,6 +1605,12 @@ impl Core {
 
     /// R29.12: the newest messages of a paper's thread, or those before `before`.
     pub fn paper_thread(&self, paper_id: &str, before: Option<&str>) -> Result<ThreadPage> {
+        if self.paper_deleted(paper_id) {
+            return Ok(ThreadPage {
+                messages: Vec::new(),
+                has_more: false,
+            });
+        }
         let paper = self.reading(paper_id)?;
         let mut records = self.paper_records(paper_id)?;
         if let Some(id) = before {
@@ -1414,7 +1670,15 @@ impl Core {
         let open = self.open_checks();
         let words = clip(request.message.trim(), MAX_MESSAGE);
         let passage = passage_text(request.passage.as_ref());
-        let held = open.hit(&words).is_some() || open.hit(&passage).is_some();
+        // What is answered on the device.
+        let stays = if request.focus == PaperFocus::General && asks_needs(&words) {
+            Some("Nothing is sent: this is answered on this device.")
+        } else if only_a_picture(&paper, request.passage.as_ref()) {
+            Some("Nothing is sent: this model can't look at pictures.")
+        } else {
+            None
+        };
+        let held = stays.is_some() || open.hit(&words).is_some() || open.hit(&passage).is_some();
         let (mut about_you, mut pages_and_notes) = (None, None);
         let (mut about_paper, mut conversation, mut notes_line) = Default::default();
         if !held {
@@ -1433,11 +1697,13 @@ impl Core {
             };
         }
         Ok(PaperSent {
-            provider_line,
+            provider_line: stays.map_or(provider_line, str::to_string),
             about_you,
             pages_and_notes,
             passage: if held { String::new() } else { passage },
-            needs_consent: sharing.needs_choice && sharing.choice == ShareChoice::NotAsked,
+            needs_consent: stays.is_none()
+                && sharing.needs_choice
+                && sharing.choice == ShareChoice::NotAsked,
             about_paper,
             conversation,
             notes_line,
@@ -1466,7 +1732,20 @@ fn word_card(card: &mut Value, worded: &dyn Fn(&str) -> String) {
             for (key, value) in fields {
                 let reference = matches!(
                     key.as_str(),
-                    "card" | "pin_id" | "section_id" | "concept_id" | "language" | "text"
+                    "card"
+                        | "pin_id"
+                        | "section_id"
+                        | "concept_id"
+                        | "language"
+                        | "text"
+                        | "id"
+                        | "from"
+                        | "to"
+                        | "expr"
+                        | "layout"
+                        | "name"
+                        | "demo_id"
+                        | "params"
                 );
                 if !reference {
                     word_card(value, worded);

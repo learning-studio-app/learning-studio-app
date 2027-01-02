@@ -82,6 +82,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Availability dco_decode_availability(dynamic raw);
 
   @protected
+  BarsFigure dco_decode_bars_figure(dynamic raw);
+
+  @protected
   BeliefLine dco_decode_belief_line(dynamic raw);
 
   @protected
@@ -98,6 +101,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AskResult dco_decode_box_autoadd_ask_result(dynamic raw);
+
+  @protected
+  BarsFigure dco_decode_box_autoadd_bars_figure(dynamic raw);
 
   @protected
   BeliefLine dco_decode_box_autoadd_belief_line(dynamic raw);
@@ -136,16 +142,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreConfig dco_decode_box_autoadd_core_config(dynamic raw);
 
   @protected
+  DemoFigure dco_decode_box_autoadd_demo_figure(dynamic raw);
+
+  @protected
+  DemoSetting dco_decode_box_autoadd_demo_setting(dynamic raw);
+
+  @protected
+  DiagramFigure dco_decode_box_autoadd_diagram_figure(dynamic raw);
+
+  @protected
   ExerciseView dco_decode_box_autoadd_exercise_view(dynamic raw);
 
   @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
+  FilesProgress dco_decode_box_autoadd_files_progress(dynamic raw);
+
+  @protected
+  FilesQuestion dco_decode_box_autoadd_files_question(dynamic raw);
+
+  @protected
   FirstSync dco_decode_box_autoadd_first_sync(dynamic raw);
 
   @protected
   GapView dco_decode_box_autoadd_gap_view(dynamic raw);
+
+  @protected
+  GridFigure dco_decode_box_autoadd_grid_figure(dynamic raw);
 
   @protected
   HelpNote dco_decode_box_autoadd_help_note(dynamic raw);
@@ -163,6 +187,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LectureRow dco_decode_box_autoadd_lecture_row(dynamic raw);
 
   @protected
+  MaterialSource dco_decode_box_autoadd_material_source(dynamic raw);
+
+  @protected
+  MaterialStep dco_decode_box_autoadd_material_step(dynamic raw);
+
+  @protected
   MediaView dco_decode_box_autoadd_media_view(dynamic raw);
 
   @protected
@@ -173,6 +203,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OpenSteps dco_decode_box_autoadd_open_steps(dynamic raw);
+
+  @protected
+  PageRect dco_decode_box_autoadd_page_rect(dynamic raw);
 
   @protected
   PageSentence dco_decode_box_autoadd_page_sentence(dynamic raw);
@@ -191,6 +224,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PaperTurnRequest dco_decode_box_autoadd_paper_turn_request(dynamic raw);
+
+  @protected
+  PlotFigure dco_decode_box_autoadd_plot_figure(dynamic raw);
 
   @protected
   PredictionView dco_decode_box_autoadd_prediction_view(dynamic raw);
@@ -310,7 +346,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CourseStorage dco_decode_course_storage(dynamic raw);
 
   @protected
+  DemoFigure dco_decode_demo_figure(dynamic raw);
+
+  @protected
+  DemoParam dco_decode_demo_param(dynamic raw);
+
+  @protected
+  DemoSetting dco_decode_demo_setting(dynamic raw);
+
+  @protected
+  DemoView dco_decode_demo_view(dynamic raw);
+
+  @protected
   DeviceCode dco_decode_device_code(dynamic raw);
+
+  @protected
+  DiagramEdge dco_decode_diagram_edge(dynamic raw);
+
+  @protected
+  DiagramFigure dco_decode_diagram_figure(dynamic raw);
+
+  @protected
+  DiagramLayout dco_decode_diagram_layout(dynamic raw);
+
+  @protected
+  DiagramNode dco_decode_diagram_node(dynamic raw);
 
   @protected
   DownloadProgress dco_decode_download_progress(dynamic raw);
@@ -343,16 +403,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FailureKind dco_decode_failure_kind(dynamic raw);
 
   @protected
+  FigureTable dco_decode_figure_table(dynamic raw);
+
+  @protected
+  FileState dco_decode_file_state(dynamic raw);
+
+  @protected
+  FilesChoice dco_decode_files_choice(dynamic raw);
+
+  @protected
+  FilesProgress dco_decode_files_progress(dynamic raw);
+
+  @protected
+  FilesQuestion dco_decode_files_question(dynamic raw);
+
+  @protected
   FirstSync dco_decode_first_sync(dynamic raw);
 
   @protected
   FluencyLevel dco_decode_fluency_level(dynamic raw);
 
   @protected
+  FormulaParam dco_decode_formula_param(dynamic raw);
+
+  @protected
   GapOp dco_decode_gap_op(dynamic raw);
 
   @protected
   GapView dco_decode_gap_view(dynamic raw);
+
+  @protected
+  GridCell dco_decode_grid_cell(dynamic raw);
+
+  @protected
+  GridFigure dco_decode_grid_figure(dynamic raw);
 
   @protected
   HelpKind dco_decode_help_kind(dynamic raw);
@@ -430,10 +514,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CourseStorage> dco_decode_list_course_storage(dynamic raw);
 
   @protected
+  List<DemoParam> dco_decode_list_demo_param(dynamic raw);
+
+  @protected
+  List<DiagramEdge> dco_decode_list_diagram_edge(dynamic raw);
+
+  @protected
+  List<DiagramNode> dco_decode_list_diagram_node(dynamic raw);
+
+  @protected
   List<DueCard> dco_decode_list_due_card(dynamic raw);
 
   @protected
   List<Evidence> dco_decode_list_evidence(dynamic raw);
+
+  @protected
+  List<FormulaParam> dco_decode_list_formula_param(dynamic raw);
 
   @protected
   List<GapOp> dco_decode_list_gap_op(dynamic raw);
@@ -442,10 +538,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<GapView> dco_decode_list_gap_view(dynamic raw);
 
   @protected
+  List<GridCell> dco_decode_list_grid_cell(dynamic raw);
+
+  @protected
   List<LectureRow> dco_decode_list_lecture_row(dynamic raw);
 
   @protected
   List<LibraryCourse> dco_decode_list_library_course(dynamic raw);
+
+  @protected
+  List<List<String>> dco_decode_list_list_String(dynamic raw);
+
+  @protected
+  List<Float64List> dco_decode_list_list_prim_f_64_strict(dynamic raw);
+
+  @protected
+  List<MaterialItem> dco_decode_list_material_item(dynamic raw);
+
+  @protected
+  List<MaterialStep> dco_decode_list_material_step(dynamic raw);
 
   @protected
   List<MathSpan> dco_decode_list_math_span(dynamic raw);
@@ -484,6 +595,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PageRect> dco_decode_list_page_rect(dynamic raw);
 
   @protected
+  List<PaperFileState> dco_decode_list_paper_file_state(dynamic raw);
+
+  @protected
+  List<PaperMark> dco_decode_list_paper_mark(dynamic raw);
+
+  @protected
   List<PaperNeed> dco_decode_list_paper_need(dynamic raw);
 
   @protected
@@ -500,6 +617,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PhaseView> dco_decode_list_phase_view(dynamic raw);
+
+  @protected
+  List<PlotMark> dco_decode_list_plot_mark(dynamic raw);
+
+  @protected
+  List<PlotPoint> dco_decode_list_plot_point(dynamic raw);
+
+  @protected
+  List<PlotSeries> dco_decode_list_plot_series(dynamic raw);
+
+  @protected
+  Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -554,6 +683,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<UpcomingDue> dco_decode_list_upcoming_due(dynamic raw);
+
+  @protected
+  MaterialItem dco_decode_material_item(dynamic raw);
+
+  @protected
+  MaterialKind dco_decode_material_kind(dynamic raw);
+
+  @protected
+  MaterialSource dco_decode_material_source(dynamic raw);
+
+  @protected
+  MaterialStep dco_decode_material_step(dynamic raw);
 
   @protected
   MathSpan dco_decode_math_span(dynamic raw);
@@ -640,10 +781,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Confidence? dco_decode_opt_box_autoadd_confidence(dynamic raw);
 
   @protected
+  DemoSetting? dco_decode_opt_box_autoadd_demo_setting(dynamic raw);
+
+  @protected
   ExerciseView? dco_decode_opt_box_autoadd_exercise_view(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  FilesProgress? dco_decode_opt_box_autoadd_files_progress(dynamic raw);
+
+  @protected
+  FilesQuestion? dco_decode_opt_box_autoadd_files_question(dynamic raw);
 
   @protected
   FirstSync? dco_decode_opt_box_autoadd_first_sync(dynamic raw);
@@ -667,6 +817,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LectureRow? dco_decode_opt_box_autoadd_lecture_row(dynamic raw);
 
   @protected
+  MaterialStep? dco_decode_opt_box_autoadd_material_step(dynamic raw);
+
+  @protected
   MediaView? dco_decode_opt_box_autoadd_media_view(dynamic raw);
 
   @protected
@@ -677,6 +830,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OpenSteps? dco_decode_opt_box_autoadd_open_steps(dynamic raw);
+
+  @protected
+  PageRect? dco_decode_opt_box_autoadd_page_rect(dynamic raw);
 
   @protected
   PageSentence? dco_decode_opt_box_autoadd_page_sentence(dynamic raw);
@@ -748,6 +904,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
   @protected
+  Float64List? dco_decode_opt_list_prim_f_64_strict(dynamic raw);
+
+  @protected
   OutlineEntry dco_decode_outline_entry(dynamic raw);
 
   @protected
@@ -781,10 +940,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PaperBrief dco_decode_paper_brief(dynamic raw);
 
   @protected
+  PaperFileState dco_decode_paper_file_state(dynamic raw);
+
+  @protected
   PaperFocus dco_decode_paper_focus(dynamic raw);
 
   @protected
   PaperInput dco_decode_paper_input(dynamic raw);
+
+  @protected
+  PaperMark dco_decode_paper_mark(dynamic raw);
 
   @protected
   PaperNeed dco_decode_paper_need(dynamic raw);
@@ -830,6 +995,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlanWhen dco_decode_plan_when(dynamic raw);
+
+  @protected
+  PlotFigure dco_decode_plot_figure(dynamic raw);
+
+  @protected
+  PlotMark dco_decode_plot_mark(dynamic raw);
+
+  @protected
+  PlotPoint dco_decode_plot_point(dynamic raw);
+
+  @protected
+  PlotSeries dco_decode_plot_series(dynamic raw);
 
   @protected
   PredictionStatus dco_decode_prediction_status(dynamic raw);
@@ -943,6 +1120,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SubjectFluency dco_decode_subject_fluency(dynamic raw);
 
   @protected
+  SyncFiles dco_decode_sync_files(dynamic raw);
+
+  @protected
   SyncInfo dco_decode_sync_info(dynamic raw);
 
   @protected
@@ -953,6 +1133,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncOutcome dco_decode_sync_outcome(dynamic raw);
+
+  @protected
+  SyncPending dco_decode_sync_pending(dynamic raw);
 
   @protected
   SyncProblem dco_decode_sync_problem(dynamic raw);
@@ -1102,6 +1285,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Availability sse_decode_availability(SseDeserializer deserializer);
 
   @protected
+  BarsFigure sse_decode_bars_figure(SseDeserializer deserializer);
+
+  @protected
   BeliefLine sse_decode_belief_line(SseDeserializer deserializer);
 
   @protected
@@ -1118,6 +1304,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AskResult sse_decode_box_autoadd_ask_result(SseDeserializer deserializer);
+
+  @protected
+  BarsFigure sse_decode_box_autoadd_bars_figure(SseDeserializer deserializer);
 
   @protected
   BeliefLine sse_decode_box_autoadd_belief_line(SseDeserializer deserializer);
@@ -1164,6 +1353,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreConfig sse_decode_box_autoadd_core_config(SseDeserializer deserializer);
 
   @protected
+  DemoFigure sse_decode_box_autoadd_demo_figure(SseDeserializer deserializer);
+
+  @protected
+  DemoSetting sse_decode_box_autoadd_demo_setting(SseDeserializer deserializer);
+
+  @protected
+  DiagramFigure sse_decode_box_autoadd_diagram_figure(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ExerciseView sse_decode_box_autoadd_exercise_view(
     SseDeserializer deserializer,
   );
@@ -1172,10 +1372,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
+  FilesProgress sse_decode_box_autoadd_files_progress(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FilesQuestion sse_decode_box_autoadd_files_question(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FirstSync sse_decode_box_autoadd_first_sync(SseDeserializer deserializer);
 
   @protected
   GapView sse_decode_box_autoadd_gap_view(SseDeserializer deserializer);
+
+  @protected
+  GridFigure sse_decode_box_autoadd_grid_figure(SseDeserializer deserializer);
 
   @protected
   HelpNote sse_decode_box_autoadd_help_note(SseDeserializer deserializer);
@@ -1193,6 +1406,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LectureRow sse_decode_box_autoadd_lecture_row(SseDeserializer deserializer);
 
   @protected
+  MaterialSource sse_decode_box_autoadd_material_source(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MaterialStep sse_decode_box_autoadd_material_step(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MediaView sse_decode_box_autoadd_media_view(SseDeserializer deserializer);
 
   @protected
@@ -1203,6 +1426,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   OpenSteps sse_decode_box_autoadd_open_steps(SseDeserializer deserializer);
+
+  @protected
+  PageRect sse_decode_box_autoadd_page_rect(SseDeserializer deserializer);
 
   @protected
   PageSentence sse_decode_box_autoadd_page_sentence(
@@ -1229,6 +1455,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PaperTurnRequest sse_decode_box_autoadd_paper_turn_request(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PlotFigure sse_decode_box_autoadd_plot_figure(SseDeserializer deserializer);
 
   @protected
   PredictionView sse_decode_box_autoadd_prediction_view(
@@ -1362,7 +1591,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CourseStorage sse_decode_course_storage(SseDeserializer deserializer);
 
   @protected
+  DemoFigure sse_decode_demo_figure(SseDeserializer deserializer);
+
+  @protected
+  DemoParam sse_decode_demo_param(SseDeserializer deserializer);
+
+  @protected
+  DemoSetting sse_decode_demo_setting(SseDeserializer deserializer);
+
+  @protected
+  DemoView sse_decode_demo_view(SseDeserializer deserializer);
+
+  @protected
   DeviceCode sse_decode_device_code(SseDeserializer deserializer);
+
+  @protected
+  DiagramEdge sse_decode_diagram_edge(SseDeserializer deserializer);
+
+  @protected
+  DiagramFigure sse_decode_diagram_figure(SseDeserializer deserializer);
+
+  @protected
+  DiagramLayout sse_decode_diagram_layout(SseDeserializer deserializer);
+
+  @protected
+  DiagramNode sse_decode_diagram_node(SseDeserializer deserializer);
 
   @protected
   DownloadProgress sse_decode_download_progress(SseDeserializer deserializer);
@@ -1395,16 +1648,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FailureKind sse_decode_failure_kind(SseDeserializer deserializer);
 
   @protected
+  FigureTable sse_decode_figure_table(SseDeserializer deserializer);
+
+  @protected
+  FileState sse_decode_file_state(SseDeserializer deserializer);
+
+  @protected
+  FilesChoice sse_decode_files_choice(SseDeserializer deserializer);
+
+  @protected
+  FilesProgress sse_decode_files_progress(SseDeserializer deserializer);
+
+  @protected
+  FilesQuestion sse_decode_files_question(SseDeserializer deserializer);
+
+  @protected
   FirstSync sse_decode_first_sync(SseDeserializer deserializer);
 
   @protected
   FluencyLevel sse_decode_fluency_level(SseDeserializer deserializer);
 
   @protected
+  FormulaParam sse_decode_formula_param(SseDeserializer deserializer);
+
+  @protected
   GapOp sse_decode_gap_op(SseDeserializer deserializer);
 
   @protected
   GapView sse_decode_gap_view(SseDeserializer deserializer);
+
+  @protected
+  GridCell sse_decode_grid_cell(SseDeserializer deserializer);
+
+  @protected
+  GridFigure sse_decode_grid_figure(SseDeserializer deserializer);
 
   @protected
   HelpKind sse_decode_help_kind(SseDeserializer deserializer);
@@ -1488,10 +1765,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<DemoParam> sse_decode_list_demo_param(SseDeserializer deserializer);
+
+  @protected
+  List<DiagramEdge> sse_decode_list_diagram_edge(SseDeserializer deserializer);
+
+  @protected
+  List<DiagramNode> sse_decode_list_diagram_node(SseDeserializer deserializer);
+
+  @protected
   List<DueCard> sse_decode_list_due_card(SseDeserializer deserializer);
 
   @protected
   List<Evidence> sse_decode_list_evidence(SseDeserializer deserializer);
+
+  @protected
+  List<FormulaParam> sse_decode_list_formula_param(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<GapOp> sse_decode_list_gap_op(SseDeserializer deserializer);
@@ -1500,10 +1791,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<GapView> sse_decode_list_gap_view(SseDeserializer deserializer);
 
   @protected
+  List<GridCell> sse_decode_list_grid_cell(SseDeserializer deserializer);
+
+  @protected
   List<LectureRow> sse_decode_list_lecture_row(SseDeserializer deserializer);
 
   @protected
   List<LibraryCourse> sse_decode_list_library_course(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<List<String>> sse_decode_list_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<Float64List> sse_decode_list_list_prim_f_64_strict(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<MaterialItem> sse_decode_list_material_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<MaterialStep> sse_decode_list_material_step(
     SseDeserializer deserializer,
   );
 
@@ -1552,6 +1864,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PageRect> sse_decode_list_page_rect(SseDeserializer deserializer);
 
   @protected
+  List<PaperFileState> sse_decode_list_paper_file_state(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PaperMark> sse_decode_list_paper_mark(SseDeserializer deserializer);
+
+  @protected
   List<PaperNeed> sse_decode_list_paper_need(SseDeserializer deserializer);
 
   @protected
@@ -1572,6 +1892,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PhaseView> sse_decode_list_phase_view(SseDeserializer deserializer);
+
+  @protected
+  List<PlotMark> sse_decode_list_plot_mark(SseDeserializer deserializer);
+
+  @protected
+  List<PlotPoint> sse_decode_list_plot_point(SseDeserializer deserializer);
+
+  @protected
+  List<PlotSeries> sse_decode_list_plot_series(SseDeserializer deserializer);
+
+  @protected
+  Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -1646,6 +1978,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<UpcomingDue> sse_decode_list_upcoming_due(SseDeserializer deserializer);
+
+  @protected
+  MaterialItem sse_decode_material_item(SseDeserializer deserializer);
+
+  @protected
+  MaterialKind sse_decode_material_kind(SseDeserializer deserializer);
+
+  @protected
+  MaterialSource sse_decode_material_source(SseDeserializer deserializer);
+
+  @protected
+  MaterialStep sse_decode_material_step(SseDeserializer deserializer);
 
   @protected
   MathSpan sse_decode_math_span(SseDeserializer deserializer);
@@ -1746,12 +2090,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DemoSetting? sse_decode_opt_box_autoadd_demo_setting(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ExerciseView? sse_decode_opt_box_autoadd_exercise_view(
     SseDeserializer deserializer,
   );
 
   @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  FilesProgress? sse_decode_opt_box_autoadd_files_progress(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FilesQuestion? sse_decode_opt_box_autoadd_files_question(
+    SseDeserializer deserializer,
+  );
 
   @protected
   FirstSync? sse_decode_opt_box_autoadd_first_sync(
@@ -1781,6 +2140,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MaterialStep? sse_decode_opt_box_autoadd_material_step(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MediaView? sse_decode_opt_box_autoadd_media_view(
     SseDeserializer deserializer,
   );
@@ -1797,6 +2161,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   OpenSteps? sse_decode_opt_box_autoadd_open_steps(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PageRect? sse_decode_opt_box_autoadd_page_rect(SseDeserializer deserializer);
 
   @protected
   PageSentence? sse_decode_opt_box_autoadd_page_sentence(
@@ -1898,6 +2265,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  Float64List? sse_decode_opt_list_prim_f_64_strict(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   OutlineEntry sse_decode_outline_entry(SseDeserializer deserializer);
 
   @protected
@@ -1931,10 +2303,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PaperBrief sse_decode_paper_brief(SseDeserializer deserializer);
 
   @protected
+  PaperFileState sse_decode_paper_file_state(SseDeserializer deserializer);
+
+  @protected
   PaperFocus sse_decode_paper_focus(SseDeserializer deserializer);
 
   @protected
   PaperInput sse_decode_paper_input(SseDeserializer deserializer);
+
+  @protected
+  PaperMark sse_decode_paper_mark(SseDeserializer deserializer);
 
   @protected
   PaperNeed sse_decode_paper_need(SseDeserializer deserializer);
@@ -1980,6 +2358,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlanWhen sse_decode_plan_when(SseDeserializer deserializer);
+
+  @protected
+  PlotFigure sse_decode_plot_figure(SseDeserializer deserializer);
+
+  @protected
+  PlotMark sse_decode_plot_mark(SseDeserializer deserializer);
+
+  @protected
+  PlotPoint sse_decode_plot_point(SseDeserializer deserializer);
+
+  @protected
+  PlotSeries sse_decode_plot_series(SseDeserializer deserializer);
 
   @protected
   PredictionStatus sse_decode_prediction_status(SseDeserializer deserializer);
@@ -2093,6 +2483,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SubjectFluency sse_decode_subject_fluency(SseDeserializer deserializer);
 
   @protected
+  SyncFiles sse_decode_sync_files(SseDeserializer deserializer);
+
+  @protected
   SyncInfo sse_decode_sync_info(SseDeserializer deserializer);
 
   @protected
@@ -2103,6 +2496,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncOutcome sse_decode_sync_outcome(SseDeserializer deserializer);
+
+  @protected
+  SyncPending sse_decode_sync_pending(SseDeserializer deserializer);
 
   @protected
   SyncProblem sse_decode_sync_problem(SseDeserializer deserializer);
@@ -2261,6 +2657,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_availability(Availability self, SseSerializer serializer);
 
   @protected
+  void sse_encode_bars_figure(BarsFigure self, SseSerializer serializer);
+
+  @protected
   void sse_encode_belief_line(BeliefLine self, SseSerializer serializer);
 
   @protected
@@ -2284,6 +2683,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_ask_result(
     AskResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_bars_figure(
+    BarsFigure self,
     SseSerializer serializer,
   );
 
@@ -2354,6 +2759,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_demo_figure(
+    DemoFigure self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_demo_setting(
+    DemoSetting self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_diagram_figure(
+    DiagramFigure self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_exercise_view(
     ExerciseView self,
     SseSerializer serializer,
@@ -2363,6 +2786,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_files_progress(
+    FilesProgress self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_files_question(
+    FilesQuestion self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_first_sync(
     FirstSync self,
     SseSerializer serializer,
@@ -2370,6 +2805,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_gap_view(GapView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_grid_figure(
+    GridFigure self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_help_note(
@@ -2399,6 +2840,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_material_source(
+    MaterialSource self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_material_step(
+    MaterialStep self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_media_view(
     MediaView self,
     SseSerializer serializer,
@@ -2419,6 +2872,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_open_steps(
     OpenSteps self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_page_rect(
+    PageRect self,
     SseSerializer serializer,
   );
 
@@ -2455,6 +2914,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_paper_turn_request(
     PaperTurnRequest self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_plot_figure(
+    PlotFigure self,
     SseSerializer serializer,
   );
 
@@ -2645,7 +3110,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_course_storage(CourseStorage self, SseSerializer serializer);
 
   @protected
+  void sse_encode_demo_figure(DemoFigure self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_demo_param(DemoParam self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_demo_setting(DemoSetting self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_demo_view(DemoView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_device_code(DeviceCode self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_diagram_edge(DiagramEdge self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_diagram_figure(DiagramFigure self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_diagram_layout(DiagramLayout self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_diagram_node(DiagramNode self, SseSerializer serializer);
 
   @protected
   void sse_encode_download_progress(
@@ -2684,16 +3173,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_failure_kind(FailureKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_figure_table(FigureTable self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_file_state(FileState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_files_choice(FilesChoice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_files_progress(FilesProgress self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_files_question(FilesQuestion self, SseSerializer serializer);
+
+  @protected
   void sse_encode_first_sync(FirstSync self, SseSerializer serializer);
 
   @protected
   void sse_encode_fluency_level(FluencyLevel self, SseSerializer serializer);
 
   @protected
+  void sse_encode_formula_param(FormulaParam self, SseSerializer serializer);
+
+  @protected
   void sse_encode_gap_op(GapOp self, SseSerializer serializer);
 
   @protected
   void sse_encode_gap_view(GapView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_grid_cell(GridCell self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_grid_figure(GridFigure self, SseSerializer serializer);
 
   @protected
   void sse_encode_help_kind(HelpKind self, SseSerializer serializer);
@@ -2795,16 +3308,43 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_demo_param(
+    List<DemoParam> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_diagram_edge(
+    List<DiagramEdge> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_diagram_node(
+    List<DiagramNode> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_due_card(List<DueCard> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_evidence(List<Evidence> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_formula_param(
+    List<FormulaParam> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_gap_op(List<GapOp> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_gap_view(List<GapView> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_grid_cell(List<GridCell> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_lecture_row(
@@ -2815,6 +3355,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_library_course(
     List<LibraryCourse> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_list_String(
+    List<List<String>> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_list_prim_f_64_strict(
+    List<Float64List> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_material_item(
+    List<MaterialItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_material_step(
+    List<MaterialStep> self,
     SseSerializer serializer,
   );
 
@@ -2879,6 +3443,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_page_rect(List<PageRect> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_paper_file_state(
+    List<PaperFileState> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_paper_mark(
+    List<PaperMark> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_paper_need(
     List<PaperNeed> self,
     SseSerializer serializer,
@@ -2905,6 +3481,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_phase_view(
     List<PhaseView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_plot_mark(List<PlotMark> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_plot_point(
+    List<PlotPoint> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_plot_series(
+    List<PlotSeries> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_f_64_strict(
+    Float64List self,
     SseSerializer serializer,
   );
 
@@ -3012,6 +3609,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<UpcomingDue> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_material_item(MaterialItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_material_kind(MaterialKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_material_source(
+    MaterialSource self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_material_step(MaterialStep self, SseSerializer serializer);
 
   @protected
   void sse_encode_math_span(MathSpan self, SseSerializer serializer);
@@ -3128,6 +3740,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_demo_setting(
+    DemoSetting? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_exercise_view(
     ExerciseView? self,
     SseSerializer serializer,
@@ -3135,6 +3753,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_files_progress(
+    FilesProgress? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_files_question(
+    FilesQuestion? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_first_sync(
@@ -3176,6 +3806,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_material_step(
+    MaterialStep? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_media_view(
     MediaView? self,
     SseSerializer serializer,
@@ -3196,6 +3832,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_open_steps(
     OpenSteps? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_page_rect(
+    PageRect? self,
     SseSerializer serializer,
   );
 
@@ -3329,6 +3971,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_list_prim_f_64_strict(
+    Float64List? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_outline_entry(OutlineEntry self, SseSerializer serializer);
 
   @protected
@@ -3365,10 +4013,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_paper_brief(PaperBrief self, SseSerializer serializer);
 
   @protected
+  void sse_encode_paper_file_state(
+    PaperFileState self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_paper_focus(PaperFocus self, SseSerializer serializer);
 
   @protected
   void sse_encode_paper_input(PaperInput self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_paper_mark(PaperMark self, SseSerializer serializer);
 
   @protected
   void sse_encode_paper_need(PaperNeed self, SseSerializer serializer);
@@ -3420,6 +4077,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_plan_when(PlanWhen self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plot_figure(PlotFigure self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plot_mark(PlotMark self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plot_point(PlotPoint self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plot_series(PlotSeries self, SseSerializer serializer);
 
   @protected
   void sse_encode_prediction_status(
@@ -3557,6 +4226,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_sync_files(SyncFiles self, SseSerializer serializer);
+
+  @protected
   void sse_encode_sync_info(SyncInfo self, SseSerializer serializer);
 
   @protected
@@ -3570,6 +4242,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sync_outcome(SyncOutcome self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_pending(SyncPending self, SseSerializer serializer);
 
   @protected
   void sse_encode_sync_problem(SyncProblem self, SseSerializer serializer);

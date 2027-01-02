@@ -91,7 +91,11 @@ class Outgoing {
     required this.text,
     this.mediaId,
     this.mediaTimeS,
+    this.about,
   });
+
+  /// The figure or demo asked about.
+  final String? about;
 
   final String pageId;
   final String requestId;

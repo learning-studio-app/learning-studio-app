@@ -111,7 +111,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester.getTopLeft(find.text('Papers')).dy,
+        tester.getTopLeft(find.text('Papers and your material')).dy,
         lessThan(tester.getTopLeft(find.text('LLM Research Engineer 2027')).dy),
       );
       expect(h.app.seriesId, isNull);
@@ -134,11 +134,11 @@ void main() {
       await tester.ensureVisible(find.text('LoRA'));
       expect(find.text('Vaswani et al. · 2017'), findsNWidgets(2));
       expect(find.text('◐ Reading p. 1'), findsOneWidget);
-      expect(find.text('PDF saved · 2.2 MB'), findsOneWidget);
+      expect(find.text('PDF · 2.2 MB'), findsOneWidget);
       expect(find.text('○ Queued'), findsOneWidget);
       expect(find.text('No PDF yet'), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('Papers')).dy,
+        tester.getTopLeft(find.text('Papers and your material')).dy,
         greaterThan(
           tester.getTopLeft(find.text('LLM Research Engineer 2027')).dy,
         ),
@@ -153,7 +153,7 @@ void main() {
       await h.settle();
       await h.tap('Details');
       expect(find.text('Used in L01 step 15'), findsOneWidget);
-      expect(find.text('PDF · 2.2 MB'), findsOneWidget);
+      expect(find.text('PDF · 2.2 MB'), findsNWidgets(2));
       await h.tap('Close');
 
       await tester.tap(menu);
@@ -222,7 +222,10 @@ void main() {
       );
       expect(find.text('Choose a PDF file'), findsOneWidget);
       expect(
-        find.text('Papers are saved on this device. Limit 50 MB.'),
+        find.text(
+          'Papers are saved on this device. Files can be added up to 100 MB; '
+          'those over 50 MB stay on this device.',
+        ),
         findsOneWidget,
       );
       expect(tester.getSize(find.byType(Dialog)), phone);
@@ -276,7 +279,13 @@ void main() {
       }
       await says(
         const PaperProblem(kind: PaperProblemKind.tooLarge, bytes: 63963136),
-        'This PDF is 61 MB. The limit is 50 MB.',
+        'This PDF is 61 MB, too large to fetch from a link. Save it in your '
+        'browser, then choose the file. Files can be added up to 100 MB; those '
+        'over 50 MB stay on this device.',
+      );
+      await says(
+        const PaperProblem(kind: PaperProblemKind.tooLarge, bytes: 125829120),
+        'This PDF is 120 MB. Files can be added up to 100 MB.',
       );
       await says(
         const PaperProblem(kind: PaperProblemKind.noSpace, bytes: 2100000),

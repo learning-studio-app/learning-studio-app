@@ -34,13 +34,17 @@ String? paperPrivacyLine(Studio studio, ProviderProfile p) {
   } on StudioError {
     return null;
   }
+  String sent(String to) =>
+      'The passage you select, or the text of the page you are on, and your '
+      'question are sent to $to, with what I\'ve worked out about the ideas '
+      'this paper leans on. The PDF itself is not.';
   return switch (host) {
     HostClass.thisDevice => nothingLeaves,
-    HostClass.yourNetwork => privacyLine(studio, p),
-    HostClass.internet =>
-      'The passage you select, or the text of the page you are on, and your '
-          'question are sent to ${_provider(p)}, with what I\'ve worked out '
-          'about the ideas this paper leans on. The PDF itself is not.',
+    // The same words about what goes, then where, and how.
+    HostClass.yourNetwork =>
+      '${sent('${_provider(p)} on your network')}'
+          '${p.baseUrl.toLowerCase().startsWith('https:') ? '' : ' The connection is not encrypted.'}',
+    HostClass.internet => sent(_provider(p)),
   };
 }
 

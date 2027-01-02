@@ -11,6 +11,18 @@ import 'types.dart';
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>>
 abstract class Studio implements RustOpaqueInterface {
+  /// Adds a PDF or a picture, and attaches it to `step`. Ends in `Done` or `Failed`. A
+  /// file already kept is attached, not added twice. `title` is the PDF's own title;
+  /// `crop` (fractions, after the turns) and `quarter_turns` are for pictures. The turns are
+  /// kept as the picture's number, not applied to the file.
+  Future<PaperAddEvent> addMaterial({
+    required MaterialSource source,
+    MaterialStep? step,
+    String? title,
+    PageRect? crop,
+    required int quarterTurns,
+  });
+
   /// Adds a paper, or a PDF to one. `add_id` names this run for `cancel_paper_add`.
   Stream<PaperAddEvent> addPaper({
     required String addId,
@@ -121,6 +133,9 @@ abstract class Studio implements RustOpaqueInterface {
     String? stepId,
   });
 
+  /// **Delete the material**: its file, marks, notes and conversation.
+  Future<void> deleteMaterial({required String paperId});
+
   Future<void> deleteNote({required String seriesId, required String noteId});
 
   /// Deletes the paper's folder and its PDF.
@@ -157,6 +172,16 @@ abstract class Studio implements RustOpaqueInterface {
   });
 
   Future<List<DueCard>> dueCards({required String seriesId});
+
+  /// Turns a picture, crops it, or both. `turns` is the number wanted, 0 to 3 quarter turns
+  /// clockwise, not a step to add, so a call made twice does no more than once; `None`
+  /// leaves it. A turn writes only the record. `crop` (fractions of the picture as seen at
+  /// those turns) writes a new file, and is refused for a picture with marks.
+  Future<PaperView> editPicture({
+    required String paperId,
+    PageRect? crop,
+    int? turns,
+  });
 
   /// **Erase everything my teacher knows.**
   Future<EraseOutcome> eraseKnowledge();
@@ -205,6 +230,11 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
   });
 
+  Future<List<MaterialItem>> lectureMaterial({
+    required String seriesId,
+    required String lectureId,
+  });
+
   Future<LectureView> lectureView({
     required String seriesId,
     required String lectureId,
@@ -238,6 +268,11 @@ abstract class Studio implements RustOpaqueInterface {
   });
 
   Future<List<LibraryCourse>> library_();
+
+  Future<void> linkMaterial({
+    required String paperId,
+    required MaterialStep step,
+  });
 
   Future<List<ModelInfo>> listModels({
     required ProviderKind kind,
@@ -294,6 +329,13 @@ abstract class Studio implements RustOpaqueInterface {
     required String lectureId,
   });
 
+  /// The title in a PDF's own metadata: taken when it is sensible and the paper is still
+  /// named after its file. Says whether it was.
+  Future<bool> offerPaperTitle({
+    required String paperId,
+    required String title,
+  });
+
   /// Opens the data directory, finishing or rolling back any interrupted write. A learner
   /// file that cannot be read does not fail here: `CorruptState` comes from the course calls.
   /// `AlreadyOpen` when another running copy of the app has the directory. Opening it again in
@@ -311,6 +353,10 @@ abstract class Studio implements RustOpaqueInterface {
 
   /// The teacher's first words on a paper.
   Future<PaperBrief> paperBrief({required String paperId, bool? hasText});
+
+  /// A picture's marks by number; empty for a PDF. Ask again after a pin or note is made
+  /// or removed.
+  Future<List<PaperMark>> paperMarks({required String paperId});
 
   /// The course ideas a passage or a message leans on, without a model. The answer is also
   /// kept in the paper's thread.
@@ -404,6 +450,8 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<void> removePin({required String paperId, required String pinId});
 
+  Future<void> renamePaper({required String paperId, required String title});
+
   Future<void> resetProgress({required String seriesId});
 
   /// Commits a prediction, or skips the gate when `text` is `None`.
@@ -434,6 +482,24 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<ReviewOverview> reviewOverview({required String seriesId});
 
+  /// R33.3: a demo at these slider values; a value left out is its starting one. `source`
+  /// is `DemoFigure.source`. Quick enough to call on every frame of a slider.
+  DemoSetting? sampleDemo({
+    required String source,
+    required List<FormulaParam> values,
+  });
+
+  /// `count` values of `expr` from `x_min` to `x_max`, evenly spaced, with the named
+  /// numbers at these values. `None` when it is not in the language, or any value is not
+  /// finite or has a pole between. Quick enough to call on every frame of a slider.
+  Float64List? sampleFormula({
+    required String expr,
+    required double xMin,
+    required double xMax,
+    required int count,
+    required List<FormulaParam> params,
+  });
+
   /// Creates a note, or updates it when `note_id` is set.
   Future<NoteView> saveNote({
     required String seriesId,
@@ -454,6 +520,7 @@ abstract class Studio implements RustOpaqueInterface {
     required int page,
     String? quote,
     String? section,
+    PageRect? area,
   });
 
   /// Fills the sections from the PDF's outline, only while the paper has none.
@@ -553,6 +620,12 @@ abstract class Studio implements RustOpaqueInterface {
     required String topicId,
   });
 
+  Future<List<MaterialItem>> stepMaterial({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+  });
+
   /// What the step does differently (U3–U5, U9).
   Future<StepPlan> stepPlan({
     required String seriesId,
@@ -569,11 +642,29 @@ abstract class Studio implements RustOpaqueInterface {
   /// **Settings → Teacher → Suggestions**.
   Future<bool> suggestions();
 
+  /// The answer to `SyncFiles::question`; then call `sync_files_now`.
+  Future<void> syncAnswerFiles({required FilesChoice choice});
+
   /// GitHub's device sign-in, when `sync_info().device_sign_in`.
   Future<DeviceCode> syncDeviceCode();
 
   /// The token once the learner has entered the code; none while waiting.
   Future<String?> syncDeviceToken({required String deviceCode});
+
+  Future<SyncFiles> syncFiles();
+
+  Future<void> syncFilesNoticeSeen();
+
+  /// The second step of a sync: call it after `sync_now` or `sync_setup` answers
+  /// `InStep`. `get_now` is **Get it now**: the waiting files are fetched whatever the
+  /// connection and the switches say.
+  Future<SyncResult> syncFilesNow({
+    required String token,
+    required bool getNow,
+  });
+
+  /// While `sync_files_now` moves files; none otherwise.
+  FilesProgress? syncFilesProgress();
 
   SyncInfo syncInfo();
 
@@ -584,10 +675,21 @@ abstract class Studio implements RustOpaqueInterface {
   /// On opening, after a lesson, going to the background, and "Sync now".
   Future<SyncResult> syncNow({required String token});
 
+  /// For the status line. Reads this device alone; all false and 0 when nothing is set up.
+  Future<SyncPending> syncPending();
+
   /// The repositories the token can see, for "Use one I have".
   Future<List<SyncRepository>> syncRepositories({required String token});
 
+  /// The shell says what the connection is, at start and when it changes. Until it does,
+  /// a phone or tablet is taken to be on mobile data and a desktop on Wi-Fi.
+  void syncSetConnection({required bool mobileData});
+
+  Future<void> syncSetFilesOnMobileData({required bool useMobileData});
+
   Future<void> syncSetIncludeConversations({required bool include});
+
+  Future<void> syncSetKeepFiles({required bool keep});
 
   /// Checks the repository and syncs for the first time. With `NeedsChoice`, nothing was
   /// kept or sent: call again with `first`; `UsePlace` needs `export_path`.
@@ -646,6 +748,12 @@ abstract class Studio implements RustOpaqueInterface {
   Future<TopicPage> topicPage({
     required String seriesId,
     required String topicId,
+  });
+
+  /// **Remove from this step**: the material and its marks stay.
+  Future<void> unlinkMaterial({
+    required String paperId,
+    required MaterialStep step,
   });
 
   /// "Why this?" for a course concept. `None` when it has no topic.

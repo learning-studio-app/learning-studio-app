@@ -2,14 +2,16 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
+import 'package:learning_studio/figures/plot_view.dart';
 import 'package:learning_studio/lesson/teacher_panel.dart';
 import 'package:learning_studio/lesson/message_box.dart';
 import 'package:learning_studio/lesson/turn_view.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/widgets/teacher_line.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Card;
 
 import 'fake/fake_studio.dart';
+import 'figure_samples.dart';
 import 'helpers.dart';
 import 'lesson_helpers.dart';
 
@@ -597,4 +599,47 @@ void main() {
     );
     expect(tester.getBottomLeft(turn).dy - tester.getBottomLeft(words).dy, 20);
   });
+
+  for (final size in [const Size(390, 844), laptop]) {
+    final width = size.width.toInt();
+
+    /// [type] under the page's own line, not only in the thread.
+    Finder onPage(Finder type) =>
+        find.descendant(of: find.byType(PageTurn), matching: type);
+
+    Future<Harness> withFigure(WidgetTester tester, {TurnKind? silent}) async {
+      final studio = FakeStudio()..offerCards = [Card.plot(figure: tanhPlot)];
+      if (silent != null) studio.replies[silent] = '';
+      return withModel(tester, size: size, studio: studio);
+    }
+
+    testWidgets('a figure shows under the greeting at $width', (tester) async {
+      final h = await withFigure(tester);
+      await h.arrive(Screen.course, 9);
+      h.app.study!.greet();
+      await h.settle();
+      expect(onPage(containing('Good to see you')), findsOneWidget);
+      expect(onPage(find.byType(PlotView)), findsOneWidget);
+    });
+
+    testWidgets('a figure shows under the feedback at $width', (tester) async {
+      await commit(await withFigure(tester));
+      expect(onPage(containing('you missed the memory')), findsOneWidget);
+      expect(onPage(find.byType(PlotView)), findsOneWidget);
+    });
+
+    testWidgets('a figure shows under the close at $width', (tester) async {
+      final h = await withFigure(tester);
+      await h.arrive(Screen.course, h.studio.segments.length);
+      expect(onPage(containing('it returns in L04')), findsOneWidget);
+      expect(onPage(find.byType(PlotView)), findsOneWidget);
+    });
+
+    testWidgets('a reply of only a figure shows at $width', (tester) async {
+      final h = await withFigure(tester, silent: TurnKind.lessonClose);
+      await h.arrive(Screen.course, h.studio.segments.length);
+      expect(onPage(find.byType(TeacherVoice)), findsOneWidget);
+      expect(onPage(find.byType(PlotView)), findsOneWidget);
+    });
+  }
 }

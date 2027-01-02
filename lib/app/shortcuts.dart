@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../figures/plot_view.dart';
+import '../widgets/track_slider.dart';
 import '../lesson/voice_widgets.dart';
 import '../papers/contents_sheet.dart';
 import '../papers/paper_controller.dart';
@@ -77,6 +79,17 @@ void showShortcuts(BuildContext context) => showDialog<void>(
   ),
 );
 
+final _along = {
+  LogicalKeyboardKey.arrowLeft,
+  LogicalKeyboardKey.arrowRight,
+  LogicalKeyboardKey.arrowUp,
+  LogicalKeyboardKey.arrowDown,
+  LogicalKeyboardKey.pageUp,
+  LogicalKeyboardKey.pageDown,
+  LogicalKeyboardKey.home,
+  LogicalKeyboardKey.end,
+};
+
 /// The shortcuts of UX §11. Returns true when the key was used.
 bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
   if (event is! KeyDownEvent || !app.ready) return false;
@@ -95,6 +108,14 @@ bool handleShortcut(BuildContext context, AppController app, KeyEvent event) {
     study.panelFull = !(study.askOpen && study.panelFull);
     study.openPanel();
     return true;
+  }
+
+  // A focused slider or chart moves along itself, not the page (R33).
+  if (_along.contains(key) &&
+      (focused?.context?.findAncestorWidgetOfExactType<TrackSlider>() != null ||
+          focused?.context?.findAncestorWidgetOfExactType<PlotView>() !=
+              null)) {
+    return false;
   }
 
   if (paper != null && _paperCommand(paper, key, command)) return true;

@@ -14,6 +14,7 @@ import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
 import '../study/study_controller.dart';
 import '../theme/theme.dart';
+import '../widgets/follow.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/markdown/parser.dart';
@@ -131,8 +132,26 @@ class _PanelThreadState extends State<PanelThread> {
 
   void _toEnd() {
     if (_scroll.hasClients) {
-      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      _scroll.jumpTo(followTo(_scroll.position, _figuredReply(), figure: true));
     }
+  }
+
+  /// The newest reply, once it has come, when it has a figure in it. It is here
+  /// as soon as it is stored, which is before its turn is over: the turn still
+  /// has its usage and the lesson to read.
+  RenderObject? _figuredReply() {
+    final m = study.thread.lastOrNull;
+    return m == null ||
+            m.role != MessageRole.teacher ||
+            study.turns.inThread.any(
+              (t) =>
+                  t.running &&
+                  t.msgId != m.msgId &&
+                  t.messages.every((s) => s.msgId != m.msgId),
+            ) ||
+            !hasFigure(m.cards)
+        ? null
+        : _box('message:${m.msgId}');
   }
 
   RenderObject? _box(String? id) {
@@ -506,6 +525,7 @@ class _PanelThreadState extends State<PanelThread> {
             !_picked(index) &&
             study.turns.reading &&
             !study.turns.answering(retry) &&
+            !study.saving.contains(m.textMd) &&
             slot?.questionId != retry) {
           // It keeps its place while a reply runs, so the text does not move
           // under someone reading back.
@@ -831,7 +851,11 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final waiting = queued;
-    final bubble = LearnerBubble(message.textMd, faded: waiting != null);
+    final bubble = LearnerBubble(
+      message.textMd,
+      faded: waiting != null,
+      above: message.about == null ? null : AboutLine(message.about!),
+    );
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -850,6 +874,18 @@ class _Bubble extends StatelessWidget {
             ),
     );
   }
+}
+
+/// "About: softmax demo · temperature 0.5", over the learner's words.
+class AboutLine extends StatelessWidget {
+  const AboutLine(this.about, {super.key});
+  final String about;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'About: ${plainLabel(context, about)}',
+    style: context.text.small.copyWith(color: context.colors.ink2),
+  );
 }
 
 class LearnerBubble extends StatelessWidget {

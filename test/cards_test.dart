@@ -214,6 +214,10 @@ void main() {
         'PageLink',
         'Passage',
         'Section',
+        'Plot',
+        'Diagram',
+        'Grid',
+        'Demo',
       ]),
     );
   });

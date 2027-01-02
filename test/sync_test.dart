@@ -183,8 +183,7 @@ void main() {
     await h.tap('What is kept in step, and what never is');
     expect(find.text('Stays on this device'), findsOneWidget);
     await h.tap('Close');
-    await tester.tap(find.byType(Switch));
-    await h.settle();
+    await h.tap('Include conversations with your teacher');
     expect(studio.syncState.includeConversations, isFalse);
     await h.tap('Stop syncing');
     await h.tap('Stop');

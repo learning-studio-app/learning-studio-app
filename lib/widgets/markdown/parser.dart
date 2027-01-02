@@ -29,6 +29,11 @@ class MdList extends MdBlock {
   final int start;
 }
 
+/// A `---` line between two parts.
+class MdRule extends MdBlock {
+  const MdRule();
+}
+
 class MdTable extends MdBlock {
   const MdTable(this.header, this.rows);
   final List<String> header;
@@ -40,6 +45,40 @@ final _heading = RegExp(r'^(#{1,4})\s+(.*)$');
 final _bullet = RegExp(r'^\s*-\s+(.*)$');
 final _number = RegExp(r'^\s*(\d+)\.\s+(.*)$');
 final _separator = RegExp(r'^\s*\|?[\s:|-]*-[\s:|-]*\|?\s*$');
+
+final _rule = RegExp(r'^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$');
+final _quote = RegExp(r'^ {0,3}>[ \t]?(.*)$');
+final _display = RegExp(r'\$\$|\\\[|\\\]');
+
+/// [source] cut into runs of quoted lines, their `>` taken off, and the rest.
+/// A `>` inside a fence or a display formula is not a quote. This comes before
+/// the maths is read, so that a quoted formula reads without the signs.
+List<({bool quoted, String text})> splitQuotes(String source) {
+  final parts = <({bool quoted, String text})>[];
+  final run = <String>[];
+  var quoted = false, fenced = false, formula = false;
+  void end() {
+    if (run.isNotEmpty) parts.add((quoted: quoted, text: run.join('\n')));
+    run.clear();
+  }
+
+  for (final line in source.replaceAll('\r\n', '\n').split('\n')) {
+    final match = fenced || formula ? null : _quote.firstMatch(line);
+    if ((match != null) != quoted) {
+      end();
+      quoted = match != null;
+    }
+    run.add(match == null ? line : match[1]!);
+    if (match != null) continue;
+    if (line.trimLeft().startsWith('```')) {
+      fenced = !fenced;
+    } else if (!fenced && _display.allMatches(line).length.isOdd) {
+      formula = !formula;
+    }
+  }
+  end();
+  return parts;
+}
 
 bool _isTableRow(String line) => line.trimLeft().startsWith('|');
 
@@ -113,6 +152,12 @@ List<MdBlock> parseMarkdown(String source) {
         ]);
       }
       blocks.add(MdTable(header, rows));
+      continue;
+    }
+    if (_rule.hasMatch(line)) {
+      flush();
+      blocks.add(const MdRule());
+      i++;
       continue;
     }
     final bullet = _bullet.firstMatch(line);

@@ -422,6 +422,7 @@ fn questions_are_cleaned_bounded_and_listed() {
         media_time_s: Some(12.34),
         question_text: text,
         page_id: None,
+        about: None,
     };
     for bad in [" \u{1} ".to_string(), "x".repeat(4001)] {
         assert_eq!(

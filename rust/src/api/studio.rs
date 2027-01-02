@@ -481,6 +481,95 @@ impl Studio {
         self.core.delete_note(&series_id, &note_id)
     }
 
+    // ------------------------------------------------------------ your material (R32)
+
+    /// Adds a PDF or a picture, and attaches it to `step`. Ends in `Done` or `Failed`. A
+    /// file already kept is attached, not added twice. `title` is the PDF's own title;
+    /// `crop` (fractions, after the turns) and `quarter_turns` are for pictures. The turns are
+    /// kept as the picture's number, not applied to the file.
+    pub fn add_material(
+        &self,
+        source: MaterialSource,
+        step: Option<MaterialStep>,
+        title: Option<String>,
+        crop: Option<PageRect>,
+        quarter_turns: u32,
+    ) -> Result<PaperAddEvent> {
+        self.core
+            .add_material(source, step, title.as_deref(), crop, quarter_turns)
+    }
+    /// Turns a picture, crops it, or both. `turns` is the number wanted, 0 to 3 quarter turns
+    /// clockwise, not a step to add, so a call made twice does no more than once; `None`
+    /// leaves it. A turn writes only the record. `crop` (fractions of the picture as seen at
+    /// those turns) writes a new file, and is refused for a picture with marks.
+    pub fn edit_picture(
+        &self,
+        paper_id: String,
+        crop: Option<PageRect>,
+        turns: Option<u32>,
+    ) -> Result<PaperView> {
+        self.core.edit_picture(&paper_id, crop, turns)
+    }
+    pub fn link_material(&self, paper_id: String, step: MaterialStep) -> Result<()> {
+        self.core.link_material(&paper_id, &step)
+    }
+    /// **Remove from this step**: the material and its marks stay.
+    pub fn unlink_material(&self, paper_id: String, step: MaterialStep) -> Result<()> {
+        self.core.unlink_material(&paper_id, &step)
+    }
+    pub fn step_material(
+        &self,
+        series_id: String,
+        lecture_id: String,
+        step_id: String,
+    ) -> Result<Vec<MaterialItem>> {
+        self.core.material(&series_id, &lecture_id, Some(&step_id))
+    }
+    pub fn lecture_material(
+        &self,
+        series_id: String,
+        lecture_id: String,
+    ) -> Result<Vec<MaterialItem>> {
+        self.core.material(&series_id, &lecture_id, None)
+    }
+    /// **Delete the material**: its file, marks, notes and conversation.
+    pub fn delete_material(&self, paper_id: String) -> Result<()> {
+        self.core.delete_material(&paper_id)
+    }
+    pub fn rename_paper(&self, paper_id: String, title: String) -> Result<()> {
+        self.core.rename_paper(&paper_id, &title)
+    }
+    /// The title in a PDF's own metadata: taken when it is sensible and the paper is still
+    /// named after its file. Says whether it was.
+    pub fn offer_paper_title(&self, paper_id: String, title: String) -> Result<bool> {
+        self.core.offer_paper_title(&paper_id, &title)
+    }
+    // ------------------------------------------------------------ figures (R33.2)
+
+    /// `count` values of `expr` from `x_min` to `x_max`, evenly spaced, with the named
+    /// numbers at these values. `None` when it is not in the language, or any value is not
+    /// finite or has a pole between. Quick enough to call on every frame of a slider.
+    #[frb(sync)]
+    pub fn sample_formula(
+        &self,
+        expr: String,
+        x_min: f64,
+        x_max: f64,
+        count: u32,
+        params: Vec<FormulaParam>,
+    ) -> Option<Vec<f64>> {
+        let names: Vec<&str> = params.iter().map(|p| p.name.as_str()).collect();
+        let values: Vec<f64> = params.iter().map(|p| p.value).collect();
+        crate::formula::Formula::parse(&expr, &names)?.sample(x_min, x_max, count as usize, &values)
+    }
+
+    /// R33.3: a demo at these slider values; a value left out is its starting one. `source`
+    /// is `DemoFigure.source`. Quick enough to call on every frame of a slider.
+    #[frb(sync)]
+    pub fn sample_demo(&self, source: String, values: Vec<FormulaParam>) -> Option<DemoSetting> {
+        crate::demos::at(&source, &values)
+    }
+
     /// R33.1: the maths of a markdown-lite text, found before the text is parsed.
     #[frb(sync)]
     pub fn math_parse(&self, source: String) -> MathText {
@@ -509,6 +598,7 @@ impl Studio {
         page: u32,
         quote: Option<String>,
         section: Option<String>,
+        area: Option<PageRect>,
     ) -> Result<NoteView> {
         self.core.save_paper_note(
             &paper_id,
@@ -518,7 +608,13 @@ impl Studio {
             page,
             quote.as_deref(),
             section.as_deref(),
+            area,
         )
+    }
+    /// A picture's marks by number; empty for a PDF. Ask again after a pin or note is made
+    /// or removed.
+    pub fn paper_marks(&self, paper_id: String) -> Result<Vec<PaperMark>> {
+        self.core.paper_marks(&paper_id)
     }
     pub fn paper_notes(&self, paper_id: String) -> Result<Vec<NoteView>> {
         self.core.paper_notes(&paper_id)
@@ -898,6 +994,54 @@ impl Studio {
     /// The token once the learner has entered the code; none while waiting.
     pub fn sync_device_token(&self, device_code: String) -> Result<Option<String>> {
         self.core.sync_device_token(&device_code)
+    }
+
+    // ------------------------------------------------------------ files in step (R32.10)
+
+    /// The shell says what the connection is, at start and when it changes. Until it does,
+    /// a phone or tablet is taken to be on mobile data and a desktop on Wi-Fi.
+    #[frb(sync)]
+    pub fn sync_set_connection(&self, mobile_data: bool) {
+        self.core.sync_set_connection(mobile_data)
+    }
+
+    pub fn sync_files(&self) -> Result<SyncFiles> {
+        self.core.sync_files()
+    }
+
+    /// For the status line. Reads this device alone; all false and 0 when nothing is set up.
+    pub fn sync_pending(&self) -> Result<SyncPending> {
+        self.core.sync_pending()
+    }
+
+    /// While `sync_files_now` moves files; none otherwise.
+    #[frb(sync)]
+    pub fn sync_files_progress(&self) -> Option<FilesProgress> {
+        self.core.sync_files_progress()
+    }
+
+    pub fn sync_set_keep_files(&self, keep: bool) -> Result<()> {
+        self.core.sync_set_keep_files(keep)
+    }
+
+    pub fn sync_set_files_on_mobile_data(&self, use_mobile_data: bool) -> Result<()> {
+        self.core.sync_set_files_on_mobile_data(use_mobile_data)
+    }
+
+    /// The answer to `SyncFiles::question`; then call `sync_files_now`.
+    pub fn sync_answer_files(&self, choice: FilesChoice) -> Result<()> {
+        self.core.sync_answer_files(choice)
+    }
+
+    pub fn sync_files_notice_seen(&self) -> Result<()> {
+        self.core.sync_files_notice_seen()
+    }
+
+    /// The second step of a sync: call it after `sync_now` or `sync_setup` answers
+    /// `InStep`. `get_now` is **Get it now**: the waiting files are fetched whatever the
+    /// connection and the switches say.
+    pub fn sync_files_now(&self, token: String, get_now: bool) -> Result<SyncResult> {
+        self.core.sync_files_now(&token, get_now)
     }
 
     /// R30.U10: the teacher stops using and adding to what it knows. Courses go on.

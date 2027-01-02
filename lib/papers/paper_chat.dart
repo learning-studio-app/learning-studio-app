@@ -38,7 +38,19 @@ class Attached {
     required this.text,
     this.rects = const [],
     this.pinId,
+    this.label,
+    this.typed = false,
+    this.markId,
   });
+
+  /// The part of a picture it is.
+  final String? markId;
+
+  /// What the chip calls it, for a part of a picture.
+  final String? label;
+
+  /// The words were typed by the learner from a picture.
+  final bool typed;
 
   final int page;
   final String text;
@@ -187,40 +199,43 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
   );
 
   Future<void> _freshBrief() async {
-    if (_briefFor == null || _briefFor == _briefFacts) return;
+    if (paper.gone || _briefFor == null || _briefFor == _briefFacts) return;
     _briefFor = _briefFacts;
     try {
       brief = await _askBrief();
     } on StudioError catch (e) {
-      app.handle(e);
+      if (!paper.gone) app.handle(e);
     }
     notifyListeners();
   }
 
   /// Read again, such as once the reader's first place has been saved.
   Future<void> briefAgain() async {
+    if (paper.gone) return;
     try {
       brief = await _askBrief();
       _briefFor = _briefFacts;
     } on StudioError catch (e) {
-      app.handle(e);
+      if (!paper.gone) app.handle(e);
     }
     notifyListeners();
   }
 
   Future<void> load() async {
+    if (paper.gone) return;
     try {
       final found = await _askBrief();
       brief = found;
       _briefFor = _briefFacts;
     } on StudioError catch (e) {
-      app.handle(e);
+      if (!paper.gone) app.handle(e);
     }
     await reload();
   }
 
   /// The newest messages; earlier ones already read are kept.
   Future<void> reload() async {
+    if (paper.gone) return;
     try {
       final page = await app.studio.paperThread(paperId: paperId);
       if (_disposed) return;
@@ -243,7 +258,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
         ),
       );
     } on StudioError catch (e) {
-      app.handle(e);
+      if (!paper.gone) app.handle(e);
     }
     notifyListeners();
   }
@@ -261,13 +276,14 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
       thread = [...page.messages, ...thread];
       hasEarlier = page.hasMore;
     } on StudioError catch (e) {
-      app.handle(e);
+      if (!paper.gone) app.handle(e);
     }
     _loadingEarlier = false;
     notifyListeners();
   }
 
   void _onApp() {
+    if (paper.gone) return;
     // Such as **Clear** in Contents, or a model chosen in Settings.
     if (app.version != _version) {
       _version = app.version;
@@ -283,11 +299,29 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
 
   // ------------------------------------------------------------ the passage
 
-  /// The passage the learner chose.
+  /// The passage the learner chose. It stays for follow-ups until they take it
+  /// off, choose another or turn the page.
   Attached? attached;
 
-  /// The one last asked about, which stays highlighted while the panel is open.
-  Attached? _asked;
+  /// The page on screen when it was attached, until its own page is reached.
+  int? _from;
+
+  /// The figure or demo the next message is about.
+  @override
+  String? figureAbout;
+
+  @override
+  void askAbout(String about) {
+    figureAbout = about;
+    openAsk();
+    notifyListeners();
+  }
+
+  @override
+  void dropAbout() {
+    figureAbout = null;
+    notifyListeners();
+  }
 
   /// **✕** on "this page": the next message is about the paper.
   bool noPage = false;
@@ -301,7 +335,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
 
   /// The highlight for what is attached or was just asked about.
   PaperPin? get highlight {
-    final a = attached ?? _asked;
+    final a = attached;
     if (a == null || a.rects.isEmpty || !open) return null;
     return PaperPin(
       pinId: attachedPin,
@@ -317,10 +351,39 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     if (page != _page) {
       _page = page;
       noPage = false;
+      final a = attached;
+      if (a != null) {
+        if (page == a.page) {
+          _from = null;
+        } else if (page != _from) {
+          attached = null;
+        }
+      }
       notifyListeners();
     }
+    _typedOnMark();
     unawaited(_freshBrief());
     unawaited(_lookAtPage());
+  }
+
+  /// A part of a picture is asked about with the words of its note, which may
+  /// be typed, or changed, after it was chosen.
+  void _typedOnMark() {
+    final a = attached;
+    if (a?.markId == null) return;
+    final mark = paper.marks.where((m) => m.id == a!.markId).firstOrNull;
+    if (mark == null) return;
+    final typed = mark.note?.bodyMd.trim() ?? '';
+    if (typed == a!.text) return;
+    attached = Attached(
+      page: a.page,
+      text: typed,
+      pinId: a.pinId,
+      label: a.label,
+      typed: typed.isNotEmpty,
+      markId: a.markId,
+    )..asked = a.asked;
+    notifyListeners();
   }
 
   void _onPdf() {
@@ -350,8 +413,9 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
 
   void attach(Attached passage) {
     attached = passage;
-    _asked = null;
+    _from = passage.page == paper.page ? null : paper.page;
     notifyListeners();
+    if (passage.typed || passage.text.isEmpty) return;
     unawaited(
       app.studio.looksLikeFormula(text: passage.text).then((formula) {
         passage.formula = formula;
@@ -367,7 +431,6 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     } else {
       noPage = true;
     }
-    _asked = null;
     notifyListeners();
   }
 
@@ -399,7 +462,10 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
         text: chosen.text,
         pinId: chosen.pinId,
         wholePage: false,
-        maybeFormula: await app.studio.looksLikeFormula(text: chosen.text),
+        maybeFormula:
+            !chosen.typed &&
+            await app.studio.looksLikeFormula(text: chosen.text),
+        typedFromPicture: chosen.typed,
       );
     }
     if (noPage || !paper.readable || !paper.pdf.ready) return null;
@@ -428,6 +494,8 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
       sectionId: paper.sectionAt(paper.page),
       pastLimit: _pastLimit,
       spoken: spoken,
+      step: paper.from,
+      about: figureAbout,
       // Not sent: it says where on the page the passage is.
       pageText: passage == null
           ? null
@@ -532,6 +600,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
     }
     if (_disposed) return;
     if (typed) draft = '';
+    if (figureAbout == made.about) figureAbout = null;
     final quote = chosen?.text;
     _echoes.add((
       ThreadMessage(
@@ -547,11 +616,12 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
         page: made.passage?.page ?? made.page,
         quote: quote,
         practice: false,
+        about: made.about,
       ),
       {for (final m in thread) m.msgId},
     ));
-    _asked = chosen;
-    attached = null;
+    // Kept for follow-ups: a note or a pin made next is of something else.
+    chosen?.asked = true;
     unawaited(paper.pdf.clearSelection());
     if (onDevice) {
       turn = null;
@@ -607,7 +677,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
         }
       }
     } on Object catch (e) {
-      if (e is StudioError) app.handle(e);
+      if (e is StudioError && !paper.gone) app.handle(e);
       now.failure = const TurnFailure(
         kind: FailureKind.server,
         host: '',
@@ -663,6 +733,7 @@ class PaperChat extends ChangeNotifier implements TeacherHost {
         sectionId: made.sectionId,
         pageText: made.pageText,
         spoken: made.spoken,
+        about: made.about,
         pastLimit: _pastLimit,
       ),
     );

@@ -11,14 +11,14 @@ use std::collections::HashMap;
 use learning_studio_core::files::MemoryFiles;
 use learning_studio_core::notes::{self as store, Note};
 use learning_studio_core::pages::Page;
-use learning_studio_core::proto::{self, event::What, Anchor, Context};
+use learning_studio_core::proto::{self, event::What, Anchor, Area, Context};
 use learning_studio_core::time::timestamp;
 use learning_studio_core::{anchors, topics, Files};
 use serde_json::Value;
 
 use super::highlights::{all_anchors, marked};
 use super::{failed, not_found, Known};
-use crate::api::types::NoteView;
+use crate::api::types::{NoteView, PageRect};
 use crate::app::{lecture_of, lock, segment_of, Core, Installed};
 use crate::course::{Lecture, Segment};
 use crate::error::{invalid, io, Result};
@@ -38,6 +38,8 @@ pub(crate) struct Stored {
     pub series: String,
     /// The topics its anchor names.
     pub topic_ids: Vec<String>,
+    /// When it was written, as its header says.
+    pub created: String,
     pinned: bool,
 }
 
@@ -349,6 +351,7 @@ impl Core {
             let (title, body_md) = read_parts(&note.page);
             let updated = note.page.label("updated");
             out.push(Stored {
+                created: note.page.label("created").unwrap_or_default(),
                 view: NoteView {
                     note_id: shown_id(&note.id),
                     place_lost: lecture_id.is_some() && segment_id.is_none(),
@@ -367,6 +370,15 @@ impl Core {
                     page: paper
                         .and_then(|c| u32::try_from(c.page).ok())
                         .filter(|p| *p > 0),
+                    area: paper
+                        .and(anchor)
+                        .and_then(|a| a.areas.first())
+                        .map(|a| PageRect {
+                            left: a.x,
+                            top: a.y,
+                            width: a.width,
+                            height: a.height,
+                        }),
                 },
                 series,
                 topic_ids: anchor.map(|a| a.topic_ids.clone()).unwrap_or_default(),
@@ -479,7 +491,7 @@ impl Core {
         self.remove_note(note_id)
     }
 
-    fn remove_note(&self, note_id: &str) -> Result<()> {
+    pub(crate) fn remove_note(&self, note_id: &str) -> Result<()> {
         let _guard = lock(&self.inner);
         // The older files first, so that the text is gone from them too.
         self.delete_older_note(note_id)?;
@@ -516,6 +528,13 @@ impl Core {
         self.notebook("standalone")
     }
 
+    /// When each of a paper's notes was written.
+    pub(crate) fn paper_note_times(&self, paper_id: &str) -> Result<Vec<(NoteView, String)>> {
+        let found = self.paper_note_book()?.into_iter();
+        let here = found.filter(|n| n.view.paper_id.as_deref() == Some(paper_id));
+        Ok(here.map(|n| (n.view, n.created)).collect())
+    }
+
     /// A paper's notes, by page, and then pinned and newest first.
     pub fn paper_notes(&self, paper_id: &str) -> Result<Vec<NoteView>> {
         let mut found: Vec<Stored> = self
@@ -546,6 +565,7 @@ impl Core {
         page: u32,
         quote: Option<&str>,
         section: Option<&str>,
+        area: Option<PageRect>,
     ) -> Result<NoteView> {
         let (title, body) = legacy::clean(title, body_md)?;
         let saved = match note_id {
@@ -561,7 +581,7 @@ impl Core {
                 }
                 id.to_string()
             }
-            None => self.add_paper_note(paper_id, (&title, &body), page, quote, section)?,
+            None => self.add_paper_note(paper_id, (&title, &body), page, quote, section, area)?,
         };
         let found = self.paper_notes(paper_id)?.into_iter();
         found
@@ -577,6 +597,7 @@ impl Core {
         page: u32,
         quote: Option<&str>,
         section: Option<&str>,
+        area: Option<PageRect>,
     ) -> Result<String> {
         let view = self.paper(paper_id)?;
         if !(1..=MAX_PAGE).contains(&page) {
@@ -595,6 +616,20 @@ impl Core {
             .take(MAX_PASSAGE_QUOTE)
             .collect();
         anchors::path(paper_id).map_err(failed)?;
+        let round = |v: f64| (v * 1e5).round() / 1e5;
+        let areas: Vec<Area> = match area.map(crate::picture::inside) {
+            Some(None) => return Err(invalid("that mark has no size")),
+            other => other.flatten(),
+        }
+        .iter()
+        .map(|r| Area {
+            x: round(r.left),
+            y: round(r.top),
+            width: round(r.width),
+            height: round(r.height),
+            page: page as i32,
+        })
+        .collect();
 
         let write = |id_at: (i64, Option<i32>), topic_ids: &[String]| -> Result<_> {
             let (now, offset) = id_at;
@@ -621,7 +656,11 @@ impl Core {
             let anchor = Anchor {
                 anchor_id: format!("A-{}", id.to_lowercase()),
                 context: Some(context.clone()),
-                source_version: s(&record, "pdf_sha256").unwrap_or_default().to_string(),
+                source_version: s(&record, "sha256")
+                    .or_else(|| s(&record, "pdf_sha256"))
+                    .unwrap_or_default()
+                    .to_string(),
+                areas: areas.clone(),
                 quote: quote.clone(),
                 note_id: note.id.clone(),
                 topic_ids: topic_ids.to_vec(),

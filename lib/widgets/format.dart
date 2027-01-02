@@ -6,7 +6,13 @@ String clock(double minutes) {
 
 String mins(double minutes) => '${minutes.round()} min';
 
-String megabytes(num bytes) => '${(bytes / 1000000).toStringAsFixed(1)} MB';
+/// A size in words: KB for what would otherwise read as 0.0 MB.
+String megabytes(num bytes) {
+  if (bytes > 0 && bytes < 100000) {
+    return '${(bytes / 1000).ceil()} KB';
+  }
+  return '${(bytes / 1000000).toStringAsFixed(1)} MB';
+}
 
 String timecode(double seconds) {
   final s = seconds.floor();

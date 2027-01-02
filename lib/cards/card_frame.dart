@@ -21,7 +21,11 @@ class CardFrame extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Semantics(
+  // The keyboard goes through a card from its top before it leaves it.
+  Widget build(BuildContext context) =>
+      FocusTraversalGroup(child: _card(context));
+
+  Widget _card(BuildContext context) => Semantics(
     container: true,
     explicitChildNodes: true,
     label: name,
@@ -37,10 +41,7 @@ class CardFrame extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Semantics(
                 header: true,
-                child: Text(
-                  plainLabel(context, title!),
-                  style: context.text.label,
-                ),
+                child: InlineText(title!, style: context.text.label),
               ),
             ),
           ...children,
@@ -58,13 +59,16 @@ BoxDecoration cardDecoration(BuildContext context) => BoxDecoration(
 
 /// A card's buttons, side by side while they fit.
 class CardActions extends StatelessWidget {
-  const CardActions(this.children, {super.key});
+  const CardActions(this.children, {super.key, this.spacing = 8});
   final List<Widget> children;
+
+  /// Between buttons; none where their own padding is room enough.
+  final double spacing;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 8),
-    child: Wrap(spacing: 8, runSpacing: 8, children: children),
+    child: Wrap(spacing: spacing, runSpacing: spacing, children: children),
   );
 }
 

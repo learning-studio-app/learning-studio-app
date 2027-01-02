@@ -16,7 +16,11 @@ class Loader<T> extends StatefulWidget {
     required this.load,
     required this.builder,
     this.errorBuilder,
+    this.initial,
   });
+
+  /// Shown from the first frame, until the first read is back.
+  final T? initial;
 
   final Object id;
   final int version;
@@ -41,6 +45,10 @@ class _LoaderState<T> extends State<Loader<T>> {
   @override
   void initState() {
     super.initState();
+    if (widget.initial case final data?) {
+      _data = data;
+      _has = true;
+    }
     _run();
   }
 

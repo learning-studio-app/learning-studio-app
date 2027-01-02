@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:learning_studio/app/connection.dart';
 import 'package:learning_studio/app/media_player.dart';
 import 'package:learning_studio/app/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +27,24 @@ class FakeSecrets implements SecretStore {
   }
 }
 
+/// A phone's or tablet's connection, on mobile data or not.
+class FakeConnection implements Connection {
+  FakeConnection({this.mobile = false});
+  bool mobile;
+  final _changes = StreamController<bool>.broadcast(sync: true);
+
+  void become({required bool mobileData}) => _changes.add(mobile = mobileData);
+
+  @override
+  bool get handheld => true;
+
+  @override
+  Future<bool> onMobileData() async => mobile;
+
+  @override
+  Stream<bool> get changes => _changes.stream;
+}
+
 class FakeFiles implements DataFiles {
   @override
   Future<bool> export(Future<void> Function(String path) write) async {
@@ -42,6 +63,32 @@ class FakeFiles implements DataFiles {
 
   @override
   Future<String?> pickPdf() async => pdf;
+
+  /// What each of the material pickers returns.
+  String? material;
+  String? photo;
+  bool phone = false;
+
+  @override
+  Future<String?> pickMaterial() async => material;
+
+  @override
+  bool get hasPhotos => phone;
+
+  @override
+  bool get hasCamera => phone;
+
+  @override
+  Future<String?> pickPhoto() async => photo;
+
+  @override
+  Future<String?> takePhoto() async => photo;
+
+  /// What Android kept from a pick the app did not live to receive.
+  String? lost;
+
+  @override
+  Future<String?> lostPhoto() async => lost;
 }
 
 class FakePlayer extends PlayerHandle {

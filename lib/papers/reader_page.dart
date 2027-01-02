@@ -4,8 +4,11 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../sync/files_widgets.dart';
 import '../app/context.dart';
 import '../lesson/ask_bar.dart';
+import '../material/remove_material.dart';
+import '../material/rename_material.dart';
 import '../src/rust/api/types.dart';
 import '../theme/theme.dart';
 import '../widgets/controls.dart';
@@ -17,8 +20,10 @@ import 'details.dart';
 import 'menu.dart';
 import 'paper_actions.dart';
 import 'paper_chat.dart';
+import 'missing_file.dart';
 import 'paper_controller.dart';
 import 'paper_notes.dart';
+import 'picture_reading.dart';
 import 'panel_place.dart';
 import 'pdf_view.dart';
 import '../lesson/teacher_panel.dart';
@@ -193,17 +198,27 @@ class _ReaderPageState extends State<ReaderPage> {
     builder: (context, _) {
       final layout = context.layout;
       final hidden = layout.compact && !layout.short && paper.chromeHidden;
+      // One bar above a picture on a phone, not three.
+      final folded = toolsInTopBar(paper, layout);
       return ColoredBox(
         color: context.colors.paper,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (paper.from case final step? when !folded)
+              _ForStep(step: step, paper: paper),
             if (!hidden) _TopBar(paper: paper),
             if (paper.findOpen) _FindBar(paper: paper),
+            // Here, and staying here: the learner is told why.
+            if (paper.readable || paper.picture)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _StaysHere(paper: paper),
+              ),
             if (paper.readable && paper.scanned && !paper.bannerDismissed)
               _Banner(paper: paper),
             Expanded(key: const ValueKey('reading'), child: _reading(context)),
-            if (paper.readable && !hidden && !layout.short)
+            if (paper.readable && !paper.picture && !hidden && !layout.short)
               _PageRow(paper: paper),
             if (paperPanelPlace(layout) == PanelPlace.bottom)
               Padding(
@@ -218,7 +233,22 @@ class _ReaderPageState extends State<ReaderPage> {
   );
 
   Widget _reading(BuildContext context) {
-    if (!paper.hasPdf) return _NoPdf(paper: paper);
+    if (paper.picture) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          PictureReading(key: ValueKey(paper.paperId), paper: paper),
+          Positioned(right: 8, bottom: 8, child: TeacherPill(paper: paper)),
+        ],
+      );
+    }
+    if (!paper.hasPdf) {
+      final coming =
+          paper.app.sync.stateOf(paper.paperId) == FileState.toDownload;
+      return coming || paper.summary.yours
+          ? MissingFile(paper: paper)
+          : _NoPdf(paper: paper);
+    }
     if (paper.problem != null) return _Unopenable(paper: paper);
     final c = context.colors;
     final pdf = paper.pdf;
@@ -305,6 +335,59 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 }
 
+/// A file that is here and nowhere else, with why.
+class _StaysHere extends StatelessWidget {
+  const _StaysHere({required this.paper});
+  final PaperController paper;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: paper.app,
+    builder: (context, _) {
+      final state = paper.app.sync.stateOf(paper.paperId);
+      const here = [FileState.tooLarge, FileState.noRoom, FileState.deviceOnly];
+      return here.contains(state)
+          ? FileLine(paperId: paper.paperId)
+          : const SizedBox.shrink();
+    },
+  );
+}
+
+/// Which step this was opened for, and the way back to it.
+class _ForStep extends StatelessWidget {
+  const _ForStep({required this.step, required this.paper});
+  final MaterialStep step;
+  final PaperController paper;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.colors.markTint,
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 16, right: 8),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              step.stepNumber == null
+                  ? 'For ${step.lectureId}'
+                  : 'For step ${step.stepNumber} of ${step.lectureId}',
+              style: context.text.label,
+            ),
+            AppButton(
+              'Back to the lesson',
+              icon: Icons.arrow_back,
+              onPressed: paper.app.back,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 /// The way back, and what can be done with the pin in hand.
 class ReaderFloats extends StatelessWidget {
   const ReaderFloats({super.key, required this.paper});
@@ -318,7 +401,7 @@ class ReaderFloats extends StatelessWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (pdf.backPage case final back? when !paper.textView)
+          if (pdf.backPage case final back?)
             _Floating(
               children: [
                 AppButton(
@@ -448,14 +531,21 @@ class SelectionActions extends StatelessWidget {
                           )
                         : null,
                   ),
-                  AppButton(
-                    'Pin',
-                    onPressed: () => paper.pin(
-                      selection.page,
-                      selection.text,
-                      selection.rects,
+                  if (paper.isPinned(selection.page, selection.text))
+                    const AppButton(
+                      'Pinned',
+                      icon: Icons.check,
+                      onPressed: null,
+                    )
+                  else
+                    AppButton(
+                      'Pin',
+                      onPressed: () => paper.pin(
+                        selection.page,
+                        selection.text,
+                        selection.rects,
+                      ),
                     ),
-                  ),
                   AppButton(
                     'Note',
                     onPressed: () {
@@ -550,6 +640,7 @@ class _TopBar extends StatelessWidget {
     final compact = layout.compact;
     final readable = paper.readable;
     final view = paper.view;
+    final folded = toolsInTopBar(paper, layout);
     return Container(
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: context.colors.rule)),
@@ -559,8 +650,10 @@ class _TopBar extends StatelessWidget {
       child: Row(
         children: [
           AppIconButton(
-            Icons.chevron_left,
-            label: 'Back',
+            folded && paper.from != null
+                ? Icons.arrow_back
+                : Icons.chevron_left,
+            label: folded && paper.from != null ? 'Back to the lesson' : 'Back',
             onPressed: paper.app.back,
           ),
           if (!compact)
@@ -570,22 +663,30 @@ class _TopBar extends StatelessWidget {
               shortcut: 'O',
               onPressed: () => showContents(context, paper),
             ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  plainLabel(context, view.summary.title),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textScaler: MediaQuery.textScalerOf(context)
-                      .clamp(maxScaleFactor: 1.5),
-                  style: weighted(context.text.body, FontWeight.w600),
+          if (folded)
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.spaceEvenly,
+                children: pictureTools(context, paper, icons: false),
+              ),
+            )
+          else
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    plainLabel(context, view.summary.title),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textScaler: MediaQuery.textScalerOf(context)
+                        .clamp(maxScaleFactor: 1.5),
+                    style: weighted(context.text.body, FontWeight.w600),
+                  ),
                 ),
               ),
             ),
-          ),
           if (readable) ...[
             if (layout.short) ...[
               _Turn(paper: paper, step: -1),
@@ -612,20 +713,40 @@ class _TopBar extends StatelessWidget {
                 (paper.textView ? 'Page view' : 'Text view', paper.toggleText),
               ],
               ('Details', () => showContents(context, paper, details: true)),
-              (
-                'Set status',
-                () async {
-                  final status = await pickStatus(context);
-                  if (status != null) await paper.setStatus(status);
-                },
-              ),
+              if (!paper.picture)
+                (
+                  'Set status',
+                  () async {
+                    final status = await pickStatus(context);
+                    if (status != null) await paper.setStatus(status);
+                  },
+                ),
               if (view.sourceUrl ?? view.pdfUrl case final url?)
                 (
                   'Open original in browser',
                   () => paper.app.services.openUrl(url),
                 ),
-              if (view.summary.hasPdf)
+              if (view.summary.hasPdf && !view.summary.yours)
                 ('Remove PDF', () => _removePdf(context, paper)),
+              if (paper.picture)
+                (
+                  'Rename',
+                  () async {
+                    if (await askRename(context, paper.app, view.summary)) {
+                      await paper.reload();
+                    }
+                  },
+                ),
+              if (view.summary.yours)
+                (
+                  'Delete the material',
+                  () async {
+                    final app = paper.app;
+                    if (await deleteMaterial(context, app, view.summary)) {
+                      app.back();
+                    }
+                  },
+                ),
             ],
           ),
         ],

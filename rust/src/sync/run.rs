@@ -206,7 +206,7 @@ fn outcome_of(message: &str) -> (SyncOutcome, Option<SyncProblem>) {
 }
 
 impl Core {
-    fn answer(&self, outcome: SyncOutcome) -> Result<SyncResult> {
+    pub(super) fn answer(&self, outcome: SyncOutcome) -> Result<SyncResult> {
         let mut status = self.sync_status()?;
         // The caller's own sync is over once it has this answer.
         status.syncing = outcome == SyncOutcome::AlreadyRunning;
@@ -232,7 +232,7 @@ impl Core {
     }
 
     /// The private check before anything is sent: `None` when the sync may go on.
-    fn refused(&self, repository: &str, token: &str) -> Result<Option<SyncResult>> {
+    pub(super) fn refused(&self, repository: &str, token: &str) -> Result<Option<SyncResult>> {
         Ok(Some(match self.check_repository(repository, token) {
             Found::Private => return Ok(None),
             Found::Public => self.stopped(repository, SyncProblem::RepositoryPublic)?,
@@ -243,7 +243,7 @@ impl Core {
         }))
     }
 
-    fn open_remote(
+    pub(super) fn open_remote(
         &self,
         repository: &str,
         token: &str,
@@ -255,7 +255,7 @@ impl Core {
     }
 
     /// A transport or file failure as an answer.
-    fn failure(&self, repository: &str, error: Error) -> Result<SyncResult> {
+    pub(super) fn failure(&self, repository: &str, error: Error) -> Result<SyncResult> {
         match error {
             Error::Remote(message) => match outcome_of(&message) {
                 (_, Some(problem)) => self.stopped(repository, problem),
@@ -415,7 +415,7 @@ impl Core {
     }
 
     /// One sync, after the private check. The caller holds the running lock.
-    fn run_sync(&self, repository: &str, token: &str) -> Result<SyncResult> {
+    pub(super) fn run_sync(&self, repository: &str, token: &str) -> Result<SyncResult> {
         let remote = match self.open_remote(repository, token) {
             Ok(remote) => remote,
             Err(e) => return self.failure(repository, e),
@@ -429,6 +429,10 @@ impl Core {
                 courses.insert(series, installed);
             }
         }
+        // Before the merge: the checksums travel with it, and what a record named is noted
+        // before the merge can remove the record.
+        self.fill_checksums()?;
+        self.note_records()?;
         let options = Options {
             conversations: self.sync_status()?.include_conversations,
         };
@@ -502,6 +506,8 @@ impl Core {
 
         let mut answer = match synced {
             Ok(_) => {
+                self.note_records()?;
+                self.answer_if_no_files()?;
                 let now = self.now_ms();
                 self.change_sync_settings(|v| {
                     set(v, "last_success_ms", now);

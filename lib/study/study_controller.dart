@@ -82,6 +82,9 @@ class AskState {
   String? mediaId;
   double? mediaTimeS;
 
+  /// The figure or demo the next message is about.
+  String? about;
+
   bool sending = false;
 }
 
@@ -242,6 +245,14 @@ class StudyController extends ChangeNotifier implements TeacherHost {
     for (final i in items)
       if (i is TimelineItem_Step) i.field0,
   ];
+
+  /// The step the learner's own material goes to.
+  MaterialStep get materialStep => MaterialStep(
+    seriesId: seriesId,
+    lectureId: lectureId,
+    stepId: anchorStep.segmentId,
+    stepNumber: anchorStep.number,
+  );
 
   /// The step on screen, or the one a stop follows.
   StepView get anchorStep {
@@ -974,6 +985,22 @@ class StudyController extends ChangeNotifier implements TeacherHost {
     notify();
   }
 
+  @override
+  String? get figureAbout => askState.about;
+
+  @override
+  void askAbout(String about) {
+    askState.about = about;
+    openAsk();
+    notify();
+  }
+
+  @override
+  void dropAbout() {
+    askState.about = null;
+    notify();
+  }
+
   /// R9.1: where the learner is asking from. Pauses media.
   @override
   void pinReply() {
@@ -1113,6 +1140,7 @@ class StudyController extends ChangeNotifier implements TeacherHost {
       mediaId: state.mediaId,
       mediaTimeS: state.mediaTimeS,
       text: question,
+      about: state.about,
     );
     state.sending = true;
     notify();
@@ -1138,6 +1166,7 @@ class StudyController extends ChangeNotifier implements TeacherHost {
       mediaId: state.mediaId,
       mediaTimeS: state.mediaTimeS,
       text: text,
+      about: state.about,
     );
     final ok = await _deliver(message);
     notify();
@@ -1156,6 +1185,20 @@ class StudyController extends ChangeNotifier implements TeacherHost {
   /// The question is saved with its on-device check at once; the model's
   /// answer waits its turn if the teacher is speaking (R23.7).
   Future<bool> _deliver(Outgoing message) async {
+    saving.add(message.text);
+    try {
+      return await _save(message);
+    } finally {
+      saving.remove(message.text);
+      notify();
+    }
+  }
+
+  /// Questions being saved: their answer is asked for next, so none of them is
+  /// offered **Try again** yet.
+  final saving = <String>[];
+
+  Future<bool> _save(Outgoing message) async {
     AskResult? result;
     final ok = await act(
       () async => result = await studio.ask(
@@ -1168,11 +1211,14 @@ class StudyController extends ChangeNotifier implements TeacherHost {
           mediaId: message.mediaId,
           mediaTimeS: message.mediaTimeS,
           questionText: message.text,
+          about: message.about,
         ),
       ),
       'Your question could not be saved. It is still in the box.',
     );
     if (ok) {
+      // It went with this message; one chosen meanwhile stays.
+      if (askState.about == message.about) askState.about = null;
       final added = result!;
       if (added.added.isNotEmpty && id == message.pageId) {
         teacherNeeds(resultLine(added) ?? 'A review was added.');

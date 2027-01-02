@@ -118,6 +118,10 @@ class AppController extends ChangeNotifier {
   /// Bumped after every mutation; views re-read the core when it changes.
   int version = 0;
 
+  /// What each step's material was when last read, so that the row is there
+  /// from a lesson's first frame and the page comes back where it was.
+  final materialSeen = <String, List<MaterialItem>>{};
+
   List<AppRoute> stack = const [AppRoute(Screen.library)];
   AppRoute get route => stack.last;
 
@@ -162,7 +166,7 @@ class AppController extends ChangeNotifier {
     ready = true;
     notifyListeners();
     // After Today is drawn, never before it.
-    unawaited(sync.run());
+    unawaited(sync.start());
   }
 
   /// Lets go of the open lesson, for when its data is about to be replaced.
@@ -279,6 +283,7 @@ class AppController extends ChangeNotifier {
     }
     version++;
     notifyListeners();
+    if (sync.connected) unawaited(sync.loadFiles());
   }
 
   void togglePhase(String phaseId) {
@@ -313,6 +318,20 @@ class AppController extends ChangeNotifier {
     }
     await refresh();
     return true;
+  }
+
+  /// [mutate], for a [delete] of [paperId]: the reader last opened on it is
+  /// kept, and stops asking about it.
+  Future<bool> delete(
+    String paperId,
+    Future<void> Function() delete, [
+    String? message,
+  ]) async {
+    final open = paper?.paperId == paperId ? paper : null;
+    open?.gone = true;
+    final done = await mutate(delete, message);
+    if (!done) open?.gone = false;
+    return done;
   }
 
   /// Notes whose **Undo** is still open: out of sight, not yet deleted.
@@ -432,6 +451,7 @@ class AppController extends ChangeNotifier {
   ];
 
   Screen get destination {
+    if (paperFrom case final from? when from != Screen.library) return from;
     for (final r in stack.reversed) {
       switch (r.screen) {
         case Screen.today:
@@ -447,6 +467,30 @@ class AppController extends ChangeNotifier {
       }
     }
     return Screen.today;
+  }
+
+  /// While a paper is open, what the side menu lights: the destination it was
+  /// opened from, else Library.
+  Screen? get paperFrom {
+    if (route.screen != Screen.paper) return null;
+    for (final r in stack.reversed.skip(1)) {
+      switch (r.screen) {
+        case Screen.today:
+          return Screen.today;
+        case Screen.course || Screen.lecture:
+          return Screen.course;
+        case Screen.review || Screen.session:
+          return Screen.review;
+        case Screen.concepts || Screen.concept:
+          return Screen.concepts;
+        // A lesson lights nothing of its own, so a paper from one is Library's.
+        case Screen.library || Screen.study:
+          return Screen.library;
+        default:
+          continue;
+      }
+    }
+    return Screen.library;
   }
 
   void go(Screen screen) {
@@ -524,8 +568,9 @@ class AppController extends ChangeNotifier {
     String paperId, {
     int? page,
     NoteView? Function(List<NoteView> notes)? note,
+    MaterialStep? from,
   }) async {
-    final controller = PaperController(this, paperId)
+    final controller = PaperController(this, paperId, from: from)
       ..openAt = page
       ..openNote = note;
     try {
@@ -540,6 +585,7 @@ class AppController extends ChangeNotifier {
     paper = controller;
     push(Screen.paper, paperId);
     notifyListeners();
+    if (sync.connected) unawaited(sync.loadFiles());
     if (old != null) {
       // The tree may still hold it until the next frame.
       WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());

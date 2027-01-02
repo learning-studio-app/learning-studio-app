@@ -66,7 +66,7 @@ class _PredictionGateState extends State<PredictionGate> {
         PageTurn(
           study: study,
           place: TurnPlace.opening,
-          stored: (messages) => PageReply(messages),
+          stored: (messages) => PageReply(messages, study: study),
         ),
         const SizedBox(height: 16),
         OwnBlock(
@@ -223,7 +223,7 @@ class PredictionOutcome extends StatelessWidget {
             top: 0,
             stored: (messages) => Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: PageReply(messages),
+              child: PageReply(messages, study: study),
             ),
           ),
           Semantics(

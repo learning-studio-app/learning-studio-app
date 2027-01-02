@@ -30,6 +30,7 @@ fn a_crash_at_any_write_boundary_recovers() {
             media_time_s: None,
             question_text: QUESTION.into(),
             page_id: None,
+            about: None,
         };
         let crashed = core.ask(&request).is_err();
         drop(core);

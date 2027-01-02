@@ -798,6 +798,7 @@ fn a_review_stops_conversation_is_kept_under_the_stop() {
             media_time_s: None,
             question_text: "what is a gradient?".into(),
             page_id: Some("after:L01.S09".into()),
+            about: None,
         })
         .unwrap();
     assert!(core.thread(SERIES, "L01", "L01.S09").unwrap().is_empty());
@@ -1489,4 +1490,193 @@ fn cards_without_their_label_are_cards_and_not_text() {
     let kept = &done(&events)[0];
     assert_eq!(kept.text_md, "Go back a little.");
     assert_eq!(kept.cards.len(), 1);
+}
+
+#[test]
+fn a_sentence_that_echoes_the_sent_entities_is_kept_as_characters() {
+    let (_env, core, model) = closing_setup();
+    let echoed = "Asked about rows &amp; columns with n &lt; 4 on 11 Jan.";
+    close(&core, &model, &[(echoed, true)]);
+    let kept = core.recap_sentences(SERIES, "L01").unwrap();
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    assert_eq!(
+        kept[0].text,
+        "Asked about rows & columns with n < 4 on 11 Jan."
+    );
+}
+
+#[test]
+fn a_figure_in_a_reply_is_kept_and_drawn_again() {
+    let (_env, core, model) = setup();
+    go(&core, 9);
+    let asked = ask(&core, 1, "L01", "L01.S09", "what does tanh look like?");
+    let cards = json!({"cards": [
+        {"card": "Plot", "title": "tanh", "x": [-4, 4],
+         "series": [{"label": "tanh", "expr": "tanh(x)"}], "alt": "It rises from -1 to 1."},
+        {"card": "Diagram", "title": "no alt", "nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]},
+    ]});
+    model.says(&format!("Like this.\n\n```a2ui\n{cards}\n```"));
+    let events = run(&core, &answer("L01.S09", &asked));
+    assert_eq!(streamed(&events), "Like this.");
+    let reply = &done(&events)[0];
+    assert_eq!(reply.text_md, "Like this.");
+    assert!(matches!(reply.cards.as_slice(), [Card::Plot { figure }]
+        if figure.series[0].points.len() == 200));
+    // The rules that went out name the figures.
+    assert!(model.sent().contains("\"card\":\"Diagram\""));
+    assert!(!model.sent().contains("{figures}"));
+    let kept = core.lesson_thread(SERIES, "L01", None, 20).unwrap();
+    assert!(kept
+        .messages
+        .iter()
+        .any(|m| matches!(m.cards.as_slice(), [Card::Plot { .. }])));
+}
+
+#[test]
+fn a_demo_is_offered_where_the_topics_fit_and_asked_about_by_name() {
+    let (_env, core, model) = setup();
+    // A step on Jacobians has no built-in demo.
+    go(&core, 9);
+    let asked = ask(&core, 1, "L01", "L01.S09", "what is a Jacobian?");
+    model.says(&format!(
+        "No.\n\n```a2ui\n{}\n```",
+        json!({"cards": [{"card": "Demo", "demo_id": "softmax_temperature"}]})
+    ));
+    let events = run(&core, &answer("L01.S09", &asked));
+    assert!(done(&events)[0].cards.is_empty());
+    assert!(!model.sent().contains("Demos you may show"));
+
+    // A question about softmax brings its demo.
+    let about = "Softmax temperature demo \u{b7} temperature 0.5";
+    let result = core
+        .ask(&AskRequest {
+            request_id: "00000000-0000-4000-9000-000000000002".into(),
+            series_id: SERIES.into(),
+            lecture_id: "L01".into(),
+            segment_id: Some("L01.S09".into()),
+            media_id: None,
+            media_time_s: None,
+            question_text: "why does softmax sharpen?".into(),
+            page_id: None,
+            about: Some(about.into()),
+        })
+        .unwrap();
+    let found = result.classification.as_ref().unwrap();
+    assert_eq!(found.concept.concept_id, "math.softmax_logsumexp");
+    model.says(&format!(
+        "Try it.\n\n```a2ui\n{}\n```",
+        json!({"cards": [{"card": "Demo", "demo_id": "softmax_temperature"}]})
+    ));
+    let events = run(&core, &answer("L01.S09", &result));
+    assert!(
+        matches!(done(&events)[0].cards.as_slice(), [Card::Demo { figure }]
+        if figure.demo_id.as_deref() == Some("softmax_temperature"))
+    );
+    let sent = model.sent();
+    assert!(sent.contains("Demos you may show:\nsoftmax_temperature"));
+    assert!(sent.contains(&format!(
+        "About the figure: {about}\n\nwhy does softmax sharpen?"
+    )));
+
+    // The words stay the learner's own, with what they were about beside them.
+    let kept = core.lesson_thread(SERIES, "L01", None, 20).unwrap();
+    let mine = kept
+        .messages
+        .iter()
+        .find(|m| m.text_md == "why does softmax sharpen?")
+        .unwrap();
+    assert_eq!(mine.about.as_deref(), Some(about));
+}
+
+#[test]
+fn a_greeting_and_a_close_show_figures_and_demos_and_nothing_to_answer() {
+    let (env, core, model) = setup();
+    let plot = json!({"card": "Plot", "title": "A line", "x_label": "x", "y_label": "y",
+        "x": [0, 1], "series": [{"label": "y", "expr": "x"}], "alt": "A line."});
+    let flow = json!({"card": "Diagram", "title": "Flow", "layout": "flow",
+        "nodes": [{"id": "a", "label": "in"}, {"id": "b", "label": "out"}],
+        "edges": [{"from": "a", "to": "b"}], "alt": "In, then out."});
+    let reply = |second: &serde_json::Value| {
+        format!(
+            "Welcome.\n\n```a2ui\n{}\n```\n@@check L02.Q01",
+            json!({"cards": [
+                {"card": "Demo", "demo_id": "softmax_temperature"},
+                plot,
+                second,
+                {"card": "Steps", "items": ["one", "two"]},
+                {"card": "Suggestions", "items": ["Why?"]},
+            ]})
+        )
+    };
+    let open = TurnRequest {
+        lecture_id: "L02".into(),
+        ..request(TurnKind::LessonOpen, "L02.S06")
+    };
+    // The step opens with a prediction: nothing to play with until the learner commits.
+    model.says(&reply(&flow));
+    let messages = done(&run(&core, &open));
+    assert_eq!(messages[0].text_md, "Welcome.");
+    assert!(
+        matches!(messages[0].cards.as_slice(), [Card::Diagram { .. }]),
+        "{:?}",
+        messages[0].cards
+    );
+    assert!(!model.sent().contains("Demos you may show"));
+    assert!(model.sent().contains("Figures you may show:"));
+    let no_mention = "Do not refer to figures, graphs, demos or sliders.";
+    assert!(model.sent().contains(no_mention));
+
+    // Words that send the learner to what was held back are not shown at all.
+    env.advance(DAY);
+    model.says(&reply(&flow).replace("Welcome.", "Try the sliders."));
+    assert!(done(&run(&core, &open)).is_empty());
+
+    core.resolve_prediction(SERIES, "L02", "L02.S06", Some("it overflows"), None)
+        .unwrap();
+    env.advance(DAY);
+    model.says(&reply(&flow));
+    let messages = done(&run(&core, &open));
+    assert!(messages[0].check.is_none());
+    assert!(
+        matches!(
+            messages[0].cards.as_slice(),
+            [Card::Demo { .. }, Card::Plot { .. }, Card::Diagram { .. }]
+        ),
+        "{:?}",
+        messages[0].cards
+    );
+    let sent = model.sent();
+    assert!(sent.contains("Demos you may show:\nsoftmax_temperature"));
+    assert!(!sent.contains("Checks you may ask"));
+    assert!(!sent.contains(no_mention));
+
+    // A step with an unanswered check holds them back the same way.
+    go(&core, 10);
+    env.advance(DAY);
+    model.says(&reply(&flow));
+    let held = request(TurnKind::LessonOpen, "L01.S10");
+    let messages = done(&run(&core, &held));
+    assert!(matches!(
+        messages[0].cards.as_slice(),
+        [Card::Diagram { .. }]
+    ));
+    // A reply the learner typed for keeps them.
+    let asked = ask(&core, 1, "L01", "L01.S10", "what is reverse mode?");
+    model.says(&reply(&flow));
+    let messages = done(&run(&core, &answer("L01.S10", &asked)));
+    assert!(messages[0]
+        .cards
+        .iter()
+        .any(|card| matches!(card, Card::Plot { .. })));
+
+    // The close keeps them too; a step with no topics of its own offers no built-in demo.
+    go(&core, 27);
+    model.says(&reply(&flow));
+    let close = request(TurnKind::LessonClose, "L01.S27");
+    let messages = done(&run(&core, &close));
+    assert!(matches!(
+        messages[0].cards.as_slice(),
+        [Card::Plot { .. }, Card::Diagram { .. }]
+    ));
+    assert!(!model.sent().contains("Demos you may show"));
 }

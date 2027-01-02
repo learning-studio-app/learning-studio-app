@@ -5,6 +5,7 @@ import '../app/context.dart';
 import '../app/shell.dart';
 import '../papers/library_papers.dart';
 import '../src/rust/api/types.dart';
+import '../widgets/format.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/maths.dart';
 
@@ -90,9 +91,7 @@ class _Course extends StatelessWidget {
     final download = app.downloads[key];
     final progress = download?.progress;
     final bytes = app.courseBytes[id];
-    final size = bytes == null
-        ? ''
-        : ' · ${(bytes / 1e6).toStringAsFixed(1)} MB';
+    final size = bytes == null ? '' : ' · ${megabytes(bytes)}';
     void install() => app.download(
       key,
       app.studio.installCourse(seriesId: id),

@@ -11,6 +11,7 @@ use crate::course::{self, Course, Lecture, MediaKind, PopQuestion, Prediction, Q
 use crate::download;
 use crate::engine;
 use crate::error::{err, Result};
+use crate::figures;
 use crate::fsrs;
 use crate::reducer;
 use crate::sources;
@@ -393,6 +394,9 @@ pub(crate) struct LectureData<'a> {
     pub(crate) state: &'a Value,
     pub(crate) done: BTreeSet<String>,
 }
+
+/// The most figures shown on one step.
+const MAX_STEP_FIGURES: usize = 6;
 
 impl<'a> LectureData<'a> {
     pub(crate) fn new(course: &'a Course, lecture: &'a Lecture, data: &'a SeriesData) -> Self {
@@ -1119,6 +1123,12 @@ impl Core {
             note_count: 0,
             opening: None,
             reply_count: 0,
+            // One that fails its checks, or a card this build doesn't know, is left out.
+            figures: list(content, "figures")
+                .iter()
+                .filter_map(figures::drawn)
+                .take(MAX_STEP_FIGURES)
+                .collect(),
         }
     }
 

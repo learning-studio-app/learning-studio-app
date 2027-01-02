@@ -125,10 +125,15 @@ void main() {
     await h.pumpPdf(() => h.app.paper!.noteMarks.single.rects.isNotEmpty);
 
     Future<void> opened() async {
-      expect(find.text('Edit note'), findsOneWidget);
+      // Read first: no fields until Edit.
+      expect(find.text('Edit'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'why sort at all'), findsNothing);
       final words = h.studio.noteList.single.quote;
       expect(find.text('❝ p. 1 · $words'), findsOneWidget);
-      expect(find.text('why sort at all'), findsOneWidget);
+      expect(
+        find.textContaining('why sort at all', findRichText: true),
+        findsOneWidget,
+      );
     }
 
     // The sign in the margin.
@@ -137,7 +142,7 @@ void main() {
     h.app.paper!.goToPage(2);
     await h.press(find.text('Go to page'));
     await h.pumpPdf(() => h.pdf.page == 1);
-    expect(find.text('Edit note'), findsNothing);
+    expect(find.text('Edit'), findsNothing);
 
     // Contents.
     await h.press(find.bySemanticsLabel('Contents'));
@@ -148,8 +153,11 @@ void main() {
     // Search and topic pages open the paper for the note.
     await h.leave();
     h.app.openPaper(paperId, page: 1, note: (notes) => notes.firstOrNull);
-    await h.pumpPdf(() => find.text('Edit note').evaluate().isNotEmpty);
+    await h.pumpPdf(() => find.text('Edit').evaluate().isNotEmpty);
     await opened();
+    await h.press(find.text('Edit'));
+    expect(find.text('Edit note'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'why sort at all'), findsOneWidget);
     await h.press(find.bySemanticsLabel('Close note').last);
     await h.leave();
   });

@@ -30,6 +30,13 @@ abstract interface class TeacherHost implements Listenable {
   String? get modelPrivacyLine;
 
   void setDraft(String draft);
+
+  /// R33: the figure or demo setting the next message is about, if any.
+  String? get figureAbout;
+
+  /// **Ask about this**: attach [about] to the next message and open the box.
+  void askAbout(String about);
+  void dropAbout();
   Future<void> send();
   void stop();
   void pinReply();

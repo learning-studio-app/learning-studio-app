@@ -556,7 +556,7 @@ impl Core {
             .filter_map(|n| n.view.paper_id.clone())
             .filter_map(|id| {
                 let record = self.paper_record(&id).ok()?;
-                let concepts = crate::util::strs(&record, "concept_ids");
+                let concepts = self.material_concepts(&record);
                 Some((id, concepts))
             })
             .collect();

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:learning_studio/src/rust/api/studio.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
@@ -604,6 +606,114 @@ class FakeStudio implements Studio {
     if (repository == null) return _syncResult(SyncOutcome.notSetUp);
     syncState = _syncedTo(repository);
     return _syncResult(SyncOutcome.inStep);
+  }
+
+  // Files in step (R32.10). Set `syncFilesState` to what the screen is to show.
+  SyncFiles syncFilesState = const SyncFiles(
+    keepFiles: true,
+    useMobileData: false,
+    onMobileData: false,
+    papers: [],
+    toDownloadFiles: 0,
+    toDownloadBytes: 0,
+    toUploadFiles: 0,
+    toUploadBytes: 0,
+    storedBytes: 0,
+    limitBytes: 4000000000,
+    deviceBytes: 0,
+    full: false,
+    largeNotice: false,
+  );
+  FilesProgress? filesProgress;
+
+  /// What `syncFilesNow` answers; in step when null.
+  SyncResult? syncFilesAnswer;
+
+  SyncFiles _files({
+    bool? keep,
+    bool? mobile,
+    bool? onMobile,
+    bool answered = false,
+    bool? largeNotice,
+  }) {
+    final f = syncFilesState;
+    return syncFilesState = SyncFiles(
+      keepFiles: keep ?? f.keepFiles,
+      useMobileData: mobile ?? f.useMobileData,
+      onMobileData: onMobile ?? f.onMobileData,
+      question: answered ? null : f.question,
+      papers: f.papers,
+      toDownloadFiles: f.toDownloadFiles,
+      toDownloadBytes: f.toDownloadBytes,
+      toUploadFiles: f.toUploadFiles,
+      toUploadBytes: f.toUploadBytes,
+      storedBytes: f.storedBytes,
+      limitBytes: f.limitBytes,
+      deviceBytes: f.deviceBytes,
+      full: f.full,
+      largeNotice: largeNotice ?? f.largeNotice,
+    );
+  }
+
+  @override
+  void syncSetConnection({required bool mobileData}) {
+    calls.add('syncSetConnection $mobileData');
+    _files(onMobile: mobileData);
+  }
+
+  @override
+  Future<SyncFiles> syncFiles() async => syncFilesState;
+
+  @override
+  FilesProgress? syncFilesProgress() => filesProgress;
+
+  /// What `syncPending` answers.
+  SyncPending syncPendingState = const SyncPending(
+    text: false,
+    files: 0,
+    question: false,
+    onlyHere: 0,
+    notHere: 0,
+  );
+
+  @override
+  Future<SyncPending> syncPending() async => syncPendingState;
+
+  @override
+  Future<void> syncSetKeepFiles({required bool keep}) async {
+    calls.add('syncSetKeepFiles $keep');
+    _files(keep: keep, answered: true);
+  }
+
+  @override
+  Future<void> syncSetFilesOnMobileData({required bool useMobileData}) async {
+    calls.add('syncSetFilesOnMobileData $useMobileData');
+    _files(mobile: useMobileData);
+  }
+
+  @override
+  Future<void> syncAnswerFiles({required FilesChoice choice}) async {
+    calls.add('syncAnswerFiles ${choice.name}');
+    _files(
+      keep: choice != FilesChoice.keepOnDevice,
+      mobile: choice == FilesChoice.upload,
+      answered: true,
+    );
+  }
+
+  @override
+  Future<void> syncFilesNoticeSeen() async {
+    calls.add('syncFilesNoticeSeen');
+    _files(largeNotice: false);
+  }
+
+  @override
+  Future<SyncResult> syncFilesNow({
+    required String token,
+    required bool getNow,
+  }) async {
+    calls.add(getNow ? 'syncFilesNow getNow' : 'syncFilesNow');
+    return syncFilesAnswer ?? _syncResult(SyncOutcome.inStep);
   }
 
   @override
@@ -1218,6 +1328,7 @@ class FakeStudio implements Studio {
       exercise: exerciseId == null ? null : _exercise(exerciseId),
       concepts: [for (final c in _list<String>(s['concept_ids'])) _ref(c)],
       noteCount: noteList.where((n) => n.segmentId == id).length,
+      figures: stepFigures[id] ?? const [],
     );
   }
 
@@ -2698,6 +2809,72 @@ class FakeStudio implements Studio {
   // Maths (R33.1): by default a text holds none; a test sets what it needs.
   final Map<String, MathText> mathTexts = {};
 
+  /// The softmax demo only, with three words; the core works out the rest.
+  @override
+  DemoSetting? sampleDemo({
+    required String source,
+    required List<FormulaParam> values,
+  }) {
+    if (!source.contains('softmax_temperature')) return null;
+    final asked = values.where((v) => v.name == 'temperature').firstOrNull;
+    final t = (asked?.value ?? 1).clamp(0.1, 5.0);
+    final raised = [
+      for (final z in const [3.0, 2.2, 1.5]) math.exp(z / t),
+    ];
+    final sum = raised.fold(0.0, (a, b) => a + b);
+    final weights = [for (final v in raised) v / sum];
+    final words = [for (final v in weights) v.toStringAsFixed(2)];
+    const labels = ['mat', 'floor', 'sofa'];
+    final temperature = t == t.roundToDouble() ? '${t.round()}' : '$t';
+    return DemoSetting(
+      values: [FormulaParam(name: 'temperature', value: t)],
+      words: [temperature],
+      sentence:
+          'At temperature $temperature the largest weight is ${words.first}, '
+          'on “mat”.',
+      about: 'Softmax temperature demo · temperature $temperature',
+      view: DemoView.bars(
+        figure: BarsFigure(
+          labels: labels,
+          values: Float64List.fromList(weights),
+          valueWords: words,
+          yMax: 1,
+          summary: 'Bar chart, 3 bars',
+          table: FigureTable(
+            columns: const ['word', 'weight'],
+            rows: [
+              for (var i = 0; i < 3; i++) [labels[i], words[i]],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// `x`, `tanh(x)`, `sigmoid(x)` and `k * x` (with `k`) only; the core reads the rest.
+  @override
+  Float64List? sampleFormula({
+    required String expr,
+    required double xMin,
+    required double xMax,
+    required int count,
+    required List<FormulaParam> params,
+  }) {
+    final double k = params.where((p) => p.name == 'k').firstOrNull?.value ?? 1;
+    final double Function(double)? f = switch (expr.replaceAll(' ', '')) {
+      'x' => (x) => x,
+      'tanh(x)' => (x) => (math.exp(2 * x) - 1) / (math.exp(2 * x) + 1),
+      'sigmoid(x)' => (x) => 1 / (1 + math.exp(-x)),
+      'k*x' => (x) => k * x,
+      _ => null,
+    };
+    if (f == null || count < 2 || !(xMin < xMax)) return null;
+    final step = (xMax - xMin) / (count - 1);
+    return Float64List.fromList([
+      for (var i = 0; i < count; i++) f(xMin + step * i),
+    ]);
+  }
+
   @override
   MathText mathParse({required String source}) =>
       mathTexts[source] ?? MathText(text: source, spans: const []);
@@ -2717,6 +2894,7 @@ class FakeStudio implements Studio {
     required int page,
     String? quote,
     String? section,
+    PageRect? area,
   }) async {
     calls.add('savePaperNote $paperId');
     // A change keeps the page it was made on.
@@ -2729,11 +2907,45 @@ class FakeStudio implements Studio {
       paperId: paperId,
       page: old?.page ?? page,
       quote: old == null ? quote : old.quote,
+      area: old == null ? area : old.area,
     );
     noteList
       ..removeWhere((n) => n.noteId == note.noteId)
       ..add(note);
     return note;
+  }
+
+  /// Numbers as the marks were made, kept by pin and note id as the core does.
+  final Map<String, int> markNumbers = {};
+
+  @override
+  Future<List<PaperMark>> paperMarks({required String paperId}) async {
+    final view = paperRecords[paperId];
+    if (view == null || view.summary.kind != MaterialKind.image) return [];
+    final marks = <PaperMark>[];
+    void add(PageRect rect, {String? pin, String? note}) {
+      final i = marks.indexWhere((m) => m.rect == rect);
+      final old = i < 0 ? null : marks[i];
+      final id = pin ?? note!;
+      final number = markNumbers[id] ??=
+          old?.number ??
+          markNumbers.values.fold(0, (a, b) => a > b ? a : b) + 1;
+      final mark = PaperMark(
+        number: number,
+        rect: rect,
+        pinId: old?.pinId ?? pin,
+        noteId: old?.noteId ?? note,
+      );
+      i < 0 ? marks.add(mark) : marks[i] = mark;
+    }
+
+    for (final pin in view.pins.reversed) {
+      if (pin.rects.isNotEmpty) add(pin.rects.first, pin: pin.pinId);
+    }
+    for (final note in noteList.where((n) => n.paperId == paperId)) {
+      if (note.area case final area?) add(area, note: note.noteId);
+    }
+    return marks..sort((a, b) => a.number.compareTo(b.number));
   }
 
   @override
@@ -2821,6 +3033,7 @@ class FakeStudio implements Studio {
       pdfBytes: withPdf ? 2200000 : 0,
       updatedAt: _now.toIso8601String(),
       unreadable: false,
+      hasFile: withPdf,
     ),
     arxivId: paperId.startsWith('arxiv-') ? paperId.substring(6) : null,
     abstractMd: 'The dominant sequence transduction models are based on …',
@@ -2842,6 +3055,7 @@ class FakeStudio implements Studio {
     bool? hasPdf,
     List<PaperSection>? sections,
     List<PaperPin>? pins,
+    int? turns,
   }) {
     final p = paperRecords[paperId]!;
     final s = p.summary;
@@ -2859,6 +3073,10 @@ class FakeStudio implements Studio {
         pdfBytes: pdf ? 2200000 : 0,
         updatedAt: _now.toIso8601String(),
         unreadable: s.unreadable,
+        kind: s.kind,
+        yours: s.yours,
+        hasFile: s.kind == MaterialKind.pdf ? pdf : s.hasFile,
+        turns: turns ?? s.turns,
       ),
       venue: p.venue,
       arxivId: p.arxivId,
@@ -2871,7 +3089,203 @@ class FakeStudio implements Studio {
       pins: pins ?? p.pins,
       usedIn: p.usedIn,
       askedInPlugin: p.askedInPlugin,
+      imagePath: p.imagePath,
+      steps: p.steps,
     );
+  }
+
+  // Your material (R32). Set [addProblem] to refuse an add; [pictureFixture] is the
+  // file an added picture shows when it came as bytes.
+  String? pictureFixture;
+  var _material = 0;
+
+  @override
+  Future<PaperAddEvent> addMaterial({
+    required MaterialSource source,
+    MaterialStep? step,
+    String? title,
+    PageRect? crop,
+    required int quarterTurns,
+  }) async {
+    calls.add('addMaterial $quarterTurns');
+    final (name, path, pdf) = switch (source) {
+      MaterialSource_Bytes(:final name, :final bytes) => (
+        name,
+        null,
+        String.fromCharCodes(bytes.take(5)) == '%PDF-',
+      ),
+      MaterialSource_Path(:final path) => (
+        path.split('/').last,
+        path,
+        path.toLowerCase().endsWith('.pdf'),
+      ),
+    };
+    final slides = RegExp(r'\.(pptx?|key|odp)$', caseSensitive: false);
+    final problem = slides.hasMatch(name)
+        ? const PaperProblem(kind: PaperProblemKind.slides)
+        : addProblem;
+    if (problem != null) return PaperAddEvent.failed(problem: problem);
+    final id = 'material-${++_material}';
+    final dot = name.lastIndexOf('.');
+    paperRecords[id] = PaperView(
+      summary: PaperSummary(
+        paperId: id,
+        title: title ?? (dot > 0 ? name.substring(0, dot) : 'Photo'),
+        authors: const [],
+        status: ReadingStatus.queued,
+        currentPage: 1,
+        totalPages: pdf ? null : 1,
+        hasPdf: pdf,
+        pdfBytes: pdf ? 2200000 : 0,
+        updatedAt: _now.toIso8601String(),
+        unreadable: false,
+        kind: pdf ? MaterialKind.pdf : MaterialKind.image,
+        yours: true,
+        hasFile: true,
+        turns: pdf ? 0 : quarterTurns % 4,
+      ),
+      abstractMd: '',
+      pdfPath: pdf ? File(pdfFixture).absolute.path : null,
+      imagePath: pdf ? null : path ?? pictureFixture,
+      sections: const [],
+      pins: const [],
+      usedIn: const [],
+      askedInPlugin: const [],
+    );
+    if (step != null) await linkMaterial(paperId: id, step: step);
+    return PaperAddEvent.done(paperId: id, alreadySaved: false);
+  }
+
+  void _setMaterial(
+    String paperId, {
+    String? title,
+    List<MaterialStep>? steps,
+  }) {
+    final p = paperRecords[paperId]!;
+    final s = p.summary;
+    paperRecords[paperId] = PaperView(
+      summary: PaperSummary(
+        paperId: s.paperId,
+        title: title ?? s.title,
+        authors: s.authors,
+        year: s.year,
+        status: s.status,
+        currentPage: s.currentPage,
+        totalPages: s.totalPages,
+        hasPdf: s.hasPdf,
+        pdfBytes: s.pdfBytes,
+        updatedAt: _now.toIso8601String(),
+        unreadable: s.unreadable,
+        kind: s.kind,
+        yours: s.yours || (steps?.isNotEmpty ?? false),
+        hasFile: s.hasFile,
+        turns: s.turns,
+      ),
+      venue: p.venue,
+      arxivId: p.arxivId,
+      abstractMd: p.abstractMd,
+      sourceUrl: p.sourceUrl,
+      pdfUrl: p.pdfUrl,
+      pdfPath: p.pdfPath,
+      zoom: p.zoom,
+      sections: p.sections,
+      pins: p.pins,
+      usedIn: p.usedIn,
+      askedInPlugin: p.askedInPlugin,
+      imagePath: p.imagePath,
+      steps: steps ?? p.steps,
+    );
+  }
+
+  bool _sameStep(MaterialStep a, MaterialStep b) =>
+      a.seriesId == b.seriesId &&
+      a.lectureId == b.lectureId &&
+      a.stepId == b.stepId;
+
+  @override
+  Future<void> linkMaterial({
+    required String paperId,
+    required MaterialStep step,
+  }) async {
+    final steps = paperRecords[paperId]!.steps;
+    if (steps.any((s) => _sameStep(s, step))) return;
+    _setMaterial(paperId, steps: [...steps, step]);
+  }
+
+  @override
+  Future<void> unlinkMaterial({
+    required String paperId,
+    required MaterialStep step,
+  }) async => _setMaterial(
+    paperId,
+    steps: [
+      for (final s in paperRecords[paperId]!.steps)
+        if (!_sameStep(s, step)) s,
+    ],
+  );
+
+  List<MaterialItem> _materialWhere(bool Function(MaterialStep) here) => [
+    for (final p in paperRecords.values)
+      if (p.steps.any(here))
+        MaterialItem(
+          paper: p.summary,
+          marks:
+              p.pins.length +
+              noteList.where((n) => n.paperId == p.summary.paperId).length,
+          addedAt: p.summary.updatedAt,
+          steps: p.steps,
+        ),
+  ];
+
+  @override
+  Future<List<MaterialItem>> stepMaterial({
+    required String seriesId,
+    required String lectureId,
+    required String stepId,
+  }) async => _materialWhere(
+    (s) =>
+        s.seriesId == seriesId &&
+        s.lectureId == lectureId &&
+        s.stepId == stepId,
+  );
+
+  @override
+  Future<List<MaterialItem>> lectureMaterial({
+    required String seriesId,
+    required String lectureId,
+  }) async =>
+      _materialWhere((s) => s.seriesId == seriesId && s.lectureId == lectureId);
+
+  @override
+  Future<PaperView> editPicture({
+    required String paperId,
+    PageRect? crop,
+    int? turns,
+  }) async {
+    calls.add('editPicture $paperId $turns');
+    return _change(paperId, turns: turns);
+  }
+
+  @override
+  Future<void> deleteMaterial({required String paperId}) async {
+    calls.add('deleteMaterial $paperId');
+    paperRecords.remove(paperId);
+    noteList.removeWhere((n) => n.paperId == paperId);
+  }
+
+  @override
+  Future<void> renamePaper({
+    required String paperId,
+    required String title,
+  }) async => _setMaterial(paperId, title: title);
+
+  @override
+  Future<bool> offerPaperTitle({
+    required String paperId,
+    required String title,
+  }) async {
+    calls.add('offerPaperTitle $paperId');
+    return false;
   }
 
   @override
@@ -2973,6 +3387,8 @@ class FakeStudio implements Studio {
       pins: p.pins,
       usedIn: [...p.usedIn, use],
       askedInPlugin: p.askedInPlugin,
+      imagePath: p.imagePath,
+      steps: p.steps,
     );
   }
 
@@ -3146,6 +3562,11 @@ class FakeStudio implements Studio {
 
   @override
   Future<bool> looksLikeFormula({required String text}) async => false;
+
+  // ---------------------------------------------------------- slice 12b: figures
+
+  /// The figures the course put on a step, by segment id.
+  final Map<String, List<Card>> stepFigures = {};
 }
 
 extension on QuizView {

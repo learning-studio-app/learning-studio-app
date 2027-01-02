@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/context.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
+import '../widgets/markdown/maths.dart';
 import '../widgets/teacher_line.dart';
 import 'teacher_host.dart';
 import 'voice_widgets.dart';
@@ -144,6 +145,8 @@ class _MessageBoxState extends State<MessageBox> {
                               'About the clip · ${timecode(time)}',
                               style: context.text.small,
                             ),
+                          if (study.figureAbout case final about?)
+                            _About(about, onRemove: study.dropAbout),
                           // Always there, so that the field never moves.
                           widget.attached ?? const SizedBox.shrink(),
                           _Heard(
@@ -291,4 +294,24 @@ class _Round extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What the next message is about, with a way to take it off.
+class _About extends StatelessWidget {
+  const _About(this.about, {required this.onRemove});
+  final String about;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          'About: ${plainLabel(context, about)}',
+          style: context.text.small,
+        ),
+      ),
+      AppIconButton(Icons.close, label: 'Remove', onPressed: onRemove),
+    ],
+  );
 }

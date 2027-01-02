@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'types.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 class AddedOp {
   final String opId;
@@ -206,6 +206,9 @@ class AskRequest {
   /// `None` is the segment.
   final String? pageId;
 
+  /// **Ask about this**: the `about` of the figure or demo setting asked about.
+  final String? about;
+
   const AskRequest({
     required this.requestId,
     required this.seriesId,
@@ -215,6 +218,7 @@ class AskRequest {
     this.mediaTimeS,
     required this.questionText,
     this.pageId,
+    this.about,
   });
 
   @override
@@ -226,7 +230,8 @@ class AskRequest {
       mediaId.hashCode ^
       mediaTimeS.hashCode ^
       questionText.hashCode ^
-      pageId.hashCode;
+      pageId.hashCode ^
+      about.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -240,7 +245,8 @@ class AskRequest {
           mediaId == other.mediaId &&
           mediaTimeS == other.mediaTimeS &&
           questionText == other.questionText &&
-          pageId == other.pageId;
+          pageId == other.pageId &&
+          about == other.about;
 }
 
 class AskResult {
@@ -318,6 +324,51 @@ class AskResult {
 }
 
 enum Availability { installed, available, inDevelopment }
+
+class BarsFigure {
+  final List<String> labels;
+  final Float64List values;
+
+  /// Each value as it is written at its bar.
+  final List<String> valueWords;
+
+  /// The top of the axis; the bottom is 0.
+  final double yMax;
+
+  /// "Bar chart, 5 bars".
+  final String summary;
+  final FigureTable table;
+
+  const BarsFigure({
+    required this.labels,
+    required this.values,
+    required this.valueWords,
+    required this.yMax,
+    required this.summary,
+    required this.table,
+  });
+
+  @override
+  int get hashCode =>
+      labels.hashCode ^
+      values.hashCode ^
+      valueWords.hashCode ^
+      yMax.hashCode ^
+      summary.hashCode ^
+      table.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BarsFigure &&
+          runtimeType == other.runtimeType &&
+          labels == other.labels &&
+          values == other.values &&
+          valueWords == other.valueWords &&
+          yMax == other.yMax &&
+          summary == other.summary &&
+          table == other.table;
+}
 
 /// A teacher line shaped by a belief, already filled in.
 class BeliefLine {
@@ -450,6 +501,14 @@ sealed class Card with _$Card {
     required String code,
     String? caption,
   }) = Card_Code;
+
+  /// A line chart (R33.2).
+  const factory Card.plot({required PlotFigure figure}) = Card_Plot;
+  const factory Card.diagram({required DiagramFigure figure}) = Card_Diagram;
+  const factory Card.grid({required GridFigure figure}) = Card_Grid;
+
+  /// A figure with sliders (R33.3). `sample_demo` works out each setting.
+  const factory Card.demo({required DemoFigure figure}) = Card_Demo;
 
   /// The on-device result; `plan_updated` when it follows a model's suggestion.
   const factory Card.result({required AskResult result, bool? planUpdated}) =
@@ -988,6 +1047,155 @@ class CourseStorage {
           mediaBytesTotal == other.mediaBytesTotal;
 }
 
+class DemoFigure {
+  /// What `sample_demo` reads: pass it back unchanged.
+  final String source;
+
+  /// Set for a built-in demo.
+  final String? demoId;
+  final String title;
+  final String alt;
+  final List<DemoParam> params;
+
+  /// The setting it opens with, and that **Reset** restores.
+  final DemoSetting setting;
+
+  const DemoFigure({
+    required this.source,
+    this.demoId,
+    required this.title,
+    required this.alt,
+    required this.params,
+    required this.setting,
+  });
+
+  @override
+  int get hashCode =>
+      source.hashCode ^
+      demoId.hashCode ^
+      title.hashCode ^
+      alt.hashCode ^
+      params.hashCode ^
+      setting.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DemoFigure &&
+          runtimeType == other.runtimeType &&
+          source == other.source &&
+          demoId == other.demoId &&
+          title == other.title &&
+          alt == other.alt &&
+          params == other.params &&
+          setting == other.setting;
+}
+
+/// One slider.
+class DemoParam {
+  final String name;
+  final String label;
+  final double min;
+  final double max;
+  final double step;
+
+  /// Where it starts.
+  final double value;
+
+  /// For a slider over things rather than numbers: one word for each step from `min`.
+  final List<String> choices;
+
+  const DemoParam({
+    required this.name,
+    required this.label,
+    required this.min,
+    required this.max,
+    required this.step,
+    required this.value,
+    required this.choices,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      label.hashCode ^
+      min.hashCode ^
+      max.hashCode ^
+      step.hashCode ^
+      value.hashCode ^
+      choices.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DemoParam &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          label == other.label &&
+          min == other.min &&
+          max == other.max &&
+          step == other.step &&
+          value == other.value &&
+          choices == other.choices;
+}
+
+/// A demo at one setting of its sliders.
+class DemoSetting {
+  /// The values used, in the sliders' order, kept to their ranges and steps.
+  final List<FormulaParam> values;
+
+  /// Each value as it is written beside its slider.
+  final List<String> words;
+
+  /// "At temperature 0.5 the largest weight is 0.84, on “mat”." Announce it when it changes.
+  final String sentence;
+
+  /// What **Ask about this** names: pass it as `about` with the message.
+  final String about;
+  final DemoView view;
+
+  const DemoSetting({
+    required this.values,
+    required this.words,
+    required this.sentence,
+    required this.about,
+    required this.view,
+  });
+
+  @override
+  int get hashCode =>
+      values.hashCode ^
+      words.hashCode ^
+      sentence.hashCode ^
+      about.hashCode ^
+      view.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DemoSetting &&
+          runtimeType == other.runtimeType &&
+          values == other.values &&
+          words == other.words &&
+          sentence == other.sentence &&
+          about == other.about &&
+          view == other.view;
+}
+
+@freezed
+sealed class DemoView with _$DemoView {
+  const DemoView._();
+
+  const factory DemoView.plot({required PlotFigure figure}) = DemoView_Plot;
+  const factory DemoView.bars({required BarsFigure figure}) = DemoView_Bars;
+
+  /// `shades` is how strongly to tint each cell, 0 to 1.
+  const factory DemoView.grid({
+    required GridFigure figure,
+    required List<Float64List> shades,
+  }) = DemoView_Grid;
+}
+
 class DeviceCode {
   final String userCode;
   final String verificationUrl;
@@ -1017,6 +1225,128 @@ class DeviceCode {
           verificationUrl == other.verificationUrl &&
           deviceCode == other.deviceCode &&
           intervalSeconds == other.intervalSeconds;
+}
+
+class DiagramEdge {
+  final String from;
+  final String to;
+  final String? label;
+
+  /// It closes a loop: it runs against the layers.
+  final bool back;
+
+  const DiagramEdge({
+    required this.from,
+    required this.to,
+    this.label,
+    required this.back,
+  });
+
+  @override
+  int get hashCode =>
+      from.hashCode ^ to.hashCode ^ label.hashCode ^ back.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiagramEdge &&
+          runtimeType == other.runtimeType &&
+          from == other.from &&
+          to == other.to &&
+          label == other.label &&
+          back == other.back;
+}
+
+class DiagramFigure {
+  final String title;
+  final DiagramLayout layout;
+  final List<DiagramNode> nodes;
+  final List<DiagramEdge> edges;
+  final String alt;
+
+  /// "5 parts".
+  final String summary;
+
+  /// "Tokens goes to Embedding", in the order of the edges.
+  final List<String> sentences;
+
+  /// What **Ask about this** names: pass it as `about` with the message.
+  final String about;
+
+  const DiagramFigure({
+    required this.title,
+    required this.layout,
+    required this.nodes,
+    required this.edges,
+    required this.alt,
+    required this.summary,
+    required this.sentences,
+    this.about = r"",
+  });
+
+  @override
+  int get hashCode =>
+      title.hashCode ^
+      layout.hashCode ^
+      nodes.hashCode ^
+      edges.hashCode ^
+      alt.hashCode ^
+      summary.hashCode ^
+      sentences.hashCode ^
+      about.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiagramFigure &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          layout == other.layout &&
+          nodes == other.nodes &&
+          edges == other.edges &&
+          alt == other.alt &&
+          summary == other.summary &&
+          sentences == other.sentences &&
+          about == other.about;
+}
+
+enum DiagramLayout {
+  /// Left to right, or top to bottom when narrow.
+  flow,
+  tree,
+  layers,
+}
+
+class DiagramNode {
+  final String id;
+  final String label;
+
+  /// 0-based, along the direction of the arrows.
+  final int layer;
+
+  /// 0-based, across it.
+  final int order;
+
+  const DiagramNode({
+    required this.id,
+    required this.label,
+    required this.layer,
+    required this.order,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ label.hashCode ^ layer.hashCode ^ order.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiagramNode &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          label == other.label &&
+          layer == other.layer &&
+          order == other.order;
 }
 
 /// Progress of an install or media download. The stream closes after `done` is true, or
@@ -1278,6 +1608,129 @@ enum FailureKind {
   server,
 }
 
+/// What **Show the numbers** shows.
+class FigureTable {
+  final List<String> columns;
+
+  /// A cell is empty where a line has no value.
+  final List<List<String>> rows;
+
+  const FigureTable({required this.columns, required this.rows});
+
+  @override
+  int get hashCode => columns.hashCode ^ rows.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FigureTable &&
+          runtimeType == other.runtimeType &&
+          columns == other.columns &&
+          rows == other.rows;
+}
+
+/// Where one paper's or picture's file stands on this device.
+enum FileState {
+  /// Here, and the repository holds it.
+  inStep,
+
+  /// Here, not sent yet.
+  toUpload,
+
+  /// "Not on this device yet. 12 MB." with **Get it now**.
+  toDownload,
+
+  /// "This file isn't on this device. Add it again."
+  notHere,
+
+  /// Here, over the limit: "84 MB. Too large to keep in step, so it stays on this device."
+  tooLarge,
+
+  /// Here; the repository has reached its limit, so it stays on this device.
+  noRoom,
+
+  /// What came from the repository does not match the record's checksum. It was thrown away.
+  damaged,
+
+  /// Here; files are not kept in step, or the question has not been answered.
+  deviceOnly,
+}
+
+enum FilesChoice {
+  /// Also over mobile data.
+  upload,
+  uploadOnWifiOnly,
+
+  /// Turns **Keep PDFs and pictures in step** off.
+  keepOnDevice,
+}
+
+/// "Getting 3 files · 18 of 34 MB".
+class FilesProgress {
+  final bool upload;
+  final int files;
+  final PlatformInt64 doneBytes;
+  final PlatformInt64 totalBytes;
+
+  const FilesProgress({
+    required this.upload,
+    required this.files,
+    required this.doneBytes,
+    required this.totalBytes,
+  });
+
+  @override
+  int get hashCode =>
+      upload.hashCode ^
+      files.hashCode ^
+      doneBytes.hashCode ^
+      totalBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FilesProgress &&
+          runtimeType == other.runtimeType &&
+          upload == other.upload &&
+          files == other.files &&
+          doneBytes == other.doneBytes &&
+          totalBytes == other.totalBytes;
+}
+
+/// The once-only sheet "Keep your PDFs and pictures in step?".
+class FilesQuestion {
+  /// What **Upload** would send.
+  final int files;
+  final PlatformInt64 bytes;
+
+  /// Over the limit: they stay on this device.
+  final int tooLarge;
+
+  /// `owner/name`.
+  final String repository;
+
+  const FilesQuestion({
+    required this.files,
+    required this.bytes,
+    required this.tooLarge,
+    required this.repository,
+  });
+
+  @override
+  int get hashCode =>
+      files.hashCode ^ bytes.hashCode ^ tooLarge.hashCode ^ repository.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FilesQuestion &&
+          runtimeType == other.runtimeType &&
+          files == other.files &&
+          bytes == other.bytes &&
+          tooLarge == other.tooLarge &&
+          repository == other.repository;
+}
+
 enum FirstSync {
   join,
 
@@ -1288,6 +1741,25 @@ enum FirstSync {
 
 /// What the learner said, or has shown, about a subject.
 enum FluencyLevel { unsaid, new_, met, uses, teaches }
+
+/// A named number of a formula, as a slider sets it.
+class FormulaParam {
+  final String name;
+  final double value;
+
+  const FormulaParam({required this.name, required this.value});
+
+  @override
+  int get hashCode => name.hashCode ^ value.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FormulaParam &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          value == other.value;
+}
 
 class GapOp {
   final String opId;
@@ -1379,6 +1851,71 @@ class GapView {
           ops == other.ops &&
           openedAt == other.openedAt &&
           resolvedAt == other.resolvedAt;
+}
+
+class GridCell {
+  final int row;
+  final int col;
+
+  const GridCell({required this.row, required this.col});
+
+  @override
+  int get hashCode => row.hashCode ^ col.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GridCell &&
+          runtimeType == other.runtimeType &&
+          row == other.row &&
+          col == other.col;
+}
+
+class GridFigure {
+  final String title;
+  final List<String> columns;
+  final List<List<String>> rows;
+  final List<GridCell> highlight;
+  final String alt;
+
+  /// "Table, 3 rows, 4 columns".
+  final String summary;
+
+  /// What **Ask about this** names: pass it as `about` with the message.
+  final String about;
+
+  const GridFigure({
+    required this.title,
+    required this.columns,
+    required this.rows,
+    required this.highlight,
+    required this.alt,
+    required this.summary,
+    this.about = r"",
+  });
+
+  @override
+  int get hashCode =>
+      title.hashCode ^
+      columns.hashCode ^
+      rows.hashCode ^
+      highlight.hashCode ^
+      alt.hashCode ^
+      summary.hashCode ^
+      about.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GridFigure &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          columns == other.columns &&
+          rows == other.rows &&
+          highlight == other.highlight &&
+          alt == other.alt &&
+          summary == other.summary &&
+          about == other.about;
 }
 
 /// The kinds of help the teacher keeps count of.
@@ -1830,6 +2367,92 @@ enum LineId {
   nOne,
 }
 
+/// One entry of a step's or a lesson's **Your material**.
+class MaterialItem {
+  final PaperSummary paper;
+
+  /// Pins and marked notes, a region that has both counted once, and notes on a page.
+  final int marks;
+  final String addedAt;
+  final List<MaterialStep> steps;
+
+  const MaterialItem({
+    required this.paper,
+    required this.marks,
+    required this.addedAt,
+    required this.steps,
+  });
+
+  @override
+  int get hashCode =>
+      paper.hashCode ^ marks.hashCode ^ addedAt.hashCode ^ steps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MaterialItem &&
+          runtimeType == other.runtimeType &&
+          paper == other.paper &&
+          marks == other.marks &&
+          addedAt == other.addedAt &&
+          steps == other.steps;
+}
+
+enum MaterialKind {
+  pdf,
+  image;
+
+  static Future<MaterialKind> default_() =>
+      RustLib.instance.api.crateApiTypesMaterialKindDefault();
+}
+
+@freezed
+sealed class MaterialSource with _$MaterialSource {
+  const MaterialSource._();
+
+  /// `name` is the file's name, or empty.
+  const factory MaterialSource.bytes({
+    required Uint8List bytes,
+    required String name,
+  }) = MaterialSource_Bytes;
+  const factory MaterialSource.path({required String path}) =
+      MaterialSource_Path;
+}
+
+/// A lesson's step that material is attached to.
+class MaterialStep {
+  final String seriesId;
+  final String lectureId;
+  final String stepId;
+
+  /// 1-based, when that course is installed; ignored when given.
+  final int? stepNumber;
+
+  const MaterialStep({
+    required this.seriesId,
+    required this.lectureId,
+    required this.stepId,
+    this.stepNumber,
+  });
+
+  @override
+  int get hashCode =>
+      seriesId.hashCode ^
+      lectureId.hashCode ^
+      stepId.hashCode ^
+      stepNumber.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MaterialStep &&
+          runtimeType == other.runtimeType &&
+          seriesId == other.seriesId &&
+          lectureId == other.lectureId &&
+          stepId == other.stepId &&
+          stepNumber == other.stepNumber;
+}
+
 /// One formula of a markdown-lite text.
 class MathSpan {
   /// As typed, delimiters and all.
@@ -2077,6 +2700,9 @@ class NoteView {
   final int? page;
   final String? quote;
 
+  /// The part of the page or picture the note is on, as fractions.
+  final PageRect? area;
+
   const NoteView({
     required this.noteId,
     this.lectureId,
@@ -2088,6 +2714,7 @@ class NoteView {
     this.paperId,
     this.page,
     this.quote,
+    this.area,
   });
 
   @override
@@ -2101,7 +2728,8 @@ class NoteView {
       placeLost.hashCode ^
       paperId.hashCode ^
       page.hashCode ^
-      quote.hashCode;
+      quote.hashCode ^
+      area.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2117,7 +2745,8 @@ class NoteView {
           placeLost == other.placeLost &&
           paperId == other.paperId &&
           page == other.page &&
-          quote == other.quote;
+          quote == other.quote &&
+          area == other.area;
 }
 
 enum NudgeKind {
@@ -2601,6 +3230,34 @@ class PaperBrief {
           hasModel == other.hasModel;
 }
 
+class PaperFileState {
+  final String paperId;
+  final String title;
+  final FileState state;
+  final PlatformInt64 bytes;
+
+  const PaperFileState({
+    required this.paperId,
+    required this.title,
+    required this.state,
+    required this.bytes,
+  });
+
+  @override
+  int get hashCode =>
+      paperId.hashCode ^ title.hashCode ^ state.hashCode ^ bytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperFileState &&
+          runtimeType == other.runtimeType &&
+          paperId == other.paperId &&
+          title == other.title &&
+          state == other.state &&
+          bytes == other.bytes;
+}
+
 /// What a model turn in a paper is asked to do (R29.14).
 enum PaperFocus {
   /// A typed or spoken message.
@@ -2642,6 +3299,35 @@ sealed class PaperInput with _$PaperInput {
   /// **Download PDF** for a paper already saved.
   const factory PaperInput.download({required String paperId}) =
       PaperInput_Download;
+}
+
+/// A numbered mark on a picture (R32.3): show `number` wherever the mark is named.
+class PaperMark {
+  final int number;
+  final PageRect rect;
+  final String? pinId;
+  final String? noteId;
+
+  const PaperMark({
+    required this.number,
+    required this.rect,
+    this.pinId,
+    this.noteId,
+  });
+
+  @override
+  int get hashCode =>
+      number.hashCode ^ rect.hashCode ^ pinId.hashCode ^ noteId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PaperMark &&
+          runtimeType == other.runtimeType &&
+          number == other.number &&
+          rect == other.rect &&
+          pinId == other.pinId &&
+          noteId == other.noteId;
 }
 
 /// A course idea the paper leans on, with what is known of the learner on it (R29.19).
@@ -2720,12 +3406,16 @@ class PaperPassage {
   /// `looks_like_formula` said so: the words may be wrong.
   final bool maybeFormula;
 
+  /// The learner typed these words from the part of a picture they marked.
+  final bool typedFromPicture;
+
   const PaperPassage({
     required this.page,
     required this.text,
     this.pinId,
     required this.wholePage,
     required this.maybeFormula,
+    this.typedFromPicture = false,
   });
 
   @override
@@ -2734,7 +3424,8 @@ class PaperPassage {
       text.hashCode ^
       pinId.hashCode ^
       wholePage.hashCode ^
-      maybeFormula.hashCode;
+      maybeFormula.hashCode ^
+      typedFromPicture.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2745,7 +3436,8 @@ class PaperPassage {
           text == other.text &&
           pinId == other.pinId &&
           wholePage == other.wholePage &&
-          maybeFormula == other.maybeFormula;
+          maybeFormula == other.maybeFormula &&
+          typedFromPicture == other.typedFromPicture;
 }
 
 class PaperPin {
@@ -2835,6 +3527,18 @@ enum PaperProblemKind {
 
   /// A saved file could not be read or written.
   storage,
+
+  /// PowerPoint or Keynote: export it as a PDF first.
+  slides,
+
+  /// Neither a PDF nor a PNG, JPEG or WebP picture.
+  notMaterial,
+
+  /// The picture cannot be read.
+  badPicture,
+
+  /// **Add it again** was given another file.
+  differentFile,
 }
 
 /// A course resource that is a paper. Pass it back in `PaperInput::Course`.
@@ -2986,6 +3690,17 @@ class PaperSummary {
 
   /// Its `paper.json` cannot be read: only removing it is possible.
   final bool unreadable;
+  final MaterialKind kind;
+
+  /// The learner's own material: a file they added, or one attached to a lesson's step.
+  final bool yours;
+
+  /// Its PDF or picture is on this device.
+  final bool hasFile;
+
+  /// Quarter turns clockwise, 0 to 3, by which a picture is shown. The file, and every
+  /// rectangle on it (marks, pins, notes), stay as stored: the shell turns both alike.
+  final int turns;
 
   const PaperSummary({
     required this.paperId,
@@ -2999,6 +3714,10 @@ class PaperSummary {
     required this.pdfBytes,
     required this.updatedAt,
     required this.unreadable,
+    this.kind = MaterialKind.pdf,
+    this.yours = false,
+    this.hasFile = false,
+    this.turns = 0,
   });
 
   @override
@@ -3013,7 +3732,11 @@ class PaperSummary {
       hasPdf.hashCode ^
       pdfBytes.hashCode ^
       updatedAt.hashCode ^
-      unreadable.hashCode;
+      unreadable.hashCode ^
+      kind.hashCode ^
+      yours.hashCode ^
+      hasFile.hashCode ^
+      turns.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3030,7 +3753,11 @@ class PaperSummary {
           hasPdf == other.hasPdf &&
           pdfBytes == other.pdfBytes &&
           updatedAt == other.updatedAt &&
-          unreadable == other.unreadable;
+          unreadable == other.unreadable &&
+          kind == other.kind &&
+          yours == other.yours &&
+          hasFile == other.hasFile &&
+          turns == other.turns;
 }
 
 class PaperTurnRequest {
@@ -3055,6 +3782,12 @@ class PaperTurnRequest {
   /// it says which side of a heading the passage is on.
   final String? pageText;
 
+  /// The step the reader was opened from.
+  final MaterialStep? step;
+
+  /// **Ask about this**: the `about` of the figure or demo setting asked about.
+  final String? about;
+
   const PaperTurnRequest({
     required this.turnId,
     required this.paperId,
@@ -3066,6 +3799,8 @@ class PaperTurnRequest {
     required this.spoken,
     this.pastLimit = false,
     this.pageText,
+    this.step,
+    this.about,
   });
 
   @override
@@ -3079,7 +3814,9 @@ class PaperTurnRequest {
       sectionId.hashCode ^
       spoken.hashCode ^
       pastLimit.hashCode ^
-      pageText.hashCode;
+      pageText.hashCode ^
+      step.hashCode ^
+      about.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3095,7 +3832,9 @@ class PaperTurnRequest {
           sectionId == other.sectionId &&
           spoken == other.spoken &&
           pastLimit == other.pastLimit &&
-          pageText == other.pageText;
+          pageText == other.pageText &&
+          step == other.step &&
+          about == other.about;
 }
 
 /// A place in a course that opened this paper.
@@ -3162,6 +3901,12 @@ class PaperView {
   /// Questions asked in the plugin, read-only.
   final List<String> askedInPlugin;
 
+  /// The saved picture on this device, for material that is one.
+  final String? imagePath;
+
+  /// The steps it is attached to, oldest first.
+  final List<MaterialStep> steps;
+
   const PaperView({
     required this.summary,
     this.venue,
@@ -3175,6 +3920,8 @@ class PaperView {
     required this.pins,
     required this.usedIn,
     required this.askedInPlugin,
+    this.imagePath,
+    this.steps = const [],
   });
 
   @override
@@ -3190,7 +3937,9 @@ class PaperView {
       sections.hashCode ^
       pins.hashCode ^
       usedIn.hashCode ^
-      askedInPlugin.hashCode;
+      askedInPlugin.hashCode ^
+      imagePath.hashCode ^
+      steps.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3208,7 +3957,9 @@ class PaperView {
           sections == other.sections &&
           pins == other.pins &&
           usedIn == other.usedIn &&
-          askedInPlugin == other.askedInPlugin;
+          askedInPlugin == other.askedInPlugin &&
+          imagePath == other.imagePath &&
+          steps == other.steps;
 }
 
 class PhaseView {
@@ -3240,6 +3991,153 @@ class PhaseView {
 }
 
 enum PlanWhen { tomorrow, inThreeDays, notSure }
+
+class PlotFigure {
+  final String title;
+
+  /// Empty when the figure names none.
+  final String xLabel;
+  final String yLabel;
+  final double xMin;
+  final double xMax;
+  final double yMin;
+  final double yMax;
+
+  /// At most five each, inside the ranges.
+  final Float64List xTicks;
+  final Float64List yTicks;
+  final List<PlotSeries> series;
+  final List<PlotMark> marks;
+  final String alt;
+
+  /// "Line chart, 2 lines, x from −3 to 3", for a screen reader after `alt`.
+  final String summary;
+  final FigureTable table;
+
+  /// What **Ask about this** names: pass it as `about` with the message.
+  final String about;
+
+  const PlotFigure({
+    required this.title,
+    required this.xLabel,
+    required this.yLabel,
+    required this.xMin,
+    required this.xMax,
+    required this.yMin,
+    required this.yMax,
+    required this.xTicks,
+    required this.yTicks,
+    required this.series,
+    required this.marks,
+    required this.alt,
+    required this.summary,
+    required this.table,
+    this.about = r"",
+  });
+
+  @override
+  int get hashCode =>
+      title.hashCode ^
+      xLabel.hashCode ^
+      yLabel.hashCode ^
+      xMin.hashCode ^
+      xMax.hashCode ^
+      yMin.hashCode ^
+      yMax.hashCode ^
+      xTicks.hashCode ^
+      yTicks.hashCode ^
+      series.hashCode ^
+      marks.hashCode ^
+      alt.hashCode ^
+      summary.hashCode ^
+      table.hashCode ^
+      about.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlotFigure &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          xLabel == other.xLabel &&
+          yLabel == other.yLabel &&
+          xMin == other.xMin &&
+          xMax == other.xMax &&
+          yMin == other.yMin &&
+          yMax == other.yMax &&
+          xTicks == other.xTicks &&
+          yTicks == other.yTicks &&
+          series == other.series &&
+          marks == other.marks &&
+          alt == other.alt &&
+          summary == other.summary &&
+          table == other.table &&
+          about == other.about;
+}
+
+class PlotMark {
+  final double x;
+
+  /// On the first line, where it has a value there.
+  final double? y;
+  final String label;
+
+  const PlotMark({required this.x, this.y, required this.label});
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode ^ label.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlotMark &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          label == other.label;
+}
+
+class PlotPoint {
+  final double x;
+  final double y;
+
+  const PlotPoint({required this.x, required this.y});
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlotPoint &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y;
+}
+
+class PlotSeries {
+  final String label;
+
+  /// The formula, when the line is one.
+  final String? expr;
+
+  /// By rising x: 200 for a formula, else the data's own.
+  final List<PlotPoint> points;
+
+  const PlotSeries({required this.label, this.expr, required this.points});
+
+  @override
+  int get hashCode => label.hashCode ^ expr.hashCode ^ points.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlotSeries &&
+          runtimeType == other.runtimeType &&
+          label == other.label &&
+          expr == other.expr &&
+          points == other.points;
+}
 
 enum PredictionStatus { open, committed, skipped }
 
@@ -4119,6 +5017,9 @@ class StepView {
   /// Teacher messages in this page's conversation; the learner's own are not replies.
   final int replyCount;
 
+  /// The figures the course put on this step (R33.2): `Plot`, `Diagram` and `Grid` cards.
+  final List<Card> figures;
+
   const StepView({
     required this.segmentId,
     required this.number,
@@ -4141,6 +5042,7 @@ class StepView {
     required this.noteCount,
     this.opening,
     required this.replyCount,
+    this.figures = const [],
   });
 
   @override
@@ -4165,7 +5067,8 @@ class StepView {
       concepts.hashCode ^
       noteCount.hashCode ^
       opening.hashCode ^
-      replyCount.hashCode;
+      replyCount.hashCode ^
+      figures.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -4192,7 +5095,8 @@ class StepView {
           concepts == other.concepts &&
           noteCount == other.noteCount &&
           opening == other.opening &&
-          replyCount == other.replyCount;
+          replyCount == other.replyCount &&
+          figures == other.figures;
 }
 
 enum StopPlace { start, afterStep, end }
@@ -4272,6 +5176,100 @@ class SubjectFluency {
           title == other.title &&
           declared == other.declared &&
           shown == other.shown;
+}
+
+/// What Settings → Sync and the reader show about files. Read from this device alone.
+class SyncFiles {
+  /// **Keep PDFs and pictures in step**.
+  final bool keepFiles;
+
+  /// **Use mobile data for files**.
+  final bool useMobileData;
+
+  /// What the shell last said of the connection.
+  final bool onMobileData;
+
+  /// Set while the once-only sheet has to be shown.
+  final FilesQuestion? question;
+
+  /// Every record with a file, here or elsewhere.
+  final List<PaperFileState> papers;
+
+  /// **Get it now** fetches these; each file counted once.
+  final int toDownloadFiles;
+  final PlatformInt64 toDownloadBytes;
+
+  /// Waiting to be sent: "2 files waiting for Wi-Fi".
+  final int toUploadFiles;
+  final PlatformInt64 toUploadBytes;
+
+  /// "Files kept in step: 310 MB of 4 GB": all the repository held when last seen.
+  final PlatformInt64 storedBytes;
+  final PlatformInt64 limitBytes;
+
+  /// "On this device: 640 MB": the files and Git's own copy of them.
+  final PlatformInt64 deviceBytes;
+
+  /// New files no longer go: the limit is reached.
+  final bool full;
+
+  /// Show "Your repository is getting large. GitHub suggests staying under 1 GB." once,
+  /// then call `sync_files_notice_seen`.
+  final bool largeNotice;
+
+  const SyncFiles({
+    required this.keepFiles,
+    required this.useMobileData,
+    required this.onMobileData,
+    this.question,
+    required this.papers,
+    required this.toDownloadFiles,
+    required this.toDownloadBytes,
+    required this.toUploadFiles,
+    required this.toUploadBytes,
+    required this.storedBytes,
+    required this.limitBytes,
+    required this.deviceBytes,
+    required this.full,
+    required this.largeNotice,
+  });
+
+  @override
+  int get hashCode =>
+      keepFiles.hashCode ^
+      useMobileData.hashCode ^
+      onMobileData.hashCode ^
+      question.hashCode ^
+      papers.hashCode ^
+      toDownloadFiles.hashCode ^
+      toDownloadBytes.hashCode ^
+      toUploadFiles.hashCode ^
+      toUploadBytes.hashCode ^
+      storedBytes.hashCode ^
+      limitBytes.hashCode ^
+      deviceBytes.hashCode ^
+      full.hashCode ^
+      largeNotice.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncFiles &&
+          runtimeType == other.runtimeType &&
+          keepFiles == other.keepFiles &&
+          useMobileData == other.useMobileData &&
+          onMobileData == other.onMobileData &&
+          question == other.question &&
+          papers == other.papers &&
+          toDownloadFiles == other.toDownloadFiles &&
+          toDownloadBytes == other.toDownloadBytes &&
+          toUploadFiles == other.toUploadFiles &&
+          toUploadBytes == other.toUploadBytes &&
+          storedBytes == other.storedBytes &&
+          limitBytes == other.limitBytes &&
+          deviceBytes == other.deviceBytes &&
+          full == other.full &&
+          largeNotice == other.largeNotice;
 }
 
 /// Fixed things the setup screens need.
@@ -4368,6 +5366,55 @@ enum SyncOutcome {
 
   /// Something else went wrong; it is tried again later.
   failed,
+}
+
+/// What is left before this device and the repository agree. "In step" is true only when
+/// `text` is false, `files` is 0 and `question` is false.
+class SyncPending {
+  /// Notes, progress or a removal the repository does not have yet.
+  final bool text;
+
+  /// Files to send, fetch or take off the repository.
+  final int files;
+
+  /// The once-only sheet has not been answered.
+  final bool question;
+
+  /// Papers whose file is on this device alone: too large, no room, or not kept in step.
+  final int onlyHere;
+
+  /// Papers whose file is on neither side: "Add it again".
+  final int notHere;
+
+  const SyncPending({
+    required this.text,
+    required this.files,
+    required this.question,
+    required this.onlyHere,
+    required this.notHere,
+  });
+
+  static Future<SyncPending> default_() =>
+      RustLib.instance.api.crateApiTypesSyncPendingDefault();
+
+  @override
+  int get hashCode =>
+      text.hashCode ^
+      files.hashCode ^
+      question.hashCode ^
+      onlyHere.hashCode ^
+      notHere.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncPending &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          files == other.files &&
+          question == other.question &&
+          onlyHere == other.onlyHere &&
+          notHere == other.notHere;
 }
 
 /// The four things that stop syncing until the learner does something (UX 7.11).
@@ -4647,6 +5694,9 @@ class ThreadMessage {
   /// A reply to **Quiz me**: practice, not graded.
   final bool practice;
 
+  /// The figure or demo the learner asked about, for the "About:" chip.
+  final String? about;
+
   const ThreadMessage({
     required this.msgId,
     required this.at,
@@ -4668,6 +5718,7 @@ class ThreadMessage {
     this.pinId,
     this.quote,
     this.practice = false,
+    this.about,
   });
 
   @override
@@ -4691,7 +5742,8 @@ class ThreadMessage {
       page.hashCode ^
       pinId.hashCode ^
       quote.hashCode ^
-      practice.hashCode;
+      practice.hashCode ^
+      about.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -4717,7 +5769,8 @@ class ThreadMessage {
           page == other.page &&
           pinId == other.pinId &&
           quote == other.quote &&
-          practice == other.practice;
+          practice == other.practice &&
+          about == other.about;
 }
 
 /// A page of a lesson's whole conversation, read from the newest backwards (R24.2).

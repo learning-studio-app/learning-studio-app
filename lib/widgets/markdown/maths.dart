@@ -105,57 +105,67 @@ final mathTail = RegExp(
   unicode: true,
 );
 
+/// What must stay on the line of the formula after it: opening punctuation.
+final mathHead = RegExp(r'[(\[{“‘«]+$');
+
 /// A formula in a line of words. It says what it draws, so that a layout
 /// measured ahead of time can make room for it.
 class MathWidgetSpan extends WidgetSpan {
-  MathWidgetSpan(this.math, {required TextStyle style, String tail = ''})
-    : formula = (math.latex, style, tail),
-      super(
-        alignment: PlaceholderAlignment.baseline,
-        baseline: TextBaseline.alphabetic,
-        style: style,
-        child: tail.isEmpty
-            ? (MathView.span(
-                math.latex,
-                style: style,
-                spoken: math.spoken,
-                asTyped: math.source,
-              ) as WidgetSpan).child
-            // The paragraph scales the two by the text size itself.
-            : Builder(
-                builder: (context) => MediaQuery.withNoTextScaling(
-                  child: _tailed(
-                    MathView(
-                      math.latex,
-                      style: style,
-                      spoken: math.spoken,
-                      asTyped: math.source,
-                    ),
-                    style,
-                    tail,
-                  ),
-                ),
-              ),
-      );
+  MathWidgetSpan(
+    this.math, {
+    required TextStyle style,
+    String head = '',
+    String tail = '',
+  }) : formula = (math.latex, style, tail, head),
+       super(
+         alignment: PlaceholderAlignment.baseline,
+         baseline: TextBaseline.alphabetic,
+         style: style,
+         child: tail.isEmpty && head.isEmpty
+             ? (MathView.span(
+                 math.latex,
+                 style: style,
+                 spoken: math.spoken,
+                 asTyped: math.source,
+               ) as WidgetSpan).child
+             // The paragraph scales the two by the text size itself.
+             : Builder(
+                 builder: (context) => MediaQuery.withNoTextScaling(
+                   child: _tailed(
+                     MathView(
+                       math.latex,
+                       style: style,
+                       spoken: math.spoken,
+                       asTyped: math.source,
+                     ),
+                     style,
+                     tail,
+                     head,
+                   ),
+                 ),
+               ),
+       );
 
   final MathSpan math;
   final MathFormula formula;
 }
 
 /// A formula and what may not wrap away from it, on one baseline.
-Widget _tailed(Widget formula, TextStyle style, String tail) => tail.isEmpty
+Widget _tailed(Widget formula, TextStyle style, String tail, String head) =>
+    tail.isEmpty && head.isEmpty
     ? formula
     : Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
+          if (head.isNotEmpty) Text(head, style: style),
           Flexible(child: formula),
-          Text(tail, style: style),
+          if (tail.isNotEmpty) Text(tail, style: style),
         ],
       );
 
-typedef MathFormula = (String latex, TextStyle style, String tail);
+typedef MathFormula = (String latex, TextStyle style, String tail, String head);
 
 /// Draws [formulas] out of sight to learn how big they are, and hands the
 /// sizes to [builder]: a text painter can't find out by itself.
@@ -219,6 +229,7 @@ class _MathSizesState extends State<MathSizes> {
                       MathView(formula.$1, style: formula.$2),
                       formula.$2,
                       formula.$3,
+                      formula.$4,
                     ),
                   ),
               ],

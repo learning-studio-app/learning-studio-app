@@ -239,6 +239,7 @@ pub enum TimelineItem {
     Stop(ReviewStop),
 }
 
+#[frb]
 #[derive(Debug, Clone)]
 pub struct StepView {
     pub segment_id: String,
@@ -268,6 +269,9 @@ pub struct StepView {
     pub opening: Option<TeacherLine>,
     /// Teacher messages in this page's conversation; the learner's own are not replies.
     pub reply_count: u32,
+    /// The figures the course put on this step (R33.2): `Plot`, `Diagram` and `Grid` cards.
+    #[frb(default = "const []")]
+    pub figures: Vec<Card>,
 }
 
 #[derive(Debug, Clone)]
@@ -492,6 +496,8 @@ pub struct AskRequest {
     /// The page whose conversation records the exchange: a segment id or stop id.
     /// `None` is the segment.
     pub page_id: Option<String>,
+    /// **Ask about this**: the `about` of the figure or demo setting asked about.
+    pub about: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -701,6 +707,7 @@ pub enum ReadingStatus {
     Implemented,
 }
 
+#[frb]
 #[derive(Debug, Clone)]
 pub struct PaperSummary {
     pub paper_id: String,
@@ -716,6 +723,58 @@ pub struct PaperSummary {
     pub updated_at: String,
     /// Its `paper.json` cannot be read: only removing it is possible.
     pub unreadable: bool,
+    #[frb(default = "MaterialKind.pdf")]
+    pub kind: MaterialKind,
+    /// The learner's own material: a file they added, or one attached to a lesson's step.
+    #[frb(default = false)]
+    pub yours: bool,
+    /// Its PDF or picture is on this device.
+    #[frb(default = false)]
+    pub has_file: bool,
+    /// Quarter turns clockwise, 0 to 3, by which a picture is shown. The file, and every
+    /// rectangle on it (marks, pins, notes), stay as stored: the shell turns both alike.
+    #[frb(default = 0)]
+    pub turns: u32,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum MaterialKind {
+    #[default]
+    Pdf,
+    Image,
+}
+
+/// A lesson's step that material is attached to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MaterialStep {
+    pub series_id: String,
+    pub lecture_id: String,
+    pub step_id: String,
+    /// 1-based, when that course is installed; ignored when given.
+    pub step_number: Option<u32>,
+}
+
+/// One entry of a step's or a lesson's **Your material**.
+#[derive(Debug, Clone)]
+pub struct MaterialItem {
+    pub paper: PaperSummary,
+    /// Pins and marked notes, a region that has both counted once, and notes on a page.
+    pub marks: u32,
+    pub added_at: String,
+    pub steps: Vec<MaterialStep>,
+}
+
+/// A file the learner brings. Bytes are for the camera and the photo library.
+#[derive(Debug, Clone)]
+pub enum MaterialSource {
+    /// `name` is the file's name, or empty.
+    Bytes {
+        bytes: Vec<u8>,
+        name: String,
+    },
+    Path {
+        path: String,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -734,6 +793,15 @@ pub struct PageRect {
     pub top: f64,
     pub width: f64,
     pub height: f64,
+}
+
+/// A numbered mark on a picture (R32.3): show `number` wherever the mark is named.
+#[derive(Debug, Clone)]
+pub struct PaperMark {
+    pub number: u32,
+    pub rect: PageRect,
+    pub pin_id: Option<String>,
+    pub note_id: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -758,6 +826,7 @@ pub struct PaperUse {
     pub recommended_section: Option<String>,
 }
 
+#[frb]
 #[derive(Debug, Clone)]
 pub struct PaperView {
     pub summary: PaperSummary,
@@ -778,6 +847,11 @@ pub struct PaperView {
     pub used_in: Vec<PaperUse>,
     /// Questions asked in the plugin, read-only.
     pub asked_in_plugin: Vec<String>,
+    /// The saved picture on this device, for material that is one.
+    pub image_path: Option<String>,
+    /// The steps it is attached to, oldest first.
+    #[frb(default = "const []")]
+    pub steps: Vec<MaterialStep>,
 }
 
 #[derive(Debug, Clone)]
@@ -819,6 +893,14 @@ pub enum PaperProblemKind {
     Cancelled,
     /// A saved file could not be read or written.
     Storage,
+    /// PowerPoint or Keynote: export it as a PDF first.
+    Slides,
+    /// Neither a PDF nor a PNG, JPEG or WebP picture.
+    NotMaterial,
+    /// The picture cannot be read.
+    BadPicture,
+    /// **Add it again** was given another file.
+    DifferentFile,
 }
 
 #[derive(Debug, Clone)]
@@ -903,6 +985,8 @@ pub struct NoteView {
     pub paper_id: Option<String>,
     pub page: Option<u32>,
     pub quote: Option<String>,
+    /// The part of the page or picture the note is on, as fractions.
+    pub area: Option<PageRect>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1091,6 +1175,8 @@ pub struct ThreadMessage {
     /// A reply to **Quiz me**: practice, not graded.
     #[frb(default = false)]
     pub practice: bool,
+    /// The figure or demo the learner asked about, for the "About:" chip.
+    pub about: Option<String>,
 }
 
 /// A page of a lesson's whole conversation, read from the newest backwards (R24.2).
@@ -1105,6 +1191,8 @@ pub struct ThreadPage {
 /// A card under a teacher message (UX 6.3). The core validates it and fills every fact from
 /// course and learner records; none holds the answer of a check the learner has not answered.
 #[derive(Debug, Clone)]
+// Handed straight to Dart, a few at a time: boxing would only complicate the binding.
+#[allow(clippy::large_enum_variant)]
 pub enum Card {
     /// A course check; answer it with `answer_quiz` (`quiz.op_id` for a review's check).
     Check {
@@ -1154,6 +1242,20 @@ pub enum Card {
         code: String,
         caption: Option<String>,
     },
+    /// A line chart (R33.2).
+    Plot {
+        figure: PlotFigure,
+    },
+    Diagram {
+        figure: DiagramFigure,
+    },
+    Grid {
+        figure: GridFigure,
+    },
+    /// A figure with sliders (R33.3). `sample_demo` works out each setting.
+    Demo {
+        figure: DemoFigure,
+    },
     /// The on-device result; `plan_updated` when it follows a model's suggestion.
     Result {
         result: AskResult,
@@ -1175,7 +1277,10 @@ pub enum Card {
         done: bool,
     },
     /// In a paper: a page to go to.
-    PageLink { page: u32, label: String },
+    PageLink {
+        page: u32,
+        label: String,
+    },
     /// A pinned passage of the paper.
     Passage {
         pin_id: String,
@@ -1314,6 +1419,7 @@ pub enum PaperFocus {
 }
 
 /// The passage attached to a message. With none attached the message is about the paper.
+#[frb]
 #[derive(Debug, Clone)]
 pub struct PaperPassage {
     pub page: u32,
@@ -1324,6 +1430,9 @@ pub struct PaperPassage {
     pub whole_page: bool,
     /// `looks_like_formula` said so: the words may be wrong.
     pub maybe_formula: bool,
+    /// The learner typed these words from the part of a picture they marked.
+    #[frb(default = false)]
+    pub typed_from_picture: bool,
 }
 
 #[frb]
@@ -1346,6 +1455,10 @@ pub struct PaperTurnRequest {
     /// The words of the passage's page in reading order, if the shell has them. Not sent:
     /// it says which side of a heading the passage is on.
     pub page_text: Option<String>,
+    /// The step the reader was opened from.
+    pub step: Option<MaterialStep>,
+    /// **Ask about this**: the `about` of the figure or demo setting asked about.
+    pub about: Option<String>,
 }
 
 /// A course idea the paper leans on, with what is known of the learner on it (R29.19).
@@ -2109,4 +2222,314 @@ pub struct DeviceCode {
     pub verification_url: String,
     pub device_code: String,
     pub interval_seconds: u32,
+}
+
+// ------------------------------------------------------------ files in step (R32.10)
+
+/// Where one paper's or picture's file stands on this device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileState {
+    /// Here, and the repository holds it.
+    InStep,
+    /// Here, not sent yet.
+    ToUpload,
+    /// "Not on this device yet. 12 MB." with **Get it now**.
+    ToDownload,
+    /// "This file isn't on this device. Add it again."
+    NotHere,
+    /// Here, over the limit: "84 MB. Too large to keep in step, so it stays on this device."
+    TooLarge,
+    /// Here; the repository has reached its limit, so it stays on this device.
+    NoRoom,
+    /// What came from the repository does not match the record's checksum. It was thrown away.
+    Damaged,
+    /// Here; files are not kept in step, or the question has not been answered.
+    DeviceOnly,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PaperFileState {
+    pub paper_id: String,
+    pub title: String,
+    pub state: FileState,
+    pub bytes: i64,
+}
+
+/// The once-only sheet "Keep your PDFs and pictures in step?".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FilesQuestion {
+    /// What **Upload** would send.
+    pub files: u32,
+    pub bytes: i64,
+    /// Over the limit: they stay on this device.
+    pub too_large: u32,
+    /// `owner/name`.
+    pub repository: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FilesChoice {
+    /// Also over mobile data.
+    Upload,
+    UploadOnWifiOnly,
+    /// Turns **Keep PDFs and pictures in step** off.
+    KeepOnDevice,
+}
+
+/// "Getting 3 files · 18 of 34 MB".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FilesProgress {
+    pub upload: bool,
+    pub files: u32,
+    pub done_bytes: i64,
+    pub total_bytes: i64,
+}
+
+/// What is left before this device and the repository agree. "In step" is true only when
+/// `text` is false, `files` is 0 and `question` is false.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SyncPending {
+    /// Notes, progress or a removal the repository does not have yet.
+    pub text: bool,
+    /// Files to send, fetch or take off the repository.
+    pub files: u32,
+    /// The once-only sheet has not been answered.
+    pub question: bool,
+    /// Papers whose file is on this device alone: too large, no room, or not kept in step.
+    pub only_here: u32,
+    /// Papers whose file is on neither side: "Add it again".
+    pub not_here: u32,
+}
+
+/// What Settings → Sync and the reader show about files. Read from this device alone.
+#[derive(Debug, Clone)]
+pub struct SyncFiles {
+    /// **Keep PDFs and pictures in step**.
+    pub keep_files: bool,
+    /// **Use mobile data for files**.
+    pub use_mobile_data: bool,
+    /// What the shell last said of the connection.
+    pub on_mobile_data: bool,
+    /// Set while the once-only sheet has to be shown.
+    pub question: Option<FilesQuestion>,
+    /// Every record with a file, here or elsewhere.
+    pub papers: Vec<PaperFileState>,
+    /// **Get it now** fetches these; each file counted once.
+    pub to_download_files: u32,
+    pub to_download_bytes: i64,
+    /// Waiting to be sent: "2 files waiting for Wi-Fi".
+    pub to_upload_files: u32,
+    pub to_upload_bytes: i64,
+    /// "Files kept in step: 310 MB of 4 GB": all the repository held when last seen.
+    pub stored_bytes: i64,
+    pub limit_bytes: i64,
+    /// "On this device: 640 MB": the files and Git's own copy of them.
+    pub device_bytes: i64,
+    /// New files no longer go: the limit is reached.
+    pub full: bool,
+    /// Show "Your repository is getting large. GitHub suggests staying under 1 GB." once,
+    /// then call `sync_files_notice_seen`.
+    pub large_notice: bool,
+}
+
+// ---------------------------------------------------------------- figures (R33.2)
+
+/// What **Show the numbers** shows.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FigureTable {
+    pub columns: Vec<String>,
+    /// A cell is empty where a line has no value.
+    pub rows: Vec<Vec<String>>,
+}
+
+#[frb]
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlotFigure {
+    pub title: String,
+    /// Empty when the figure names none.
+    pub x_label: String,
+    pub y_label: String,
+    pub x_min: f64,
+    pub x_max: f64,
+    pub y_min: f64,
+    pub y_max: f64,
+    /// At most five each, inside the ranges.
+    pub x_ticks: Vec<f64>,
+    pub y_ticks: Vec<f64>,
+    pub series: Vec<PlotSeries>,
+    pub marks: Vec<PlotMark>,
+    pub alt: String,
+    /// "Line chart, 2 lines, x from −3 to 3", for a screen reader after `alt`.
+    pub summary: String,
+    pub table: FigureTable,
+    /// What **Ask about this** names: pass it as `about` with the message.
+    #[frb(default = "")]
+    pub about: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlotSeries {
+    pub label: String,
+    /// The formula, when the line is one.
+    pub expr: Option<String>,
+    /// By rising x: 200 for a formula, else the data's own.
+    pub points: Vec<PlotPoint>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlotPoint {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlotMark {
+    pub x: f64,
+    /// On the first line, where it has a value there.
+    pub y: Option<f64>,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DiagramLayout {
+    /// Left to right, or top to bottom when narrow.
+    Flow,
+    Tree,
+    Layers,
+}
+
+#[frb]
+#[derive(Debug, Clone, PartialEq)]
+pub struct DiagramFigure {
+    pub title: String,
+    pub layout: DiagramLayout,
+    pub nodes: Vec<DiagramNode>,
+    pub edges: Vec<DiagramEdge>,
+    pub alt: String,
+    /// "5 parts".
+    pub summary: String,
+    /// "Tokens goes to Embedding", in the order of the edges.
+    pub sentences: Vec<String>,
+    /// What **Ask about this** names: pass it as `about` with the message.
+    #[frb(default = "")]
+    pub about: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DiagramNode {
+    pub id: String,
+    pub label: String,
+    /// 0-based, along the direction of the arrows.
+    pub layer: u32,
+    /// 0-based, across it.
+    pub order: u32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DiagramEdge {
+    pub from: String,
+    pub to: String,
+    pub label: Option<String>,
+    /// It closes a loop: it runs against the layers.
+    pub back: bool,
+}
+
+#[frb]
+#[derive(Debug, Clone, PartialEq)]
+pub struct GridFigure {
+    pub title: String,
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    pub highlight: Vec<GridCell>,
+    pub alt: String,
+    /// "Table, 3 rows, 4 columns".
+    pub summary: String,
+    /// What **Ask about this** names: pass it as `about` with the message.
+    #[frb(default = "")]
+    pub about: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GridCell {
+    pub row: u32,
+    pub col: u32,
+}
+
+/// A named number of a formula, as a slider sets it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FormulaParam {
+    pub name: String,
+    pub value: f64,
+}
+
+// ---------------------------------------------------------------- demos (R33.3)
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DemoFigure {
+    /// What `sample_demo` reads: pass it back unchanged.
+    pub source: String,
+    /// Set for a built-in demo.
+    pub demo_id: Option<String>,
+    pub title: String,
+    pub alt: String,
+    pub params: Vec<DemoParam>,
+    /// The setting it opens with, and that **Reset** restores.
+    pub setting: DemoSetting,
+}
+
+/// One slider.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DemoParam {
+    pub name: String,
+    pub label: String,
+    pub min: f64,
+    pub max: f64,
+    pub step: f64,
+    /// Where it starts.
+    pub value: f64,
+    /// For a slider over things rather than numbers: one word for each step from `min`.
+    pub choices: Vec<String>,
+}
+
+/// A demo at one setting of its sliders.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DemoSetting {
+    /// The values used, in the sliders' order, kept to their ranges and steps.
+    pub values: Vec<FormulaParam>,
+    /// Each value as it is written beside its slider.
+    pub words: Vec<String>,
+    /// "At temperature 0.5 the largest weight is 0.84, on “mat”." Announce it when it changes.
+    pub sentence: String,
+    /// What **Ask about this** names: pass it as `about` with the message.
+    pub about: String,
+    pub view: DemoView,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+#[allow(clippy::large_enum_variant)]
+pub enum DemoView {
+    Plot {
+        figure: PlotFigure,
+    },
+    Bars {
+        figure: BarsFigure,
+    },
+    /// `shades` is how strongly to tint each cell, 0 to 1.
+    Grid {
+        figure: GridFigure,
+        shades: Vec<Vec<f64>>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct BarsFigure {
+    pub labels: Vec<String>,
+    pub values: Vec<f64>,
+    /// Each value as it is written at its bar.
+    pub value_words: Vec<String>,
+    /// The top of the axis; the bottom is 0.
+    pub y_max: f64,
+    /// "Bar chart, 5 bars".
+    pub summary: String,
+    pub table: FigureTable,
 }

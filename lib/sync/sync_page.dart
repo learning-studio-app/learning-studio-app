@@ -9,6 +9,7 @@ import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../knowledge/page.dart';
 import '../widgets/controls.dart';
+import 'files_widgets.dart';
 import 'sync_setup.dart';
 import 'sync_widgets.dart';
 
@@ -124,7 +125,14 @@ class _SyncPageState extends State<SyncPage> {
               child: AppButton(
                 'Sync now',
                 kind: ButtonKind.outlined,
-                onPressed: sync.busy ? null : () => unawaited(sync.run()),
+                onPressed: sync.busy
+                    ? null
+                    : () {
+                        if (sync.moving) {
+                          app.toast('Syncs again once the files have moved.');
+                        }
+                        unawaited(sync.run());
+                      },
               ),
             ),
           const SizedBox(height: 8),
@@ -137,6 +145,7 @@ class _SyncPageState extends State<SyncPage> {
             value: status!.includeConversations,
             onChanged: (on) => unawaited(sync.setConversations(on)),
           ),
+          const FilesSettings(),
           Align(
             alignment: Alignment.centerLeft,
             child: LinkText(
@@ -177,6 +186,10 @@ Future<void> showWhatSyncs(BuildContext context) => showDialog<void>(
       'Your topics and their pages',
       'Your notes, highlights and handwriting',
       'Your papers list',
+      app.sync.files?.keepFiles ?? true
+          ? 'PDF files and pictures, up to 50 MB each. The history in your '
+                'repository keeps deleted ones'
+          : 'Not your PDF files and pictures (switched off)',
       app.sync.status?.includeConversations ?? true
           ? 'Your conversations with the teacher'
           : 'Not your conversations with the teacher (switched off)',
@@ -184,7 +197,7 @@ Future<void> showWhatSyncs(BuildContext context) => showDialog<void>(
     final stays = column('Stays on this device', [
       'Keys and sign-ins',
       'The model you chose and what it may see',
-      'PDF files',
+      'PDF files and pictures over 50 MB',
       'Downloaded courses',
       'Pause and other settings',
     ]);

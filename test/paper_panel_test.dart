@@ -77,7 +77,9 @@ void main() {
     expect(request.page, 1);
     expect(request.spoken, isFalse);
     expect(find.text('Page 1'), findsOneWidget);
-    expect(find.textContaining('❝ p. 1 · $passage'), findsOneWidget);
+    // Under the question, and still on the chip for the next one.
+    expect(find.textContaining('❝ p. 1 · $passage'), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('quote chip')), findsOneWidget);
     expect(find.text('Why the square root?'), findsOneWidget);
     expect(find.text(h.papers.reply), findsOneWidget);
     await h.leave();

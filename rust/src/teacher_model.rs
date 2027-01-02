@@ -13,8 +13,10 @@ use crate::app::{lecture_of, lock, provider_name, Core, Installed};
 use crate::cards::{self, Offered, Resolver};
 use crate::conversations::{self, Under};
 use crate::course::{Course, Lecture, PopQuestion, Segment};
+use crate::demos;
 use crate::directives::{self, DisplayFilter};
 use crate::error::{err, invalid, Result};
+use crate::figures;
 use crate::open_check::{from_the_course, OpenChecks};
 use crate::providers::{
     Cancel, ChatRequest, End, Failure, Message, Provider, Reply, Role, TURN_MAX_TOKENS,
@@ -82,6 +84,7 @@ A reply may also end with one fenced block labelled a2ui holding a JSON object \
 {\"card\":\"Code\",\"language\":\"\u{2026}\",\"text\":\"at most 40 lines\",\"caption\":\"\u{2026}\"}
 and one {\"card\":\"Suggestions\",\"items\":[1 to 3 things the learner might say next, at most 60 \
 characters each]}
+{figures}
 
 Use only ids listed for this turn. Add a directive or a card only when it helps. Never \
 mention directives, cards or ids in your text. When you attach a check, with @@check or a \
@@ -89,6 +92,33 @@ Check card, ask no other question in that reply.
 
 Never name a level, a state or a count about the learner unless you are quoting a line the \
 app gave you, and never speak of a declared or shown level.";
+
+fn system_text() -> String {
+    SYSTEM.replace("{figures}", figures::RULES)
+}
+
+/// The longest name of what was asked about.
+const ABOUT_CHARS: usize = 200;
+
+/// The learner's words, after the name of the figure they are about.
+pub(crate) fn asked_about(about: Option<&str>, text: &str) -> String {
+    match about {
+        Some(about) => format!("About the figure: {about}\n\n{text}"),
+        None => text.to_string(),
+    }
+}
+
+impl Core {
+    /// What **Ask about this** named, as it is kept: one line, and never a check's words.
+    pub(crate) fn about_of(&self, about: Option<&str>) -> Option<String> {
+        let line: String = about?
+            .chars()
+            .map(|c| if c.is_control() { ' ' } else { c })
+            .collect();
+        let line: String = line.trim().chars().take(ABOUT_CHARS).collect();
+        Some(line).filter(|l| !l.is_empty() && self.open_checks().hit(l).is_none())
+    }
+}
 
 /// Model turns running now and the errors seen in a row.
 #[derive(Debug, Default)]
@@ -109,6 +139,10 @@ struct Pack {
     /// What a `Concept` card may name; `concepts` is what `@@concept` may.
     listed: Vec<String>,
     figures: Vec<String>,
+    demos: Vec<String>,
+    /// An opening on a step that still asks for an answer: nothing to play with, which
+    /// could give it away.
+    no_play: bool,
     /// The request held text of the learner's pages or notes.
     read_pages: bool,
     /// A closing reply may write on topic pages.
@@ -138,6 +172,16 @@ impl Drop for Running<'_> {
 
 fn silent(kind: TurnKind) -> bool {
     matches!(kind, TurnKind::LessonOpen | TurnKind::LessonClose)
+}
+
+/// Whether the words send the reader to something to look at or play with.
+fn points_at_a_picture(text: &str) -> bool {
+    let text = text.to_lowercase().replace("figure out", "");
+    [
+        "slider", "demo", "plot", "graph", "chart", "curve", "figure", "below",
+    ]
+    .iter()
+    .any(|word| text.contains(word))
 }
 
 fn kind_name(kind: TurnKind) -> &'static str {
@@ -409,7 +453,10 @@ pub(crate) fn turns_of<'a>(recent: impl Iterator<Item = &'a Value>) -> Vec<(Role
         let text = clip(s(m, "text_md").unwrap_or_default(), room);
         room -= text.chars().count();
         out.push(match (s(m, "role"), s(m, "source")) {
-            (Some("learner"), _) => (Role::User, data("learner_message", &text)),
+            (Some("learner"), _) => {
+                let said = asked_about(s(m, "about"), &text);
+                (Role::User, data("learner_message", &said))
+            }
             (_, Some("engine")) => (Role::Assistant, format!("[On-device check] {text}")),
             _ => (Role::Assistant, text),
         });
@@ -784,22 +831,37 @@ impl Core {
             .collect();
         material.push(format!("Concepts:\n{}", listed.join("\n")));
 
+        // A demo is offered where the step's topics, or the question's, call for it.
+        // Figures and demos go with every kind of reply, the greeting and the close too.
+        // But a greeting the learner did not ask for must not answer the step's question.
+        let no_play = request.kind == TurnKind::LessonOpen && (gated || unanswered);
+        let mut topics = segment.concept_ids.clone();
+        let asked = request.question_id.as_deref();
+        if let Some(id) = asked.filter(|_| request.kind == TurnKind::Answer) {
+            let found = self.ask_result(series, installed, id)?.classification;
+            topics.extend(found.map(|c| c.concept.concept_id));
+        }
+        let demos = if no_play {
+            Vec::new()
+        } else {
+            demos::offered(&topics)
+        };
+        material.extend(demos::offer_lines(&demos));
+
         let mut figures = Vec::new();
-        if !silent(request.kind) {
-            let predictions = self.predictions();
-            let committed = |seg: &Segment| {
-                let key = format!("{series}:{}:{}", lecture.lecture_id, seg.segment_id);
-                !predictions[&key].is_null()
-            };
-            let offered = cards::figures(&view, segment, &committed);
-            if !offered.is_empty() {
-                let lines: Vec<String> = offered
-                    .iter()
-                    .map(|(id, caption)| format!("{id} \u{2014} {caption}"))
-                    .collect();
-                material.push(format!("Figures you may show:\n{}", lines.join("\n")));
-                figures = offered.into_iter().map(|(id, _)| id).collect();
-            }
+        let predictions = self.predictions();
+        let committed = |seg: &Segment| {
+            let key = format!("{series}:{}:{}", lecture.lecture_id, seg.segment_id);
+            !predictions[&key].is_null()
+        };
+        let offered = cards::figures(&view, segment, &committed);
+        if !offered.is_empty() {
+            let lines: Vec<String> = offered
+                .iter()
+                .map(|(id, caption)| format!("{id} \u{2014} {caption}"))
+                .collect();
+            material.push(format!("Figures you may show:\n{}", lines.join("\n")));
+            figures = offered.into_iter().map(|(id, _)| id).collect();
         }
 
         let mut checks = Vec::new();
@@ -880,7 +942,13 @@ impl Core {
                         "learner_message",
                         &format!("I am lost on {concept}. (Picked from a list.)"),
                     ),
-                    None => data("learner_message", text),
+                    None => {
+                        let about = records
+                            .iter()
+                            .find(|m| s(m, "question_id") == Some(id) && s(m, "about").is_some())
+                            .and_then(|m| s(m, "about"));
+                        data("learner_message", &asked_about(about, text))
+                    }
                 });
             }
             TurnKind::PredictionFeedback => {
@@ -963,16 +1031,20 @@ impl Core {
                 log::warn!("no learner context: {e:?}");
                 None
             });
-        let mut system = SYSTEM.to_string();
+        let mut system = system_text();
         let (mut read_pages, mut writing) = (false, false);
         if let Some(learner) = learner {
-            system = format!("{SYSTEM}\n\n{}", rules_text());
+            system = format!("{system}\n\n{}", rules_text());
             read_pages = learner.read_pages;
             parts.push(learner.text);
             writing = learner.writing.is_some();
             parts.extend(learner.writing);
         }
-        parts.push(format!("Your task: {}", task(request.kind)));
+        let mut asked_of = task(request.kind).to_string();
+        if no_play {
+            asked_of.push_str(" Do not refer to figures, graphs, demos or sliders.");
+        }
+        parts.push(format!("Your task: {asked_of}"));
 
         // A reply made from the learner's pages is not passed on once they may not be.
         let may_repeat = read_pages || self.may_share_pages();
@@ -992,6 +1064,8 @@ impl Core {
                 concepts.clone()
             },
             figures,
+            demos,
+            no_play,
             concepts: if request.kind == TurnKind::Answer {
                 concepts
             } else {
@@ -1202,15 +1276,32 @@ impl Core {
             return Ok((Vec::new(), String::new()));
         }
         let offered = Offered {
+            demos: &pack.demos,
             concepts: &pack.listed,
             checks: &pack.checks,
             steps: &pack.steps,
             figures: &pack.figures,
         };
         let mut checked = block
-            .filter(|_| !stopped && !silent(request.kind))
+            .filter(|_| !stopped)
             .map(|b| cards::check(&b, &offered))
             .unwrap_or_default();
+        // The greeting and the close ask for nothing: of their cards only what is looked at
+        // or played with stays.
+        if silent(request.kind) {
+            checked.cards.retain(cards::is_picture);
+            if pack.no_play {
+                let all = checked.cards.len();
+                checked.cards.retain(|card| !cards::is_played(card));
+                // Words about what was held back would point at nothing: the page's own
+                // opening line then stands alone, as when there is no greeting.
+                if checked.cards.len() < all && points_at_a_picture(&shown) {
+                    return Ok((Vec::new(), String::new()));
+                }
+            }
+            checked.suggestions.clear();
+            checked.fallback.clear();
+        }
         let mut extra = directives::without_ids(&std::mem::take(&mut checked.fallback));
         for card in &mut checked.cards {
             without_ids_in(card);
@@ -1506,7 +1597,12 @@ fn without_ids_in(value: &mut Value) {
         Value::Object(map) => {
             let code = map.get("card").and_then(Value::as_str) == Some("Code");
             for (key, child) in map {
-                if !key.ends_with("_id") && !(code && key == "text") && key != "card" {
+                // Names and formulas that the card points with or computes.
+                let named = matches!(
+                    key.as_str(),
+                    "card" | "id" | "from" | "to" | "expr" | "name" | "demo_id" | "params"
+                );
+                if !key.ends_with("_id") && !(code && key == "text") && !named {
                     without_ids_in(child);
                 }
             }

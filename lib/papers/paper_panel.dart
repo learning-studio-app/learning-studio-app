@@ -14,11 +14,16 @@ import '../lesson/turn_text.dart';
 import '../lesson/turn_view.dart';
 import '../settings/providers.dart';
 import '../src/rust/api/types.dart';
+import '../material/material_copy.dart';
+import '../widgets/follow.dart';
+import '../widgets/markdown/maths.dart';
 import '../widgets/controls.dart';
 import '../widgets/markdown/markdown_view.dart';
 import '../widgets/markdown/parser.dart';
 import '../widgets/teacher_line.dart';
+import 'page_text.dart';
 import 'paper_chat.dart';
+import 'paper_notes.dart';
 import 'paper_controller.dart';
 import 'privacy_sheet.dart';
 
@@ -126,13 +131,18 @@ class _Quote extends StatelessWidget {
   Widget build(BuildContext context) {
     final paper = chat.paper;
     final a = chat.attached;
+    if (_cantLook(chat)) {
+      return _CantLook(chat: chat);
+    }
     if (a == null && (chat.noPage || !paper.readable)) {
       return const SizedBox.shrink();
     }
     final c = context.colors;
     final page = a?.page ?? paper.page;
     final picture = a == null && chat.pageIsImage;
-    final words = a != null
+    final words = a?.label != null
+        ? 'About: ${a!.label}'
+        : a != null
         ? '❝ p. $page · ${a.text}'
         : picture
         ? '❝ p. $page · page image (not readable)'
@@ -175,7 +185,64 @@ class _Quote extends StatelessWidget {
               ],
             ),
           ),
+          if (a?.typed ?? false) Text(typedFromPicture, style: note),
           if (a?.formula ?? false) Text(formulaLine, style: note),
+        ],
+      ),
+    );
+  }
+}
+
+/// A picture, and a model that cannot look at it: only typed words can be asked
+/// about.
+bool _cantLook(PaperChat chat) =>
+    chat.paper.picture && chat.hasModel && !(chat.attached?.typed ?? false);
+
+/// Under the words, for a picture and a model that cannot look at it.
+class _CantLook extends StatelessWidget {
+  const _CantLook({required this.chat});
+  final PaperChat chat;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.text.small.copyWith(color: context.colors.ink2);
+    final a = chat.attached;
+    final mark = chat.paper.marks.where((m) => m.id == a?.markId).firstOrNull;
+    // Once: the core's own answer may just have said it.
+    final said =
+        chat.messages.lastOrNull?.textMd.startsWith(cantLookReplyStart) ??
+        false;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (a?.label case final label?)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: Text('About: $label', style: style)),
+                AppIconButton(
+                  Icons.close,
+                  label: 'Remove passage',
+                  onPressed: chat.detach,
+                ),
+              ],
+            ),
+          if (!said) Text(cantLookLine, style: style),
+          if (mark != null)
+            AppButton(
+              'Type what it says',
+              onPressed: () => showPaperNote(
+                context,
+                chat.paper,
+                note: mark.note,
+                page: 1,
+                area: mark.rect,
+                edit: true,
+              ),
+            ),
         ],
       ),
     );
@@ -201,14 +268,17 @@ class _Chips extends StatelessWidget {
         (text, () => chat.ask(PaperFocus.general, text)),
       if (suggested.isEmpty)
         if (chat.attached != null) ...[
-          if (model) ...[
+          // With a picture it can't look at, these would only be refused.
+          if (_cantLook(chat))
+            ...[]
+          else if (model) ...[
             focus('Explain this', PaperFocus.explainAtLevel),
             focus('Derive it', PaperFocus.deriveMath),
             focus('Quiz me', PaperFocus.quizSection),
           ] else
             focus('What do I need first?', PaperFocus.checkPrereqs),
         ] else ...[
-          if (model)
+          if (model && !chat.paper.picture)
             (
               'What is this page saying?',
               () => chat.ask(PaperFocus.general, 'What is this page saying?'),
@@ -217,25 +287,27 @@ class _Chips extends StatelessWidget {
         ],
     ].take(3).toList();
     if (chips.isEmpty) return const SizedBox.shrink();
+    final buttons = [
+      for (final (label, tap) in chips) ReplyChip(label, onPressed: tap),
+    ];
     return Semantics(
       container: true,
       explicitChildNodes: true,
       label: 'Suggestions',
       child: Align(
         alignment: Alignment.centerLeft,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              for (final (i, (label, tap)) in chips.indexed)
-                Padding(
-                  padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
-                  child: ReplyChip(label, onPressed: tap),
-                ),
-            ],
-          ),
-        ),
+        // Beside the paper there is height to spare and little width: none is
+        // left cut off at the edge.
+        child: chat.beside
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Wrap(spacing: 8, runSpacing: 8, children: buttons),
+              )
+            : SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(spacing: 8, children: buttons),
+              ),
       ),
     );
   }
@@ -252,6 +324,12 @@ class PaperThread extends StatefulWidget {
 
 class _PaperThreadState extends State<PaperThread> {
   final _scroll = ScrollController();
+
+  /// The newest reply, whose start a short view holds.
+  final _reply = GlobalKey();
+
+  /// It has a figure: see [followTo].
+  bool _figured = false;
 
   /// New words are kept in view.
   bool _follow = true;
@@ -292,7 +370,13 @@ class _PaperThreadState extends State<PaperThread> {
 
   void _toEnd() {
     if (mounted && _scroll.hasClients) {
-      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      _scroll.jumpTo(
+        followTo(
+          _scroll.position,
+          _reply.currentContext?.findRenderObject(),
+          figure: _figured,
+        ),
+      );
       _measure();
     }
   }
@@ -310,8 +394,9 @@ class _PaperThreadState extends State<PaperThread> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd());
     }
     final rows = <Widget>[];
-    void add(Widget child, {double gap = 16}) => rows.add(
+    void add(Widget child, {double gap = 16, Key? key}) => rows.add(
       Padding(
+        key: key,
         padding: EdgeInsets.only(top: rows.isEmpty ? 0 : gap),
         child: child,
       ),
@@ -322,7 +407,7 @@ class _PaperThreadState extends State<PaperThread> {
     int? page;
     var named = false;
     void divider(int? at) {
-      if (at == null || at == page) return;
+      if (at == null || at == page || chat.paper.picture) return;
       page = at;
       named = false;
       add(
@@ -343,20 +428,34 @@ class _PaperThreadState extends State<PaperThread> {
     final typed =
         asked >= 0 && !focusWords.values.contains(messages[asked].textMd);
 
+    // The first of the replies to the last thing asked.
+    final answer = asked < 0
+        ? -1
+        : messages.indexWhere((m) => m.role == MessageRole.teacher, asked);
+    // A passage is quoted where it changes, not under every follow-up.
+    String? quoted;
+    _figured =
+        chat.turn == null && answer >= 0 && hasFigure(messages[answer].cards);
     for (final (i, m) in messages.indexed) {
       divider(m.page);
       if (m.role == MessageRole.learner) {
         named = false;
-        add(_Learner(chat: chat, message: m));
+        final quote = quoteText(m.quote ?? '');
+        final passage = quote.isEmpty ? '' : '${m.page} $quote';
+        add(_Learner(chat: chat, message: m, showQuote: passage != quoted));
+        quoted = passage;
       } else {
+        final said = _Teacher(
+          key: ValueKey(m.msgId),
+          chat: chat,
+          message: m,
+          named: !named || m.practice,
+          newest: i == newestTeacher,
+        );
         add(
-          _Teacher(
-            key: ValueKey(m.msgId),
-            chat: chat,
-            message: m,
-            named: !named || m.practice,
-            newest: i == newestTeacher,
-          ),
+          chat.turn == null && i == answer
+              ? KeyedSubtree(key: _reply, child: said)
+              : said,
           gap: named ? 8 : 16,
         );
         named = true;
@@ -382,6 +481,7 @@ class _PaperThreadState extends State<PaperThread> {
     if (turn != null) {
       final practice = chat.focus == PaperFocus.quizSection;
       add(
+        key: _reply,
         TurnBody(
           turn: turn,
           profile: chat.profile,
@@ -516,29 +616,41 @@ class _Privacy extends StatelessWidget {
 }
 
 class _Learner extends StatelessWidget {
-  const _Learner({required this.chat, required this.message});
+  const _Learner({
+    required this.chat,
+    required this.message,
+    required this.showQuote,
+  });
   final PaperChat chat;
   final ThreadMessage message;
+  final bool showQuote;
 
   @override
   Widget build(BuildContext context) {
-    final quote = message.quote;
+    final quote = showQuote ? message.quote : null;
+    // A picture has no pages.
+    final picture = chat.paper.picture;
     final key = 'quote:${message.msgId}';
     final open = chat.opened.contains(key);
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      label: message.page == null ? 'You' : 'You, page ${message.page}',
+      label: message.page == null || picture
+          ? 'You'
+          : 'You, page ${message.page}',
       child: LearnerBubble(
         message.textMd,
         above: quote == null || quote.isEmpty
-            ? null
+            ? (message.about == null ? null : AboutLine(message.about!))
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (message.about case final about?) AboutLine(about),
                   Text(
-                    '❝ p. ${message.page} · $quote',
+                    picture
+                        ? '❝ ${plainLabel(context, quote)}'
+                        : '❝ p. ${message.page} · $quote',
                     maxLines: open ? null : 2,
                     overflow: open ? null : TextOverflow.ellipsis,
                     style: context.text.small.copyWith(
@@ -557,15 +669,17 @@ class _Learner extends StatelessWidget {
   }
 }
 
-/// The cards a paper's thread can hold; a lesson's own are left out.
-bool _belongs(Card card) =>
-    card is Card_PageLink ||
-    card is Card_Passage ||
-    card is Card_Section ||
-    card is Card_Concept ||
-    card is Card_Steps ||
-    card is Card_Compare ||
-    card is Card_Code;
+/// A paper's thread shows every card but those that need a lesson's page: one
+/// the seam gains is shown without being named here.
+bool _belongs(Card card) => switch (card) {
+  Card_Check() ||
+  Card_StepLink() ||
+  Card_Figure() ||
+  Card_Result() ||
+  Card_LostMe() ||
+  Card_ReviewOffer() => false,
+  _ => true,
+};
 
 class _Teacher extends StatefulWidget {
   const _Teacher({

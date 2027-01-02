@@ -39,7 +39,7 @@ const RUN_CHECKS: usize = 3;
 /// Orders the events written within one millisecond.
 static WRITTEN: AtomicU64 = AtomicU64::new(0);
 
-fn failed(e: Error) -> StudioError {
+pub(crate) fn failed(e: Error) -> StudioError {
     err(ErrorKind::Io, e.to_string())
 }
 

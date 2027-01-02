@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_controller.dart';
 import '../app/context.dart';
+import '../cards/figure_cards.dart';
 import '../lesson/knowledge_lines.dart';
 import '../lesson/page_reply.dart';
 import '../lesson/turn_view.dart';
 import '../lesson/turns.dart';
+import '../material/material_list.dart';
 import '../src/rust/api/types.dart';
 import '../papers/add_paper.dart';
 import '../widgets/controls.dart';
@@ -60,7 +62,7 @@ class StepContent extends StatelessWidget {
         place: place,
         top: top,
         bottom: bottom,
-        stored: (messages) => PageReply(messages),
+        stored: (messages) => PageReply(messages, study: study),
       );
 
   Widget _md(BuildContext context, String source, {TextStyle? style}) =>
@@ -183,6 +185,18 @@ class StepContent extends StatelessWidget {
     if (study.withTeacher && !gated) {
       children.add(_pad(KnowledgeEnd(study: study, step: step)));
     }
+    children.add(
+      _pad(
+        StepMaterialRow(
+          step: MaterialStep(
+            seriesId: study.seriesId,
+            lectureId: study.lectureId,
+            stepId: step.segmentId,
+            stepNumber: step.number,
+          ),
+        ),
+      ),
+    );
 
     Widget stacked(List<Widget> parts) =>
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: parts);
@@ -300,9 +314,20 @@ class StepContent extends StatelessWidget {
         child: MediaFrame(study: study, step: step, bleed: bleed),
       ),
     );
-    final body = said || step.bodyMd.trim().isEmpty
-        ? const <Widget>[]
-        : [_md(context, step.bodyMd)];
+    // The figures the course put on this step stay, whoever says the words.
+    final figures = [
+      for (final card in step.figures)
+        _pad(
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: PanelType(child: courseFigure(study, card)),
+          ),
+        ),
+    ];
+    final body = [
+      if (!said && step.bodyMd.trim().isNotEmpty) _md(context, step.bodyMd),
+      ...figures,
+    ];
     switch (step.kind) {
       case StepKind.reading || StepKind.recap:
         return [...body, ..._sources(context)];
@@ -405,6 +430,7 @@ class StepContent extends StatelessWidget {
         ];
       case StepKind.exercise:
         return [
+          ...figures,
           if (step.exercise != null)
             ExercisePanel(study: study, step: step, inset: inset, bleed: bleed),
         ];

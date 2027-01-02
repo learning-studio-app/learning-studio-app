@@ -34,6 +34,7 @@ fn replay(env: &Env, core: &Core, action: &Value) {
                 media_time_s: None,
                 question_text: text("text").into(),
                 page_id: None,
+                about: None,
             })
             .map(drop),
         "answer" => core

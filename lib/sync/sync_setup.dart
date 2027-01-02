@@ -15,6 +15,7 @@ import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/format.dart';
 import 'sync_controller.dart';
+import 'sync_widgets.dart';
 
 const publicRefused =
     'This repository is public, so anyone could read your answers and notes. '
@@ -214,6 +215,7 @@ class _SyncSetupScreenState extends State<SyncSetupScreen> {
     final done = result?.outcome == SyncOutcome.inStep;
     if (done) {
       await _app.sync.take(result!);
+      unawaited(_app.sync.moveFiles());
     } else {
       try {
         await secrets.write(syncTokenName, before);
@@ -545,7 +547,18 @@ class _SyncSetupScreenState extends State<SyncSetupScreen> {
   }
 
   List<Widget> _done(BuildContext context) => [
-    _heading('Done. In step with GitHub.'),
+    ListenableBuilder(
+      listenable: _app,
+      builder: (context, _) => _app.sync.allInStep
+          ? _heading('Done. In step with GitHub.')
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _heading('Done. Connected to GitHub.'),
+                const SyncStatusLine(here: true),
+              ],
+            ),
+    ),
     Text(_picked ?? '', style: context.text.label),
     _wide('Back to Today', () {
       Navigator.of(context).popUntil((route) => route.isFirst);

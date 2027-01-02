@@ -24,6 +24,7 @@ iana-time-zone = "0.1"
 # What the learner knows (PLAN increment 9), copied here by tool/vendor_core.sh.
 # Its default `search` feature brings bundled SQLite.
 learning-studio-core = { path = "core/crates/core" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 
 [features]
 default = ["sync-git"]

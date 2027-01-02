@@ -25,7 +25,6 @@ use crate::learner::{area_titles, confidence, course_topics, event_id, fluency, 
 use crate::util::{int, s, sha256_hex, strs, uuid_v4};
 
 mod highlights;
-pub(crate) use highlights::all_anchors;
 mod knowledge;
 mod note_seam;
 mod notebook;

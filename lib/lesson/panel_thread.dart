@@ -136,12 +136,19 @@ class _PanelThreadState extends State<PanelThread> {
     }
   }
 
-  /// The newest reply, once it has come, when it has a figure in it.
+  /// The newest reply, once it has come, when it has a figure in it. It is here
+  /// as soon as it is stored, which is before its turn is over: the turn still
+  /// has its usage and the lesson to read.
   RenderObject? _figuredReply() {
     final m = study.thread.lastOrNull;
     return m == null ||
             m.role != MessageRole.teacher ||
-            study.turns.inThread.any((t) => t.running) ||
+            study.turns.inThread.any(
+              (t) =>
+                  t.running &&
+                  t.msgId != m.msgId &&
+                  t.messages.every((s) => s.msgId != m.msgId),
+            ) ||
             !hasFigure(m.cards)
         ? null
         : _box('message:${m.msgId}');

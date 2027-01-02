@@ -13,9 +13,9 @@ import 'picture_viewer.dart';
 import 'rect_handles.dart';
 
 /// What the learner chose: turn the picture [turns] quarter turns clockwise,
-/// then keep [crop] of it, in fractions of the turned picture. [another] asks
-/// for a different picture instead.
-typedef Crop = ({int turns, PageRect crop, bool another});
+/// then keep [crop] of it, in fractions of the turned picture, and call it
+/// [name]. [another] asks for a different picture instead.
+typedef Crop = ({int turns, PageRect crop, String name, bool another});
 
 /// Null when the learner backs out. [again] names the way to another picture:
 /// "Retake" or "Choose another".
@@ -23,10 +23,11 @@ Future<Crop?> cropPicture(
   BuildContext context,
   Uint8List bytes, {
   String again = 'Choose another',
+  String name = '',
 }) => Navigator.of(context, rootNavigator: true).push<Crop>(
   MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => CropScreen(bytes: bytes, again: again),
+    builder: (_) => CropScreen(bytes: bytes, again: again, name: name),
   ),
 );
 
@@ -35,10 +36,14 @@ class CropScreen extends StatefulWidget {
     super.key,
     required this.bytes,
     this.again = 'Choose another',
+    this.name = '',
   });
 
   final Uint8List bytes;
   final String again;
+
+  /// What the picture is called unless the learner says otherwise.
+  final String name;
 
   @override
   State<CropScreen> createState() => _CropScreenState();
@@ -47,6 +52,15 @@ class CropScreen extends StatefulWidget {
 class _CropScreenState extends State<CropScreen> {
   int _turns = 0;
   PageRect _crop = whole;
+  late final _name = TextEditingController(text: widget.name);
+  final _nameFocus = FocusNode(debugLabel: 'picture name');
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _nameFocus.dispose();
+    super.dispose();
+  }
 
   void _turn() => setState(() {
     _turns = (_turns + 1) % 4;
@@ -57,6 +71,7 @@ class _CropScreenState extends State<CropScreen> {
   void _pop({bool another = false}) => Navigator.pop<Crop>(context, (
     turns: _turns,
     crop: _crop,
+    name: _name.text.trim(),
     another: another,
   ));
 
@@ -72,7 +87,7 @@ class _CropScreenState extends State<CropScreen> {
     };
     if (event.logicalKey == LogicalKeyboardKey.escape) {
       Navigator.pop(context);
-    } else if (arrow != null) {
+    } else if (arrow != null && !_nameFocus.hasFocus) {
       final resize = HardwareKeyboard.instance.isShiftPressed;
       setState(
         () => _crop = nudged(
@@ -165,6 +180,22 @@ class _CropScreenState extends State<CropScreen> {
                         ),
                       );
                     },
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: TextField(
+                  controller: _name,
+                  focusNode: _nameFocus,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _pop(),
+                  decoration: const InputDecoration(
+                    labelText: 'Name',
+                    isDense: true,
                   ),
                 ),
               ),

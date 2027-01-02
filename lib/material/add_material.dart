@@ -13,6 +13,7 @@ import '../app/context.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import 'crop_screen.dart';
+import 'rename_material.dart';
 import 'heic.dart';
 import 'material_copy.dart';
 
@@ -157,6 +158,7 @@ Future<void> _addPicked(
   var source = MaterialSource.path(path: path);
   var turns = 0;
   PageRect? crop;
+  var called = '';
   // A HEIC picture as a PNG, which the core gets as a file too.
   Uint8List? converted;
   final kind = fileKind(name, head);
@@ -187,11 +189,13 @@ Future<void> _addPicked(
       context,
       bytes,
       again: from == _From.camera ? 'Retake' : 'Choose another',
+      name: _suggestedName(name, from),
     );
     if (chosen == null || !context.mounted) return;
     if (chosen.another) return _add(context, app, step, from);
     turns = chosen.turns;
     crop = chosen.crop;
+    called = chosen.name;
   }
 
   Directory? scratch;
@@ -226,6 +230,10 @@ Future<void> _addPicked(
   }
   switch (event) {
     case PaperAddEvent_Done(:final paperId, :final alreadySaved):
+      // A picture kept already keeps the name it has.
+      if (!alreadySaved && called.isNotEmpty) {
+        await renameMaterial(app, paperId, called);
+      }
       await app.refresh();
       if (alreadySaved) app.toast('You already have this. It is here too now.');
       await app.openPaper(paperId, from: step);
@@ -234,6 +242,15 @@ Future<void> _addPicked(
     default:
       break;
   }
+}
+
+/// The file's name without its ending. A photo just taken, and one the picker
+/// copied, have names that say nothing.
+String _suggestedName(String file, _From from) {
+  final dot = file.lastIndexOf('.');
+  final stem = (dot > 0 ? file.substring(0, dot) : file).trim();
+  final made = from == _From.camera || stem.contains('image_picker');
+  return made || stem.isEmpty ? 'Photo' : stem;
 }
 
 String _asPngName(String name) {

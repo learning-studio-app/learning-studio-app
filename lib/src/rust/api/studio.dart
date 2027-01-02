@@ -13,7 +13,8 @@ import 'types.dart';
 abstract class Studio implements RustOpaqueInterface {
   /// Adds a PDF or a picture, and attaches it to `step`. Ends in `Done` or `Failed`. A
   /// file already kept is attached, not added twice. `title` is the PDF's own title;
-  /// `crop` (fractions, after the turns) and `quarter_turns` are for pictures.
+  /// `crop` (fractions, after the turns) and `quarter_turns` are for pictures. The turns are
+  /// kept as the picture's number, not applied to the file.
   Future<PaperAddEvent> addMaterial({
     required MaterialSource source,
     MaterialStep? step,
@@ -172,12 +173,14 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<List<DueCard>> dueCards({required String seriesId});
 
-  /// **Crop** or **Turn** on a kept picture. Marks turn with it; it can be cropped only
-  /// while it has none.
+  /// Turns a picture, crops it, or both. `turns` is the number wanted, 0 to 3 quarter turns
+  /// clockwise, not a step to add, so a call made twice does no more than once; `None`
+  /// leaves it. A turn writes only the record. `crop` (fractions of the picture as seen at
+  /// those turns) writes a new file, and is refused for a picture with marks.
   Future<PaperView> editPicture({
     required String paperId,
     PageRect? crop,
-    required int quarterTurns,
+    int? turns,
   });
 
   /// **Erase everything my teacher knows.**

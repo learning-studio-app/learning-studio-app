@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:learning_studio/app/app_controller.dart';
 import 'package:learning_studio/papers/paper_panel.dart';
 import 'package:learning_studio/material/material_copy.dart';
+import 'package:learning_studio/material/picture_geometry.dart';
 import 'package:learning_studio/papers/page_text.dart';
 import 'package:learning_studio/src/rust/api/types.dart';
 import 'package:learning_studio/widgets/format.dart';
@@ -30,7 +31,80 @@ Future<String> _png(WidgetTester tester, String name) async {
   return path;
 }
 
+/// Saves a turn slowly, and notes whether two were ever under way at once.
+class _SlowTurns extends FakeStudio {
+  int _saving = 0;
+  bool overlapped = false;
+
+  @override
+  Future<PaperView> editPicture({
+    required String paperId,
+    PageRect? crop,
+    int? turns,
+  }) async {
+    overlapped |= _saving > 0;
+    _saving++;
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    _saving--;
+    return super.editPicture(paperId: paperId, crop: crop, turns: turns);
+  }
+}
+
+const _stage = ValueKey('picture stage');
+
+/// [r] of the picture as it lies on screen.
+Rect _onStage(WidgetTester tester, PageRect r) {
+  final stage = tester.getRect(find.byKey(_stage));
+  return Rect.fromLTWH(
+    stage.left + r.left * stage.width,
+    stage.top + r.top * stage.height,
+    r.width * stage.width,
+    r.height * stage.height,
+  );
+}
+
+Matcher _near(Rect want) => predicate<Rect>(
+  (got) =>
+      (got.left - want.left).abs() < 2 &&
+      (got.top - want.top).abs() < 2 &&
+      (got.width - want.width).abs() < 2 &&
+      (got.height - want.height).abs() < 2,
+  'near $want',
+);
+
 extension on Harness {
+  /// Adds [files]' picture to step 1 and waits for the reader.
+  Future<void> addPicture({String? called}) async {
+    await study(1);
+    await addFile();
+    await pumpPdf(() => find.text('Use this').evaluate().isNotEmpty);
+    if (called != null) {
+      await tester.enterText(find.widgetWithText(TextField, 'Name'), called);
+    }
+    await press(find.text('Use this'));
+    await pumpPdf(() => find.byKey(_stage).evaluate().isNotEmpty);
+  }
+
+  /// Draws a region with the mouse, and gives it as fractions of the picture
+  /// as it lies.
+  Future<PageRect> draw(double left, double top) async {
+    await press(find.text('Mark'));
+    final stage = tester.getRect(find.byKey(_stage));
+    final from = stage.topLeft + Offset(left * stage.width, top * stage.height);
+    final drag = await tester.startGesture(
+      from,
+      kind: ui.PointerDeviceKind.mouse,
+    );
+    await drag.moveBy(Offset(.1 * stage.width, .05 * stage.height));
+    await drag.moveTo(from + Offset(.2 * stage.width, .15 * stage.height));
+    await drag.up();
+    await tester.pump();
+    await tester.tap(find.text('Keep mark'));
+    await tester.pump();
+    await tester.pump();
+    return PageRect(left: left, top: top, width: .2, height: .15);
+  }
+
   Future<void> press(Finder f) async {
     await tester.ensureVisible(f.first);
     await tester.pump();
@@ -257,6 +331,142 @@ void main() {
     await tester.tap(find.byKey(ValueKey('mark ${before.keys.first}')));
     await h.pumpPdf();
     expect(find.text('Mark 1'), findsOneWidget);
+    await h.leave();
+  });
+
+  testWidgets('quick turns show at once, and the marks turn with the picture', (
+    tester,
+  ) async {
+    final files = FakeFiles()..material = await _png(tester, 'board.png');
+    final studio = _SlowTurns();
+    final h = await pumpApp(tester, size: laptop, files: files, studio: studio);
+    await h.addPicture();
+    final paper = h.app.paper!;
+
+    // Each mark as it was drawn: on the file, which no turn touches.
+    final kept = <String, PageRect>{};
+    void check(int turns) {
+      expect(paper.turns, turns);
+      final stage = tester.getSize(find.byKey(_stage));
+      expect(stage.width > stage.height, turns.isEven, reason: '$turns');
+      expect(paper.marks, hasLength(kept.length));
+      for (final m in paper.marks) {
+        final stored = kept[m.id]!;
+        expect(m.rect.left, closeTo(stored.left, .005));
+        expect(m.rect.top, closeTo(stored.top, .005));
+        expect(
+          tester.getRect(find.byKey(ValueKey('mark ${m.id}'))),
+          _near(_onStage(tester, turned(stored, turns))),
+          reason: 'mark ${m.id} at $turns',
+        );
+      }
+    }
+
+    Future<void> draw(double left, double top) async {
+      final drawn = await h.draw(left, top);
+      final id = paper.marks
+          .map((m) => m.id)
+          .firstWhere((id) => !kept.containsKey(id));
+      kept[id] = unturned(drawn, paper.turns);
+    }
+
+    Future<void> turn() async {
+      await tester.tap(find.text('Turn'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+
+    await draw(.1, .1);
+    check(0);
+    await turn();
+    check(1);
+    await turn();
+    check(2);
+    // Drawn while the turns are still being kept.
+    await draw(.6, .2);
+    check(2);
+    await turn();
+    check(3);
+    await turn();
+    check(0);
+    await turn();
+    check(1);
+    await draw(.3, .6);
+    // The saves come back one by one; none shows an older turn.
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      check(1);
+    }
+    expect(studio.overlapped, isFalse);
+    expect(studio.calls.where((c) => c.startsWith('editPicture')).toList(), [
+      for (final n in [1, 2, 3, 0, 1]) 'editPicture ${paper.paperId} $n',
+    ]);
+    expect(studio.paperRecords[paper.paperId]!.summary.turns, 1);
+
+    final id = paper.paperId;
+    await h.press(find.text('Back to the lesson'));
+    await h.app.openPaper(id);
+    await h.pumpPdf(() => find.byKey(_stage).evaluate().isNotEmpty);
+    await h.pumpPdf();
+    check(1);
+    await h.leave();
+  });
+
+  testWidgets('a region being drawn turns with the picture', (tester) async {
+    final files = FakeFiles()..material = await _png(tester, 'board.png');
+    final h = await pumpApp(tester, size: laptop, files: files);
+    await h.addPicture();
+    final paper = h.app.paper!;
+    await h.press(find.byKey(_stage));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+    for (var i = 0; i < 10; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    }
+    await tester.pump();
+    await tester.tap(find.text('Turn'));
+    await h.pumpPdf();
+    await tester.tap(find.text('Keep mark'));
+    await h.pumpPdf(() => paper.marks.isNotEmpty);
+    expect(paper.marks.single.rect.left, closeTo(.15, .005));
+    expect(paper.marks.single.rect.top, closeTo(.4, .005));
+    expect(paper.marks.single.rect.width, closeTo(.3, .005));
+    await h.leave();
+  });
+
+  testWidgets('a picture is named as it is added, and renamed later', (
+    tester,
+  ) async {
+    final files = FakeFiles()..material = await _png(tester, 'board.png');
+    final h = await pumpApp(tester, size: laptop, files: files);
+    await h.study(1);
+    await h.addFile();
+    await h.pumpPdf(() => find.text('Use this').evaluate().isNotEmpty);
+    // The file's name, to keep or to change.
+    expect(find.widgetWithText(TextField, 'board'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Name'),
+      'Chain rule on the board',
+    );
+    await h.press(find.text('Use this'));
+    await h.pumpPdf(() => find.byKey(_stage).evaluate().isNotEmpty);
+    final paper = h.app.paper!;
+    expect(paper.summary.title, 'Chain rule on the board');
+
+    await h.press(find.bySemanticsLabel('Paper menu'));
+    await h.press(find.text('Rename'));
+    await tester.enterText(find.byType(TextField).last, 'Backward pass');
+    await h.press(find.text('Save'));
+    await h.pumpPdf(() => paper.summary.title == 'Backward pass');
+    expect(find.text('Backward pass'), findsOneWidget);
+
+    await h.press(find.text('Back to the lesson'));
+    await h.pumpPdf(() => find.text('Your material · 1').evaluate().isNotEmpty);
+    await h.press(find.text('Your material · 1'));
+    await h.press(find.bySemanticsLabel(RegExp('Actions for')));
+    await h.press(find.text('Rename'));
+    await tester.enterText(find.byType(TextField).last, 'Gradients');
+    await h.press(find.text('Save'));
+    await h.pumpPdf(() => find.text('Gradients').evaluate().isNotEmpty);
     await h.leave();
   });
 

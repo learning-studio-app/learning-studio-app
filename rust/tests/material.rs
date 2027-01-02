@@ -179,25 +179,38 @@ fn a_picture_is_kept_marked_turned_and_deleted_with_everything() {
     note(rect(0.5, 0.5, 0.2, 0.2), "another");
     assert_eq!(of_step(&core, &first)[0].marks, 2);
 
-    // A marked picture can't be cropped; a turn takes the marks with it.
+    // A marked picture can't be cropped. A turn is a number: file and marks stay put.
     assert!(core
-        .edit_picture(&id, Some(rect(0.0, 0.0, 0.5, 0.5)), 0)
+        .edit_picture(&id, Some(rect(0.0, 0.0, 0.5, 0.5)), None)
         .is_err());
-    let view = core.edit_picture(&id, None, 1).unwrap();
-    let turned = &view.pins[0].rects[0];
-    assert!((turned.left - 0.7).abs() < 1e-6 && (turned.top - 0.1).abs() < 1e-6);
+    let view = core.edit_picture(&id, None, Some(1)).unwrap();
+    assert_eq!(view.summary.turns, 1);
+    assert_eq!(view.pins[0].rects[0], mark);
+    assert_eq!(
+        std::fs::read(view.image_path.clone().unwrap()).unwrap(),
+        kept
+    );
+    let turned = record(&env, &id);
+    assert_eq!(
+        (&turned["turns"], &turned["sha256"]),
+        (&json!(1), &saved["sha256"])
+    );
+    // The same number again writes nothing.
+    env.advance(1_000);
+    core.edit_picture(&id, None, Some(1)).unwrap();
+    assert_eq!(record(&env, &id), turned);
     let areas: Vec<PageRect> = core
         .paper_notes(&id)
         .unwrap()
         .into_iter()
         .filter_map(|n| n.area)
         .collect();
-    assert!(areas.iter().any(|a| (a.left - 0.7).abs() < 1e-6));
+    assert!(areas.contains(&mark));
     assert_eq!(of_step(&core, &first)[0].marks, 2);
     let image = image::open(view.image_path.unwrap()).unwrap();
-    assert_eq!((image.width(), image.height()), (1_000, 2_000));
+    assert_eq!((image.width(), image.height()), (2_000, 1_000));
 
-    // Gone from this device: the same file only, and as it was turned.
+    // Gone from this device: the same file only, and still shown turned.
     core.remove_paper_pdf(&id).unwrap();
     assert!(!core.paper(&id).unwrap().summary.has_file);
     let attach = |path: String| {
@@ -219,7 +232,8 @@ fn a_picture_is_kept_marked_turned_and_deleted_with_everything() {
     let done = attach(file(&env, "again.jpg", &original));
     assert!(matches!(done, PaperAddEvent::Done { .. }), "{done:?}");
     let back = image::open(core.paper(&id).unwrap().image_path.unwrap()).unwrap();
-    assert_eq!((back.width(), back.height()), (1_000, 2_000));
+    assert_eq!((back.width(), back.height()), (2_000, 1_000));
+    assert_eq!(core.paper(&id).unwrap().summary.turns, 1);
 
     let kept = core.paper(&id).unwrap().image_path.unwrap();
     core.delete_material(&id).unwrap();
@@ -344,10 +358,10 @@ fn a_mark_keeps_its_number_for_life() {
     assert_eq!(numbers(), [(1, true, false), (2, false, true)]);
     assert!((first[0].rect.left - 0.6).abs() < 1e-9);
 
-    // A turn moves them and renumbers nothing.
+    // A turn moves no stored rectangle and renumbers nothing.
     let before = record(&env, &id)["updated_at"].clone();
     for turns in [1, 2, 1] {
-        core.edit_picture(&id, None, turns).unwrap();
+        core.edit_picture(&id, None, Some(turns)).unwrap();
         assert_eq!(numbers(), [(1, true, false), (2, false, true)]);
     }
     assert_ne!(record(&env, &id)["updated_at"], before);
@@ -389,4 +403,90 @@ fn a_photo_says_it_is_not_read_when_asked_what_is_needed_first() {
     let reply = &said.last().unwrap().text_md;
     assert!(reply.starts_with("I can't read the picture."), "{reply}");
     assert!(reply.contains("ype what it says"), "{reply}");
+}
+
+#[test]
+fn calls_that_overlap_leave_one_turn_and_marks_that_fit_the_file() {
+    let (env, core) = Env::installed();
+    let (id, _) = add(&core, bytes(picture(1_200, 800), "a.jpg"), None);
+    let file = core.paper(&id).unwrap().image_path.unwrap();
+    let pixels = std::fs::read(&file).unwrap();
+    let mark = rect(0.1, 0.2, 0.3, 0.1);
+    std::thread::scope(|scope| {
+        for n in 0..8 {
+            let (core, id, mark) = (&core, &id, &mark);
+            scope.spawn(move || core.edit_picture(id, None, Some(n)).unwrap());
+            scope.spawn(move || {
+                core.pin_passage(id, 1, "", std::slice::from_ref(mark))
+                    .unwrap()
+            });
+            scope.spawn(move || core.paper_marks(id).unwrap());
+        }
+    });
+    let view = core.paper(&id).unwrap();
+    assert!(view.summary.turns < 4);
+    assert_eq!(record(&env, &id)["turns"], view.summary.turns);
+    assert_eq!(view.pins.len(), 8, "no change to the record was lost");
+    assert!(view.pins.iter().all(|pin| pin.rects == [mark]));
+    assert_eq!(std::fs::read(&file).unwrap(), pixels);
+
+    // Whatever order they run in, calls for one number end at it.
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| core.edit_picture(&id, None, Some(3)).unwrap());
+        }
+    });
+    assert_eq!(core.paper(&id).unwrap().summary.turns, 3);
+}
+
+#[test]
+fn a_crop_and_a_turn_chosen_together_are_of_what_was_seen() {
+    let (env, core) = Env::installed();
+    // Turned once, the 1,200 by 800 picture is seen as 800 by 1,200.
+    let source = file(&env, "b.jpg", &picture(1_200, 800));
+    let source = MaterialSource::Path { path: source };
+    let crop = rect(0.0, 0.0, 1.0, 0.25);
+    let added = core
+        .add_material(source, None, None, Some(crop), 1)
+        .unwrap();
+    let PaperAddEvent::Done { paper_id: id, .. } = added else {
+        panic!("{added:?}");
+    };
+    let size = || {
+        let path = core.paper(&id).unwrap().image_path.unwrap();
+        let kept = image::open(path).unwrap();
+        (kept.width(), kept.height())
+    };
+    // The top quarter of what was seen is a quarter of the file's own width.
+    assert_eq!(size(), (300, 800));
+    assert_eq!(core.paper(&id).unwrap().summary.turns, 1);
+    assert_eq!(
+        record(&env, &id)["crop"],
+        json!({"left": 0.0, "top": 0.0, "width": 0.25, "height": 1.0})
+    );
+
+    // Cropped and turned in one call: the crop is of the picture at the new number.
+    core.edit_picture(&id, Some(rect(0.0, 0.0, 1.0, 0.5)), Some(2))
+        .unwrap();
+    assert_eq!(size(), (300, 400));
+    assert_eq!(core.paper(&id).unwrap().summary.turns, 2);
+}
+
+/// Records written by an earlier build of this change, or by hand.
+#[test]
+fn a_record_with_an_odd_turn_still_opens() {
+    let (env, core) = Env::installed();
+    let (id, _) = add(&core, bytes(picture(120, 80), "a.jpg"), None);
+    let path = env.path(&format!("learner_repo/papers/{id}/paper.json"));
+    for (odd, shown) in [
+        (json!(7), 3),
+        (json!(-1), 0),
+        (json!("1"), 0),
+        (json!(1.5), 0),
+    ] {
+        let mut saved = record(&env, &id);
+        saved["turns"] = odd;
+        std::fs::write(&path, saved.to_string()).unwrap();
+        assert_eq!(core.paper(&id).unwrap().summary.turns, shown);
+    }
 }

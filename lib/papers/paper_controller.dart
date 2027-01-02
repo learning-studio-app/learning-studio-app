@@ -161,16 +161,30 @@ class PaperController extends ChangeNotifier {
     await reload();
   }
 
-  /// **Turn**, a quarter clockwise. Marks turn with the picture.
-  Future<void> turnPicture() async {
-    final ok = await _try(
-      () => app.studio.editPicture(paperId: paperId, quarterTurns: 1),
-      'The picture could not be turned.',
-    );
-    if (!ok) return;
-    await reload();
-    file++;
-    await loadNotes();
+  /// The number of quarter turns clockwise the picture is shown at: what was
+  /// last asked for while it is being saved, else what is kept.
+  int get turns => _turnsAsked ?? summary.turns;
+  int? _turnsAsked;
+  int _presses = 0;
+  Future<void> _turning = Future.value();
+
+  /// **Turn**, a quarter clockwise. It shows at once; the number wanted is then
+  /// kept, one press after another. The marks stay where they are on the file,
+  /// and are drawn turned with it.
+  Future<void> turnPicture() {
+    final wanted = _turnsAsked = (turns + 1) % 4;
+    final press = ++_presses;
+    notifyListeners();
+    return _turning = _turning.then((_) async {
+      await _try(
+        () => app.studio.editPicture(paperId: paperId, turns: wanted),
+        'The picture could not be turned.',
+      );
+      if (press != _presses) return;
+      // Back to what is kept, which a failed save leaves as it was.
+      _turnsAsked = null;
+      notifyListeners();
+    });
   }
 
   int get page => pdf.ready ? pdf.page : summary.currentPage;

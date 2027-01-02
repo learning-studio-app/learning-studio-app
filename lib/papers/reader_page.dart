@@ -8,6 +8,7 @@ import '../sync/files_widgets.dart';
 import '../app/context.dart';
 import '../lesson/ask_bar.dart';
 import '../material/remove_material.dart';
+import '../material/rename_material.dart';
 import '../src/rust/api/types.dart';
 import '../theme/theme.dart';
 import '../widgets/controls.dart';
@@ -727,6 +728,15 @@ class _TopBar extends StatelessWidget {
                 ),
               if (view.summary.hasPdf && !view.summary.yours)
                 ('Remove PDF', () => _removePdf(context, paper)),
+              if (paper.picture)
+                (
+                  'Rename',
+                  () async {
+                    if (await askRename(context, paper.app, view.summary)) {
+                      await paper.reload();
+                    }
+                  },
+                ),
               if (view.summary.yours)
                 (
                   'Delete the material',

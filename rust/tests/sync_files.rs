@@ -106,6 +106,10 @@ impl Device {
         fs::read(self.local(id, "pdf")).ok()
     }
 
+    fn bytes_of(&self, id: &str, ext: &str) -> Vec<u8> {
+        fs::read(self.local(id, ext)).unwrap()
+    }
+
     fn record(&self, id: &str) -> PathBuf {
         self.env
             .path(&format!("learner_repo/papers/{id}/paper.json"))
@@ -553,4 +557,49 @@ fn a_paper_only_read_on_one_device_goes_from_both_when_removed_on_the_other() {
         assert!(!github.kept_files().contains(&path));
     }
     assert_eq!(github.kept_files().len(), 1);
+}
+
+/// A turn is one number in the record: it costs no file, and of two the later one stands.
+#[test]
+fn a_turn_sends_no_file_and_two_devices_turning_end_alike() {
+    let (github, a, b) = pair();
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::new_rgb8(40, 20)
+        .write_to(&mut png, image::ImageFormat::Png)
+        .unwrap();
+    let path = a.env.path("photo.png");
+    fs::write(&path, png.into_inner()).unwrap();
+    let id = a.take(path);
+    a.sync();
+    b.sync();
+    let kept = github.kept_files();
+
+    a.env.advance(60_000);
+    a.core.edit_picture(&id, None, Some(1)).unwrap();
+    b.env.advance(120_000);
+    b.core.edit_picture(&id, None, Some(3)).unwrap();
+    a.sync();
+    b.sync();
+    a.sync();
+    for device in [&a, &b] {
+        assert_eq!(device.record_json(&id)["turns"], 3);
+    }
+    assert_eq!(a.bytes_of(&id, "png"), b.bytes_of(&id, "png"));
+    assert_eq!(github.kept_files(), kept);
+}
+
+/// The total of what the repository holds, on a device that did not do the removing.
+#[test]
+fn after_a_removal_both_devices_count_what_is_still_kept() {
+    let (_github, a, b) = pair();
+    let gone = a.add("gone", 4_000);
+    a.add("stays", 6_000);
+    a.sync();
+    b.sync();
+    a.core.delete_material(&gone).unwrap();
+    a.sync();
+    b.sync();
+    for device in [&a, &b] {
+        assert_eq!(device.view().stored_bytes, 6_000);
+    }
 }

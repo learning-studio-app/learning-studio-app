@@ -283,7 +283,7 @@ abstract class RustLibApi extends BaseApi {
     required Studio that,
     required String paperId,
     PageRect? crop,
-    required int quarterTurns,
+    int? turns,
   });
 
   Future<EraseOutcome> crateApiStudioStudioEraseKnowledge({
@@ -2285,7 +2285,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required Studio that,
     required String paperId,
     PageRect? crop,
-    required int quarterTurns,
+    int? turns,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -2297,7 +2297,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(paperId, serializer);
           sse_encode_opt_box_autoadd_page_rect(crop, serializer);
-          sse_encode_u_32(quarterTurns, serializer);
+          sse_encode_opt_box_autoadd_u_32(turns, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -2310,7 +2310,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_studio_error,
         ),
         constMeta: kCrateApiStudioStudioEditPictureConstMeta,
-        argValues: [that, paperId, crop, quarterTurns],
+        argValues: [that, paperId, crop, turns],
         apiImpl: this,
       ),
     );
@@ -2319,7 +2319,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiStudioStudioEditPictureConstMeta =>
       const TaskConstMeta(
         debugName: "Studio_edit_picture",
-        argNames: ["that", "paperId", "crop", "quarterTurns"],
+        argNames: ["that", "paperId", "crop", "turns"],
       );
 
   @override
@@ -10109,8 +10109,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PaperSummary dco_decode_paper_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 14)
-      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
     return PaperSummary(
       paperId: dco_decode_String(arr[0]),
       title: dco_decode_String(arr[1]),
@@ -10126,6 +10126,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       kind: dco_decode_material_kind(arr[11]),
       yours: dco_decode_bool(arr[12]),
       hasFile: dco_decode_bool(arr[13]),
+      turns: dco_decode_u_32(arr[14]),
     );
   }
 
@@ -15149,6 +15150,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_kind = sse_decode_material_kind(deserializer);
     var var_yours = sse_decode_bool(deserializer);
     var var_hasFile = sse_decode_bool(deserializer);
+    var var_turns = sse_decode_u_32(deserializer);
     return PaperSummary(
       paperId: var_paperId,
       title: var_title,
@@ -15164,6 +15166,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       kind: var_kind,
       yours: var_yours,
       hasFile: var_hasFile,
+      turns: var_turns,
     );
   }
 
@@ -19911,6 +19914,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_material_kind(self.kind, serializer);
     sse_encode_bool(self.yours, serializer);
     sse_encode_bool(self.hasFile, serializer);
+    sse_encode_u_32(self.turns, serializer);
   }
 
   @protected
@@ -20787,7 +20791,8 @@ class StudioImpl extends RustOpaque implements Studio {
 
   /// Adds a PDF or a picture, and attaches it to `step`. Ends in `Done` or `Failed`. A
   /// file already kept is attached, not added twice. `title` is the PDF's own title;
-  /// `crop` (fractions, after the turns) and `quarter_turns` are for pictures.
+  /// `crop` (fractions, after the turns) and `quarter_turns` are for pictures. The turns are
+  /// kept as the picture's number, not applied to the file.
   Future<PaperAddEvent> addMaterial({
     required MaterialSource source,
     MaterialStep? step,
@@ -21077,17 +21082,19 @@ class StudioImpl extends RustOpaque implements Studio {
       .api
       .crateApiStudioStudioDueCards(that: this, seriesId: seriesId);
 
-  /// **Crop** or **Turn** on a kept picture. Marks turn with it; it can be cropped only
-  /// while it has none.
+  /// Turns a picture, crops it, or both. `turns` is the number wanted, 0 to 3 quarter turns
+  /// clockwise, not a step to add, so a call made twice does no more than once; `None`
+  /// leaves it. A turn writes only the record. `crop` (fractions of the picture as seen at
+  /// those turns) writes a new file, and is refused for a picture with marks.
   Future<PaperView> editPicture({
     required String paperId,
     PageRect? crop,
-    required int quarterTurns,
+    int? turns,
   }) => RustLib.instance.api.crateApiStudioStudioEditPicture(
     that: this,
     paperId: paperId,
     crop: crop,
-    quarterTurns: quarterTurns,
+    turns: turns,
   );
 
   /// **Erase everything my teacher knows.**

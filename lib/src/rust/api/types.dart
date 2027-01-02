@@ -3698,6 +3698,10 @@ class PaperSummary {
   /// Its PDF or picture is on this device.
   final bool hasFile;
 
+  /// Quarter turns clockwise, 0 to 3, by which a picture is shown. The file, and every
+  /// rectangle on it (marks, pins, notes), stay as stored: the shell turns both alike.
+  final int turns;
+
   const PaperSummary({
     required this.paperId,
     required this.title,
@@ -3713,6 +3717,7 @@ class PaperSummary {
     this.kind = MaterialKind.pdf,
     this.yours = false,
     this.hasFile = false,
+    this.turns = 0,
   });
 
   @override
@@ -3730,7 +3735,8 @@ class PaperSummary {
       unreadable.hashCode ^
       kind.hashCode ^
       yours.hashCode ^
-      hasFile.hashCode;
+      hasFile.hashCode ^
+      turns.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3750,7 +3756,8 @@ class PaperSummary {
           unreadable == other.unreadable &&
           kind == other.kind &&
           yours == other.yours &&
-          hasFile == other.hasFile;
+          hasFile == other.hasFile &&
+          turns == other.turns;
 }
 
 class PaperTurnRequest {

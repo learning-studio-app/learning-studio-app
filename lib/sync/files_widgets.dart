@@ -183,8 +183,7 @@ class FilesSettings extends StatelessWidget {
     final inStep = files.papers
         .where((p) => p.state == FileState.inStep)
         .length;
-    const here = [FileState.deviceOnly, FileState.tooLarge, FileState.noRoom];
-    final only = files.papers.where((p) => here.contains(p.state)).length;
+    final only = files.papers.where((p) => onlyOnThisDevice(p.state)).length;
     final waiting = [
       if (files.toUploadFiles > 0)
         '${files.toUploadFiles} to send, '

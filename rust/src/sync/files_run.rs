@@ -240,7 +240,14 @@ impl Core {
             .collect();
         let coming: u64 = expected.iter().sum();
         let mut progress = self.moving(false, expected.len(), coming, asked);
-        let status = match remote.files_status(&wanted, &mut progress) {
+        // What is to be taken off is looked for too: another device may have done it already,
+        // and then the branch's total does not hold it.
+        let mut looked = wanted;
+        for sha in &work.drop {
+            let size = before["have"][sha].as_u64().unwrap_or(0);
+            looked.push((sha.clone(), size));
+        }
+        let status = match remote.files_status(&looked, &mut progress) {
             Ok(status) => status,
             Err(e) => return Ok(Err(e)),
         };
@@ -269,7 +276,11 @@ impl Core {
         let held_now: Map<String, Value> = status
             .have
             .iter()
-            .map(|sha| (sha.clone(), json!(work.wanted[sha])))
+            .map(|sha| {
+                let size = work.wanted.get(sha).copied();
+                let size = size.or_else(|| before["have"][sha].as_u64());
+                (sha.clone(), json!(size.unwrap_or(0)))
+            })
             .collect();
         let limits = self.file_limits();
         self.change_files_state(|state| {
@@ -284,6 +295,7 @@ impl Core {
             let freed: u64 = work
                 .drop
                 .iter()
+                .filter(|sha| have.contains(sha))
                 .filter_map(|sha| before["have"][sha].as_u64())
                 .sum();
             if let Err(e) = self.take_off(remote, &work.drop)? {

@@ -174,6 +174,16 @@ fn silent(kind: TurnKind) -> bool {
     matches!(kind, TurnKind::LessonOpen | TurnKind::LessonClose)
 }
 
+/// Whether the words send the reader to something to look at or play with.
+fn points_at_a_picture(text: &str) -> bool {
+    let text = text.to_lowercase().replace("figure out", "");
+    [
+        "slider", "demo", "plot", "graph", "chart", "curve", "figure", "below",
+    ]
+    .iter()
+    .any(|word| text.contains(word))
+}
+
 fn kind_name(kind: TurnKind) -> &'static str {
     match kind {
         TurnKind::Answer => "answer",
@@ -1030,7 +1040,11 @@ impl Core {
             writing = learner.writing.is_some();
             parts.extend(learner.writing);
         }
-        parts.push(format!("Your task: {}", task(request.kind)));
+        let mut asked_of = task(request.kind).to_string();
+        if no_play {
+            asked_of.push_str(" Do not refer to figures, graphs, demos or sliders.");
+        }
+        parts.push(format!("Your task: {asked_of}"));
 
         // A reply made from the learner's pages is not passed on once they may not be.
         let may_repeat = read_pages || self.may_share_pages();
@@ -1277,7 +1291,13 @@ impl Core {
         if silent(request.kind) {
             checked.cards.retain(cards::is_picture);
             if pack.no_play {
+                let all = checked.cards.len();
                 checked.cards.retain(|card| !cards::is_played(card));
+                // Words about what was held back would point at nothing: the page's own
+                // opening line then stands alone, as when there is no greeting.
+                if checked.cards.len() < all && points_at_a_picture(&shown) {
+                    return Ok((Vec::new(), String::new()));
+                }
             }
             checked.suggestions.clear();
             checked.fallback.clear();

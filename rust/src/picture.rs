@@ -142,9 +142,9 @@ fn kind_of(e: &image::ImageError) -> PaperProblemKind {
     }
 }
 
-/// The picture to keep from the file read by `source`: turned as the file says and then by
-/// `quarter_turns` clockwise, cut to `crop` (fractions of what is then seen), made smaller,
-/// and written anew.
+/// The picture to keep from the file read by `source`: turned as the file says, cut to
+/// `crop` (fractions of what is seen after `quarter_turns` clockwise), made smaller, and
+/// written anew. The learner's turns are never in the pixels.
 pub fn keep<R: BufRead + Seek>(
     source: R,
     quarter_turns: u32,
@@ -175,17 +175,19 @@ pub fn keep<R: BufRead + Seek>(
     {
         return Err(PaperProblemKind::TooLarge);
     }
-    let mut lie = decoder.orientation().map_or(UPRIGHT, Lie::of);
+    let upright = decoder.orientation().map_or(UPRIGHT, Lie::of);
+    // The turns say only where the crop, drawn on what was seen, lies in the file.
+    let mut seen = upright;
     for _ in 0..quarter_turns % 4 {
-        lie = lie.turned();
+        seen = seen.turned();
     }
     let mut image = DynamicImage::from_decoder(decoder).map_err(|e| kind_of(&e))?;
 
     // Cut before it is made smaller, so that what is kept is as sharp as it can be.
     if let Some(crop) = crop {
         let crop = inside(crop).ok_or(PaperProblemKind::BadPicture)?;
-        let (x1, y1) = lie.point(crop.left, crop.top);
-        let (x2, y2) = lie.point(crop.left + crop.width, crop.top + crop.height);
+        let (x1, y1) = seen.point(crop.left, crop.top);
+        let (x2, y2) = seen.point(crop.left + crop.width, crop.top + crop.height);
         let at = |v: f64, of: u32| (v * f64::from(of)).round() as u32;
         let (left, top) = (at(x1.min(x2), width), at(y1.min(y2), height));
         let w = at(x1.max(x2), width).saturating_sub(left).max(1);
@@ -198,7 +200,7 @@ pub fn keep<R: BufRead + Seek>(
     if image.width().max(image.height()) > LONG_EDGE {
         image = image.thumbnail(LONG_EDGE, LONG_EDGE);
     }
-    let image = lie.apply(image);
+    let image = upright.apply(image);
     write(&image, format == ImageFormat::Png)
 }
 
@@ -305,14 +307,32 @@ mod tests {
             let want = corners(&encoded(&expected, ImageFormat::Png));
             let picture = kept(&source, 0, None);
             assert_eq!(corners(&picture.bytes), want, "orientation {value}");
+            // The learner's turns are not in the pixels, and a crop drawn on the turned
+            // picture cuts the part that was seen there.
             for turns in 1..4 {
+                let got = kept(&source, turns, None);
+                assert_eq!(got.bytes, picture.bytes, "orientation {value}, {turns}");
+                let crop = PageRect {
+                    left: 0.0,
+                    top: 0.0,
+                    width: 0.5,
+                    height: 0.5,
+                };
                 let mut turned = expected.clone();
                 for _ in 0..turns {
                     turned = turned.rotate90();
                 }
-                let want = corners(&encoded(&turned, ImageFormat::Png));
-                let got = corners(&kept(&source, turns, None).bytes);
-                assert_eq!(got, want, "orientation {value}, {turns} turns");
+                let seen = turned.crop_imm(0, 0, turned.width() / 2, turned.height() / 2);
+                let mut cut =
+                    image::load_from_memory(&kept(&source, turns, Some(crop)).bytes).unwrap();
+                for _ in 0..turns {
+                    cut = cut.rotate90();
+                }
+                assert_eq!(
+                    corners(&encoded(&cut, ImageFormat::Png)),
+                    corners(&encoded(&seen, ImageFormat::Png)),
+                    "orientation {value}, {turns} turns"
+                );
             }
             let has = |needle: &[u8]| picture.bytes.windows(needle.len()).any(|w| w == needle);
             assert!(!has(b"Exif") && !has(b"GPS-PLACE-MARK"));
@@ -332,7 +352,8 @@ mod tests {
             width: 0.5,
             height: 1.0,
         };
-        let cut = corners(&kept(&big, 1, Some(crop)).bytes);
+        let cut = image::load_from_memory(&kept(&big, 1, Some(crop)).bytes).unwrap();
+        let cut = corners(&encoded(&cut.rotate90(), ImageFormat::Png));
         assert_eq!(cut, (500, 2_000, "rrgg".to_string()));
         // A small one keeps its size, and a PNG stays a PNG.
         let small = kept(&encoded(&quarters(40, 20), ImageFormat::Png), 0, None);

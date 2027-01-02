@@ -93,6 +93,8 @@ class SyncStatusLine extends StatelessWidget {
               "Will try when you're online."
         : pending != null
         ? 'Notes and progress in step · $pending'
+        : _someOnlyHere(files)
+        ? 'Notes and progress in step · $when'
         : '${here ? 'In step · $when' : 'In step with GitHub · $when'}'
               '${_waiting(files)}';
     return Padding(
@@ -121,6 +123,10 @@ String? _pending(SyncFiles? files) {
     if (down > 0) '${plural(down, 'file')} still to get',
   ].join(' · ').nonEmpty;
 }
+
+/// A file is on this device alone, so not everything is in step.
+bool _someOnlyHere(SyncFiles? files) =>
+    files != null && files.papers.any((p) => onlyOnThisDevice(p.state));
 
 extension on String {
   String? get nonEmpty => isEmpty ? null : this;

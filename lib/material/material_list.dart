@@ -16,6 +16,7 @@ import '../sync/files_widgets.dart';
 import 'add_material.dart';
 import 'material_copy.dart';
 import 'remove_material.dart';
+import 'rename_material.dart';
 
 /// The row under a step's text. Nothing when the step has no material.
 class StepMaterialRow extends StatelessWidget {
@@ -252,6 +253,8 @@ class MaterialRows extends StatelessWidget {
                   "That couldn't be removed.",
                 ),
               ),
+            if (paper.kind == MaterialKind.image && !paper.unreadable)
+              ('Rename', () => askRename(context, app, paper)),
             ('Delete the material', () => deleteMaterial(context, app, paper)),
           ],
         ),

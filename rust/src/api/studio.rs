@@ -485,7 +485,8 @@ impl Studio {
 
     /// Adds a PDF or a picture, and attaches it to `step`. Ends in `Done` or `Failed`. A
     /// file already kept is attached, not added twice. `title` is the PDF's own title;
-    /// `crop` (fractions, after the turns) and `quarter_turns` are for pictures.
+    /// `crop` (fractions, after the turns) and `quarter_turns` are for pictures. The turns are
+    /// kept as the picture's number, not applied to the file.
     pub fn add_material(
         &self,
         source: MaterialSource,
@@ -497,15 +498,17 @@ impl Studio {
         self.core
             .add_material(source, step, title.as_deref(), crop, quarter_turns)
     }
-    /// **Crop** or **Turn** on a kept picture. Marks turn with it; it can be cropped only
-    /// while it has none.
+    /// Turns a picture, crops it, or both. `turns` is the number wanted, 0 to 3 quarter turns
+    /// clockwise, not a step to add, so a call made twice does no more than once; `None`
+    /// leaves it. A turn writes only the record. `crop` (fractions of the picture as seen at
+    /// those turns) writes a new file, and is refused for a picture with marks.
     pub fn edit_picture(
         &self,
         paper_id: String,
         crop: Option<PageRect>,
-        quarter_turns: u32,
+        turns: Option<u32>,
     ) -> Result<PaperView> {
-        self.core.edit_picture(&paper_id, crop, quarter_turns)
+        self.core.edit_picture(&paper_id, crop, turns)
     }
     pub fn link_material(&self, paper_id: String, step: MaterialStep) -> Result<()> {
         self.core.link_material(&paper_id, &step)

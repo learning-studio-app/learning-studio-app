@@ -133,6 +133,7 @@ class _PictureReadingState extends State<PictureReading> {
                         : PictureViewer(
                             key: paper.picturePane,
                             bytes: bytes,
+                            turns: paper.turns,
                             description:
                                 '${paper.summary.title}, added '
                                 '${date(paper.summary.updatedAt)}, '

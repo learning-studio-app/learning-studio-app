@@ -1769,7 +1769,7 @@ fn wire__crate__api__studio__Studio_edit_picture_impl(
             >>::sse_decode(&mut deserializer);
             let api_paper_id = <String>::sse_decode(&mut deserializer);
             let api_crop = <Option<crate::api::types::PageRect>>::sse_decode(&mut deserializer);
-            let api_quarter_turns = <u32>::sse_decode(&mut deserializer);
+            let api_turns = <Option<u32>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::types::StudioError>((move || {
@@ -1791,7 +1791,7 @@ fn wire__crate__api__studio__Studio_edit_picture_impl(
                         &*api_that_guard,
                         api_paper_id,
                         api_crop,
-                        api_quarter_turns,
+                        api_turns,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -12394,6 +12394,7 @@ impl SseDecode for crate::api::types::PaperSummary {
         let mut var_kind = <crate::api::types::MaterialKind>::sse_decode(deserializer);
         let mut var_yours = <bool>::sse_decode(deserializer);
         let mut var_hasFile = <bool>::sse_decode(deserializer);
+        let mut var_turns = <u32>::sse_decode(deserializer);
         return crate::api::types::PaperSummary {
             paper_id: var_paperId,
             title: var_title,
@@ -12409,6 +12410,7 @@ impl SseDecode for crate::api::types::PaperSummary {
             kind: var_kind,
             yours: var_yours,
             has_file: var_hasFile,
+            turns: var_turns,
         };
     }
 }
@@ -17243,6 +17245,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::PaperSummary {
             self.kind.into_into_dart().into_dart(),
             self.yours.into_into_dart().into_dart(),
             self.has_file.into_into_dart().into_dart(),
+            self.turns.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -22129,6 +22132,7 @@ impl SseEncode for crate::api::types::PaperSummary {
         <crate::api::types::MaterialKind>::sse_encode(self.kind, serializer);
         <bool>::sse_encode(self.yours, serializer);
         <bool>::sse_encode(self.has_file, serializer);
+        <u32>::sse_encode(self.turns, serializer);
     }
 }
 

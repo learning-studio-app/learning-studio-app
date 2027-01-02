@@ -731,6 +731,10 @@ pub struct PaperSummary {
     /// Its PDF or picture is on this device.
     #[frb(default = false)]
     pub has_file: bool,
+    /// Quarter turns clockwise, 0 to 3, by which a picture is shown. The file, and every
+    /// rectangle on it (marks, pins, notes), stay as stored: the shell turns both alike.
+    #[frb(default = 0)]
+    pub turns: u32,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

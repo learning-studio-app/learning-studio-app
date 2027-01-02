@@ -28,6 +28,12 @@ const maxKeptBytes = 50000000;
 
 const onlyHere = 'Only on this device';
 
+bool onlyOnThisDevice(FileState state) => const {
+  FileState.deviceOnly,
+  FileState.tooLarge,
+  FileState.noRoom,
+}.contains(state);
+
 const notHereLine = "This file isn't on this device. Add it again.";
 
 /// What the learner is told about one file; null when there is nothing to say.

@@ -7,14 +7,13 @@ use std::fs;
 use std::io::{BufReader, Cursor, ErrorKind as IoKind, Read, Seek};
 use std::path::Path;
 
-use learning_studio_core::proto::{self, Area};
+use learning_studio_core::proto;
 use learning_studio_core::{anchors, Files};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 use super::*;
 use crate::picture::{self, Picture};
-use crate::teach::all_anchors;
 use crate::util::parse_iso;
 
 const MAX_STEPS: usize = 64;
@@ -24,6 +23,19 @@ pub(super) fn kind_of(record: &Value) -> MaterialKind {
         Some("image") => MaterialKind::Image,
         _ => MaterialKind::Pdf,
     }
+}
+
+/// By how many quarter turns clockwise a picture is shown.
+pub(super) fn turns_of(record: &Value) -> u32 {
+    record
+        .get("turns")
+        .and_then(Value::as_u64)
+        .map_or(0, |turns| (turns % 4) as u32)
+}
+
+/// A rectangle of the picture as seen at `turns`, on the picture as stored.
+fn unturned(rect: PageRect, turns: u32) -> PageRect {
+    picture::turned_rect(rect, 4 - turns % 4)
 }
 
 /// The ending of the record's file under `local/papers/`.
@@ -361,8 +373,11 @@ impl Core {
                 attach_picture(&mut record, &kept);
                 set(&mut record, "source_sha256", digest.as_str());
                 set(&mut record, "turns", turns);
-                if let Some(crop) = crop.and_then(picture::inside) {
-                    set(&mut record, "crop", rect_value(crop));
+                match crop.and_then(picture::inside) {
+                    Some(crop) => set(&mut record, "crop", rect_value(unturned(crop, turns))),
+                    None => {
+                        obj(&mut record).remove("crop");
+                    }
                 }
             }
         }
@@ -397,7 +412,9 @@ impl Core {
         let Brought::PictureFile(mut file, digest) = what else {
             return Err(different());
         };
-        let record = self.paper_record(paper_id).map_err(storage)?;
+        // Held throughout, so that what is written fits the record as it then stands.
+        let _guard = lock(&self.papers);
+        let mut record = self.record(paper_id).map_err(storage)?;
         let kept = if digest_of(&record) == Some(&digest) {
             let mut bytes = Vec::new();
             (&mut file)
@@ -409,13 +426,11 @@ impl Core {
                 ext: ext_of(&record),
             }
         } else if s(&record, "source_sha256") == Some(&digest) {
-            let turns = f(&record, "turns").map_or(0, |t| t as u32);
-            picture::keep(BufReader::new(file), turns, stored_crop(&record)).map_err(failed)?
+            // The file is never turned, so the crop alone makes it again.
+            picture::keep(BufReader::new(file), 0, stored_crop(&record)).map_err(failed)?
         } else {
             return Err(different());
         };
-        let _guard = lock(&self.papers);
-        let mut record = self.record(paper_id).map_err(storage)?;
         self.write_file(paper_id, kept.ext, &kept.bytes)?;
         attach_picture(&mut record, &kept);
         self.write_record(&mut record).map_err(storage)
@@ -425,93 +440,45 @@ impl Core {
         &self,
         paper_id: &str,
         crop: Option<PageRect>,
-        quarter_turns: u32,
+        turns: Option<u32>,
     ) -> Result<PaperView> {
-        let turns = quarter_turns % 4;
         let crop = match crop.map(picture::inside) {
             Some(None) => return Err(invalid("that crop leaves nothing")),
             other => other.flatten(),
         };
-        let record = self.paper_record(paper_id)?;
-        if kind_of(&record) != MaterialKind::Image {
-            return Err(invalid("not a picture"));
-        }
-        if crop.is_some() && self.marks(paper_id, &record)? > 0 {
-            return Err(invalid("a picture with marks can't be cropped"));
-        }
-        let path = self
-            .file_path(paper_id, ext_of(&record), false)?
-            .filter(|p| plain_file(p).is_ok_and(|n| n.is_some()))
-            .ok_or_else(|| err(ErrorKind::NotFound, "the picture is not on this device"))?;
-        let file = fs::File::open(path).map_err(io)?;
-        let kept = picture::keep(BufReader::new(file), turns, crop)
-            .map_err(|_| corrupt("the picture cannot be read"))?;
+        // Notes have their own lock, which is not taken inside the papers'.
+        let noted = crop.is_some() && !self.paper_notes(paper_id)?.is_empty();
         self.change(paper_id, |record| {
+            if kind_of(record) != MaterialKind::Image {
+                return Err(invalid("not a picture"));
+            }
+            let before = turns_of(record);
+            let turns = turns.map_or(before, |turns| turns % 4);
+            if turns != before {
+                set(record, "turns", turns);
+            }
+            let Some(crop) = crop else {
+                return Ok((turns != before, ()));
+            };
+            if noted || list(record, "pins").iter().any(|p| pin_view(p).is_some()) {
+                return Err(invalid("a picture with marks can't be cropped"));
+            }
+            let path = self
+                .file_path(paper_id, ext_of(record), false)?
+                .filter(|p| plain_file(p).is_ok_and(|n| n.is_some()))
+                .ok_or_else(|| err(ErrorKind::NotFound, "the picture is not on this device"))?;
+            let file = fs::File::open(path).map_err(io)?;
+            let crop = unturned(crop, turns);
+            let kept = picture::keep(BufReader::new(file), 0, Some(crop))
+                .map_err(|_| corrupt("the picture cannot be read"))?;
             self.write_file(paper_id, kept.ext, &kept.bytes)
                 .map_err(|_| err(ErrorKind::Io, "the picture could not be written"))?;
             attach_picture(record, &kept);
-            let before = stored_crop(record).map(|c| picture::turned_rect(c, turns));
-            let after = match (before, crop) {
-                (Some(a), Some(b)) => Some(within(a, b)),
-                (a, b) => a.or(b),
-            };
-            let total = f(record, "turns").map_or(0, |t| t as u32) + turns;
-            set(record, "turns", total % 4);
-            if let Some(after) = after {
-                set(record, "crop", rect_value(after));
-            }
-            if let Some(pins) = obj(record).get_mut("pins").and_then(Value::as_array_mut) {
-                for pin in pins {
-                    let Some(view) = pin_view(pin) else { continue };
-                    let rects: Vec<Value> = view
-                        .rects
-                        .into_iter()
-                        .map(|r| rect_value(picture::turned_rect(r, turns)))
-                        .collect();
-                    set(pin, "rects", rects);
-                }
-            }
+            let whole = stored_crop(record).map_or(crop, |first| within(first, crop));
+            set(record, "crop", rect_value(whole));
             Ok((true, ()))
         })?;
-        if turns != 0 {
-            self.turn_anchors(paper_id, turns)?;
-        }
         self.paper(paper_id)
-    }
-
-    fn turn_anchors(&self, paper_id: &str, turns: u32) -> Result<()> {
-        if anchors::path(paper_id).is_err() {
-            return Ok(());
-        }
-        let _guard = lock(&self.inner);
-        let mut files = self.learner_files();
-        for mut anchor in all_anchors(&files)? {
-            let here = anchor
-                .context
-                .as_ref()
-                .is_some_and(|c| c.paper_id == paper_id);
-            if !here || anchor.areas.is_empty() {
-                continue;
-            }
-            for area in &mut anchor.areas {
-                let rect = PageRect {
-                    left: area.x,
-                    top: area.y,
-                    width: area.width,
-                    height: area.height,
-                };
-                let r = picture::turned_rect(rect, turns);
-                *area = Area {
-                    x: r.left,
-                    y: r.top,
-                    width: r.width,
-                    height: r.height,
-                    page: area.page,
-                };
-            }
-            anchors::put(&mut files, paper_id, &anchor).map_err(crate::teach::failed)?;
-        }
-        Ok(())
     }
 
     /// Pins and notes; a note on a pinned region is the same mark.

@@ -3055,6 +3055,7 @@ class FakeStudio implements Studio {
     bool? hasPdf,
     List<PaperSection>? sections,
     List<PaperPin>? pins,
+    int? turns,
   }) {
     final p = paperRecords[paperId]!;
     final s = p.summary;
@@ -3075,6 +3076,7 @@ class FakeStudio implements Studio {
         kind: s.kind,
         yours: s.yours,
         hasFile: s.kind == MaterialKind.pdf ? pdf : s.hasFile,
+        turns: turns ?? s.turns,
       ),
       venue: p.venue,
       arxivId: p.arxivId,
@@ -3140,6 +3142,7 @@ class FakeStudio implements Studio {
         kind: pdf ? MaterialKind.pdf : MaterialKind.image,
         yours: true,
         hasFile: true,
+        turns: pdf ? 0 : quarterTurns % 4,
       ),
       abstractMd: '',
       pdfPath: pdf ? File(pdfFixture).absolute.path : null,
@@ -3176,6 +3179,7 @@ class FakeStudio implements Studio {
         kind: s.kind,
         yours: s.yours || (steps?.isNotEmpty ?? false),
         hasFile: s.hasFile,
+        turns: s.turns,
       ),
       venue: p.venue,
       arxivId: p.arxivId,
@@ -3256,10 +3260,10 @@ class FakeStudio implements Studio {
   Future<PaperView> editPicture({
     required String paperId,
     PageRect? crop,
-    required int quarterTurns,
+    int? turns,
   }) async {
-    calls.add('editPicture $paperId $quarterTurns');
-    return paperRecords[paperId]!;
+    calls.add('editPicture $paperId $turns');
+    return _change(paperId, turns: turns);
   }
 
   @override

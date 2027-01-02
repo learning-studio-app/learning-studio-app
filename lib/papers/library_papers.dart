@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_controller.dart';
 import '../app/context.dart';
 import '../material/remove_material.dart';
+import '../material/rename_material.dart';
 import '../src/rust/api/types.dart';
 import '../widgets/controls.dart';
 import '../widgets/loader.dart';
@@ -272,6 +273,8 @@ class _Row extends StatelessWidget {
               if (paper.hasPdf && !paper.yours)
                 ('Remove PDF', () => _removeFromRow(context, app)),
             ],
+            if (paper.kind == MaterialKind.image && !paper.unreadable)
+              ('Rename', () => askRename(context, app, paper)),
             if (paper.yours)
               ('Delete the material', () => deleteMaterial(context, app, paper))
             else

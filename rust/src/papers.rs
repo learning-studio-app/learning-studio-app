@@ -310,6 +310,7 @@ fn summary(record: &Value, size: Option<u64>) -> PaperSummary {
     let kind = material::kind_of(record);
     let pdf = size.filter(|_| kind == MaterialKind::Pdf);
     PaperSummary {
+        turns: material::turns_of(record),
         kind,
         yours: material::is_yours(record),
         has_file: size.is_some(),
@@ -343,6 +344,7 @@ fn unreadable(id: &str) -> PaperSummary {
         kind: MaterialKind::Pdf,
         yours: false,
         has_file: false,
+        turns: 0,
     }
 }
 

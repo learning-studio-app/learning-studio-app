@@ -389,6 +389,21 @@ void main() {
     expect(find.textContaining('Copies already in your repository'), findsOne);
   });
 
+  testWidgets('a file on this device alone is not called in step', (
+    tester,
+  ) async {
+    final studio = _Studio()
+      ..syncFilesState = _files(keep: false, state: FileState.deviceOnly);
+    final h = await _open(tester, studio);
+    await _syncPage(h);
+    expect(find.textContaining('1 file only on this device'), findsOneWidget);
+    expect(
+      find.textContaining('Notes and progress in step · '),
+      findsOneWidget,
+    );
+    expect(find.textContaining('In step · '), findsNothing);
+  });
+
   test('only here, or not here, with why', () {
     expect(fileStateLine(FileState.deviceOnly, 1), isNull);
     expect(

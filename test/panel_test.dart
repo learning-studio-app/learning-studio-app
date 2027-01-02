@@ -110,7 +110,7 @@ void main() {
     // A piece at a time, so that the reply is followed as it comes.
     studio.pace = const Duration(milliseconds: 20);
     h.app.study!.reexplain();
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 20));
     }
     await h.settle();
@@ -365,6 +365,17 @@ void main() {
 class _Figures extends FakeStudio {
   _Figures() {
     useModel();
+  }
+
+  /// The real core takes a while over what a turn reads once it is done, so
+  /// the stored reply is on screen before the turn is over.
+  @override
+  Future<LessonUsage> lessonUsage({
+    required String seriesId,
+    required String lectureId,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    return super.lessonUsage(seriesId: seriesId, lectureId: lectureId);
   }
 
   @override

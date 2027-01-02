@@ -1623,6 +1623,13 @@ fn a_greeting_and_a_close_show_figures_and_demos_and_nothing_to_answer() {
     );
     assert!(!model.sent().contains("Demos you may show"));
     assert!(model.sent().contains("Figures you may show:"));
+    let no_mention = "Do not refer to figures, graphs, demos or sliders.";
+    assert!(model.sent().contains(no_mention));
+
+    // Words that send the learner to what was held back are not shown at all.
+    env.advance(DAY);
+    model.says(&reply(&flow).replace("Welcome.", "Try the sliders."));
+    assert!(done(&run(&core, &open)).is_empty());
 
     core.resolve_prediction(SERIES, "L02", "L02.S06", Some("it overflows"), None)
         .unwrap();
@@ -1641,6 +1648,7 @@ fn a_greeting_and_a_close_show_figures_and_demos_and_nothing_to_answer() {
     let sent = model.sent();
     assert!(sent.contains("Demos you may show:\nsoftmax_temperature"));
     assert!(!sent.contains("Checks you may ask"));
+    assert!(!sent.contains(no_mention));
 
     // A step with an unanswered check holds them back the same way.
     go(&core, 10);

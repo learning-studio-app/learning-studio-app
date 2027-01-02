@@ -97,6 +97,18 @@ class PictureViewerState extends State<PictureViewer> {
   bool get marking => _marking;
   double get zoom => _view.value.getMaxScaleOnAxis();
 
+  @override
+  void didUpdateWidget(PictureViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final by = (widget.turns - oldWidget.turns) % 4;
+    if (by == 0) return;
+    // A region being drawn stays on the part of the picture it was on, and the
+    // whole of the turned picture is shown.
+    if (_draft case final draft?) _draft = turned(draft, by);
+    _from = null;
+    _view.value = Matrix4.identity();
+  }
+
   void toggleMarking() => setState(() {
     _marking = !_marking;
     _draft = null;
